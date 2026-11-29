@@ -91,7 +91,7 @@ const PREPAID_5Y_TERMS = `Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} da
 export default function PricingPage() {
   return (
     <div className="flex min-h-full flex-col bg-[#09081b] text-white">
-      <SiteHeader />
+      <SiteHeader zipCtaHref="#check-zip" />
 
       <main id="main-content" className="flex-1">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(softwareApplicationJsonLd()) }} />

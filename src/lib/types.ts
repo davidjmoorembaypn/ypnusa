@@ -23,7 +23,10 @@ export type FollowUpPlan =
   | "day_5_urgency_email"
   | "day_30_check_in"
   | "day_60_check_in"
-  | "day_90_check_in";
+  | "day_90_check_in"
+  /** Queued when the officer moves a loan to Application (src/lib/in-contract-emails.ts). */
+  | "in_contract_checklist_email"
+  | "in_contract_home_prep_email";
 
 export type FollowUpChannel = "email" | "sms";
 export type CalendarProvider = "local" | "google" | "microsoft" | "calendly";
@@ -92,6 +95,10 @@ export interface LoanOfficerRecord {
    * message waits for the officer's OK.
    */
   cerebroReplyMode?: "live" | "approve";
+  /** Closing-checklist emails while a loan is in contract. On unless set to false (src/lib/in-contract-emails.ts). */
+  inContractEmails?: boolean;
+  /** The partner remodel line in those emails. Off unless set to true. */
+  partnerOffers?: boolean;
   /** Mirrored from the officer's onboarding profile (AgentOnboardingRecord.officerProfile). */
   nmlsId?: string;
   phone?: string;

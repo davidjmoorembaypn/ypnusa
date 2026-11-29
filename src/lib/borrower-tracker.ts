@@ -2,9 +2,11 @@ import { DEFAULT_TIME_ZONE } from "./appointments";
 import { HOUSE_OFFICER_ID } from "./crm";
 import { readDb, writeDb } from "./db";
 import { generateId } from "./id";
+import { inContractEmailsOn, inContractJobsFor, partnerOffersOn } from "./in-contract-emails";
 import { loanTypeLabel } from "./lead-feed";
 import {
   followUpDue,
+  isInContractStage,
   isLoanStage,
   LOAN_STAGES,
   loanStageOf,
@@ -48,8 +50,16 @@ export interface TrackedBorrower {
   due?: FollowUpDue;
 }
 
+export interface TrackerSettings {
+  /** False until the officer's profile exists; the switches can't be saved before that. */
+  canChange: boolean;
+  inContractEmails: boolean;
+  partnerOffers: boolean;
+}
+
 export interface TrackerView {
   today: string;
+  settings: TrackerSettings;
   borrowers: TrackedBorrower[];
   counts: Record<LoanStage, number>;
   /** Follow-ups due today or already past their day, on leads still open (not Closed or Lost). */
@@ -112,7 +122,43 @@ export function trackerViewFor(viewer: TrackerViewer, now: Date = new Date()): T
     .sort(trackerOrder)
     .slice(0, MAX_ROWS);
 
-  return { today, borrowers, counts, dueNow };
+  return { today, settings: settingsFor(db.loanOfficers, ids), borrowers, counts, dueNow };
+}
+
+/** The officer records the viewer owns (an admin's house book included). */
+function ownOfficers(officers: LoanOfficerRecord[], ids: Set<string>): LoanOfficerRecord[] {
+  return officers.filter((officer) => ids.has(officer.id));
+}
+
+function settingsFor(officers: LoanOfficerRecord[], ids: Set<string>): TrackerSettings {
+  const own = ownOfficers(officers, ids);
+  // The signed-in officer's own record decides what the switches show.
+  const primary = own.find((officer) => officer.id !== HOUSE_OFFICER_ID) ?? own[0];
+  return { canChange: own.length > 0, inContractEmails: inContractEmailsOn(primary), partnerOffers: partnerOffersOn(primary) };
+}
+
+export type TrackerSettingsResult = { ok: true; settings: TrackerSettings } | { ok: false; code: "INVALID" | "NO_PROFILE"; error: string };
+
+/** Turns the officer's in-contract emails or partner line on or off, on every officer record they own. */
+export function updateTrackerSettings(
+  viewer: TrackerViewer,
+  change: { inContractEmails?: unknown; partnerOffers?: unknown },
+): TrackerSettingsResult {
+  const { inContractEmails, partnerOffers } = change;
+  if (inContractEmails !== undefined && typeof inContractEmails !== "boolean") return { ok: false, code: "INVALID", error: "Pick on or off." };
+  if (partnerOffers !== undefined && typeof partnerOffers !== "boolean") return { ok: false, code: "INVALID", error: "Pick on or off." };
+  if (inContractEmails === undefined && partnerOffers === undefined) return { ok: false, code: "INVALID", error: "Nothing to change." };
+  const ids = trackerOfficerIds(viewer);
+  let found = false;
+  writeDb((db) => {
+    for (const officer of ownOfficers(db.loanOfficers, ids)) {
+      found = true;
+      if (typeof inContractEmails === "boolean") officer.inContractEmails = inContractEmails;
+      if (typeof partnerOffers === "boolean") officer.partnerOffers = partnerOffers;
+    }
+  });
+  if (!found) return { ok: false, code: "NO_PROFILE", error: "Finish your loan officer profile first." };
+  return { ok: true, settings: settingsFor(readDb().loanOfficers, ids) };
 }
 
 const DUE_RANK: Record<FollowUpDue, number> = { overdue: 0, today: 1, later: 2 };
@@ -140,7 +186,6 @@ export type TrackerUpdateResult =
 
 /** Cleans a typed note: no control characters, trimmed, at most MAX_OFFICER_NOTE characters. */
 function cleanNote(value: string): string {
-  // eslint-disable-next-line no-control-regex
   return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, MAX_OFFICER_NOTE);
 }
 
@@ -188,8 +233,14 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
       crm = created;
     }
     if (isLoanStage(update.stage) && loanStageOf(crm.status) !== update.stage) {
+      const wasInContract = isInContractStage(loanStageOf(crm.status));
       crm.status = update.stage;
       crm.stageUpdatedAt = now.toISOString();
+      // Entering contract queues the closing checklist and new-home emails, once per lead.
+      if (!wasInContract && isInContractStage(update.stage)) {
+        const officer = db.loanOfficers.find((item) => item.id === lead.assignedLoId);
+        db.followUps.push(...inContractJobsFor(lead, officer, db.followUps, now));
+      }
     }
     if (typeof update.note === "string") {
       const note = cleanNote(update.note);

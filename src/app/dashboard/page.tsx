@@ -16,6 +16,8 @@ import { VisibilityScoreCard } from "@/components/visibility-score-card";
 import { MarketingKitCard } from "@/components/marketing-kit/marketing-kit-card";
 import { computeVisibilityScore } from "@/lib/visibility-score";
 import { requireSession } from "@/lib/auth";
+import { trackerViewFor } from "@/lib/borrower-tracker";
+import { LOAN_STAGE_LABEL, type LoanStage } from "@/lib/loan-stage";
 import { officerForEmail, queueViewFor } from "@/lib/cerebro-queue";
 import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { officerPagePath, publicOfficerPageForUser } from "@/lib/officer-profile";
@@ -44,6 +46,11 @@ const SECTIONS: readonly Section[] = [
     href: "/onboarding",
     title: "Activate Cerebro",
     description: "Set the mission, permissions, guardrails, and run a safe agent test.",
+  },
+  {
+    href: "/dashboard/borrowers",
+    title: "My borrowers",
+    description: "Every borrower's loan stage, your notes and who to follow up with today.",
   },
   {
     href: "/dashboard/approvals",
@@ -145,6 +152,17 @@ const SECTIONS: readonly Section[] = [
   },
 ];
 
+/** Stages shown on the dashboard's borrower summary, in loan order. */
+const TRACKER_SUMMARY_STAGES: readonly LoanStage[] = [
+  "new_lead",
+  "contacted",
+  "application",
+  "processing",
+  "underwriting",
+  "clear_to_close",
+  "closed",
+];
+
 const STARTER_PROMPTS = [
   "Help me get visible in my ZIP code",
   "Write my Google Business Profile post",
@@ -198,6 +216,7 @@ export default async function DashboardHubPage({
   const zipConflict = planNeedingZip?.zipLockConflict ?? null;
   const queueOfficer = officerForEmail(session.email);
   const waitingOnYou = queueOfficer ? queueViewFor(queueOfficer).waiting.length : 0;
+  const tracker = trackerViewFor({ userId: session.sub, email: session.email, isAdmin });
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-12">
@@ -224,6 +243,32 @@ export default async function DashboardHubPage({
               {waitingOnYou} {waitingOnYou === 1 ? "message from Cerebro is" : "messages from Cerebro are"} waiting for your OK
             </span>
             <span className="text-sm font-semibold underline">Review now</span>
+          </Link>
+        ) : null}
+
+        {tracker.borrowers.length > 0 ? (
+          <Link
+            href="/dashboard/borrowers"
+            aria-label="My borrowers"
+            className="mt-6 block rounded-2xl border border-slate-200 bg-white px-5 py-4 hover:border-violet-300 hover:shadow"
+          >
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-lg font-semibold">My borrowers</span>
+              {tracker.dueNow > 0 ? (
+                <span className="rounded-full bg-rose-600 px-3 py-1 text-sm font-semibold text-white">
+                  {tracker.dueNow} to follow up today
+                </span>
+              ) : (
+                <span className="text-sm font-semibold text-violet-700 underline">Open</span>
+              )}
+            </span>
+            <span className="mt-3 flex flex-wrap gap-2 text-sm">
+              {TRACKER_SUMMARY_STAGES.filter((stage) => tracker.counts[stage] > 0).map((stage) => (
+                <span key={stage} className="rounded-full bg-slate-100 px-3 py-1 text-slate-800">
+                  {LOAN_STAGE_LABEL[stage]}: <span className="font-semibold">{tracker.counts[stage]}</span>
+                </span>
+              ))}
+            </span>
           </Link>
         ) : null}
 

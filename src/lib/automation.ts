@@ -2,6 +2,7 @@ import { appendAnalytics, persistFollowUpsBatch, readDb, writeDb } from "./db";
 import { canContact } from "./consent";
 import { automationDailyLimitFor, resolveOfficerEntitlement } from "./entitlements";
 import { generateId } from "./id";
+import { followUpsAllowed, stageForLead, stageStopReason } from "./loan-stage";
 import { deliverOutreach, OutreachBlockedError, OutreachNotConfiguredError } from "./outreach";
 import { buildZipContext } from "./agents/zipContext";
 import { buildCountyEvents } from "./agents/countyEvents";
@@ -200,6 +201,7 @@ const IMMEDIATE_REPLY_WINDOW_MS = 10 * 60_000;
  * The last check before a claimed follow-up goes out, on a fresh read of the store:
  * - the job must still be the one this run claimed (nothing cancelled it meanwhile);
  * - the borrower must not have opted out of this channel since the first check;
+ * - the loan stage must still allow it (no drip once an application is in, nothing to Closed or Lost);
  * - a drip job created before the borrower booked a call is dropped, because booking is what
  *   it asks for. Booking cancels pending jobs itself; this covers calls booked before that
  *   code existed and a job already claimed when the booking landed.
@@ -222,6 +224,12 @@ function sendTimeStop(jobId: string, now: Date): { message: string; event: strin
       message: decision.reason === "opted_out" ? "Cancelled: borrower opted out." : "Cancelled: no contact consent.",
       event: decision.reason,
     };
+  }
+  // The loan stage the officer set (src/lib/loan-stage.ts): drip emails stop once an application
+  // is in, and nothing goes out on its own to a Closed or Lost lead.
+  const stage = stageForLead(db.crmLeads, job.borrowerLeadId);
+  if (!followUpsAllowed(stage, job.plan.startsWith("immediate_") ? "requested" : "nurture")) {
+    return { message: `Cancelled: ${stageStopReason(stage)}.`, event: "loan_stage" };
   }
   if (!job.plan.startsWith("immediate_")) {
     const booked = db.appointments.some(

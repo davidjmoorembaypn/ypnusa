@@ -126,6 +126,38 @@ describe("automation.ts outreach personalization connector", async () => {
     assert.equal(job?.deliveryProvider, "webhook");
   });
 
+  it("stops drip emails once the officer moves the loan to Application, and sends them while it is Contacted", async () => {
+    const inContract = buildLead();
+    const talking = buildLead();
+    appendBorrowerLead(inContract);
+    appendBorrowerLead(talking);
+    writeDb((db) => {
+      for (const [item, status] of [[inContract, "application"], [talking, "contacted"]] as const) {
+        db.crmLeads.push({
+          id: `crm_${item.id}`,
+          createdAt: item.createdAt,
+          borrowerLeadId: item.id,
+          assignedLoId: item.assignedLoId,
+          status,
+          notes: [],
+          qualificationSnapshot: item.qualification,
+        });
+      }
+    });
+    const stopped = buildFollowUp(inContract.id);
+    const sent = buildFollowUp(talking.id);
+    persistFollowUpsBatch([stopped, sent]);
+
+    await processDueFollowUps({ borrowerLeadId: inContract.id });
+    await processDueFollowUps({ borrowerLeadId: talking.id });
+
+    const stoppedJob = readDb().followUps.find((entry) => entry.id === stopped.id);
+    assert.equal(stoppedJob?.status, "cancelled");
+    assert.match(stoppedJob?.lastError ?? "", /loan is at Application/);
+    assert.equal(readDb().followUps.find((entry) => entry.id === sent.id)?.status, "sent");
+    assert.equal(received.length, 1, "only the Contacted borrower was emailed");
+  });
+
   it("delivers successfully and omits personalization when the lead has no ZIP", async () => {
     const lead = buildLead();
     assert.equal(lead.answers.zip, undefined);

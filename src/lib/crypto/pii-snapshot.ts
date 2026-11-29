@@ -10,7 +10,7 @@ import { decryptValue, encryptValue, isEncryptedValue } from "./pii";
 export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   sessions: ["answers"],
   borrowerLeads: ["answers", "prequalRequest"],
-  crmLeads: ["notes"],
+  crmLeads: ["notes", "officerNote"],
   loAlerts: ["summary"],
   followUps: ["recipient", "bodySummary"],
   appointments: ["borrowerNotes"],

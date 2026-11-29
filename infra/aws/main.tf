@@ -332,12 +332,13 @@ resource "aws_ecs_task_definition" "app" {
     image        = "${aws_ecr_repository.app.repository_url}:${var.image_tag}"
     essential    = true
     portMappings = [{ containerPort = 3000, protocol = "tcp" }]
-    environment = [
+    # local.event_environment is empty unless event_pipeline_enabled is set (see events.tf).
+    environment = concat([
       { name = "NEXT_PUBLIC_SITE_URL", value = "https://${var.domain}" },
       { name = "NEXT_PUBLIC_MARKETING_SITE_URL", value = "https://ypnus.com" },
       { name = "YPNUS_WP_API_BASE", value = "https://ypnus.com/wp-json/ypnus/v1" },
       { name = "LOANPILOT_DATA_DIR", value = "/data" },
-    ]
+    ], local.event_environment)
     secrets = [
       for k, s in aws_secretsmanager_secret.env : { name = k, valueFrom = s.arn }
     ]

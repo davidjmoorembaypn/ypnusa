@@ -39,6 +39,17 @@ export async function createPgliteClient(): Promise<SqlClient> {
   };
 }
 
+/**
+ * Empties the database between tests: every table, whatever the migrations have added. A list of
+ * table names here would go stale with the next migration, and the leftover tables would then
+ * make that migration fail when it runs again.
+ */
+export async function dropAllTables(client: SqlExecutor): Promise<void> {
+  const { rows } = await client.query<{ name: string }>("select tablename as name from pg_tables where schemaname = current_schema()");
+  if (rows.length === 0) return;
+  await client.exec(`drop table if exists ${rows.map((row) => `"${row.name}"`).join(", ")} cascade`);
+}
+
 /** Wraps a client so a test can take the database "down" and bring it back. */
 export function withOutageSwitch(client: SqlClient): SqlClient & { down: boolean } {
   const fail = () => Promise.reject(Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }));

@@ -1,0 +1,266 @@
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { runSchemaMigrations } from "@/lib/persistence/schema";
+import type { SqlClient } from "@/lib/persistence/sql-client";
+import { createPgliteClient } from "@/lib/repositories/test-support";
+import { EventPipeline, eventPipelineStatus, resolveEventSettings } from "./pipeline";
+import { createEventBridgePublisher, type EventBridgeEntry } from "./publisher";
+import { recordEvent } from "./record";
+import type { EventEnvelope, EventPublisher, OutboxMessage } from "./types";
+
+const env = (values: Record<string, string>) => values as unknown as NodeJS.ProcessEnv;
+
+describe("event pipeline settings", () => {
+  it("is off with nothing set, and stays off without a database", () => {
+    const none = resolveEventSettings(env({}));
+    assert.deepEqual(none.workers, []);
+    assert.deepEqual(none.warnings, []);
+    assert.equal(none.source, "ypnus.app");
+    assert.equal(none.timeZone, "UTC");
+    assert.equal(none.retentionMonths, null);
+
+    const noDatabase = resolveEventSettings(env({ YPN_EVENT_WORKERS: "all", YPN_EVENT_BUS: "ypnusa-events" }));
+    assert.deepEqual(noDatabase.workers, []);
+    assert.equal(noDatabase.warnings.length, 1);
+  });
+
+  it("starts the workers that are named, and the outbox only when it has a bus to publish to", () => {
+    const database = { DATABASE_URL: "postgres://example" };
+    assert.deepEqual(resolveEventSettings(env({ ...database, YPN_EVENT_WORKERS: "all", YPN_EVENT_BUS: "ypnusa-events" })).workers, [
+      "outbox",
+      "metrics",
+      "maintenance",
+    ]);
+    assert.deepEqual(resolveEventSettings(env({ ...database, YPN_EVENT_WORKERS: " Metrics , maintenance " })).workers, ["metrics", "maintenance"]);
+
+    const noBus = resolveEventSettings(env({ ...database, YPN_EVENT_WORKERS: "outbox,metrics" }));
+    assert.deepEqual(noBus.workers, ["metrics"]);
+    assert.match(noBus.warnings[0], /YPN_EVENT_BUS/);
+
+    const typo = resolveEventSettings(env({ ...database, YPN_EVENT_WORKERS: "metric,maintenance" }));
+    assert.deepEqual(typo.workers, ["maintenance"]);
+    assert.match(typo.warnings[0], /"metric"/);
+  });
+
+  it("keeps every month unless a valid keep period is set together with the maintenance worker", () => {
+    const base = { DATABASE_URL: "postgres://example", YPN_EVENT_WORKERS: "maintenance" };
+    assert.equal(resolveEventSettings(env({ ...base, YPN_EVENT_RETENTION_MONTHS: "12" })).retentionMonths, 12);
+    for (const bad of ["0", "-3", "1.5", "forever"]) {
+      const settings = resolveEventSettings(env({ ...base, YPN_EVENT_RETENTION_MONTHS: bad }));
+      assert.equal(settings.retentionMonths, null, bad);
+      assert.equal(settings.warnings.length, 1, bad);
+    }
+    const noMaintenance = resolveEventSettings(env({ DATABASE_URL: "postgres://example", YPN_EVENT_WORKERS: "metrics", YPN_EVENT_RETENTION_MONTHS: "12" }));
+    assert.equal(noMaintenance.retentionMonths, null);
+  });
+
+  it("falls back to UTC for a time zone name that does not exist", () => {
+    assert.equal(resolveEventSettings(env({ YPN_METRICS_TIMEZONE: "America/New_York" })).timeZone, "America/New_York");
+    const bad = resolveEventSettings(env({ YPN_METRICS_TIMEZONE: "Eastern-ish" }));
+    assert.equal(bad.timeZone, "UTC");
+    assert.equal(bad.warnings.length, 1);
+  });
+
+  it("reports nothing running when the pipeline was never started", () => {
+    assert.deepEqual(eventPipelineStatus().workers, []);
+    assert.equal(eventPipelineStatus().ready, false);
+  });
+});
+
+describe("event bus publisher", () => {
+  const envelope: EventEnvelope = {
+    id: "00000000-0000-0000-0000-000000000000",
+    type: "lead.created",
+    time: "2026-11-20T15:04:05.000Z",
+    source: "web",
+    userId: null,
+    accountId: null,
+    entityType: null,
+    entityId: null,
+    territoryId: null,
+    amountCents: null,
+    payload: {},
+  };
+  const messages = (count: number, payload: EventEnvelope["payload"] = {}): OutboxMessage[] =>
+    Array.from({ length: count }, (_, index) => ({
+      id: String(index + 1),
+      eventId: envelope.id,
+      eventType: "lead.created",
+      eventTime: envelope.time,
+      envelope: { ...envelope, payload },
+      attemptCount: 1,
+    }));
+
+  it("sends at most 10 entries per request, addressed to the bus with the configured source", async () => {
+    const requests: EventBridgeEntry[][] = [];
+    const publisher = createEventBridgePublisher({
+      busName: "ypnusa-events",
+      source: "ypnus.app",
+      putEvents: async (entries) => {
+        requests.push(entries);
+        return { Entries: entries.map(() => ({ EventId: "evt" })) };
+      },
+    });
+    const outcomes = await publisher.publish(messages(25));
+    assert.deepEqual(requests.map((request) => request.length), [10, 10, 5]);
+    assert.equal(outcomes.length, 25);
+    assert.ok(outcomes.every((outcome) => outcome.ok));
+    const [entry] = requests[0];
+    assert.equal(entry.EventBusName, "ypnusa-events");
+    assert.equal(entry.Source, "ypnus.app");
+    assert.equal(entry.DetailType, "lead.created");
+    assert.deepEqual(JSON.parse(entry.Detail), envelope);
+    assert.equal(entry.Time.toISOString(), envelope.time);
+  });
+
+  it("keeps a request under the size limit by sending fewer entries", async () => {
+    const requests: EventBridgeEntry[][] = [];
+    const publisher = createEventBridgePublisher({
+      busName: "bus",
+      source: "ypnus.app",
+      putEvents: async (entries) => {
+        requests.push(entries);
+        return { Entries: entries.map(() => ({ EventId: "evt" })) };
+      },
+    });
+    // About 50 KB each: four fit in a request, the fifth starts the next one.
+    await publisher.publish(messages(6, { filler: "x".repeat(50 * 1024) }));
+    assert.deepEqual(requests.map((request) => request.length), [4, 2]);
+    for (const request of requests) {
+      const bytes = request.reduce((sum, entry) => sum + Buffer.byteLength(entry.Detail) + entry.Source.length + entry.DetailType.length + 14, 0);
+      assert.ok(bytes <= 256 * 1024);
+    }
+  });
+
+  it("answers for each entry on its own when the bus accepts some and refuses others", async () => {
+    const publisher = createEventBridgePublisher({
+      busName: "bus",
+      source: "ypnus.app",
+      putEvents: async () => ({ Entries: [{ EventId: "a" }, { ErrorCode: "ThrottlingException", ErrorMessage: "slow down" }, { EventId: "c" }] }),
+    });
+    assert.deepEqual(await publisher.publish(messages(3)), [
+      { id: "1", ok: true },
+      { id: "2", ok: false, error: "ThrottlingException" },
+      { id: "3", ok: true },
+    ]);
+  });
+
+  it("fails every entry of a request that could not be sent, by error name only, and still sends the next request", async () => {
+    let call = 0;
+    const publisher = createEventBridgePublisher({
+      busName: "bus",
+      source: "ypnus.app",
+      putEvents: async (entries) => {
+        call += 1;
+        if (call === 1) throw Object.assign(new Error("User is not authorized to perform events:PutEvents on resource arn:aws:..."), { name: "AccessDeniedException" });
+        return { Entries: entries.map(() => ({ EventId: "evt" })) };
+      },
+    });
+    const outcomes = await publisher.publish(messages(12));
+    assert.deepEqual(outcomes.slice(0, 10).map((outcome) => outcome.error), Array(10).fill("AccessDeniedException"));
+    assert.deepEqual(outcomes.slice(10), [
+      { id: "11", ok: true },
+      { id: "12", ok: true },
+    ]);
+  });
+
+  it("never sends an entry that is over the limit on its own", async () => {
+    let sent = 0;
+    const publisher = createEventBridgePublisher({
+      busName: "bus",
+      source: "ypnus.app",
+      putEvents: async (entries) => {
+        sent += entries.length;
+        return { Entries: entries.map(() => ({ EventId: "evt" })) };
+      },
+    });
+    assert.deepEqual(await publisher.publish(messages(1, { filler: "x".repeat(300 * 1024) })), [{ id: "1", ok: false, error: "entry_too_large" }]);
+    assert.equal(sent, 0);
+  });
+});
+
+describe("event pipeline workers", () => {
+  let client: SqlClient;
+  const published: OutboxMessage[] = [];
+  const publisher: EventPublisher = {
+    async publish(batch) {
+      published.push(...batch);
+      return batch.map((message) => ({ id: message.id, ok: true }));
+    },
+  };
+  const settings = (overrides: Record<string, string> = {}) =>
+    resolveEventSettings(env({ DATABASE_URL: "postgres://example", YPN_EVENT_WORKERS: "all", YPN_EVENT_BUS: "ypnusa-events", ...overrides }));
+  const lines: string[] = [];
+  /** A pipeline on the shared in-process database. Its `stop` is never called: it would close that database. */
+  const pipeline = (overrides: Record<string, string> = {}) =>
+    new EventPipeline({ settings: settings(overrides), connect: async () => client, publisher, log: (line) => lines.push(line), workerId: "test-worker" });
+
+  before(async () => {
+    client = await createPgliteClient();
+    await runSchemaMigrations(client);
+  });
+  after(() => client.close());
+
+  it("prepares this month's partition on first use, publishes what is waiting and reports the queue", async () => {
+    const workers = pipeline();
+    assert.equal(workers.status().ready, false);
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    await recordEvent(client, { idempotencyKey: "a", type: "user.login", source: "web", userId: "lo_1", occurredAt: yesterday });
+    await recordEvent(client, { idempotencyKey: "b", type: "lead.created", source: "web", userId: "lo_1", occurredAt: yesterday });
+
+    await workers.runHousekeepingPass();
+    assert.equal(workers.status().ready, true);
+    assert.equal(workers.status().pending, 2);
+    assert.equal(workers.status().lastPublishedAt, null);
+
+    assert.equal(await workers.runOutboxPass(), 2);
+    assert.equal(published.length, 2);
+    await workers.runHousekeepingPass();
+    assert.deepEqual(
+      { pending: workers.status().pending, dead: workers.status().dead, oldest: workers.status().oldestPendingSeconds },
+      { pending: 0, dead: 0, oldest: null },
+    );
+    assert.ok(workers.status().lastPublishedAt);
+
+    await workers.runMetricsPass();
+    assert.equal(workers.status().metricsThrough, yesterday.toISOString().slice(0, 10));
+    const rollup = await client.query<{ logins: number; leads_created: number }>("select logins, leads_created from user_daily_metrics where user_id = 'lo_1'");
+    assert.deepEqual(rollup.rows, [{ logins: 1, leads_created: 1 }]);
+
+    await workers.runMaintenancePass();
+    const partitions = await client.query<{ n: string }>("select count(*) as n from pg_inherits join pg_class parent on parent.oid = inhparent where parent.relname = 'events'");
+    // The default partition, this month, and three months ahead.
+    assert.equal(Number(partitions.rows[0].n), 5);
+  });
+
+  it("puts dead rows back in the queue at start when asked to replay", async () => {
+    await recordEvent(client, { idempotencyKey: "dead-one", type: "lead.created", source: "web" });
+    await client.query("update event_outbox set status = 'dead', attempt_count = 8 where status = 'pending'");
+    const before = published.length;
+
+    const plain = pipeline();
+    assert.equal(await plain.runOutboxPass(), 0);
+
+    const replaying = pipeline({ YPN_EVENT_REPLAY_DEAD: "true" });
+    assert.equal(await replaying.runOutboxPass(), 1);
+    assert.equal(published.length, before + 1);
+    assert.ok(lines.some((line) => line.includes("replay: 1 dead")));
+  });
+
+  it("stays quiet and retries later when the database cannot be reached", async () => {
+    const down = new EventPipeline({
+      settings: settings(),
+      connect: async () => {
+        throw Object.assign(new Error("connect ECONNREFUSED 10.0.0.5:5432"), { name: "ConnectionError" });
+      },
+      publisher,
+      log: (line) => lines.push(line),
+    });
+    assert.equal(await down.runOutboxPass(), 0);
+    await down.runMetricsPass();
+    assert.equal(down.status().ready, false);
+    // The log names the kind of error, never the address.
+    assert.ok(lines.some((line) => line.includes("ConnectionError")));
+    assert.ok(!lines.some((line) => line.includes("10.0.0.5")));
+  });
+});

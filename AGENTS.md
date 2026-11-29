@@ -35,7 +35,7 @@ Local demo state persists to `data/store.json`. ZIP code availability is answere
 - No `.env` file is required; the app runs fully without environment variables. `INTAKE_EXTERNAL_WEBHOOK_URL` is optional for Zapier-style integrations.
 - The file-based DB at `data/store.json` is auto-created on first write. It can be deleted to reset state.
 - PostgreSQL is optional and off by default. Paid subscriptions and the ZIP code ledger go through `src/lib/repositories` (`subscriptionRepository()`, `territoryLedger()`); with no `DATABASE_URL` they use `data/store.json` as before. See `docs/POSTGRES_PHASE1.md`. `npm test` needs no database (tests use an in-process PostgreSQL).
-- The event pipeline (`src/lib/events`: transactional outbox, daily rollups, monthly partitions) is also off by default and needs `DATABASE_URL` plus `YPN_EVENT_WORKERS`. Nothing records events yet. See `docs/EVENT_PIPELINE.md`.
+- The event pipeline (`src/lib/events`: transactional outbox, daily rollups, monthly partitions) is also off by default and needs `DATABASE_URL` plus `YPN_EVENT_WORKERS`. When on, the app records sign-ins, leads, bookings, loan stages, ZIP code checks and plan changes through `src/lib/events/app-events.ts` (background, never blocking a request). See `docs/EVENT_PIPELINE.md`.
 - The `package-lock.json` is the lockfile; use `npm install` (not yarn/pnpm/bun).
 
 ## Deploying app.ypnus.com (any agent or tool)

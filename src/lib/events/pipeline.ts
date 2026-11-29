@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import os from "node:os";
 import { runSchemaMigrations } from "@/lib/persistence/schema";
 import { createPgClient, databaseSettings, type SqlClient } from "@/lib/persistence/sql-client";
@@ -5,12 +6,17 @@ import { runAggregation } from "./aggregation";
 import { outboxStats, processOutboxOnce, purgeDelivered, releaseStuckClaims, requeueDead } from "./outbox";
 import { dropExpiredPartitions, ensureEventPartitions } from "./partitions";
 import { createEventBridgePublisher } from "./publisher";
-import type { EventPublisher } from "./types";
+import { recordEvent } from "./record";
+import { EventRejectedError, type EventInput, type EventPublisher } from "./types";
 
 /**
  * Runs the event pipeline's background work inside the server process. See docs/EVENT_PIPELINE.md.
  *
- * Off unless YPN_EVENT_WORKERS names at least one worker and DATABASE_URL is set:
+ * Off unless YPN_EVENT_WORKERS names at least one worker and DATABASE_URL is set. With a worker
+ * on, the app also records its events (sign-ins, leads, bookings, loan stages, plans) unless
+ * YPN_EVENT_RECORDING=off; YPN_EVENT_RECORDING=on records with no worker running.
+ *
+ * The workers:
  *
  *   outbox       Publishes recorded events to the event bus (needs YPN_EVENT_BUS).
  *   metrics      Rebuilds the daily rollups, hourly.
@@ -30,6 +36,8 @@ const ALL_WORKERS: EventWorker[] = ["outbox", "metrics", "maintenance"];
 
 export interface EventPipelineSettings {
   workers: EventWorker[];
+  /** The app records its events (emitEvent). */
+  recording: boolean;
   /** EventBridge bus name or ARN. */
   busName: string | null;
   source: string;
@@ -68,6 +76,16 @@ export function resolveEventSettings(env: NodeJS.ProcessEnv = process.env): Even
     workers = workers.filter((name) => name !== "outbox");
   }
 
+  // Recording follows the workers unless it is set on its own.
+  const rawRecording = env.YPN_EVENT_RECORDING?.trim().toLowerCase();
+  let recording = workers.length > 0;
+  if (rawRecording === "on" || rawRecording === "off") recording = rawRecording === "on";
+  else if (rawRecording) warnings.push(`YPN_EVENT_RECORDING="${rawRecording}" is not on or off: ${recording ? "recording" : "not recording"}.`);
+  if (recording && !env.DATABASE_URL?.trim()) {
+    warnings.push("YPN_EVENT_RECORDING is on but DATABASE_URL is not set: no event is recorded.");
+    recording = false;
+  }
+
   let timeZone = env.YPN_METRICS_TIMEZONE?.trim() || "UTC";
   try {
     new Intl.DateTimeFormat("en-US", { timeZone });
@@ -90,6 +108,7 @@ export function resolveEventSettings(env: NodeJS.ProcessEnv = process.env): Even
 
   return {
     workers,
+    recording,
     busName,
     source: env.YPN_EVENT_SOURCE?.trim() || "ypnus.app",
     region: env.YPN_EVENT_BUS_REGION?.trim() || undefined,
@@ -103,6 +122,12 @@ export function resolveEventSettings(env: NodeJS.ProcessEnv = process.env): Even
 /** Counts and times only: never an event, an id or an error message (this is shown in /api/health). */
 export interface EventPipelineStatus {
   workers: EventWorker[];
+  /** The app is recording its events. */
+  recording: boolean;
+  /** Events waiting in memory to be written (the database was busy or unreachable). */
+  queued: number;
+  /** Events not recorded: refused as invalid, or the in-memory queue was full. */
+  dropped: number;
   /** Connected to the database with the tables in place. */
   ready: boolean;
   pending: number | null;
@@ -117,6 +142,9 @@ export interface EventPipelineStatus {
 
 const IDLE_STATUS: EventPipelineStatus = {
   workers: [],
+  recording: false,
+  queued: 0,
+  dropped: 0,
   ready: false,
   pending: null,
   dead: null,
@@ -133,6 +161,8 @@ export interface EventPipelineOptions {
   log?: (message: string) => void;
   workerId?: string;
   batchSize?: number;
+  /** Wait this long after a failed connection before trying the database again. */
+  reconnectAfterMs?: number;
 }
 
 const OUTBOX_IDLE_MS = 2_000;
@@ -144,6 +174,15 @@ const METRICS_EVERY_MS = 60 * 60 * 1000;
 const MAINTENANCE_EVERY_MS = 6 * 60 * 60 * 1000;
 const DELIVERED_KEPT_DAYS = 90;
 const RECONNECT_AFTER_MS = 30_000;
+const CONNECT_FAILURE_LOG_EVERY_MS = 10 * 60 * 1000;
+/** Events held in memory while the database is unreachable. Beyond this they are dropped and counted. */
+const MAX_QUEUED_EVENTS = 1_000;
+const RECORD_RETRY_MS = 10_000;
+/** An event the database keeps refusing is dropped after this many tries, so it cannot hold the rest back. */
+const MAX_RECORD_ATTEMPTS = 5;
+
+/** An event as the app emits it: the key is optional (a one-off event gets its own). */
+export type EmittedEvent = Omit<EventInput, "idempotencyKey"> & { idempotencyKey?: string };
 
 export class EventPipeline {
   private readonly settings: EventPipelineSettings;
@@ -152,13 +191,17 @@ export class EventPipeline {
   private readonly log: (message: string) => void;
   private readonly workerId: string;
   private readonly batchSize: number;
+  private readonly reconnectAfterMs: number;
 
   private client: SqlClient | null = null;
   private connecting: Promise<SqlClient | null> | null = null;
   private lastConnectAt = Number.NEGATIVE_INFINITY;
+  private lastConnectFailureLoggedAt = Number.NEGATIVE_INFINITY;
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private stopped = true;
   private readonly state: EventPipelineStatus;
+  private readonly outgoing: Array<{ event: EventInput; attempts: number }> = [];
+  private draining: Promise<void> | null = null;
 
   constructor(options: EventPipelineOptions) {
     this.settings = options.settings;
@@ -166,12 +209,13 @@ export class EventPipeline {
     this.log = options.log ?? ((message) => console.log(`[events] ${message}`));
     this.workerId = options.workerId ?? `${os.hostname()}:${process.pid}:${Math.random().toString(36).slice(2, 8)}`;
     this.batchSize = options.batchSize ?? 50;
+    this.reconnectAfterMs = options.reconnectAfterMs ?? RECONNECT_AFTER_MS;
     this.publisher =
       options.publisher ??
       (this.settings.busName
         ? createEventBridgePublisher({ busName: this.settings.busName, source: this.settings.source, region: this.settings.region })
         : null);
-    this.state = { ...IDLE_STATUS, workers: [...this.settings.workers] };
+    this.state = { ...IDLE_STATUS, workers: [...this.settings.workers], recording: this.settings.recording };
   }
 
   status(): EventPipelineStatus {
@@ -180,7 +224,7 @@ export class EventPipeline {
 
   /** Starts the configured workers in the background. Never throws and never blocks. */
   start(): void {
-    if (!this.stopped || this.settings.workers.length === 0) return;
+    if (!this.stopped || (this.settings.workers.length === 0 && !this.settings.recording)) return;
     this.stopped = false;
     const has = (worker: EventWorker) => this.settings.workers.includes(worker);
     // Staggered, so a restart does not start every job in the same second as the site itself.
@@ -188,7 +232,66 @@ export class EventPipeline {
     if (has("maintenance")) this.later(15_000, () => this.repeat(MAINTENANCE_EVERY_MS, () => this.runMaintenancePass()));
     if (has("outbox")) this.later(30_000, () => this.outboxLoop());
     if (has("metrics")) this.later(120_000, () => this.repeat(METRICS_EVERY_MS, () => this.runMetricsPass()));
-    this.log(`workers started: ${this.settings.workers.join(", ")}`);
+    this.log(`started: workers ${this.settings.workers.join(", ") || "none"}; recording ${this.settings.recording ? "on" : "off"}`);
+  }
+
+  /**
+   * Queues one event to be written in the background. Returns at once and never throws: what
+   * the app was doing (a sign-in, a booking, a payment) must not wait for, or fail on, its event.
+   *
+   * These events describe writes to the data file, which cannot share a transaction with
+   * PostgreSQL. So they are best effort: an event is lost if the server stops in the moment
+   * between the write and the record. Use `recordEvent` inside the write's own transaction
+   * where the write is in PostgreSQL.
+   */
+  record(emitted: EmittedEvent): void {
+    if (!this.settings.recording || this.stopped) return;
+    if (this.outgoing.length >= MAX_QUEUED_EVENTS) {
+      this.state.dropped += 1;
+      return;
+    }
+    this.outgoing.push({
+      // The time is fixed now, so waiting in the queue does not move the event.
+      event: { ...emitted, idempotencyKey: emitted.idempotencyKey ?? `auto:${randomUUID()}`, occurredAt: emitted.occurredAt ?? new Date() },
+      attempts: 0,
+    });
+    this.state.queued = this.outgoing.length;
+    void this.flush();
+  }
+
+  /** Writes what is queued. Resolves when the queue is empty or the database cannot take more for now. */
+  flush(): Promise<void> {
+    this.draining ??= this.drain().finally(() => {
+      this.draining = null;
+      this.state.queued = this.outgoing.length;
+      if (this.outgoing.length > 0) this.later(RECORD_RETRY_MS, () => void this.flush());
+    });
+    return this.draining;
+  }
+
+  private async drain(): Promise<void> {
+    while (this.outgoing.length > 0 && !this.stopped) {
+      const client = await this.ready();
+      if (!client) return;
+      const next = this.outgoing[0];
+      try {
+        await recordEvent(client, next.event);
+      } catch (error) {
+        if (error instanceof EventRejectedError) {
+          // A bug at the call site. The message names the field, never its value.
+          this.state.dropped += 1;
+          this.log(`refused a ${next.event.type} event: ${error.message}`);
+        } else {
+          next.attempts += 1;
+          this.state.failures += 1;
+          if (next.attempts < MAX_RECORD_ATTEMPTS) return;
+          this.state.dropped += 1;
+          this.log(`gave up recording a ${next.event.type} event after ${MAX_RECORD_ATTEMPTS} tries: ${error instanceof Error ? error.name : "error"}`);
+        }
+      }
+      this.outgoing.shift();
+      this.state.queued = this.outgoing.length;
+    }
   }
 
   async stop(): Promise<void> {
@@ -256,7 +359,7 @@ export class EventPipeline {
   private async ready(): Promise<SqlClient | null> {
     if (this.client) return this.client;
     if (this.connecting) return this.connecting;
-    if (Date.now() - this.lastConnectAt < RECONNECT_AFTER_MS) return null;
+    if (Date.now() - this.lastConnectAt < this.reconnectAfterMs) return null;
     this.lastConnectAt = Date.now();
     this.connecting = (async () => {
       let client: SqlClient | null = null;
@@ -270,11 +373,16 @@ export class EventPipeline {
         }
         this.client = client;
         this.state.ready = true;
+        this.lastConnectFailureLoggedAt = Number.NEGATIVE_INFINITY;
         return client;
       } catch (error) {
         await client?.close().catch(() => undefined);
         this.state.ready = false;
-        this.log(`could not prepare the database: ${error instanceof Error ? error.name : "error"}`);
+        // Tried every half minute while the database is away; said once every ten minutes.
+        if (Date.now() - this.lastConnectFailureLoggedAt >= CONNECT_FAILURE_LOG_EVERY_MS) {
+          this.lastConnectFailureLoggedAt = Date.now();
+          this.log(`could not prepare the database: ${error instanceof Error ? error.name : "error"}`);
+        }
         return null;
       } finally {
         this.connecting = null;
@@ -330,13 +438,13 @@ export class EventPipeline {
 const KEY = Symbol.for("ypnusa.event-pipeline");
 const holder = globalThis as unknown as Record<symbol, EventPipeline | undefined>;
 
-/** Called once when the server starts. Does nothing unless YPN_EVENT_WORKERS is set. */
+/** Called once when the server starts. Does nothing unless a worker or recording is switched on. */
 export function startEventPipeline(): void {
   if (holder[KEY]) return;
   const settings = resolveEventSettings();
   for (const warning of settings.warnings) console.warn(`[events] ${warning}`);
   const database = databaseSettings();
-  if (settings.workers.length === 0 || !database) return;
+  if ((settings.workers.length === 0 && !settings.recording) || !database) return;
   const pipeline = new EventPipeline({
     settings,
     // Its own pool: two connections, and room for a rollup to run longer than a web request may.
@@ -348,4 +456,26 @@ export function startEventPipeline(): void {
 
 export function eventPipelineStatus(): EventPipelineStatus {
   return holder[KEY]?.status() ?? { ...IDLE_STATUS };
+}
+
+/** True when the app is recording events. Lets a call site skip work that only an event needs. */
+export function eventRecordingOn(): boolean {
+  return holder[KEY]?.status().recording ?? false;
+}
+
+/**
+ * Records one app event in the background (see EventPipeline.record). Does nothing when
+ * recording is off, which is the default. Never throws.
+ */
+export function emitEvent(event: EmittedEvent): void {
+  try {
+    holder[KEY]?.record(event);
+  } catch {
+    // An event must never break what the app was doing.
+  }
+}
+
+/** Replaces the process-wide pipeline. Tests only. */
+export function replaceEventPipelineForTests(next: EventPipeline | null): void {
+  holder[KEY] = next ?? undefined;
 }

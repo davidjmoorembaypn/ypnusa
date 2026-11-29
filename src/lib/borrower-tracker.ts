@@ -15,6 +15,7 @@ import {
   type FollowUpDue,
   type LoanStage,
 } from "./loan-stage";
+import { emitStageChange } from "./events/app-events";
 import type { CrmLeadRecord, LoanOfficerRecord } from "./types";
 
 /**
@@ -214,6 +215,7 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
 
   const ids = trackerOfficerIds(viewer);
   let result: TrackerUpdateResult = { ok: false, code: "NOT_FOUND", error: "That borrower isn't in your list." };
+  const moved: { change?: Parameters<typeof emitStageChange>[0] } = {};
   writeDb((db) => {
     const lead = db.borrowerLeads.find((item) => item.id === leadId);
     if (!lead || !ids.has(lead.assignedLoId)) return;
@@ -234,6 +236,7 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
     }
     if (isLoanStage(update.stage) && loanStageOf(crm.status) !== update.stage) {
       const wasInContract = isInContractStage(loanStageOf(crm.status));
+      moved.change = { leadId: lead.id, loId: lead.assignedLoId, from: loanStageOf(crm.status), to: update.stage, zip: lead.answers.zip, via: "officer" };
       crm.status = update.stage;
       crm.stageUpdatedAt = now.toISOString();
       // Entering contract queues the closing checklist and new-home emails, once per lead.
@@ -254,5 +257,7 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
       borrower: { leadId: lead.id, stage: loanStageOf(crm.status), note: crm.officerNote ?? "", followUpOn: crm.followUpOn },
     };
   });
+  // After the write, never inside it: an event is recorded only for a stage that was saved.
+  if (moved.change) emitStageChange(moved.change);
   return result;
 }

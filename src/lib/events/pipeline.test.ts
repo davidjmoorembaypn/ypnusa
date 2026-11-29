@@ -14,6 +14,7 @@ describe("event pipeline settings", () => {
   it("is off with nothing set, and stays off without a database", () => {
     const none = resolveEventSettings(env({}));
     assert.deepEqual(none.workers, []);
+    assert.equal(none.recording, false);
     assert.deepEqual(none.warnings, []);
     assert.equal(none.source, "ypnus.app");
     assert.equal(none.timeZone, "UTC");
@@ -52,6 +53,22 @@ describe("event pipeline settings", () => {
     }
     const noMaintenance = resolveEventSettings(env({ DATABASE_URL: "postgres://example", YPN_EVENT_WORKERS: "metrics", YPN_EVENT_RETENTION_MONTHS: "12" }));
     assert.equal(noMaintenance.retentionMonths, null);
+  });
+
+  it("records the app's events whenever a worker runs, unless recording is set on its own", () => {
+    const database = { DATABASE_URL: "postgres://example" };
+    assert.equal(resolveEventSettings(env({ ...database, YPN_EVENT_WORKERS: "metrics" })).recording, true);
+    assert.equal(resolveEventSettings(env({ ...database, YPN_EVENT_WORKERS: "metrics", YPN_EVENT_RECORDING: "off" })).recording, false);
+    // Recording with no worker: events are stored and wait for a worker to be switched on.
+    const recordOnly = resolveEventSettings(env({ ...database, YPN_EVENT_RECORDING: "on" }));
+    assert.deepEqual({ workers: recordOnly.workers, recording: recordOnly.recording }, { workers: [], recording: true });
+
+    const noDatabase = resolveEventSettings(env({ YPN_EVENT_RECORDING: "on" }));
+    assert.equal(noDatabase.recording, false);
+    assert.equal(noDatabase.warnings.length, 1);
+    const typo = resolveEventSettings(env({ ...database, YPN_EVENT_WORKERS: "metrics", YPN_EVENT_RECORDING: "yes" }));
+    assert.equal(typo.recording, true);
+    assert.equal(typo.warnings.length, 1);
   });
 
   it("falls back to UTC for a time zone name that does not exist", () => {
@@ -264,3 +281,114 @@ describe("event pipeline workers", () => {
     assert.ok(!lines.some((line) => line.includes("10.0.0.5")));
   });
 });
+
+describe("recording the app's events in the background", () => {
+  let client: SqlClient;
+  /** The shared in-process database, with a `close` that leaves it open for the next test. */
+  let shared: SqlClient;
+  const lines: string[] = [];
+  const settings = resolveEventSettings(env({ DATABASE_URL: "postgres://example", YPN_EVENT_RECORDING: "on" }));
+  const count = async (sql: string) => Number((await client.query<{ n: string }>(sql)).rows[0].n);
+
+  before(async () => {
+    client = await createPgliteClient();
+    await runSchemaMigrations(client);
+    shared = { ...client, close: async () => undefined };
+  });
+  after(() => client.close());
+
+  it("writes what the app emits, in order, with the time it happened and a key of its own", async () => {
+    const recorder = new EventPipeline({ settings, connect: async () => shared, log: (line) => lines.push(line) });
+    recorder.start();
+    const happened = new Date(Date.now() - 60_000);
+    recorder.record({ type: "user.login", source: "web", userId: "lo_1", occurredAt: happened });
+    recorder.record({ idempotencyKey: "lead.created:lead_1", type: "lead.created", source: "intake", userId: "lo_1", territoryId: "93618" });
+    // The same lead again: recorded once.
+    recorder.record({ idempotencyKey: "lead.created:lead_1", type: "lead.created", source: "intake", userId: "lo_1", territoryId: "93618" });
+    await recorder.flush();
+
+    const stored = await client.query<{ event_type: string; idempotency_key: string; event_time: Date }>(
+      "select event_type, idempotency_key, event_time from events order by recorded_at, event_type desc",
+    );
+    assert.deepEqual(stored.rows.map((row) => row.event_type), ["user.login", "lead.created"]);
+    assert.match(stored.rows[0].idempotency_key, /^auto:[0-9a-f-]{36}$/);
+    assert.equal(new Date(stored.rows[0].event_time).toISOString(), happened.toISOString());
+    assert.equal(await count("select count(*) as n from event_outbox where status = 'pending'"), 2);
+    assert.deepEqual({ queued: recorder.status().queued, dropped: recorder.status().dropped, recording: recorder.status().recording }, { queued: 0, dropped: 0, recording: true });
+    await recorder.stop();
+  });
+
+  it("drops an event that is refused, says so by field only, and still records the ones after it", async () => {
+    await client.exec("truncate events, event_keys, event_outbox");
+    const recorder = new EventPipeline({ settings, connect: async () => shared, log: (line) => lines.push(line) });
+    recorder.start();
+    recorder.record({ type: "lead.created", source: "intake", payload: { contact: "borrower@example.com" } });
+    recorder.record({ type: "user.login", source: "web", userId: "lo_1" });
+    await recorder.flush();
+    assert.equal(await count("select count(*) as n from events"), 1);
+    assert.equal(recorder.status().dropped, 1);
+    assert.ok(lines.some((line) => line.includes("refused a lead.created event")));
+    assert.ok(!lines.some((line) => line.includes("borrower@example.com")));
+    await recorder.stop();
+  });
+
+  it("holds events while the database is unreachable and writes them when it is back", async () => {
+    await client.exec("truncate events, event_keys, event_outbox");
+    let down = true;
+    const recorder = new EventPipeline({
+      settings,
+      connect: async () => {
+        if (down) throw Object.assign(new Error("connect ECONNREFUSED"), { name: "ConnectionError" });
+        return shared;
+      },
+      log: (line) => lines.push(line),
+      reconnectAfterMs: 0,
+    });
+    recorder.start();
+    recorder.record({ type: "user.login", source: "web", userId: "lo_1" });
+    recorder.record({ type: "user.login", source: "web", userId: "lo_2" });
+    await recorder.flush();
+    assert.equal(recorder.status().queued, 2);
+    assert.equal(await count("select count(*) as n from events"), 0);
+
+    down = false;
+    await recorder.flush();
+    assert.equal(recorder.status().queued, 0);
+    assert.equal(await count("select count(*) as n from events"), 2);
+    await recorder.stop();
+  });
+
+  it("keeps at most 1,000 events in memory and counts the rest as dropped", async () => {
+    const recorder = new EventPipeline({
+      settings,
+      connect: async () => {
+        throw new Error("down");
+      },
+      log: () => undefined,
+    });
+    recorder.start();
+    for (let index = 0; index < 1_005; index += 1) recorder.record({ type: "territory.viewed", source: "web", territoryId: "93618" });
+    await recorder.flush();
+    assert.deepEqual({ queued: recorder.status().queued, dropped: recorder.status().dropped }, { queued: 1_000, dropped: 5 });
+    await recorder.stop();
+  });
+
+  it("records nothing when recording is off or the pipeline was never started", async () => {
+    await client.exec("truncate events, event_keys, event_outbox");
+    const off = new EventPipeline({
+      settings: resolveEventSettings(env({ DATABASE_URL: "postgres://example", YPN_EVENT_WORKERS: "metrics", YPN_EVENT_RECORDING: "off" })),
+      connect: async () => shared,
+      log: () => undefined,
+    });
+    off.start();
+    off.record({ type: "user.login", source: "web", userId: "lo_1" });
+    await off.flush();
+    await off.stop();
+
+    const neverStarted = new EventPipeline({ settings, connect: async () => shared, log: () => undefined });
+    neverStarted.record({ type: "user.login", source: "web", userId: "lo_1" });
+    await neverStarted.flush();
+    assert.equal(await count("select count(*) as n from events"), 0);
+  });
+});
+

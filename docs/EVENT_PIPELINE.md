@@ -6,8 +6,25 @@ published to an AWS event bus, archived to S3, and rolled up into daily totals p
 **It is off.** With no settings changed the site behaves exactly as before: the tables are created the next time
 the site starts with `DATABASE_URL` set, and nothing reads or writes them.
 
-**Nothing records events yet.** This change adds the pipeline and its workers. Calling `recordEvent` from the
-places where things happen (payments, leads, sign-ins) is a separate step, described in section 6.
+Once it is switched on (section 3), the app records these as they happen:
+
+| What happened | Event | Counted in |
+| --- | --- | --- |
+| A loan officer signed in | `user.login` | logins |
+| A borrower lead was created | `lead.created` | leads, per officer and per ZIP code |
+| A borrower booked a call | `lead.appointment.booked` | appointments |
+| A lead reached "contacted" | `lead.contacted` | contacts |
+| A lead reached "application" | `loan.application.completed` | applications |
+| A lead reached "closed" | `loan.funded` | funded loans |
+| Any other move between loan stages | `loan.stage.changed` | stored and published, not counted |
+| A loan officer sent Cerebro a message | `cerebro.prompt` | AI interactions |
+| Someone checked whether a ZIP code is open | `territory.viewed` | views, per ZIP code |
+| A plan became active (paid) | `subscription.started` | plans started, monthly revenue |
+| A paid plan was cancelled | `subscription.cancelled` | plans cancelled, monthly revenue |
+| A trial started, or ended without paying | `subscription.trial_started`, `subscription.trial_cancelled` | stored and published, not counted |
+
+An event carries ids and a ZIP code. It never carries a borrower's name, email, phone number, or anything
+they typed, and a Cerebro event never carries the message.
 
 Code: [src/lib/events](../src/lib/events). Tables: `0002_event_pipeline` in
 [src/lib/persistence/schema.ts](../src/lib/persistence/schema.ts). AWS resources:
@@ -21,6 +38,9 @@ Code: [src/lib/events](../src/lib/events). Tables: `0002_event_pipeline` in
 the app, inside the business write's transaction
    └─ recordEvent ──► events          (one month per partition)
                   └─► event_outbox    (waiting to be published)
+
+the app, after a write to the data file (leads, bookings, sign-ins, loan stages)
+   └─ emitEvent ──► a small in-memory queue ──► the same two tables, in the background
 
 outbox worker   ──► claims rows (for update skip locked) ──► event bus ──► Firehose ──► S3 archive
 metrics worker  ──► events ──► user_daily_metrics, territory_daily_metrics, revenue_daily_metrics
@@ -46,7 +66,8 @@ need `DATABASE_URL` ([POSTGRES_PHASE1.md](POSTGRES_PHASE1.md)); none of them dep
 
 | Setting | Values | What it does |
 | --- | --- | --- |
-| `YPN_EVENT_WORKERS` | empty (default), or any of `outbox`, `metrics`, `maintenance`, or `all` | Which workers this server runs. Empty: none. |
+| `YPN_EVENT_WORKERS` | empty (default), or any of `outbox`, `metrics`, `maintenance`, or `all` | Which workers this server runs. Empty: none. With any worker on, the app also records its events. |
+| `YPN_EVENT_RECORDING` | `on` or `off` | Only to differ from the line above: `off` runs workers without recording, `on` records with no worker (events then wait). |
 | `YPN_EVENT_BUS` | the event bus name or ARN | Where the outbox worker publishes. Without it the outbox worker does not start and events wait. |
 | `YPN_EVENT_BUS_REGION` | an AWS region | Only when the bus is in another region than the server. |
 | `YPN_EVENT_SOURCE` | default `ypnus.app` | The `source` on every published event. The publish permission matches on it. |
@@ -91,6 +112,9 @@ The `events` part of the answer. Counts and times only.
 | Field | Healthy value | What it means |
 | --- | --- | --- |
 | `workers` | the workers you set | Empty means the pipeline is off. |
+| `recording` | `true` | The app is recording its events. |
+| `queued` | `0` | Events held in memory because the database was busy or unreachable. They are written when it is back. |
+| `dropped` | `0` | Events not recorded: more than 1,000 were waiting, or one was refused as invalid (the log says which kind). |
 | `ready` | `true` | Connected, tables in place, this month's partition created. |
 | `pending` | low, not climbing | Events waiting to be published. Climbing: the bus is unreachable or the server may not publish to it. |
 | `oldestPendingSeconds` | under a few minutes | How long the oldest waiting event has waited. |
@@ -103,8 +127,13 @@ The `events` part of the answer. Counts and times only.
 
 ## 5. What is guaranteed, and what is not
 
-- **An event exists exactly when its business write does.** The event, its outbox row and its idempotency key
-  are written by one statement, in the caller's transaction.
+- **An event recorded with `recordEvent` exists exactly when its business write does.** The event, its outbox
+  row and its idempotency key are written by one statement, in the caller's transaction.
+- **The events the app records today are best effort.** Leads, bookings, sign-ins, loan stages and (until the
+  move to PostgreSQL is finished) plans are written to the data file, which cannot share a transaction with
+  PostgreSQL. Their events are written just after, in the background, and never slow down or fail what the
+  visitor was doing. An event is lost if the server stops in the moment between the two, or if the database
+  stays unreachable while more than 1,000 events wait. `dropped` in `/api/health` counts the second case.
 - **The same idempotency key is recorded once**, even when a retry carries a different time.
 - **Publishing is at least once, not exactly once.** A server can publish an event and stop before marking it;
   the event is then published again. Whatever reads the bus or the archive de-duplicates on the event `id`.
@@ -124,6 +153,12 @@ The `events` part of the answer. Counts and times only.
 ---
 
 ## 6. For developers: recording an event
+
+The events in the table at the top are emitted from [src/lib/events/app-events.ts](../src/lib/events/app-events.ts):
+one small function per event, called from the one place each thing happens. To add an event for a write that
+lives in the data file, add a function there and call it after the write. It returns at once and never throws.
+
+For a write that lives in PostgreSQL, record the event inside the write's own transaction instead:
 
 ```ts
 import { recordEvent } from "@/lib/events/record";
@@ -145,9 +180,8 @@ await client.transaction(async (tx) => {
 
 - Pass the transaction of the business write. Outside a transaction the event is still written atomically,
   but it is no longer tied to the write it describes.
-- Only writes that already live in PostgreSQL can be tied to an event this way. Today that is plans and the
-  ZIP code ledger. Leads, sign-ins and chats are still in the data file until Phase 2, so events for them
-  cannot be transactional yet.
+- Only writes that already live in PostgreSQL can be tied to an event this way. Leads, sign-ins and chats are
+  still in the data file until Phase 2, so their events go through `emitEvent` and are best effort.
 - Money goes in `amountCents` (the loan amount on `loan.funded`, the monthly price on `subscription.*`).
 - The rollups count the types in `COUNTED_EVENTS`. Any other type is stored and published, not counted.
 - Tests: `npm test` covers the pipeline on an in-process PostgreSQL. The tests that need several connections
@@ -195,7 +229,9 @@ inline policy (replace the region, account and bus name):
 
 ## 8. What this does not do
 
-- It does not record any event by itself (section 6).
+- It does not record the loan amount on `loan.funded`: the app does not hold one. Funded loans are counted;
+  `funded_amount_cents` stays 0 until an amount is captured.
+- It does not record page views. `territory.viewed` is an explicit ZIP code check, not a visit to a ZIP code page.
 - It does not add Timestream, Redshift or machine-learning pipelines. The S3 archive is the starting point
   for those: one JSON event per line, under `events/year=/month=/day=/`.
 - It does not publish metrics to CloudWatch from the app. The queue is in `/api/health`; the two alarms in

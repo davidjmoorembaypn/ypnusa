@@ -1,3 +1,5 @@
+import { emitPlanChange } from "@/lib/events/app-events";
+import { eventRecordingOn } from "@/lib/events/pipeline";
 import { onePlanAtATime, retryStaleWrites, subscriptionRepository } from "@/lib/repositories";
 import { generateId } from "@/lib/id";
 import { logApiError } from "@/lib/http";
@@ -175,7 +177,41 @@ function reportedTier(record: RevenueSubscriptionRecord): PricingTierId | undefi
  */
 export function applyFulfillmentEvent(payload: FulfillmentPayload): Promise<FulfillmentResult> {
   const planKey = typeof payload.stripeSubscriptionId === "string" ? payload.stripeSubscriptionId.trim() : null;
-  return onePlanAtATime(planKey, () => retryStaleWrites(() => applyFulfillmentEventOnce(payload)));
+  // With event recording off (the default) this is exactly the line it always was.
+  if (!eventRecordingOn()) return onePlanAtATime(planKey, () => retryStaleWrites(() => applyFulfillmentEventOnce(payload)));
+  return onePlanAtATime(planKey, async () => {
+    const before = await planBefore(planKey);
+    const result = await retryStaleWrites(() => applyFulfillmentEventOnce(payload));
+    if (before !== "unknown" && result.ok && result.applied) void recordPlanChange(before?.status ?? null, result.subscriptionId);
+    return result;
+  });
+}
+
+/**
+ * The plan as it was before a payment event is applied (null: it did not exist), so the event
+ * pipeline can tell a plan that just became active from one that already was. Never fails the
+ * payment: when it cannot be read, the answer is "unknown" and no event is recorded.
+ */
+async function planBefore(
+  stripeSubscriptionId: string | null | undefined,
+): Promise<Pick<RevenueSubscriptionRecord, "id" | "status"> | null | "unknown"> {
+  if (!stripeSubscriptionId) return "unknown";
+  try {
+    const plan = await subscriptionRepository().findByStripeSubscriptionId(stripeSubscriptionId);
+    return plan ? { id: plan.id, status: plan.status } : null;
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Reads the plan as saved and records its change, in the background. Never throws. */
+async function recordPlanChange(before: RevenueSubscriptionRecord["status"] | null, subscriptionId: string): Promise<void> {
+  try {
+    const plan = await subscriptionRepository().findById(subscriptionId);
+    if (plan) emitPlanChange(before, plan);
+  } catch {
+    // The payment has been applied; its event is best effort.
+  }
 }
 
 async function applyFulfillmentEventOnce(payload: FulfillmentPayload): Promise<FulfillmentResult> {
@@ -421,7 +457,15 @@ export function lockZipOnPaidInvoice(input: {
   amountPaidCents: number;
   invoiceStatus: string | null | undefined;
 }): Promise<PaidInvoiceLockResult> {
-  return onePlanAtATime(input.stripeSubscriptionId, () => retryStaleWrites(() => lockZipOnPaidInvoiceOnce(input)));
+  // With event recording off (the default) this is exactly the line it always was.
+  if (!eventRecordingOn()) return onePlanAtATime(input.stripeSubscriptionId, () => retryStaleWrites(() => lockZipOnPaidInvoiceOnce(input)));
+  return onePlanAtATime(input.stripeSubscriptionId, async () => {
+    const before = await planBefore(input.stripeSubscriptionId);
+    const result = await retryStaleWrites(() => lockZipOnPaidInvoiceOnce(input));
+    // A trial's first real payment is what makes the plan active.
+    if (before !== "unknown" && before && result.applied) void recordPlanChange(before.status, before.id);
+    return result;
+  });
 }
 
 async function lockZipOnPaidInvoiceOnce(input: {

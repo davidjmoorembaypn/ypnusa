@@ -1,6 +1,7 @@
 import { DEFAULT_TIME_ZONE, sendBookingConfirmation } from "./appointments";
 import { ensureHouseOfficer, HOUSE_OFFICER_ID } from "./crm";
 import { appendAppointment, cancelPendingFollowUps, readDb } from "./db";
+import { emitAppointmentBooked } from "./events/app-events";
 import { googleAccessToken, googleOAuthConfigured } from "./google-calendar";
 import { requestProviderJson } from "./outbound";
 import { generateId } from "./id";
@@ -486,6 +487,7 @@ export async function bookAppointment(input: {
   };
 
   appendAppointment(record);
+  emitAppointmentBooked({ id: record.id, loId: record.loId, leadId: record.borrowerLeadId });
   // The borrower has a call booked, so the "would you like to book a call?" follow-ups that
   // are still queued for them must not go out.
   cancelPendingFollowUps(input.borrowerLeadId);

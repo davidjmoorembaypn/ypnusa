@@ -12,6 +12,10 @@ const wp = makeWpSectionRoute(WP_MARKET_PAGES, "/markets");
 
 type Params = { params: Promise<{ slug: string }> };
 
+// Only the market pages listed below exist. Any other address is a plain 404 instead of a
+// page rendered and saved for each made-up slug that crawlers try (e.g. /markets/zip-95856).
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return [...METRO_MARKETS.map((m) => ({ slug: m.slug })), ...wp.generateStaticParams()];
 }

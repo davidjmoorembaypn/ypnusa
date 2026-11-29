@@ -182,7 +182,11 @@ up automatically on the server, under `/var/backups/ypnusa/`:
 
 - Every backup is checked before it is kept: a copy that isn't valid, or that looks emptied out, is refused.
 - An off-server copy to Amazon S3 is made only if the server setting `YPNUSA_BACKUP_S3_URI` is filled in. Without it,
-  backups exist only on the server itself.
+  backups exist only on the server itself. On the live server it is set (bucket `ypnusa-backups-573745863689`, kept 90
+  days). The server has no instance role of its own, so the backup service reads the AWS keys that the Systems Manager
+  agent keeps fresh: the drop-in `/etc/systemd/system/ypnusa-backup.service.d/offhost-s3.conf` sets
+  `AWS_SHARED_CREDENTIALS_FILE=/var/lib/amazon/ssm/credentials` and `AWS_DEFAULT_REGION=us-east-2`. That role may only
+  add files under `ypnusa/` in the bucket. A new server needs the same drop-in.
 - Restoring a backup replaces the live data, so do it only with a developer. The restore tool
   (`ypnusa-restore`, source in [aws/ops/ypnusa-restore.sh](../aws/ops/ypnusa-restore.sh)) keeps a copy of the
   current data first and puts it back automatically if the site doesn't come up healthy.
@@ -210,10 +214,15 @@ The settings that matter most, by name only:
 | `YPNUSA_BACKUP_S3_URI` | Off-server backup copies. | Backups stay on the server only. |
 | `TWILIO_AUTH_TOKEN` | Confirms that calls and texts really come from Twilio, including a borrower's STOP reply. | The voice line and STOP handling refuse every request. See [COMPLIANCE_MESSAGING.md](COMPLIANCE_MESSAGING.md). |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_FROM_NUMBER` | Send borrower follow-up texts from the site's Twilio number. | No texts are sent. |
-| `DATABASE_URL`, `YPN_LEDGER_STORE`, `YPN_SUBSCRIPTION_STORE` | The move of paid plans and ZIP code locks to a PostgreSQL database, step by step. See [POSTGRES_PHASE1.md](POSTGRES_PHASE1.md). | The site uses the data file only, as it always has. |
+| `DATABASE_URL`, `DATABASE_CA_FILE`, `YPN_LEDGER_STORE`, `YPN_SUBSCRIPTION_STORE` | The move of paid plans and ZIP code locks to a PostgreSQL database, step by step. See [POSTGRES_PHASE1.md](POSTGRES_PHASE1.md). | The site uses the data file only, as it always has. |
+| `LEAD_ALERT_MLO_EMAILS` | `true` emails each new lead to the loan officer it is routed to (never the house account or a sample officer). On since Nov 29, 2026. | Only the house inbox gets new-lead emails. |
 
 `ANTHROPIC_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY` and the three `TWILIO_` settings can instead be saved in
 AWS Systems Manager Parameter Store (us-east-2) as SecureString parameters named `/ypnusa/<SETTING>`;
 `sudo ypnusa-load-secrets` copies them into `app.env` and restarts the site only when something changed.
 
 Never paste any of these values into GitHub, a chat, an email or a document.
+
+The app's own unit has one drop-in, `/etc/systemd/system/ypnusa.service.d/clean-stop.conf`, with
+`SuccessExitStatus=143`: Node exits with 143 when systemd stops it, and without the line every normal restart is
+logged as "Failed with result 'exit-code'". New servers get the line from [aws/bootstrap/new-server.sh](../aws/bootstrap/new-server.sh).

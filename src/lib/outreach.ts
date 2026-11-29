@@ -11,6 +11,7 @@ import { BUSINESS_ADDRESS_LINE, BUSINESS_NAME } from "./business-profile";
 import { applyComplianceGuardrails, describeBlock } from "./compliance/guardrails";
 import { escapeHtml, sendEmail } from "./email";
 import { borrowerFacingOfficer } from "./crm";
+import { inContractBody, inContractSubject, inPartnerServiceArea, isInContractPlan, partnerOffersOn } from "./in-contract-emails";
 import { unsubscribeHeaders, unsubscribeUrl } from "./unsubscribe-link";
 
 export interface OutreachContext {
@@ -66,6 +67,8 @@ const outreachCopy: Record<FollowUpPlan, (firstName: string, officerName: string
     `Hi ${firstName}, are you any closer to a purchase or refinance decision? ${officerName} can refresh your options and next steps.`,
   day_90_check_in: (firstName, officerName) =>
     `Hi ${firstName}, this is your 90-day YPN USA check-in. Reply if you would like ${officerName} to prepare an updated mortgage game plan.`,
+  in_contract_checklist_email: (firstName, officerName) => inContractBody("in_contract_checklist_email", firstName, officerName),
+  in_contract_home_prep_email: (firstName, officerName) => inContractBody("in_contract_home_prep_email", firstName, officerName),
 };
 
 function firstName(name?: string): string {
@@ -83,6 +86,14 @@ export function composeOutreach(
 ): { subject: string; body: string } {
   // A seeded demo officer never reaches a real borrower by name (see crm.ts borrowerFacingOfficer).
   const officer = borrowerFacingOfficer(context.officer);
+  if (isInContractPlan(plan)) {
+    // The partner line shows only where the officer turned it on and the business serves the ZIP code.
+    const partnerLine = partnerOffersOn(context.officer) && inPartnerServiceArea(context.lead.answers.zip);
+    return {
+      subject: inContractSubject(plan, officer.name),
+      body: inContractBody(plan, firstName(context.lead.answers.name), officer.name, { partnerLine }),
+    };
+  }
   const base = outreachCopy[plan](firstName(context.lead.answers.name), officer.name);
   const body = context.personalization ? `${base}${formatPersonalizationLine(context.personalization)}` : base;
 

@@ -89,4 +89,30 @@ describe("Local Visibility Score", async () => {
     assert.equal(complete.steps.find((step) => step.id === "profile")?.done, true);
     assert.ok(complete.percent > withProfile.percent);
   });
+  it("keeps credit for the old review ask and weights reviews above a 1-point step", () => {
+    const now = new Date().toISOString();
+    const before = computeVisibilityScore({ userId: "acct_rev", email: "rev@example.com" });
+    const reviews = before.steps.find((step) => step.id === "reviews")!;
+    assert.equal(reviews.weight, 3);
+    assert.match(reviews.label, /20\+ Google reviews/);
+    writeDb((db) => {
+      db.chatSessions.push({
+        id: "chat_rev",
+        mode: "mlo_dashboard",
+        createdAt: now,
+        updatedAt: now,
+        userId: "acct_rev",
+        messages: [
+          { id: "m1", role: "user", content: "Write a short, compliant text and email asking past clients for a Google review.", createdAt: now },
+        ],
+        capturedFields: {},
+        status: "active",
+      });
+    });
+    const afterAsk = computeVisibilityScore({ userId: "acct_rev", email: "rev@example.com" });
+    assert.equal(afterAsk.steps.find((step) => step.id === "reviews")?.done, true, "the earlier wording still counts");
+    const total = afterAsk.steps.filter((step) => !step.comingSoon).reduce((sum, step) => sum + (step.weight ?? 1), 0);
+    // reviews (3) + the "asked Cerebro" step (1)
+    assert.equal(afterAsk.percent, Math.round((4 / total) * 100));
+  });
 });

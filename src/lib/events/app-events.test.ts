@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, describe, it } from "node:test";
+import { getPricingTier } from "@/lib/pricing";
+import { runSchemaMigrations } from "@/lib/persistence/schema";
+import { createPgliteClient } from "@/lib/repositories/test-support";
 import type { RevenueSubscriptionRecord } from "@/lib/types";
 import {
   emitAppointmentBooked,
@@ -10,7 +13,7 @@ import {
   emitStageChange,
   emitTerritoryViewed,
 } from "./app-events";
-import { emitEvent, eventRecordingOn, replaceEventPipelineForTests, type EmittedEvent, type EventPipeline } from "./pipeline";
+import { EventPipeline, emitEvent, eventRecordingOn, replaceEventPipelineForTests, resolveEventSettings, type EmittedEvent } from "./pipeline";
 
 /** Stands in for the running pipeline and keeps what the app emitted. */
 const emitted: EmittedEvent[] = [];
@@ -81,15 +84,24 @@ describe("the app's events", () => {
     emitLeadCreated({ id: "lead_10", loId: "lo_1", zip: "Fresno", funnelSource: "from jane@example.com" });
     assert.equal(emitted[0].territoryId, undefined);
     assert.deepEqual(emitted[0].payload, {});
+    // So is a label with a long run of digits, which would otherwise get the whole event refused.
+    emitLeadCreated({ id: "lead_11", loId: "lo_1", funnelSource: "campaign_20261129" });
+    assert.deepEqual(emitted[1].payload, {});
   });
 
-  it("a booking is recorded once per appointment", () => {
+  it("a booking is recorded once per appointment, about its lead, with ids only in the id fields", () => {
     emitAppointmentBooked({ id: "appt_3", loId: "lo_1", leadId: "lead_9" });
-    assert.equal(emitted.length, 1);
-    assert.equal(emitted[0].idempotencyKey, "lead.appointment.booked:appt_3");
-    assert.equal(emitted[0].type, "lead.appointment.booked");
-    assert.equal(emitted[0].userId, "lo_1");
-    assert.deepEqual(emitted[0].payload, { leadId: "lead_9" });
+    assert.deepEqual(emitted, [
+      {
+        idempotencyKey: "lead.appointment.booked:appt_3",
+        type: "lead.appointment.booked",
+        source: "calendar",
+        userId: "lo_1",
+        entityType: "lead",
+        entityId: "lead_9",
+        territoryId: undefined,
+      },
+    ]);
   });
 
   it("every stage move is recorded, and reaching contacted, application or closed also counts once per lead", () => {
@@ -135,10 +147,10 @@ describe("the app's events", () => {
     const types = () => emitted.map((event) => event.type);
 
     it("a plan that becomes active is a start, with its monthly price, owner and ZIP code", () => {
-      emitPlanChange(null, plan());
+      emitPlanChange(null, plan(), "evt_1");
       assert.deepEqual(emitted, [
         {
-          idempotencyKey: "subscription.started:sub_1",
+          idempotencyKey: "subscription.started:sub_1:evt_1",
           type: "subscription.started",
           source: "stripe_webhook",
           userId: "lo_1",
@@ -152,31 +164,127 @@ describe("the app's events", () => {
     });
 
     it("a trial is not revenue: starting or ending one is recorded under its own name", () => {
-      emitPlanChange(null, plan({ status: "trialing", claimedZips: [], pendingZip: "93618" }));
-      emitPlanChange("trialing", plan({ status: "cancelled" }));
+      emitPlanChange(null, plan({ status: "trialing", claimedZips: [], pendingZip: "93618" }), "evt_1");
+      emitPlanChange("trialing", plan({ status: "cancelled" }), "evt_1");
       assert.deepEqual(types(), ["subscription.trial_started", "subscription.trial_cancelled"]);
       assert.equal(emitted[0].territoryId, "93618");
     });
 
     it("a trial's first payment is the start, and cancelling a paid plan is the cancellation", () => {
-      emitPlanChange("trialing", plan());
-      emitPlanChange("active", plan({ status: "cancelled" }));
+      emitPlanChange("trialing", plan(), "evt_1");
+      emitPlanChange("active", plan({ status: "cancelled" }), "evt_1");
       assert.deepEqual(types(), ["subscription.started", "subscription.cancelled"]);
       assert.equal(emitted[1].amountCents, 29_900);
-      assert.equal(emitted[1].idempotencyKey, "subscription.cancelled:sub_1");
+      assert.equal(emitted[1].idempotencyKey, "subscription.cancelled:sub_1:evt_1");
+    });
+
+    it("a plan with no price of its own carries its tier's monthly price, as the revenue report does", () => {
+      emitPlanChange(null, plan({ monthlyPriceCents: undefined, tier: "growth" }), "evt_1");
+      emitPlanChange("active", plan({ monthlyPriceCents: undefined, tier: "growth", status: "cancelled" }), "evt_2");
+      assert.equal(emitted[0].amountCents, getPricingTier("growth").priceMonthlyCents);
+      assert.equal(emitted[1].amountCents, getPricingTier("growth").priceMonthlyCents);
+      assert.ok((emitted[0].amountCents ?? 0) > 0);
+    });
+
+    it("a plan paused for non-payment and active again is two starts, each keyed by the event that caused it", () => {
+      emitPlanChange(null, plan(), "evt_1");
+      emitPlanChange("active", plan({ status: "cancelled" }), "evt_2");
+      emitPlanChange("cancelled", plan(), "evt_3");
+      // A retry of the same Stripe event carries the same key, so it is recorded once.
+      emitPlanChange("cancelled", plan(), "evt_3");
+      assert.deepEqual(
+        emitted.map((event) => event.idempotencyKey),
+        ["subscription.started:sub_1:evt_1", "subscription.cancelled:sub_1:evt_2", "subscription.started:sub_1:evt_3", "subscription.started:sub_1:evt_3"],
+      );
     });
 
     it("an event that leaves the status as it was records nothing", () => {
-      emitPlanChange("active", plan());
-      emitPlanChange("cancelled", plan({ status: "cancelled" }));
-      emitPlanChange("trialing", plan({ status: "trialing" }));
+      emitPlanChange("active", plan(), "evt_1");
+      emitPlanChange("cancelled", plan({ status: "cancelled" }), "evt_1");
+      emitPlanChange("trialing", plan({ status: "trialing" }), "evt_1");
       assert.deepEqual(emitted, []);
     });
 
     it("an add-on is recorded with its name", () => {
-      emitPlanChange(null, plan({ addon: "extra_zip", monthlyPriceCents: 9_900 }));
+      emitPlanChange(null, plan({ addon: "extra_zip", monthlyPriceCents: 9_900 }), "evt_1");
       assert.deepEqual(emitted[0].payload, { tier: "growth", addon: "extra_zip" });
       assert.equal(emitted[0].amountCents, 9_900);
     });
+  });
+});
+
+/**
+ * Every app event, through the real recorder into a real database, with ids as the app
+ * generates them. The stand-in above cannot show an event that `recordEvent` would refuse.
+ */
+describe("the app's events are all accepted by the recorder", () => {
+  // generateId gives `<prefix>_<uuid>`. These are valid ids that happen to be mostly digits:
+  // the personal-data screen must never take one for a phone or account number.
+  const digits = (prefix: string, n: number) => `${prefix}_${String(n).repeat(8)}-1234-4234-8234-${String(n).repeat(12)}`;
+
+  after(() => replaceEventPipelineForTests(null));
+
+  it("records every kind of event, dropping none, when ids are long runs of digits", async () => {
+    const client = await createPgliteClient();
+    await runSchemaMigrations(client);
+    const lines: string[] = [];
+    const recorder = new EventPipeline({
+      settings: resolveEventSettings({ DATABASE_URL: "postgres://example", YPN_EVENT_RECORDING: "on" } as unknown as NodeJS.ProcessEnv),
+      connect: async () => ({ ...client, close: async () => undefined }),
+      log: (line) => lines.push(line),
+    });
+    recorder.start();
+    replaceEventPipelineForTests(recorder);
+
+    const lo = digits("lo", 1);
+    const lead = digits("lead", 2);
+    emitLogin(digits("acct", 3));
+    emitLeadCreated({ id: lead, loId: lo, zip: "93618", funnelSource: "ai_intake" });
+    emitAppointmentBooked({ id: digits("appt", 4), loId: lo, leadId: lead, zip: "93618" });
+    emitStageChange({ leadId: lead, loId: lo, from: "new_lead", to: "contacted", zip: "93618", via: "officer" });
+    emitStageChange({ leadId: lead, loId: lo, from: "contacted", to: "application", via: "crm" });
+    emitStageChange({ leadId: lead, loId: lo, from: "application", to: "closed", via: "officer" });
+    emitCerebroPrompt(lo);
+    emitTerritoryViewed("93618", false);
+    const subscription: RevenueSubscriptionRecord = {
+      id: digits("sub", 5),
+      createdAt: "2026-11-01T00:00:00.000Z",
+      startedAt: "2026-11-01T00:00:00.000Z",
+      tier: "growth",
+      status: "active",
+      source: "stripe_webhook",
+      ownerLoId: lo,
+      claimedZips: ["93618"],
+    };
+    emitPlanChange(null, subscription, "evt_1Q2w3E4r5T6y7U8i");
+    emitPlanChange("active", { ...subscription, status: "cancelled" }, "evt_9O0p1A2s3D4f5G6h");
+    await recorder.flush();
+
+    assert.deepEqual({ dropped: recorder.status().dropped, queued: recorder.status().queued }, { dropped: 0, queued: 0 });
+    assert.deepEqual(lines.filter((line) => line.includes("refused")), []);
+    const { rows } = await client.query<{ event_type: string; n: string }>("select event_type, count(*) as n from events group by event_type order by event_type");
+    assert.deepEqual(
+      rows.map((row) => [row.event_type, Number(row.n)]),
+      [
+        ["cerebro.prompt", 1],
+        ["lead.appointment.booked", 1],
+        ["lead.contacted", 1],
+        ["lead.created", 1],
+        ["loan.application.completed", 1],
+        ["loan.funded", 1],
+        ["loan.stage.changed", 3],
+        ["subscription.cancelled", 1],
+        ["subscription.started", 1],
+        ["territory.viewed", 1],
+        ["user.login", 1],
+      ],
+    );
+    // The booking is tied to its lead through the id column, and both plan events carry the tier's price.
+    const booking = await client.query<{ entity_id: string }>("select entity_id from events where event_type = 'lead.appointment.booked'");
+    assert.equal(booking.rows[0].entity_id, lead);
+    const revenue = await client.query<{ amount: string }>("select distinct amount_cents::text as amount from events where event_type like 'subscription.%'");
+    assert.deepEqual(revenue.rows, [{ amount: String(getPricingTier("growth").priceMonthlyCents) }]);
+    await recorder.stop();
+    await client.close();
   });
 });

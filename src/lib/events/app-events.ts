@@ -1,3 +1,4 @@
+import { getPricingTier } from "@/lib/pricing";
 import type { RevenueSubscriptionRecord } from "@/lib/types";
 import { emitEvent } from "./pipeline";
 import { COUNTED_EVENTS } from "./types";
@@ -22,9 +23,13 @@ function zipOf(value: string | undefined | null): string | undefined {
   return typeof value === "string" && /^\d{5}$/.test(value.trim()) ? value.trim() : undefined;
 }
 
-/** A short label (a funnel source, a plan name), or nothing when it is not plainly a label. */
+/**
+ * A short label (a funnel source, a plan name), or nothing when it is not plainly a label.
+ * A long run of digits is left out too: `recordEvent` refuses a payload value that looks like a
+ * phone or account number, and one doubtful label must not cost the whole event.
+ */
 function label(value: string | undefined | null): string | undefined {
-  return typeof value === "string" && /^[a-zA-Z][a-zA-Z0-9_.-]{0,39}$/.test(value) ? value : undefined;
+  return typeof value === "string" && /^[a-zA-Z][a-zA-Z0-9_.-]{0,39}$/.test(value) && !/\d{7,}/.test(value) ? value : undefined;
 }
 
 /** Payload without the keys that have no value. */
@@ -55,19 +60,25 @@ export function emitLeadCreated(lead: { id: string; loId: string; zip?: string; 
   });
 }
 
-/** A borrower booked a call with a loan officer. */
+/**
+ * A borrower booked a call with a loan officer. The event is about the lead (its entity), once
+ * per appointment (its key).
+ *
+ * Ids never go in the payload: they are random, some contain a long run of digits, and
+ * `recordEvent` refuses a payload value that looks like a phone number. They belong in the id
+ * fields, which are not screened that way.
+ */
 export function emitAppointmentBooked(appointment: { id: string; loId: string; leadId: string; zip?: string }): void {
-  const entityId = safeId(appointment.id);
-  if (!entityId) return;
+  const appointmentId = safeId(appointment.id);
+  if (!appointmentId) return;
   emitEvent({
-    idempotencyKey: `${COUNTED_EVENTS.appointmentBooked}:${entityId}`,
+    idempotencyKey: `${COUNTED_EVENTS.appointmentBooked}:${appointmentId}`,
     type: COUNTED_EVENTS.appointmentBooked,
     source: "calendar",
     userId: safeId(appointment.loId),
-    entityType: "appointment",
-    entityId,
+    entityType: "lead",
+    entityId: safeId(appointment.leadId),
     territoryId: zipOf(appointment.zip),
-    payload: facts({ leadId: safeId(appointment.leadId) }),
   });
 }
 
@@ -116,31 +127,47 @@ export function emitTerritoryViewed(zip: string, available: boolean): void {
 
 type PlanStatus = RevenueSubscriptionRecord["status"];
 
+/** What a plan costs per month: its own price when it has one (yearly plans, add-ons), else its tier's. The same rule as src/lib/revenue.ts. */
+function monthlyCents(plan: RevenueSubscriptionRecord): number | undefined {
+  let cents: number | undefined = plan.monthlyPriceCents;
+  if (cents === undefined) {
+    try {
+      cents = getPricingTier(plan.tier).priceMonthlyCents;
+    } catch {
+      return undefined;
+    }
+  }
+  return Number.isSafeInteger(cents) ? cents : undefined;
+}
+
 /**
  * A plan changed status after a payment event. `before` is the status the plan had (null when
- * it did not exist yet).
+ * it did not exist yet). `transition` names this one change (the Stripe event's id): a plan can
+ * be paused for non-payment and become active again, and each of those is its own event, while
+ * a retry of the same Stripe event is still recorded once.
  *
  * Only a plan becoming active counts as started, and only an active plan being cancelled counts
  * as cancelled, so a trial that never paid adds nothing to revenue and takes nothing off it.
  * A trial starting or ending is recorded under its own name, which the rollups do not count.
  */
-export function emitPlanChange(before: PlanStatus | null, plan: RevenueSubscriptionRecord): void {
+export function emitPlanChange(before: PlanStatus | null, plan: RevenueSubscriptionRecord, transition: string): void {
   const entityId = safeId(plan.id);
-  if (!entityId || before === plan.status) return;
+  const change = safeId(transition);
+  if (!entityId || !change || before === plan.status) return;
   let type: string | null = null;
   if (plan.status === "active") type = COUNTED_EVENTS.subscriptionStarted;
   else if (plan.status === "trialing" && before === null) type = "subscription.trial_started";
   else if (plan.status === "cancelled") type = before === "active" ? COUNTED_EVENTS.subscriptionCancelled : "subscription.trial_cancelled";
   if (!type) return;
   emitEvent({
-    idempotencyKey: `${type}:${entityId}`,
+    idempotencyKey: `${type}:${entityId}:${change}`,
     type,
     source: "stripe_webhook",
     userId: safeId(plan.ownerLoId),
     entityType: "subscription",
     entityId,
     territoryId: zipOf(plan.claimedZips[0] ?? plan.pendingZip),
-    amountCents: typeof plan.monthlyPriceCents === "number" && Number.isSafeInteger(plan.monthlyPriceCents) ? plan.monthlyPriceCents : undefined,
+    amountCents: monthlyCents(plan),
     payload: facts({ tier: label(plan.tier), addon: label(plan.addon) }),
   });
 }

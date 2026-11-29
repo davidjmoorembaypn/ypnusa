@@ -182,7 +182,11 @@ export function applyFulfillmentEvent(payload: FulfillmentPayload): Promise<Fulf
   return onePlanAtATime(planKey, async () => {
     const before = await planBefore(planKey);
     const result = await retryStaleWrites(() => applyFulfillmentEventOnce(payload));
-    if (before !== "unknown" && result.ok && result.applied) void recordPlanChange(before?.status ?? null, result.subscriptionId);
+    if (before !== "unknown" && result.ok && result.applied) {
+      // Names this one status change, so a plan that is paused and later active again records both.
+      const transition = typeof payload.eventId === "string" && payload.eventId.trim() ? payload.eventId.trim() : `t${String(payload.eventCreatedAt)}`;
+      void recordPlanChange(before?.status ?? null, result.subscriptionId, transition);
+    }
     return result;
   });
 }
@@ -205,10 +209,10 @@ async function planBefore(
 }
 
 /** Reads the plan as saved and records its change, in the background. Never throws. */
-async function recordPlanChange(before: RevenueSubscriptionRecord["status"] | null, subscriptionId: string): Promise<void> {
+async function recordPlanChange(before: RevenueSubscriptionRecord["status"] | null, subscriptionId: string, transition: string): Promise<void> {
   try {
     const plan = await subscriptionRepository().findById(subscriptionId);
-    if (plan) emitPlanChange(before, plan);
+    if (plan) emitPlanChange(before, plan, transition);
   } catch {
     // The payment has been applied; its event is best effort.
   }
@@ -463,7 +467,7 @@ export function lockZipOnPaidInvoice(input: {
     const before = await planBefore(input.stripeSubscriptionId);
     const result = await retryStaleWrites(() => lockZipOnPaidInvoiceOnce(input));
     // A trial's first real payment is what makes the plan active.
-    if (before !== "unknown" && before && result.applied) void recordPlanChange(before.status, before.id);
+    if (before !== "unknown" && before && result.applied) void recordPlanChange(before.status, before.id, "first_payment");
     return result;
   });
 }

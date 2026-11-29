@@ -23,6 +23,9 @@ Once it is switched on (section 3), the app records these as they happen:
 | A paid plan was cancelled | `subscription.cancelled` | plans cancelled, monthly revenue |
 | A trial started, or ended without paying | `subscription.trial_started`, `subscription.trial_cancelled` | stored and published, not counted |
 
+A plan that is paused for non-payment counts as cancelled, and as started again when it is paid. Plan events
+carry the plan's monthly price: its own when it has one (yearly plans, add-ons), otherwise its tier's.
+
 An event carries ids and a ZIP code. It never carries a borrower's name, email, phone number, or anything
 they typed, and a Cerebro event never carries the message.
 

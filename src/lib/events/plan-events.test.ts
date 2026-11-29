@@ -67,6 +67,19 @@ describe("plan events from the payment handler", async () => {
     assert.deepEqual(types(), ["subscription.started", "subscription.cancelled"]);
   });
 
+  it("a plan paused for non-payment and paid again records the pause and the second start", async () => {
+    recordingOn();
+    await send("checkout.session.completed", "sub_paused", { paymentStatus: "paid", zip: "93720" });
+    await send("customer.subscription.updated", "sub_paused", { subscriptionStatus: "unpaid" });
+    await send("customer.subscription.updated", "sub_paused", { subscriptionStatus: "active" });
+    await settled();
+    assert.deepEqual(types(), ["subscription.started", "subscription.cancelled", "subscription.started"]);
+    // One key per change, so the second start is not taken for a repeat of the first.
+    assert.equal(new Set(emitted.map((event) => event.idempotencyKey)).size, 3);
+    // An ordinary monthly plan has no price of its own: its events carry the tier's.
+    assert.ok(emitted.every((event) => typeof event.amountCents === "number" && event.amountCents > 0));
+  });
+
   it("a trial starts as a trial, and its first real payment is the start", async () => {
     recordingOn();
     await send("checkout.session.completed", "sub_trial", { paymentStatus: "no_payment_required", zip: "93720" });

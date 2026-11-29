@@ -65,6 +65,9 @@ export function resolveEventSettings(env: NodeJS.ProcessEnv = process.env): Even
     else warnings.push(`YPN_EVENT_WORKERS: "${name}" is not outbox, metrics, maintenance or all: ignored.`);
   }
   workers = ALL_WORKERS.filter((name) => workers.includes(name));
+  // Decided from the workers that were asked for, before any is switched off below: an outbox
+  // worker with no bus cannot publish, but its events must still be recorded and wait.
+  const workersRequested = workers.length > 0;
 
   const busName = env.YPN_EVENT_BUS?.trim() || null;
   if (workers.length > 0 && !env.DATABASE_URL?.trim()) {
@@ -78,11 +81,12 @@ export function resolveEventSettings(env: NodeJS.ProcessEnv = process.env): Even
 
   // Recording follows the workers unless it is set on its own.
   const rawRecording = env.YPN_EVENT_RECORDING?.trim().toLowerCase();
-  let recording = workers.length > 0;
+  let recording = workersRequested;
   if (rawRecording === "on" || rawRecording === "off") recording = rawRecording === "on";
   else if (rawRecording) warnings.push(`YPN_EVENT_RECORDING="${rawRecording}" is not on or off: ${recording ? "recording" : "not recording"}.`);
   if (recording && !env.DATABASE_URL?.trim()) {
-    warnings.push("YPN_EVENT_RECORDING is on but DATABASE_URL is not set: no event is recorded.");
+    // Said only when recording was asked for by name: the workers' own warning covers the rest.
+    if (rawRecording === "on") warnings.push("YPN_EVENT_RECORDING is on but DATABASE_URL is not set: no event is recorded.");
     recording = false;
   }
 

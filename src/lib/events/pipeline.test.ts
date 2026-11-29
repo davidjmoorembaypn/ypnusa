@@ -38,6 +38,11 @@ describe("event pipeline settings", () => {
     assert.deepEqual(noBus.workers, ["metrics"]);
     assert.match(noBus.warnings[0], /YPN_EVENT_BUS/);
 
+    // The outbox alone, with no bus: nothing can be published, but events are still recorded and wait.
+    const onlyOutbox = resolveEventSettings(env({ ...database, YPN_EVENT_WORKERS: "outbox" }));
+    assert.deepEqual({ workers: onlyOutbox.workers, recording: onlyOutbox.recording }, { workers: [], recording: true });
+    assert.equal(resolveEventSettings(env({ ...database, YPN_EVENT_WORKERS: "outbox", YPN_EVENT_RECORDING: "off" })).recording, false);
+
     const typo = resolveEventSettings(env({ ...database, YPN_EVENT_WORKERS: "metric,maintenance" }));
     assert.deepEqual(typo.workers, ["maintenance"]);
     assert.match(typo.warnings[0], /"metric"/);

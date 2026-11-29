@@ -71,6 +71,8 @@ const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 /** Looks like an email address, or a phone or account number: never in a payload. */
 const PERSONAL_DATA = /@|\d{7,}/;
 const NUL = "\u0000";
+/** Seven digits or more before the decimal point: the same length the text check refuses. */
+const LONG_NUMBER = 1_000_000;
 
 type Validated = Required<Pick<EventInput, "idempotencyKey" | "type" | "source" | "occurredAt" | "payload">> & {
   userId: string | null;
@@ -121,7 +123,8 @@ function validate(input: EventInput, now: Date): Validated {
     if (typeof value === "number") {
       if (!Number.isFinite(value)) reject(`payload.${key} is not a finite number.`);
       // A phone or account number is just as personal as a number as it is as text. Money goes in amountCents.
-      if (PERSONAL_DATA.test(String(Math.trunc(Math.abs(value))))) reject(`payload.${key} looks like personal data (a long number). Amounts go in amountCents.`);
+      // Compared as a number, not as text: a very large one prints as "1e+21", which has no run of digits.
+      if (Math.abs(value) >= LONG_NUMBER) reject(`payload.${key} looks like personal data (a long number). Amounts go in amountCents.`);
       continue;
     }
     if (typeof value !== "string") reject(`payload.${key} must be text, a number, true/false or null.`);

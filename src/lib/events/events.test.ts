@@ -126,6 +126,10 @@ describe("event pipeline", () => {
         // The same number as a number, not text, is just as personal.
         { payload: { phone: 5595551234 } },
         { payload: { balance: -1234567.5 } },
+        { payload: { n: 1_000_000 } },
+        // So large that it prints in exponent form, with no run of digits to match.
+        { payload: { n: 1e21 } },
+        { payload: { n: -1e21 } },
         { payload: { note: "x".repeat(201) } },
         // A character PostgreSQL cannot store is refused here, not by the database.
         { payload: { note: "a\u0000b" } },
@@ -157,7 +161,7 @@ describe("event pipeline", () => {
     });
 
     it("accepts small numbers and ordinary text in a payload", async () => {
-      const result = await recordEvent(client, event({ payload: { attempts: 3, ratio: 0.25, year: 2026, product: "fha", open: true, note: null } }));
+      const result = await recordEvent(client, event({ payload: { attempts: 3, ratio: 0.25, year: 2026, most: 999_999.5, least: -999_999, product: "fha", open: true, note: null } }));
       assert.equal(result.recorded, true);
     });
   });

@@ -20,8 +20,8 @@
 ## 2. CRO
 
 - **Two competing CTAs in one viewport?** Homepage hero: one button (Check my ZIP code, in the card) and
-  two text links. The sticky header's amber "Start free" button is also visible, as before this branch;
-  that is approval 4 in the report. The new objection section has one button. Pricing plan cards keep
+  two text links. The sticky header's amber button now also says "Check my ZIP code" and goes to the
+  same card, so the two buttons in the first viewport ask for the same thing. The new objection section has one button. Pricing plan cards keep
   their per-plan buttons, which are the purchase step itself.
 - **Primary CTA visible on mobile without scrolling?** My first version added the trust row and links
   above the ZIP code card, which by line-count estimate pushed the card's input below the fold on a
@@ -60,7 +60,7 @@
 | 15-day free trial on paid plans | Trust row | `src/lib/pricing.ts` features, pricing FAQ |
 | ZIP code locks at your first payment | Trust row | Pricing FAQ, ZIP code card note |
 | Inquiries route to you; you never compete with another YPN USA lender for them | "Not shared leads" card | Homepage FAQ "How does the exclusive ZIP code territory model work?" |
-| On paid plans, new leads can go to your CRM through Zapier or any webhook; captures are yours to export | "Works with your CRM" card | `src/app/portal/crm/page.tsx`, Pro feature "Calendar booking + CRM mirroring", pricing FAQ "Do I keep my leads if I cancel?" |
+| Leads land in the dashboard with no setup: lead score, conversation state, next follow-up | "Your leads land in your dashboard" card | `/portal/nurture`, `src/components/portal/nurture-pipeline.tsx` (columns Score, Conversation, Next action) |
 | Cerebro never quotes or locks rates or makes credit decisions; follows up with borrowers who agreed to be contacted | Third card | Homepage guardrails list, How it works step 3 |
 | YPN USA is not a lender, does not quote or lock rates or make credit decisions; not a commitment to lend | FAQ | `src/components/compare/compare-page.tsx`, footer |
 | Loan-type and hub meta descriptions (FHA, VA, DSCR, jumbo, conventional, loan types, markets) | Meta tags | The pages' own content: exclusive ZIP code, local page, Cerebro |

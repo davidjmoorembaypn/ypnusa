@@ -110,6 +110,7 @@ Full per-page data for all 414 URLs: `GROWTH-AUDIT-PAGES.csv`.
 |---|---|
 | `src/lib/homepage-copy.ts` | Coded H1 sentence → "Own your ZIP code instead of buying shared leads." |
 | `src/app/page.tsx` | Hero: violet H1 sentence, new subhead, trust row (3 items), "Start free, no card required" link; new "Before you check your ZIP code" section with 3 objection cards and one "Check my ZIP code" button; FAQ "Is YPN USA a lender?" (also in FAQPage JSON-LD) |
+| `src/components/site-header.tsx`, `src/app/pricing/page.tsx` | Header button "Check my ZIP code" to the page's ZIP code check; "Start free" moved to a nav link |
 | `src/app/not-found.tsx` | 404 buttons: Check my ZIP code (`/claim-territory`), See pricing, Back to YPN USA; dashboard link demoted to a text line |
 | `src/lib/seo.ts` | New `fitTitle()`; `pageTitle()` adds the " \| YPN USA" suffix only when the result stays ≤ 60 and drops a trailing brand that alone overflows; social titles use the same rule |
 | `src/lib/seo.test.ts` | Tests for both rules |
@@ -129,7 +130,7 @@ Full per-page data for all 414 URLs: `GROWTH-AUDIT-PAGES.csv`.
 | Subhead | Cerebro answers 24/7, captures details, drafts follow-up | Cerebro answers and qualifies day and night, hands ready borrowers to you; leads stay yours if you switch brokerages | Adds the lead-ownership point from the FAQ, which shared-lead buyers care about |
 | Trust row | none | 1 loan officer per ZIP code within YPN USA · 15-day free trial on paid plans · ZIP code locks at your first payment (on phones it sits under the ZIP code card, so the card stays near the top) | States the terms before the visitor types a ZIP code; all three are existing /pricing terms |
 | Secondary CTA | none in hero (header only) | "Start free, no card required" text link | Gives non-ready visitors a next step without competing with the ZIP code button |
-| Objections | spread across the page | 3 cards right after "How it works", one "Check my ZIP code" button | Answers shared leads / CRM / rates-and-credit before the ask |
+| Objections | spread across the page | 3 cards right after "How it works", one "Check my ZIP code" button | Answers shared leads / setup / rates-and-credit before the ask |
 | FAQ | no lender question | "Is YPN USA a lender?" | Compliance clarity and an AI-answer target |
 | 404 | "Back to YPN USA" + "Go to dashboard" | Check my ZIP code, See pricing, Back to YPN USA | Lost visitors were sent to a sign-in wall |
 
@@ -169,11 +170,13 @@ LCP 5.2 s on Nov 17, before the Nov 25 inline-CSS change; re-measure on live aft
    borrowers day and night and hands the ready ones to you. Leads stay yours, even if you switch
    brokerages." · "1 loan officer per ZIP code within YPN USA" · "15-day free
    trial on paid plans" · "ZIP code locks at your first payment".
-3. **Objection card "Works with your CRM":** "On paid plans, new leads can go to your CRM through Zapier
-   or any webhook, and every borrower Cerebro captures for you is yours to export." Based on
-   `/portal/crm` and the Pro plan's "CRM mirroring" line. Confirm it is live for paying customers.
-4. **Header button:** keep "Start free", or change it to "Check my ZIP code" site-wide (the brief's
-   primary CTA). Not changed.
+3. **Objection card (decided Nov 28):** the CRM card was replaced by "Your leads land in your dashboard":
+   no setup, every borrower Cerebro qualifies shows up in the dashboard with a lead score, where the
+   conversation stands and the next follow-up (`/portal/nurture`). It does not mention a CRM, email
+   alerts (off by default for loan officers) or texting.
+4. **Header button (decided Nov 28):** now "Check my ZIP code" (goes to the page's own ZIP code check on
+   the homepage and /pricing, else `/claim-territory`); "Start free" stays as a nav link and in the
+   mobile menu.
 5. **Trial wording:** the brief says "15-day paid trial"; the site, Stripe trial and terms say "15-day
    free trial" (card charged after day 15). Kept the site's wording. Confirm which is right.
 6. **Two 301 merges:** `/blog/exclusive-zip-territory-vs-shared-mortgage-leads` →

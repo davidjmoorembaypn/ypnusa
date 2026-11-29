@@ -70,15 +70,15 @@ const HERO_TRUST = [
   "ZIP code locks at your first payment",
 ] as const;
 
-/** Objection cards under "How it works". Claims match the pricing FAQ, the CRM link (/portal/crm, src/lib/integrations/crm) and the guardrails list. */
+/** Objection cards under "How it works". Claims match the pricing FAQ, the lead pipeline at /portal/nurture (src/components/portal/nurture-pipeline.tsx) and the guardrails list. */
 const OBJECTIONS: ReadonlyArray<{ title: string; body: string }> = [
   {
     title: "Not shared leads",
     body: "One YPN USA loan officer holds a ZIP code at a time. Inquiries from your YPN USA pages for that ZIP code route to you, so you never compete with another YPN USA lender for them. Exclusivity applies within YPN USA; other lenders can still market in your area.",
   },
   {
-    title: "Works with your CRM",
-    body: "On paid plans, each new lead that reaches you can also go to your CRM through a webhook, including a Zapier one, and updates from your CRM come back without creating duplicates. Keep the CRM you already use.",
+    title: "Your leads land in your dashboard",
+    body: "No setup and nothing to connect. Every borrower Cerebro qualifies for you shows up in your YPN USA dashboard with a lead score, where the conversation stands and the next follow-up, so you know who to call first.",
   },
   {
     title: "You handle rates and credit. Cerebro handles follow-up.",
@@ -313,7 +313,7 @@ export default function Home() {
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <p className={EYEBROW}>Before you check your ZIP code</p>
-            <h2 id="why-ypn-heading" className={`mt-3 ${H2}`}>Exclusive leads, your CRM, your license</h2>
+            <h2 id="why-ypn-heading" className={`mt-3 ${H2}`}>Exclusive leads, no setup, your license</h2>
           </div>
           <ul className="mt-8 grid gap-4 md:grid-cols-3 md:gap-5">
             {OBJECTIONS.map((card) => (

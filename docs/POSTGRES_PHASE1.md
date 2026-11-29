@@ -37,6 +37,23 @@ Every line must be true. None of them is done by the code.
 
 ---
 
+## Where the live server stands (Nov 29, 2026)
+
+- **Step 1 since Nov 29, 2026, 01:58 UTC.** `DATABASE_URL` and `DATABASE_CA_FILE` are set; both stores are on `json`.
+- **Database:** Aurora PostgreSQL 17.9 cluster `database-1` (us-east-2), serverless v2, 0 to 2 capacity units,
+  deletion protection on, 7-day point-in-time restore. A restore into a scratch cluster was tried on Nov 28 and worked.
+- **Login:** the site uses its own login `ypnusa_app`, owner of the databases `ypnusa` (live) and `ypnusa_test`
+  (scratch, for the concurrency tests). Its password was made on the server and exists only in `app.env`. The admin
+  login's password stays in Secrets Manager (`ypnus/aurora-postgres/master`); the server has no access to it.
+- **Certificate:** `/etc/ypnusa/rds-us-east-2-bundle.pem` (the RDS us-east-2 bundle).
+- **Checklist item 4 passed on Nov 29** against `ypnusa_test`: `postgres-concurrency.test.ts` 6 of 6 and
+  `sql-client.test.ts` 7 of 7 (the tests were bundled and run on the server, which can reach the database).
+- **Before step 3:** the cluster pauses after 5 idle minutes and takes longer to wake than the 3-second connect
+  limit, so the first connection after a pause fails (`database not ready: Connection terminated due to connection
+  timeout`) and the next try 10 to 30 seconds later succeeds. In steps 1 and 2 that is harmless. From step 3, where
+  PostgreSQL answers, either keep the cluster awake (minimum 0.5 capacity units, which costs money every hour) or
+  raise `DATABASE_CONNECT_TIMEOUT_MS`.
+
 ## 1. The three settings
 
 They live in the server settings file (`/etc/ypnusa/app.env`, see [OPERATIONS.md](OPERATIONS.md) section 6).

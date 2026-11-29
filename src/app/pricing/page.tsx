@@ -158,6 +158,7 @@ export default function PricingPage() {
                         : "bg-[#09081b] text-white"
                     }`}
                     aria-describedby={tier.priceMonthlyCents > 0 ? `trial-note-${tier.id}` : undefined}
+                    aria-label={tier.priceMonthlyCents > 0 ? `${tier.cta}, ${tier.name} plan` : undefined}
                   >
                     {tier.cta}
                   </PricingCta>
@@ -177,6 +178,7 @@ export default function PricingPage() {
                             ? "border-amber-300 text-amber-200 hover:bg-white/10 focus-visible:ring-amber-200"
                             : "border-[#09081b] text-[#09081b] hover:bg-slate-50 focus-visible:ring-violet-500"
                         }`}
+                        aria-label={`Pay now & lock my ZIP code today, ${tier.name} plan`}
                       >
                         Pay now &amp; lock my ZIP code today
                       </PricingCta>
@@ -284,7 +286,7 @@ export default function PricingPage() {
                 Get Pro yearly for {PRO_YEARLY_PRICE}
               </PricingCta>
               {EXTRA_ZIP_LIVE ? (
-                <p className="text-xs text-slate-500">Need more than one ZIP code? Add one for {EXTRA_ZIP_PRICES} from your dashboard.</p>
+                <p className="text-xs text-slate-600">Need more than one ZIP code? Add one for {EXTRA_ZIP_PRICES} from your dashboard.</p>
               ) : null}
             </div>
           </section>

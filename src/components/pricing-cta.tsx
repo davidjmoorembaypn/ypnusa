@@ -42,12 +42,15 @@ export function PricingCta({
   className,
   children,
   "aria-describedby": ariaDescribedBy,
+  "aria-label": ariaLabel,
 }: {
   tierId: PricingTierId;
   variant?: PricingCtaVariant;
   className?: string;
   children: React.ReactNode;
   "aria-describedby"?: string;
+  /** Names the plan for screen readers when several cards share the same button text. */
+  "aria-label"?: string;
 }) {
   const [href, setHref] = useState(() => hrefFor(tierId, variant));
 
@@ -77,6 +80,7 @@ export function PricingCta({
       href={href}
       className={className}
       aria-describedby={ariaDescribedBy}
+      aria-label={ariaLabel}
       onClick={() => {
         track(
           tierId === "free" ? "sign_up_click" : "begin_checkout",

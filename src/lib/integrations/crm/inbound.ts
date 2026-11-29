@@ -118,7 +118,8 @@ export function applyCrmUpdate(
         loId: crm.assignedLoId,
         from: loanStageOf(crm.status),
         to: loanStageOf(status),
-        zip: db.borrowerLeads.find((lead) => lead.id === crm.borrowerLeadId)?.answers.zip,
+        // Read defensively: this runs inside the write, and an event must never be what breaks it.
+        zip: db.borrowerLeads.find((lead) => lead.id === crm.borrowerLeadId)?.answers?.zip,
         via: "crm",
       };
       crm.status = status;

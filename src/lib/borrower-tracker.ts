@@ -236,7 +236,7 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
     }
     if (isLoanStage(update.stage) && loanStageOf(crm.status) !== update.stage) {
       const wasInContract = isInContractStage(loanStageOf(crm.status));
-      moved.change = { leadId: lead.id, loId: lead.assignedLoId, from: loanStageOf(crm.status), to: update.stage, zip: lead.answers.zip, via: "officer" };
+      moved.change = { leadId: lead.id, loId: lead.assignedLoId, from: loanStageOf(crm.status), to: update.stage, zip: lead.answers?.zip, via: "officer" };
       crm.status = update.stage;
       crm.stageUpdatedAt = now.toISOString();
       // Entering contract queues the closing checklist and new-home emails, once per lead.

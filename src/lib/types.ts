@@ -171,6 +171,12 @@ export interface CrmLeadRecord {
   externalRefs?: Array<{ connectionId: string; externalId: string }>;
   /** When the officer's CRM last changed this lead; older CRM updates are ignored. */
   crmUpdatedAt?: string;
+  /** When the officer last picked a loan stage on /dashboard/borrowers (src/lib/loan-stage.ts). */
+  stageUpdatedAt?: string;
+  /** The officer's own short note on the borrower, edited in place (borrower personal data). */
+  officerNote?: string;
+  /** The day the officer wants to follow up, YYYY-MM-DD in their own time zone. */
+  followUpOn?: string;
 }
 
 export interface LoAlertRecord {

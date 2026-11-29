@@ -70,7 +70,7 @@ const PROGRAM_LABEL: Record<LoanProgram, string> = {
   JUMBO: "Jumbo",
 };
 
-function loanTypeLabel(lead: BorrowerLeadRecord): string {
+export function loanTypeLabel(lead: BorrowerLeadRecord): string {
   const program = PROGRAM_LABEL[lead.answers.loanProgram] ?? "Mortgage";
   if (lead.answers.loanProgram === "REFI" || lead.answers.loanProgram === "HELOC") return program;
   const intent = lead.answers.purchaseRefiIntent;

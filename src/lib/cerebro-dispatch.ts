@@ -5,6 +5,7 @@ import { canContact } from "@/lib/consent";
 import { borrowerFacingOfficer, HOUSE_OFFICER_ID, houseOfficerRecord } from "@/lib/crm";
 import { claimCerebroActionForSend, readDb, saveCerebroAction } from "@/lib/db";
 import { escapeHtml, sendEmail } from "@/lib/email";
+import { followUpsAllowed, stageForLead, stageStopReason } from "@/lib/loan-stage";
 import { BUSINESS_ADDRESS_LINE, BUSINESS_NAME } from "@/lib/business-profile";
 import { unsubscribeHeaders, unsubscribeUrl } from "@/lib/unsubscribe-link";
 import type { BorrowerLeadRecord, CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
@@ -139,6 +140,14 @@ export function decideDispatch(
     )
   ) {
     return { action: "needs_officer", reason: "Needs your OK: the borrower booked a call after this was written." };
+  }
+  // The loan stage the officer set: check-ins and nudges stop once an application is in, and
+  // nothing goes to a Closed or Lost lead on its own. An officer's own approval still sends it.
+  if (!approved) {
+    const stage = stageForLead(db.crmLeads, lead.id);
+    if (!followUpsAllowed(stage, action.kind === "rate_alert_draft" ? "requested" : "nurture")) {
+      return { action: "needs_officer", reason: `Needs your OK: ${stageStopReason(stage)}.` };
+    }
   }
   if (!approved && Date.parse(action.createdAt) < Date.parse(LIVE_REPLIES_SINCE)) {
     return action.status === "awaiting_approval" ? { action: "skip" } : { action: "needs_officer", reason: "Needs your OK: drafted before Cerebro sent emails on its own." };

@@ -99,7 +99,7 @@ The `database` part of the answer:
 | Field | Healthy value | What it means |
 | --- | --- | --- |
 | `configured` | `true` | `DATABASE_URL` is set. |
-| `ready` | `true` | Connected, tables in place, and the two stores brought in line since the last restart. `false` for more than a minute means the database cannot be reached. |
+| `ready` | `true` | Connected, tables in place, and the two stores brought in line since the last restart. `false` for more than a minute means the database cannot be reached. A database that sleeps when idle (Aurora Serverless with a minimum capacity of 0) takes 15 to 20 seconds to wake, so `false` is normal for the first half minute after a restart: the site tries again every 30 seconds until it answers. |
 | `ledger`, `subscriptions` | the step you are on | The values in use. If they differ from what you set, the server log says why. |
 | `parityClean` | `true` | Both stores hold the same plans and the same locked ZIP codes. `null` in step 1. |
 | `parityMismatches` | `0` | How many records or ZIP codes differ. The server log lists them. |

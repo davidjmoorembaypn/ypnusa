@@ -91,11 +91,16 @@ describe("event pipeline", () => {
     });
 
     it("records the same idempotency key once, even when the retry carries a different time", async () => {
-      const first = await recordEvent(client, event({ idempotencyKey: "stripe:evt_1", occurredAt: new Date("2026-10-31T23:59:00Z") }));
-      // A retry a minute later lands in another month's partition: a per-partition unique index would let it in.
-      const second = await recordEvent(client, event({ idempotencyKey: "stripe:evt_1", occurredAt: new Date("2026-11-01T00:00:30Z") }));
+      // Two real month partitions, so the retry really would land in a different table.
+      await ensureEventPartitions(client, { now: new Date("2026-10-15T00:00:00Z"), monthsAhead: 1 });
+      const fixed = new Date("2026-11-02T00:00:00Z");
+      const first = await recordEvent(client, event({ idempotencyKey: "stripe:evt_1", occurredAt: new Date("2026-10-31T23:59:00Z") }), fixed);
+      // A retry a minute later belongs to November: a per-partition unique index would let it in.
+      const second = await recordEvent(client, event({ idempotencyKey: "stripe:evt_1", occurredAt: new Date("2026-11-01T00:00:30Z") }), fixed);
       assert.equal(first.recorded, true);
       assert.deepEqual(second, { eventId: first.eventId, recorded: false });
+      assert.equal(await count("select count(*) as n from events_y2026m10"), 1);
+      assert.equal(await count("select count(*) as n from events_y2026m11"), 0);
       assert.equal(await count("select count(*) as n from events"), 1);
       assert.equal(await count("select count(*) as n from event_outbox"), 1);
     });
@@ -118,7 +123,15 @@ describe("event pipeline", () => {
       const refused: Array<Partial<EventInput>> = [
         { payload: { contact: "borrower@example.com" } },
         { payload: { phone: "5595551234" } },
+        // The same number as a number, not text, is just as personal.
+        { payload: { phone: 5595551234 } },
+        { payload: { balance: -1234567.5 } },
         { payload: { note: "x".repeat(201) } },
+        // A character PostgreSQL cannot store is refused here, not by the database.
+        { payload: { note: "a\u0000b" } },
+        { userId: "lo_\u00001" },
+        // A key that is not a plain name (here, an email address used as the key by mistake).
+        { payload: { "borrower@example.com": true } },
         { type: "Lead Created" },
         { type: "lead" },
         { source: "Stripe Webhook" },
@@ -132,11 +145,20 @@ describe("event pipeline", () => {
       assert.equal(await count("select count(*) as n from event_keys"), 0);
     });
 
-    it("never puts the refused value in the error message", async () => {
-      await assert.rejects(recordEvent(client, event({ payload: { contact: "borrower@example.com" } })), (error: Error) => {
-        assert.ok(!error.message.includes("borrower@example.com"));
-        return true;
-      });
+    it("never puts the refused value, or a refused key, in the error message", async () => {
+      const refused: Array<NonNullable<EventInput["payload"]>> = [{ contact: "borrower@example.com" }, { "borrower@example.com": "x" }, { phone: 5595551234 }];
+      for (const payload of refused) {
+        await assert.rejects(recordEvent(client, event({ payload })), (error: Error) => {
+          assert.ok(!error.message.includes("borrower"), error.message);
+          assert.ok(!error.message.includes("5595551234"), error.message);
+          return true;
+        });
+      }
+    });
+
+    it("accepts small numbers and ordinary text in a payload", async () => {
+      const result = await recordEvent(client, event({ payload: { attempts: 3, ratio: 0.25, year: 2026, product: "fha", open: true, note: null } }));
+      assert.equal(result.recorded, true);
     });
   });
 
@@ -192,15 +214,18 @@ describe("event pipeline", () => {
         );
         if (attempt < 4) {
           assert.equal(rows[0].status, "pending");
-          waits.push(Math.round(Number(rows[0].wait)));
+          waits.push(Number(rows[0].wait));
           await client.query("update event_outbox set next_attempt_at = now()");
         } else {
           assert.equal(rows[0].status, "dead");
           assert.equal(result.dead, 1);
         }
       }
-      // 30s, 60s, then capped at 100s rather than 120s.
-      assert.deepEqual(waits, [30, 60, 100]);
+      // 30s, 60s, then capped at 100s rather than 120s. What is read back is the time still
+      // left, so a slow machine may have used a few seconds of it; it can never be more.
+      [30, 60, 100].forEach((expected, index) => {
+        assert.ok(waits[index] <= expected && waits[index] > expected - 10, `attempt ${index + 1} waits ${waits[index]}s, expected about ${expected}s`);
+      });
 
       // A dead row is never claimed...
       assert.equal((await claimOutboxBatch(client, "worker-a", 10)).length, 0);
@@ -348,32 +373,45 @@ describe("event pipeline", () => {
       assert.equal(await loginsOn("2026-11-11"), 1);
     });
 
-    it("works through every unprocessed day up to yesterday, then picks up events that arrive late", async () => {
-      const daysAgo = (days: number, hour = 12) => {
-        const date = new Date();
-        date.setUTCDate(date.getUTCDate() - days);
-        date.setUTCHours(hour, 0, 0, 0);
-        return date;
-      };
-      const dayOf = (date: Date) => date.toISOString().slice(0, 10);
-      for (const days of [5, 3, 1, 0]) await recordEvent(client, event({ type: COUNTED_EVENTS.userLogin, userId: "lo_1", occurredAt: daysAgo(days, 0) }));
+    // One fixed "now" for the fixtures, the runs and the expectations, so a test that happens
+    // to run across midnight cannot disagree with itself about which day is yesterday.
+    const now = new Date("2026-11-20T15:00:00Z");
+    const daysAgo = (days: number, hour = 12) => new Date(Date.UTC(2026, 10, 20 - days, hour));
+    const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 
-      const first = await runAggregation(client);
+    it("works through every unprocessed day up to yesterday, then picks up events that arrive late", async () => {
+      for (const days of [5, 3, 1, 0]) await recordEvent(client, event({ type: COUNTED_EVENTS.userLogin, userId: "lo_1", occurredAt: daysAgo(days, 0) }), now);
+
+      const first = await runAggregation(client, { now });
       assert.equal(first.ran, true);
       // From the first event's day through yesterday. Today is not finished, so it is not rolled up.
       assert.deepEqual(first.days, [5, 4, 3, 2, 1].map((days) => dayOf(daysAgo(days))));
       assert.equal(first.through, dayOf(daysAgo(1)));
       assert.equal(await count("select count(*) as n from user_daily_metrics"), 3);
-      assert.equal(await count("select count(*) as n from user_daily_metrics where metric_date = current_date"), 0);
+      assert.equal(await count("select count(*) as n from user_daily_metrics where metric_date = '2026-11-20'"), 0);
 
       // An event for two days ago is recorded late. The next run rebuilds the trailing days and finds it.
-      await recordEvent(client, event({ type: COUNTED_EVENTS.userLogin, userId: "lo_2", occurredAt: daysAgo(2) }));
-      const second = await runAggregation(client);
+      await recordEvent(client, event({ type: COUNTED_EVENTS.userLogin, userId: "lo_2", occurredAt: daysAgo(2) }), now);
+      const second = await runAggregation(client, { now });
       assert.deepEqual(second.days, [2, 1].map((days) => dayOf(daysAgo(days))));
       assert.equal(await count("select count(*) as n from user_daily_metrics where user_id = 'lo_2'"), 1);
       // The watermark never moves backwards.
       const state = await client.query<{ day: string }>("select last_processed_date::text as day from aggregation_state where pipeline = $1", [AGGREGATION_PIPELINE]);
       assert.equal(state.rows[0].day, dayOf(daysAgo(1)));
+    });
+
+    it("always moves past the watermark, even when one run may rebuild a single day", async () => {
+      for (const days of [4, 3, 2, 1]) await recordEvent(client, event({ type: COUNTED_EVENTS.userLogin, userId: "lo_1", occurredAt: daysAgo(days) }), now);
+      // A lookback as long as the batch would rebuild the same day on every run and never advance.
+      const options = { now, maxDays: 1, lookbackDays: 2 };
+      const runs = [];
+      for (let run = 0; run < 5; run += 1) runs.push(await runAggregation(client, options));
+      assert.deepEqual(
+        runs.map((result) => result.days),
+        [[dayOf(daysAgo(4))], [dayOf(daysAgo(3))], [dayOf(daysAgo(2))], [dayOf(daysAgo(1))], [dayOf(daysAgo(1))]],
+      );
+      assert.equal(runs.at(-1)?.through, dayOf(daysAgo(1)));
+      assert.equal(await count("select count(*) as n from user_daily_metrics"), 4);
     });
 
     it("does nothing, and says so, when there are no events", async () => {

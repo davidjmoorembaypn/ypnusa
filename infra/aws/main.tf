@@ -377,7 +377,16 @@ resource "aws_ecs_service" "app" {
     container_port   = 3000
   }
 
-  depends_on = [aws_lb_listener.https, aws_efs_mount_target.data]
+  # The app must not start publishing before every event has somewhere to be archived: the
+  # rule and its target, the permissions on both sides, and the dead-letter queue. With the
+  # event pipeline off these resources have a count of zero and the list adds nothing.
+  depends_on = [
+    aws_lb_listener.https,
+    aws_efs_mount_target.data,
+    aws_cloudwatch_event_target.archive,
+    aws_iam_role_policy.events_to_firehose,
+    aws_iam_role_policy.task_publish_events,
+  ]
 }
 
 resource "aws_route53_record" "app" {

@@ -157,7 +157,9 @@ export function emitPlanChange(before: PlanStatus | null, plan: RevenueSubscript
   let type: string | null = null;
   if (plan.status === "active") type = COUNTED_EVENTS.subscriptionStarted;
   else if (plan.status === "trialing" && before === null) type = "subscription.trial_started";
-  else if (plan.status === "cancelled") type = before === "active" ? COUNTED_EVENTS.subscriptionCancelled : "subscription.trial_cancelled";
+  else if (plan.status === "cancelled" && before === "active") type = COUNTED_EVENTS.subscriptionCancelled;
+  // Only a plan that was on trial can end its trial. One first seen already cancelled records nothing.
+  else if (plan.status === "cancelled" && before === "trialing") type = "subscription.trial_cancelled";
   if (!type) return;
   emitEvent({
     idempotencyKey: `${type}:${entityId}:${change}`,

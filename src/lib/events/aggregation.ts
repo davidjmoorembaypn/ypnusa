@@ -91,6 +91,8 @@ export interface AggregationOptions {
   lookbackDays?: number;
   /** The most days one run rebuilds, so a first run over a long history cannot hold the database. Default 45. */
   maxDays?: number;
+  /** The moment "today" is read from. Defaults to the database's clock. For tests. */
+  now?: Date;
 }
 
 export interface AggregationResult {
@@ -107,14 +109,16 @@ export interface AggregationResult {
  */
 export async function runAggregation(client: SqlClient, options: AggregationOptions = {}): Promise<AggregationResult> {
   const timeZone = options.timeZone ?? "UTC";
-  const lookbackDays = Math.max(0, options.lookbackDays ?? 2);
-  const maxDays = Math.max(1, options.maxDays ?? 45);
+  const maxDays = Math.max(1, Math.floor(options.maxDays ?? 45));
+  // A run always reaches at least one day past the watermark. With a lookback as long as the
+  // batch, every run would rebuild the same old days and the watermark would never move.
+  const lookbackDays = Math.min(Math.max(0, Math.floor(options.lookbackDays ?? 2)), maxDays - 1);
 
   const plan = await client.query<{ yesterday: string; first_day: string | null; last_done: string | null }>(
-    `select ((now() at time zone $1::text)::date - 1)::text as yesterday,
+    `select ((coalesce($3::timestamptz, now()) at time zone $1::text)::date - 1)::text as yesterday,
             (select (min(event_time) at time zone $1::text)::date::text from events) as first_day,
             (select last_processed_date::text from aggregation_state where pipeline = $2::text) as last_done`,
-    [timeZone, AGGREGATION_PIPELINE],
+    [timeZone, AGGREGATION_PIPELINE, options.now ? options.now.toISOString() : null],
   );
   const { yesterday, first_day: firstDay, last_done: lastDone } = plan.rows[0];
   if (!firstDay || firstDay > yesterday) return { ran: true, days: [], through: lastDone };

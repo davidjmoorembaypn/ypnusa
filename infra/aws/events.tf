@@ -3,6 +3,8 @@
 # Off by default: nothing here is created unless event_pipeline_enabled = true.
 #
 #   app (outbox worker) --PutEvents--> event bus --rule--> Firehose --> S3 archive
+#                                                     \--> SQS dead-letter queue, when Firehose
+#                                                          refuses an event for a whole day
 #
 # The archive is the long-term record of every event. PostgreSQL keeps the recent months for the
 # daily rollups and drops a month only after every event in it was delivered to the bus.
@@ -12,6 +14,7 @@
 #     `source`. It gets nothing else: no secrets, no S3, no ECS, no RDS.
 #   - The bus-to-Firehose role may put records on this one delivery stream.
 #   - The Firehose role may write to this one bucket.
+#   - This one rule may put what it could not deliver on the one dead-letter queue.
 #   - There is no scheduler role and no iam:PassRole anywhere: the rollups and the partition
 #     upkeep run inside the app under a database lock, so nothing launches tasks.
 #   - There is no separate "metrics worker" role: the app reaches PostgreSQL with DATABASE_URL
@@ -28,6 +31,13 @@ variable "event_source" {
   description = "The `source` the app puts on every event. The publish permission and the archive rule match on it."
   type        = string
   default     = "ypnus.app"
+
+  # The app trims the value it is given. A padded value here would make the permission and the
+  # archive rule match a source the app never sends, so publishing would be refused.
+  validation {
+    condition     = can(regex("^[A-Za-z0-9][A-Za-z0-9._-]*$", var.event_source))
+    error_message = "event_source must be letters, digits, dots, dashes or underscores, with no spaces."
+  }
 }
 
 variable "event_workers" {
@@ -274,6 +284,45 @@ resource "aws_kinesis_firehose_delivery_stream" "events" {
   depends_on = [aws_iam_role_policy.firehose_deliver]
 }
 
+# ---------- Dead-letter queue: what the bus could not hand to the archive ----------
+# A successful publish means the bus accepted the event, not that it reached S3. If Firehose
+# refuses an event for the whole retry period, the bus would drop it. It is kept here instead,
+# for 14 days, and the alarm below says so.
+#
+# To replay: receive the messages (each body is the full event), send each to the Firehose
+# stream with `aws firehose put-record`, then delete it from the queue.
+resource "aws_sqs_queue" "archive_dead_letter" {
+  count                     = local.events
+  name                      = "${var.name}-events-archive-dead-letter"
+  message_retention_seconds = 1209600
+  sqs_managed_sse_enabled   = true
+}
+
+data "aws_iam_policy_document" "archive_dead_letter" {
+  count = local.events
+  statement {
+    sid       = "ArchiveRuleMaySend"
+    actions   = ["sqs:SendMessage"]
+    resources = [aws_sqs_queue.archive_dead_letter[0].arn]
+    principals {
+      type        = "Service"
+      identifiers = ["events.amazonaws.com"]
+    }
+    # Only this one rule, not any rule in any account.
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:SourceArn"
+      values   = [aws_cloudwatch_event_rule.archive[0].arn]
+    }
+  }
+}
+
+resource "aws_sqs_queue_policy" "archive_dead_letter" {
+  count     = local.events
+  queue_url = aws_sqs_queue.archive_dead_letter[0].id
+  policy    = data.aws_iam_policy_document.archive_dead_letter[0].json
+}
+
 # ---------- Rule: every event from the app goes to the archive ----------
 data "aws_iam_policy_document" "events_assume" {
   count = local.events
@@ -330,16 +379,22 @@ resource "aws_cloudwatch_event_target" "archive" {
   arn            = aws_kinesis_firehose_delivery_stream.events[0].arn
   role_arn       = aws_iam_role.events_to_firehose[0].arn
 
-  # An event the stream refuses is retried for a day, not dropped after the default few attempts.
+  # An event the stream refuses is retried for a day, not dropped after the default few attempts...
   retry_policy {
     maximum_event_age_in_seconds = 86400
     maximum_retry_attempts       = 185
   }
+  # ...and after that it is kept in the dead-letter queue, never lost.
+  dead_letter_config {
+    arn = aws_sqs_queue.archive_dead_letter[0].arn
+  }
+
+  depends_on = [aws_iam_role_policy.events_to_firehose, aws_sqs_queue_policy.archive_dead_letter]
 }
 
 # ---------- Alarms ----------
 # The app reports its own queue in /api/health (events.pending, events.dead,
-# events.oldestPendingSeconds). These two cover the part after the bus, which the app cannot see.
+# events.oldestPendingSeconds). These three cover the part after the bus, which the app cannot see.
 resource "aws_cloudwatch_metric_alarm" "archive_rule_failed" {
   count               = local.events
   alarm_name          = "${var.name}-events-archive-rule-failed"
@@ -372,6 +427,23 @@ resource "aws_cloudwatch_metric_alarm" "archive_delivery_stale" {
   treat_missing_data  = "notBreaching"
   dimensions = {
     DeliveryStreamName = aws_kinesis_firehose_delivery_stream.events[0].name
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "archive_dead_letter" {
+  count               = local.events
+  alarm_name          = "${var.name}-events-archive-dead-letter"
+  alarm_description   = "Events could not be archived and are waiting in the dead-letter queue. Replay them within 14 days (see events.tf)."
+  namespace           = "AWS/SQS"
+  metric_name         = "ApproximateNumberOfMessagesVisible"
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  dimensions = {
+    QueueName = aws_sqs_queue.archive_dead_letter[0].name
   }
 }
 

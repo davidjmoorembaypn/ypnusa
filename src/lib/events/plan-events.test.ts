@@ -63,6 +63,7 @@ describe("plan events from the payment handler", async () => {
 
     const cancelled = await send("customer.subscription.deleted", "sub_paid");
     assert.equal(cancelled.ok && cancelled.applied && cancelled.status, "cancelled");
+    assert.equal(stored("sub_paid")?.status, "cancelled");
     await settled();
     assert.deepEqual(types(), ["subscription.started", "subscription.cancelled"]);
   });
@@ -112,6 +113,8 @@ describe("plan events from the payment handler", async () => {
     assert.deepEqual(stored("sub_off")?.claimedZips, ["93720"]);
     const cancelled = await send("customer.subscription.deleted", "sub_off");
     assert.equal(cancelled.ok && cancelled.applied && cancelled.status, "cancelled");
+    // What matters is what was saved, not only what was answered.
+    assert.equal(stored("sub_off")?.status, "cancelled");
     await settled();
     assert.deepEqual(emitted, []);
   });

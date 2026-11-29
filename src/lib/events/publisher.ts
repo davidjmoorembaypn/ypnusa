@@ -22,8 +22,11 @@ export interface EventBridgeResultEntry {
   ErrorMessage?: string;
 }
 
-/** Sends one request. The default uses the AWS SDK; tests pass their own. */
-export type PutEvents = (entries: EventBridgeEntry[]) => Promise<{ Entries?: EventBridgeResultEntry[] }>;
+/**
+ * Sends one request. The default uses the AWS SDK; tests pass their own. `signal` is aborted
+ * when the request has taken too long, so the connection is closed and not left hanging.
+ */
+export type PutEvents = (entries: EventBridgeEntry[], signal?: AbortSignal) => Promise<{ Entries?: EventBridgeResultEntry[] }>;
 
 export interface EventBridgePublisherOptions {
   /** The bus name or its ARN. */
@@ -32,11 +35,36 @@ export interface EventBridgePublisherOptions {
   source: string;
   region?: string;
   putEvents?: PutEvents;
+  /** The longest one request may take, the SDK's own retries included. Default 20 seconds. */
+  sendTimeoutMs?: number;
 }
 
 const MAX_ENTRIES = 10;
 /** Under the 256 KB limit, leaving room for the request's own framing. */
 const MAX_REQUEST_BYTES = 240 * 1024;
+const DEFAULT_SEND_TIMEOUT_MS = 20_000;
+
+/**
+ * Runs one send with a deadline. The SDK sets no time limit of its own, and a connection that
+ * stays open without answering would otherwise hold the outbox worker for good: its next pass
+ * is only scheduled when this one returns. Past the deadline the request is aborted and fails
+ * like any other, so the rows go back in the queue.
+ */
+async function withDeadline<T>(ms: number, send: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(Object.assign(new Error("The event bus did not answer in time."), { name: "TimeoutError" }));
+    }, ms);
+  });
+  try {
+    return await Promise.race([send(controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** The size EventBridge counts for one entry: its text fields, plus 14 bytes for the time. */
 function entryBytes(entry: EventBridgeEntry): number {
@@ -45,15 +73,17 @@ function entryBytes(entry: EventBridgeEntry): number {
 
 export function createEventBridgePublisher(options: EventBridgePublisherOptions): EventPublisher {
   let sender = options.putEvents;
-  const putEvents: PutEvents = async (entries) => {
-    // The SDK is loaded on first use, so a server that publishes nothing never loads it.
-    if (!sender) {
-      const { EventBridgeClient, PutEventsCommand } = await import("@aws-sdk/client-eventbridge");
-      const client = new EventBridgeClient({ region: options.region, maxAttempts: 3 });
-      sender = (batch) => client.send(new PutEventsCommand({ Entries: batch }));
-    }
-    return sender(entries);
-  };
+  const sendTimeoutMs = Math.max(1, options.sendTimeoutMs ?? DEFAULT_SEND_TIMEOUT_MS);
+  const putEvents = (entries: EventBridgeEntry[]) =>
+    withDeadline(sendTimeoutMs, async (signal) => {
+      // The SDK is loaded on first use, so a server that publishes nothing never loads it.
+      if (!sender) {
+        const { EventBridgeClient, PutEventsCommand } = await import("@aws-sdk/client-eventbridge");
+        const client = new EventBridgeClient({ region: options.region, maxAttempts: 3 });
+        sender = (batch, abortSignal) => client.send(new PutEventsCommand({ Entries: batch }), { abortSignal });
+      }
+      return sender(entries, signal);
+    });
 
   return {
     async publish(messages: OutboxMessage[]): Promise<PublishOutcome[]> {

@@ -142,7 +142,9 @@ The `events` part of the answer. Counts and times only.
   PostgreSQL. Their events are written just after, in the background, and never slow down or fail what the
   visitor was doing. An event is lost if the server stops in the moment between the two, or if the database
   stays unreachable while more than 1,000 events wait. `dropped` in `/api/health` counts the second case.
-- **The same idempotency key is recorded once**, even when a retry carries a different time.
+- **The same idempotency key is recorded once**, even when a retry carries a different time, for as long as
+  the event is kept. With a keep period set, a key is removed with its event, so a retry arriving later than
+  the keep period is recorded as new. With no keep period, keys are kept for good.
 - **Publishing is at least once, not exactly once.** A server can publish an event and stop before marking it;
   the event is then published again. Whatever reads the bus or the archive de-duplicates on the event `id`.
 - **Order is roughly oldest first, not strict.** With more than one server publishing, two events can swap.
@@ -201,7 +203,11 @@ await client.transaction(async (tx) => {
 
 [infra/aws/events.tf](../infra/aws/events.tf) creates, when `event_pipeline_enabled = true`: the event bus, the
 S3 archive bucket (private, encrypted, versioned), the Firehose stream that writes to it, the rule that sends
-every app event to the stream, and two alarms. It is part of the Terraform stack that has never been applied
+every app event to the stream, a dead-letter queue, and three alarms.
+
+A published event has been accepted by the bus, which is not yet the archive. If the stream refuses an event
+for a whole day, the bus puts it in the dead-letter queue (kept 14 days) and an alarm fires, so it can be sent
+to the stream by hand. `events.tf` has the steps. It is part of the Terraform stack that has never been applied
 (see [aws/README.md](../aws/README.md)); production is one EC2 server.
 
 Permissions, each limited to one resource:
@@ -211,6 +217,7 @@ Permissions, each limited to one resource:
 | The app | `events:PutEvents`, only with `source` = `ypnus.app` | the one event bus |
 | The bus's archive rule | `firehose:PutRecord`, `firehose:PutRecordBatch` | the one Firehose stream |
 | Firehose | write objects, list the bucket, log errors | the one archive bucket and its log stream |
+| The bus's archive rule | `sqs:SendMessage` | the one dead-letter queue |
 
 To publish from the current EC2 server instead of ECS, the server's instance role needs the first row, as an
 inline policy (replace the region, account and bus name):
@@ -242,5 +249,5 @@ inline policy (replace the region, account and bus name):
 - It does not record page views. `territory.viewed` is an explicit ZIP code check, not a visit to a ZIP code page.
 - It does not add Timestream, Redshift or machine-learning pipelines. The S3 archive is the starting point
   for those: one JSON event per line, under `events/year=/month=/day=/`.
-- It does not publish metrics to CloudWatch from the app. The queue is in `/api/health`; the two alarms in
-  `events.tf` cover the bus and the archive.
+- It does not publish metrics to CloudWatch from the app. The queue is in `/api/health`; the three alarms in
+  `events.tf` cover the bus, the archive and the dead-letter queue.

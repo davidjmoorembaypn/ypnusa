@@ -186,6 +186,27 @@ describe("event bus publisher", () => {
     ]);
   });
 
+  it("gives up on a request the bus never answers, closes it, and fails its entries so they are retried", async () => {
+    let aborted = false;
+    const publisher = createEventBridgePublisher({
+      busName: "bus",
+      source: "ypnus.app",
+      sendTimeoutMs: 20,
+      // A connection that stays open and never answers.
+      putEvents: (_entries, signal) =>
+        new Promise(() => {
+          signal?.addEventListener("abort", () => (aborted = true));
+        }),
+    });
+    const started = Date.now();
+    assert.deepEqual(await publisher.publish(messages(2)), [
+      { id: "1", ok: false, error: "TimeoutError" },
+      { id: "2", ok: false, error: "TimeoutError" },
+    ]);
+    assert.ok(Date.now() - started < 2_000);
+    assert.equal(aborted, true);
+  });
+
   it("never sends an entry that is over the limit on its own", async () => {
     let sent = 0;
     const publisher = createEventBridgePublisher({

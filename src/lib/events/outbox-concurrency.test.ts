@@ -99,23 +99,30 @@ describe("event outbox with several workers at once (PostgreSQL server)", { skip
 
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => (release = resolve));
-    let heldIds: string[] = [];
+    let announce: (ids: string[]) => void = () => undefined;
+    const claimed = new Promise<string[]>((resolve) => (announce = resolve));
     const holder = client.transaction(async (tx) => {
-      heldIds = (await claimOutboxBatch(tx, "worker-slow", 3)).map((message) => message.id);
+      announce((await claimOutboxBatch(tx, "worker-slow", 3)).map((message) => message.id));
       await gate;
     });
-    while (heldIds.length === 0) await new Promise((resolve) => setTimeout(resolve, 5));
+    try {
+      // Whichever comes first: the holder has its rows, or the holder failed (which fails the test here).
+      const heldIds = await Promise.race([claimed, holder.then(() => [] as string[])]);
+      assert.equal(heldIds.length, 3);
 
-    // The first three rows are locked and their claim is not committed. A second worker must
-    // get the other three at once, not wait for the lock.
-    const started = Date.now();
-    const others = await claimOutboxBatch(client, "worker-fast", 10);
-    assert.ok(Date.now() - started < 2_000, "the claim waited on the other worker's lock");
-    assert.equal(others.length, 3);
-    assert.equal(others.filter((message) => heldIds.includes(message.id)).length, 0);
-
-    release();
-    await holder;
+      // The first three rows are locked and their claim is not committed. A second worker must
+      // get the other three at once, not wait for the lock.
+      const started = Date.now();
+      const others = await claimOutboxBatch(client, "worker-fast", 10);
+      assert.ok(Date.now() - started < 2_000, "the claim waited on the other worker's lock");
+      assert.equal(others.length, 3);
+      assert.equal(others.filter((message) => heldIds.includes(message.id)).length, 0);
+    } finally {
+      // Always let the holder finish, so a failed assertion cannot leave its transaction open
+      // and the connection pool waiting on it at the end of the suite.
+      release();
+      await holder.catch(() => undefined);
+    }
     assert.equal((await claimOutboxBatch(client, "worker-fast", 10)).length, 0);
   });
 

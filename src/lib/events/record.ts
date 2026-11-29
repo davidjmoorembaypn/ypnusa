@@ -70,6 +70,7 @@ const MAX_PAYLOAD_BYTES = 8 * 1024;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 /** Looks like an email address, or a phone or account number: never in a payload. */
 const PERSONAL_DATA = /@|\d{7,}/;
+const NUL = "\u0000";
 
 type Validated = Required<Pick<EventInput, "idempotencyKey" | "type" | "source" | "occurredAt" | "payload">> & {
   userId: string | null;
@@ -86,12 +87,14 @@ function validate(input: EventInput, now: Date): Validated {
   }
   const id = (value: string | undefined, name: string): string | null => {
     if (value === undefined) return null;
-    if (typeof value !== "string" || !value.trim() || value.length > MAX_ID_LENGTH) reject(`${name} must be 1 to ${MAX_ID_LENGTH} characters.`);
+    if (typeof value !== "string" || !value.trim() || value.length > MAX_ID_LENGTH || value.includes(NUL)) {
+      reject(`${name} must be 1 to ${MAX_ID_LENGTH} characters.`);
+    }
     return value;
   };
 
   const idempotencyKey = input.idempotencyKey;
-  if (typeof idempotencyKey !== "string" || !idempotencyKey.trim() || idempotencyKey.length > 255) {
+  if (typeof idempotencyKey !== "string" || !idempotencyKey.trim() || idempotencyKey.length > 255 || idempotencyKey.includes(NUL)) {
     reject("idempotencyKey must be 1 to 255 characters.");
   }
   if (typeof input.type !== "string" || input.type.length > 100 || !TYPE_PATTERN.test(input.type)) {
@@ -111,14 +114,19 @@ function validate(input: EventInput, now: Date): Validated {
   const keys = Object.keys(payload);
   if (keys.length > MAX_PAYLOAD_KEYS) reject(`payload may have at most ${MAX_PAYLOAD_KEYS} keys.`);
   for (const key of keys) {
-    if (!PAYLOAD_KEY_PATTERN.test(key)) reject(`payload key "${key.slice(0, 40)}" is not a plain name.`);
+    // The name itself is never put in the message: a mistaken key can be the personal data.
+    if (!PAYLOAD_KEY_PATTERN.test(key)) reject("a payload key is not a plain name (letters, digits and underscores).");
     const value = payload[key];
     if (value === null || typeof value === "boolean") continue;
     if (typeof value === "number") {
       if (!Number.isFinite(value)) reject(`payload.${key} is not a finite number.`);
+      // A phone or account number is just as personal as a number as it is as text. Money goes in amountCents.
+      if (PERSONAL_DATA.test(String(Math.trunc(Math.abs(value))))) reject(`payload.${key} looks like personal data (a long number). Amounts go in amountCents.`);
       continue;
     }
     if (typeof value !== "string") reject(`payload.${key} must be text, a number, true/false or null.`);
+    // PostgreSQL cannot store this character in text or JSON: refuse it here, by name, not at the database.
+    else if (value.includes(NUL)) reject(`payload.${key} contains a character that cannot be stored.`);
     else if (value.length > MAX_PAYLOAD_VALUE_LENGTH || PERSONAL_DATA.test(value)) {
       // The value itself is never put in the message: it may be the personal data.
       reject(`payload.${key} is too long or looks like personal data (an email address or a long number).`);

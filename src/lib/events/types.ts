@@ -25,6 +25,10 @@ export interface EventInput {
   /**
    * The same value for every attempt to record the same thing (for example
    * `stripe:<event id>` or `lead-created:<lead id>`). A second attempt records nothing.
+   *
+   * A key is remembered for as long as its event is kept. With a keep period set
+   * (YPN_EVENT_RETENTION_MONTHS), the key is removed with the event, and a retry that arrives
+   * later than that is recorded as new. With no keep period, keys are kept for good.
    */
   idempotencyKey: string;
   /** Lower-case, dot-separated: `lead.created`, `loan.funded`. */

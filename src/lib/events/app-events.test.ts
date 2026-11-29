@@ -170,6 +170,11 @@ describe("the app's events", () => {
       assert.equal(emitted[0].territoryId, "93618");
     });
 
+    it("a plan first seen already cancelled was never a trial here: it records nothing", () => {
+      emitPlanChange(null, plan({ status: "cancelled" }), "evt_1");
+      assert.deepEqual(emitted, []);
+    });
+
     it("a trial's first payment is the start, and cancelling a paid plan is the cancellation", () => {
       emitPlanChange("trialing", plan(), "evt_1");
       emitPlanChange("active", plan({ status: "cancelled" }), "evt_1");

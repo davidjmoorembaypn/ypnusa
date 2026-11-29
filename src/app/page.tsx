@@ -70,7 +70,7 @@ const HERO_TRUST = [
   "ZIP code locks at your first payment",
 ] as const;
 
-/** Objection cards under "How it works". Claims match the pricing FAQ, /portal/crm and the guardrails list. */
+/** Objection cards under "How it works". Claims match the pricing FAQ, the CRM link (/portal/crm, src/lib/integrations/crm) and the guardrails list. */
 const OBJECTIONS: ReadonlyArray<{ title: string; body: string }> = [
   {
     title: "Not shared leads",
@@ -78,7 +78,7 @@ const OBJECTIONS: ReadonlyArray<{ title: string; body: string }> = [
   },
   {
     title: "Works with your CRM",
-    body: "On paid plans, new leads can go to your CRM through Zapier or any webhook, and every borrower Cerebro captures for you is yours to export. Keep the CRM you already use.",
+    body: "On paid plans, each new lead that reaches you can also go to your CRM through a webhook, including a Zapier one, and updates from your CRM come back without creating duplicates. Keep the CRM you already use.",
   },
   {
     title: "You handle rates and credit. Cerebro handles follow-up.",
@@ -184,7 +184,7 @@ export default function Home() {
   return (
     // pb reserves room for the sticky ZIP bar, so it never covers the last line of the footer.
     <div className="ypn-light flex min-h-full flex-col overflow-x-clip bg-slate-50 pb-[4.5rem] text-slate-900">
-      <SiteHeader tone="light" />
+      <SiteHeader tone="light" zipCtaHref="#claim" />
 
       <main id="main-content" className="bg-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(HOME_WEBPAGE_JSON_LD) }} />

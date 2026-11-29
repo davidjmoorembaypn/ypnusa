@@ -100,6 +100,11 @@ sudo systemctl restart ypnusa
 curl -s https://ypnus.com/api/health
 ```
 
+**A database that sleeps.** A database set to pause when idle (Aurora Serverless with a minimum capacity of 0)
+takes 15 to 20 seconds to wake. Nothing is lost while it does: events wait in memory and the workers try again
+every half minute. But the workers ask the database for work every few seconds, so with the pipeline on it
+never goes idle and never pauses. Running the pipeline means paying for the database around the clock.
+
 Turning it off again is removing `YPN_EVENT_WORKERS` and restarting. Recorded events stay in the outbox and
 are published when the worker is next started.
 

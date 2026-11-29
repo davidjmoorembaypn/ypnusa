@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { runSchemaMigrations } from "@/lib/persistence/schema";
 import type { SqlClient } from "@/lib/persistence/sql-client";
-import { createPgliteClient } from "@/lib/repositories/test-support";
+import { createPgliteClient, withOutageSwitch } from "@/lib/repositories/test-support";
 import { EventPipeline, eventPipelineStatus, resolveEventSettings } from "./pipeline";
 import { createEventBridgePublisher, type EventBridgeEntry } from "./publisher";
 import { recordEvent } from "./record";
@@ -355,6 +355,55 @@ describe("recording the app's events in the background", () => {
     await recorder.flush();
     assert.equal(recorder.status().queued, 0);
     assert.equal(await count("select count(*) as n from events"), 2);
+    await recorder.stop();
+  });
+
+  it("keeps every queued event through an outage that starts after it connected, however many retries that takes", async () => {
+    await client.exec("truncate events, event_keys, event_outbox");
+    const database = withOutageSwitch(shared);
+    const recorder = new EventPipeline({ settings, connect: async () => database, log: (line) => lines.push(line) });
+    recorder.start();
+    recorder.record({ type: "user.login", source: "web", userId: "lo_1" });
+    await recorder.flush();
+    assert.equal(await count("select count(*) as n from events"), 1);
+
+    // Connected, and then the database goes away (asleep, restarting, a dropped connection).
+    database.down = true;
+    recorder.record({ type: "user.login", source: "web", userId: "lo_2" });
+    recorder.record({ type: "user.login", source: "web", userId: "lo_3" });
+    for (let attempt = 0; attempt < 12; attempt += 1) await recorder.flush();
+    assert.deepEqual({ queued: recorder.status().queued, dropped: recorder.status().dropped }, { queued: 2, dropped: 0 });
+
+    database.down = false;
+    await recorder.flush();
+    assert.deepEqual({ queued: recorder.status().queued, dropped: recorder.status().dropped }, { queued: 0, dropped: 0 });
+    assert.equal(await count("select count(*) as n from events"), 3);
+    await recorder.stop();
+  });
+
+  it("gives up on an event the database itself keeps refusing, and records the ones behind it", async () => {
+    await client.exec("truncate events, event_keys, event_outbox");
+    let refusals = 0;
+    // The database answers, and refuses this one statement every time (a broken constraint).
+    const refusing: SqlClient = {
+      ...shared,
+      query: ((text: string, params?: unknown[]) => {
+        if (params?.includes("lo_poison")) {
+          refusals += 1;
+          return Promise.reject(Object.assign(new Error("violates check constraint"), { code: "23514" }));
+        }
+        return shared.query(text, params);
+      }) as SqlClient["query"],
+    };
+    const recorder = new EventPipeline({ settings, connect: async () => refusing, log: (line) => lines.push(line) });
+    recorder.start();
+    recorder.record({ type: "user.login", source: "web", userId: "lo_poison" });
+    recorder.record({ type: "user.login", source: "web", userId: "lo_1" });
+    for (let attempt = 0; attempt < 5; attempt += 1) await recorder.flush();
+    assert.equal(refusals, 5);
+    assert.deepEqual({ queued: recorder.status().queued, dropped: recorder.status().dropped }, { queued: 0, dropped: 1 });
+    assert.equal(await count("select count(*) as n from events where user_id = 'lo_1'"), 1);
+    assert.ok(lines.some((line) => line.includes("gave up recording a user.login event after 5 tries")));
     await recorder.stop();
   });
 

@@ -178,8 +178,19 @@ const CONNECT_FAILURE_LOG_EVERY_MS = 10 * 60 * 1000;
 /** Events held in memory while the database is unreachable. Beyond this they are dropped and counted. */
 const MAX_QUEUED_EVENTS = 1_000;
 const RECORD_RETRY_MS = 10_000;
-/** An event the database keeps refusing is dropped after this many tries, so it cannot hold the rest back. */
+/** An event the database itself keeps refusing is dropped after this many tries, so it cannot hold the rest back. */
 const MAX_RECORD_ATTEMPTS = 5;
+
+/**
+ * True when PostgreSQL looked at the statement and refused it (bad data, a broken constraint, a
+ * missing column): trying again will not help. Anything else is the database being away, asleep
+ * or busy (a refused or dropped connection, a timeout, a server that is starting up), and the
+ * event must wait for it, however long that takes.
+ */
+function refusedByDatabase(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" && /^(22|23|42)[0-9A-Z]{3}$/.test(code);
+}
 
 /** An event as the app emits it: the key is optional (a one-off event gets its own). */
 export type EmittedEvent = Omit<EventInput, "idempotencyKey"> & { idempotencyKey?: string };
@@ -282,8 +293,10 @@ export class EventPipeline {
           this.state.dropped += 1;
           this.log(`refused a ${next.event.type} event: ${error.message}`);
         } else {
-          next.attempts += 1;
           this.state.failures += 1;
+          // The database is away: keep everything and come back later.
+          if (!refusedByDatabase(error)) return;
+          next.attempts += 1;
           if (next.attempts < MAX_RECORD_ATTEMPTS) return;
           this.state.dropped += 1;
           this.log(`gave up recording a ${next.event.type} event after ${MAX_RECORD_ATTEMPTS} tries: ${error instanceof Error ? error.name : "error"}`);

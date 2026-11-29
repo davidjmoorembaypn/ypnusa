@@ -131,7 +131,14 @@ describe("in-contract emails at send time", async () => {
   const { readDb, writeDb } = await import("./db");
   const { inContractJobsFor } = await import("./in-contract-emails");
 
-  const sender: LoanOfficerRecord = { ...officer, id: "acct_send_officer", email: "send@lender.test" };
+  // A paid plan: a Free officer's journey emails wait on the daily automation limit before any stop runs.
+  const sender: LoanOfficerRecord = {
+    ...officer,
+    id: "acct_send_officer",
+    email: "send@lender.test",
+    entitlementTier: "growth",
+    entitlementStatus: "active",
+  };
   writeDb((db) => {
     db.loanOfficers.push({ ...sender });
     for (const [id, status] of [["lead_send_closed", "closed"], ["lead_send_open", "underwriting"]] as const) {

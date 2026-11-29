@@ -186,7 +186,6 @@ export type TrackerUpdateResult =
 
 /** Cleans a typed note: no control characters, trimmed, at most MAX_OFFICER_NOTE characters. */
 function cleanNote(value: string): string {
-  // eslint-disable-next-line no-control-regex
   return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, MAX_OFFICER_NOTE);
 }
 

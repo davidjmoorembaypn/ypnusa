@@ -11,7 +11,8 @@ import type { CrmLeadRecord } from "./types";
  * Follow-up emails follow the stage (followUpsAllowed below):
  * - New lead and Contacted: the nurture emails and Cerebro's check-ins go out as before.
  * - Application through Clear to close: nurture stops. The borrower is working with the officer,
- *   so "book a call" emails would be out of place. Rate alerts the borrower asked for still go.
+ *   so "book a call" emails would be out of place. Rate alerts the borrower asked for still go,
+ *   and so do the in-contract emails (src/lib/in-contract-emails.ts).
  * - Closed and Lost: no automatic email at all.
  * Every consent, opt-out, quiet-hours and unsubscribe check stays exactly as it was; the stage
  * only ever removes sends, it never adds one.
@@ -45,7 +46,7 @@ export const LOAN_STAGE_LABEL: Record<LoanStage, string> = {
 export const LOAN_STAGE_HINT: Record<LoanStage, string> = {
   new_lead: "Just came in. Cerebro's welcome emails go out.",
   contacted: "You've talked or emailed. Check-in emails keep going.",
-  application: "Application started. Nurture emails stop.",
+  application: "Application started. Nurture emails stop; Cerebro sends a closing checklist.",
   processing: "File is with processing.",
   underwriting: "File is with the underwriter.",
   clear_to_close: "Approved, closing is scheduled.",
@@ -87,8 +88,23 @@ const NO_EMAIL_STAGES: ReadonlySet<LoanStage> = new Set(["closed", "lost"]);
  * "nurture": drip and check-in emails that push toward a first conversation.
  * "requested": a message the borrower asked for themselves (a rate alert, the instant "we got
  * your request" reply).
+ * "in_contract": the closing checklist and new-home list, only while the loan is in contract.
  */
-export type FollowUpKind = "nurture" | "requested";
+export type FollowUpKind = "nurture" | "requested" | "in_contract";
+
+/** Application through Clear to close. */
+const IN_CONTRACT_STAGES: ReadonlySet<LoanStage> = new Set(["application", "processing", "underwriting", "clear_to_close"]);
+
+export function isInContractStage(stage: LoanStage): boolean {
+  return IN_CONTRACT_STAGES.has(stage);
+}
+
+/** Which rule a journey step follows. */
+export function followUpKindForPlan(plan: string): FollowUpKind {
+  if (plan.startsWith("immediate_")) return "requested";
+  if (plan.startsWith("in_contract_")) return "in_contract";
+  return "nurture";
+}
 
 /**
  * Whether an automatic email of this kind may go to a borrower at this stage. This is an extra
@@ -97,6 +113,7 @@ export type FollowUpKind = "nurture" | "requested";
 export function followUpsAllowed(stage: LoanStage, kind: FollowUpKind): boolean {
   if (NO_EMAIL_STAGES.has(stage)) return false;
   if (kind === "requested") return true;
+  if (kind === "in_contract") return IN_CONTRACT_STAGES.has(stage);
   return NURTURE_STAGES.has(stage);
 }
 

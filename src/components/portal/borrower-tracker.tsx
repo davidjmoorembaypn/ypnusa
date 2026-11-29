@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { postJson } from "@/lib/client-api";
-import type { TrackedBorrower, TrackerView } from "@/lib/borrower-tracker";
+import type { TrackedBorrower, TrackerSettings, TrackerView } from "@/lib/borrower-tracker";
 import type { LoanStage } from "@/lib/loan-stage";
 
 interface StageOption {
@@ -85,12 +85,15 @@ export function BorrowerTracker({ initial, stages }: BorrowerTrackerProps) {
 
   if (rows.length === 0) {
     return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-semibold">No borrowers yet</h2>
-        <p className="mt-2 text-slate-700">
-          When a borrower asks for help on your page or in your ZIP code, they show up here at New lead.
-        </p>
-      </section>
+      <div className="flex flex-col gap-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h2 className="text-lg font-semibold">No borrowers yet</h2>
+          <p className="mt-2 text-slate-700">
+            When a borrower asks for help on your page or in your ZIP code, they show up here at New lead.
+          </p>
+        </section>
+        <EmailSettings initial={initial.settings} />
+      </div>
     );
   }
 
@@ -121,7 +124,81 @@ export function BorrowerTracker({ initial, stages }: BorrowerTrackerProps) {
           ))}
         </ul>
       )}
+
+      <EmailSettings initial={initial.settings} />
     </div>
+  );
+}
+
+function EmailSettings({ initial }: { initial: TrackerSettings }) {
+  const [settings, setSettings] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function change(next: Partial<Pick<TrackerSettings, "inContractEmails" | "partnerOffers">>) {
+    setSaving(true);
+    setMessage(null);
+    try {
+      const { response, data } = await postJson<{ settings?: TrackerSettings; error?: string }>("/api/borrower-tracker/settings", next);
+      if (!response.ok || !data?.settings) {
+        setMessage({ ok: false, text: data?.error ?? "Couldn't save. Try again." });
+        return;
+      }
+      setSettings(data.settings);
+      setMessage({ ok: true, text: "Saved." });
+    } catch {
+      setMessage({ ok: false, text: "No connection. Try again." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section aria-label="Emails while a loan is in contract" className="rounded-2xl border border-slate-200 bg-white p-5">
+      <h2 className="text-lg font-semibold">Emails while a loan is in contract</h2>
+      <p className="mt-1 text-sm text-slate-600">
+        When you move a borrower to Application, Cerebro emails them a closing checklist (no new credit, moving to-dos),
+        and ten days later a short list of small items for the new home. Only borrowers who agreed to emails get them,
+        and every email has an unsubscribe link.
+      </p>
+      {!settings.canChange ? (
+        <p className="mt-3 text-sm text-amber-800">Finish your loan officer profile to change these.</p>
+      ) : null}
+      <label className="mt-4 flex min-h-11 items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={settings.inContractEmails}
+          disabled={saving || !settings.canChange}
+          onChange={(event) => change({ inContractEmails: event.target.checked })}
+          className="mt-0.5 h-5 w-5 accent-violet-700"
+        />
+        <span>
+          <span className="font-semibold">Send in-contract emails</span>
+          <span className="block text-slate-600">On by default.</span>
+        </span>
+      </label>
+      <label className="mt-3 flex min-h-11 items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={settings.partnerOffers}
+          disabled={saving || !settings.canChange || !settings.inContractEmails}
+          onChange={(event) => change({ partnerOffers: event.target.checked })}
+          className="mt-0.5 h-5 w-5 accent-violet-700"
+        />
+        <span>
+          <span className="font-semibold">Add the remodel partner line</span>
+          <span className="block text-slate-600">
+            Off by default. Adds one labeled line about Home Deck Handyman and Remodeling (ahandyremodel.com) to the
+            new-home email, only for borrowers in Fresno, Clovis, Sanger, Kingsburg or Dinuba. Nobody is paid for it.
+          </span>
+        </span>
+      </label>
+      {message ? (
+        <p role="status" className={`mt-2 text-sm ${message.ok ? "text-emerald-700" : "text-rose-700"}`}>
+          {message.text}
+        </p>
+      ) : null}
+    </section>
   );
 }
 

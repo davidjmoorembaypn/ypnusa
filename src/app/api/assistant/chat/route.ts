@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { chatHandledBy, chatHandlerName, runAssistantTurn, transcriptForSession } from "@/lib/ai/chat-agent";
 import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
+import { emitCerebroPrompt } from "@/lib/events/app-events";
 import { isRecord, jsonError, logApiError, parseJsonBody } from "@/lib/http";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { AssistantMode } from "@/lib/types";
@@ -88,6 +89,7 @@ export async function POST(request: Request) {
       userId = session.sub;
       userEmail = session.email;
       paidPlan = session.role === "admin" || isPaidEntitlement(resolveEntitlement(session));
+      emitCerebroPrompt(userId);
     }
 
     const result = await runAssistantTurn({

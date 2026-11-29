@@ -67,7 +67,7 @@ describe("MCP endpoint storage", async () => {
     const { JsonSubscriptionRepository, JsonTerritoryLedgerRepository } = await import("@/lib/repositories/json-repositories");
     const { Persistence } = await import("@/lib/repositories/persistence");
     const { replacePersistenceForTests } = await import("@/lib/repositories");
-    const { createPgliteClient, subscription } = await import("@/lib/repositories/test-support");
+    const { createPgliteClient, dropAllTables, subscription } = await import("@/lib/repositories/test-support");
     const { nearestZips } = await import("@/lib/geo/zip-geo");
     const { zipStatusResolver } = await import("@/lib/zip-status");
     const { POST } = await import("../../app/api/mcp/route");
@@ -109,7 +109,7 @@ describe("MCP endpoint storage", async () => {
     });
     afterEach(async () => {
       await replacePersistenceForTests(null);
-      await database.exec("drop table if exists zip_claims, revenue_subscriptions, persistence_state, schema_migrations cascade");
+      await dropAllTables(database);
     });
     after(async () => {
       await database.close();

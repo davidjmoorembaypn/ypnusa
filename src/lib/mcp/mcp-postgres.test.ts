@@ -20,7 +20,7 @@ describe("MCP ZIP code tools during the move to PostgreSQL", async () => {
   const { JsonSubscriptionRepository, JsonTerritoryLedgerRepository } = await import("@/lib/repositories/json-repositories");
   const { Persistence } = await import("@/lib/repositories/persistence");
   const { replacePersistenceForTests } = await import("@/lib/repositories");
-  const { createPgliteClient, subscription, withOutageSwitch } = await import("@/lib/repositories/test-support");
+  const { createPgliteClient, dropAllTables, subscription, withOutageSwitch } = await import("@/lib/repositories/test-support");
   const { zipStatusResolver } = await import("@/lib/zip-status");
   const { checkZip, checkZips, nearbyOpenZips } = await import("./tools");
 
@@ -83,7 +83,7 @@ describe("MCP ZIP code tools during the move to PostgreSQL", async () => {
     writeDb((db) => {
       db.revenueSubscriptions.length = 0;
     });
-    await database.exec("drop table if exists zip_claims, revenue_subscriptions, persistence_state, schema_migrations cascade");
+    await dropAllTables(database);
   });
   after(async () => {
     await database.close();

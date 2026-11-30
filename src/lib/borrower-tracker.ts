@@ -2,7 +2,7 @@ import { DEFAULT_TIME_ZONE } from "./appointments";
 import { HOUSE_OFFICER_ID } from "./crm";
 import { readDb, writeDb } from "./db";
 import { generateId } from "./id";
-import { inContractEmailsOn, inContractJobsFor, partnerOffersOn } from "./in-contract-emails";
+import { inContractEmailsOn, inContractJobsFor, partnerOffersOn, statusUpdateJobFor } from "./in-contract-emails";
 import { loanTypeLabel } from "./lead-feed";
 import {
   followUpDue,
@@ -56,6 +56,8 @@ export interface TrackerSettings {
   canChange: boolean;
   inContractEmails: boolean;
   partnerOffers: boolean;
+  /** Cerebro's morning catch-up email (src/lib/officer-recap.ts). */
+  dailyRecap: boolean;
 }
 
 export interface TrackerView {
@@ -135,20 +137,26 @@ function settingsFor(officers: LoanOfficerRecord[], ids: Set<string>): TrackerSe
   const own = ownOfficers(officers, ids);
   // The signed-in officer's own record decides what the switches show.
   const primary = own.find((officer) => officer.id !== HOUSE_OFFICER_ID) ?? own[0];
-  return { canChange: own.length > 0, inContractEmails: inContractEmailsOn(primary), partnerOffers: partnerOffersOn(primary) };
+  return {
+    canChange: own.length > 0,
+    inContractEmails: inContractEmailsOn(primary),
+    partnerOffers: partnerOffersOn(primary),
+    dailyRecap: primary?.dailyRecap !== false,
+  };
 }
 
 export type TrackerSettingsResult = { ok: true; settings: TrackerSettings } | { ok: false; code: "INVALID" | "NO_PROFILE"; error: string };
 
-/** Turns the officer's in-contract emails or partner line on or off, on every officer record they own. */
+/** Turns the officer's in-contract emails, partner line or morning catch-up on or off, on every officer record they own. */
 export function updateTrackerSettings(
   viewer: TrackerViewer,
-  change: { inContractEmails?: unknown; partnerOffers?: unknown },
+  change: { inContractEmails?: unknown; partnerOffers?: unknown; dailyRecap?: unknown },
 ): TrackerSettingsResult {
-  const { inContractEmails, partnerOffers } = change;
+  const { inContractEmails, partnerOffers, dailyRecap } = change;
   if (inContractEmails !== undefined && typeof inContractEmails !== "boolean") return { ok: false, code: "INVALID", error: "Pick on or off." };
   if (partnerOffers !== undefined && typeof partnerOffers !== "boolean") return { ok: false, code: "INVALID", error: "Pick on or off." };
-  if (inContractEmails === undefined && partnerOffers === undefined) return { ok: false, code: "INVALID", error: "Nothing to change." };
+  if (dailyRecap !== undefined && typeof dailyRecap !== "boolean") return { ok: false, code: "INVALID", error: "Pick on or off." };
+  if (inContractEmails === undefined && partnerOffers === undefined && dailyRecap === undefined) return { ok: false, code: "INVALID", error: "Nothing to change." };
   const ids = trackerOfficerIds(viewer);
   let found = false;
   writeDb((db) => {
@@ -156,6 +164,7 @@ export function updateTrackerSettings(
       found = true;
       if (typeof inContractEmails === "boolean") officer.inContractEmails = inContractEmails;
       if (typeof partnerOffers === "boolean") officer.partnerOffers = partnerOffers;
+      if (typeof dailyRecap === "boolean") officer.dailyRecap = dailyRecap;
     }
   });
   if (!found) return { ok: false, code: "NO_PROFILE", error: "Finish your loan officer profile first." };
@@ -240,10 +249,12 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
       crm.status = update.stage;
       crm.stageUpdatedAt = now.toISOString();
       // Entering contract queues the closing checklist and new-home emails, once per lead.
+      const officer = db.loanOfficers.find((item) => item.id === lead.assignedLoId);
       if (!wasInContract && isInContractStage(update.stage)) {
-        const officer = db.loanOfficers.find((item) => item.id === lead.assignedLoId);
         db.followUps.push(...inContractJobsFor(lead, officer, db.followUps, now));
       }
+      // Processing, Underwriting and Clear to close each send the borrower one status note.
+      db.followUps.push(...statusUpdateJobFor(lead, officer, update.stage, db.followUps, now));
     }
     if (typeof update.note === "string") {
       const note = cleanNote(update.note);

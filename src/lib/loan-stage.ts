@@ -47,9 +47,9 @@ export const LOAN_STAGE_HINT: Record<LoanStage, string> = {
   new_lead: "Just came in. Cerebro's welcome emails go out.",
   contacted: "You've talked or emailed. Check-in emails keep going.",
   application: "Application started. Nurture emails stop; Cerebro sends a closing checklist.",
-  processing: "File is with processing.",
-  underwriting: "File is with the underwriter.",
-  clear_to_close: "Approved, closing is scheduled.",
+  processing: "File is with processing. Cerebro sends the borrower a status update.",
+  underwriting: "File is with the underwriter. Cerebro sends the borrower a status update.",
+  clear_to_close: "Approved, closing is scheduled. Cerebro tells the borrower what comes next.",
   closed: "Loan funded. No more automatic emails.",
   lost: "Not moving forward. No more automatic emails.",
 };

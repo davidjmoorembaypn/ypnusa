@@ -2,8 +2,8 @@ import { appendAnalytics, persistFollowUpsBatch, readDb, writeDb } from "./db";
 import { canContact } from "./consent";
 import { automationDailyLimitFor, resolveOfficerEntitlement } from "./entitlements";
 import { generateId } from "./id";
-import { inContractEmailsOn, IN_CONTRACT_DELAY_DAYS, IN_CONTRACT_SUMMARY, isInContractPlan } from "./in-contract-emails";
-import { followUpKindForPlan, followUpsAllowed, stageForLead, stageStopReason } from "./loan-stage";
+import { inContractEmailsOn, IN_CONTRACT_DELAY_DAYS, IN_CONTRACT_SUMMARY, isInContractPlan, isStatusUpdatePlan, STATUS_UPDATE_SUMMARY, statusUpdateStage } from "./in-contract-emails";
+import { followUpKindForPlan, followUpsAllowed, LOAN_STAGE_LABEL, stageForLead, stageStopReason } from "./loan-stage";
 import { deliverOutreach, OutreachBlockedError, OutreachNotConfiguredError } from "./outreach";
 import { buildZipContext } from "./agents/zipContext";
 import { buildCountyEvents } from "./agents/countyEvents";
@@ -107,6 +107,10 @@ function offsetSinceNow(plan: FollowUpPlan): number {
     case "in_contract_checklist_email":
     case "in_contract_home_prep_email":
       return day * IN_CONTRACT_DELAY_DAYS[plan];
+    case "in_contract_status_processing":
+    case "in_contract_status_underwriting":
+    case "in_contract_status_clear_to_close":
+      return 0;
     default:
       return plan satisfies never;
   }
@@ -128,6 +132,7 @@ const nurtureCopy: Record<FollowUpPlan, string> = {
   day_90_check_in: "90-day mortgage game-plan refresh.",
   in_contract_checklist_email: IN_CONTRACT_SUMMARY.in_contract_checklist_email,
   in_contract_home_prep_email: IN_CONTRACT_SUMMARY.in_contract_home_prep_email,
+  ...STATUS_UPDATE_SUMMARY,
 };
 
 /**
@@ -237,8 +242,12 @@ function sendTimeStop(jobId: string, now: Date): { message: string; event: strin
   if (!followUpsAllowed(stage, followUpKindForPlan(job.plan))) {
     return { message: `Cancelled: ${stageStopReason(stage)}.`, event: "loan_stage" };
   }
-  if (isInContractPlan(job.plan) && !inContractEmailsOn(db.loanOfficers.find((item) => item.id === lead?.assignedLoId))) {
+  if ((isInContractPlan(job.plan) || isStatusUpdatePlan(job.plan)) && !inContractEmailsOn(db.loanOfficers.find((item) => item.id === lead?.assignedLoId))) {
     return { message: "Cancelled: the loan officer turned off in-contract emails.", event: "in_contract_off" };
+  }
+  // A status note is only true for the stage it describes.
+  if (isStatusUpdatePlan(job.plan) && stage !== statusUpdateStage(job.plan)) {
+    return { message: `Cancelled: the loan moved on to ${LOAN_STAGE_LABEL[stage]}.`, event: "loan_stage" };
   }
   if (!job.plan.startsWith("immediate_")) {
     const booked = db.appointments.some(

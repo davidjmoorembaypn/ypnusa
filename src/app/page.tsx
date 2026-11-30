@@ -5,7 +5,6 @@ import { PredictiveHomepageEngine } from "@/components/homepage/PredictiveHomepa
 import { HeroVideo } from "@/components/homepage/HeroVideo";
 import { HowItWorks } from "@/components/homepage/how-it-works";
 import { ClientCalculatorPreview } from "@/components/homepage/client-calculator-preview";
-import { FloatingAssistantLazy } from "@/components/assistant/floating-assistant-lazy";
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -627,8 +626,6 @@ export default function Home() {
       <SiteFooter tone="light" />
 
       <StickyZipBar heroId="hero" />
-
-      <FloatingAssistantLazy />
     </div>
   );
 }

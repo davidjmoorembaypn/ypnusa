@@ -11,7 +11,7 @@ import { BUSINESS_ADDRESS_LINE, BUSINESS_NAME } from "./business-profile";
 import { applyComplianceGuardrails, describeBlock } from "./compliance/guardrails";
 import { escapeHtml, sendEmail } from "./email";
 import { borrowerFacingOfficer } from "./crm";
-import { inContractBody, inContractSubject, inPartnerServiceArea, isInContractPlan, partnerOffersOn } from "./in-contract-emails";
+import { inContractBody, inContractSubject, inPartnerServiceArea, isInContractPlan, isStatusUpdatePlan, partnerOffersOn, statusUpdateBody, statusUpdateSubject } from "./in-contract-emails";
 import { unsubscribeHeaders, unsubscribeUrl } from "./unsubscribe-link";
 
 export interface OutreachContext {
@@ -69,6 +69,9 @@ const outreachCopy: Record<FollowUpPlan, (firstName: string, officerName: string
     `Hi ${firstName}, this is your 90-day YPN USA check-in. Reply if you would like ${officerName} to prepare an updated mortgage game plan.`,
   in_contract_checklist_email: (firstName, officerName) => inContractBody("in_contract_checklist_email", firstName, officerName),
   in_contract_home_prep_email: (firstName, officerName) => inContractBody("in_contract_home_prep_email", firstName, officerName),
+  in_contract_status_processing: (firstName, officerName) => statusUpdateBody("in_contract_status_processing", firstName, officerName),
+  in_contract_status_underwriting: (firstName, officerName) => statusUpdateBody("in_contract_status_underwriting", firstName, officerName),
+  in_contract_status_clear_to_close: (firstName, officerName) => statusUpdateBody("in_contract_status_clear_to_close", firstName, officerName),
 };
 
 function firstName(name?: string): string {
@@ -92,6 +95,12 @@ export function composeOutreach(
     return {
       subject: inContractSubject(plan, officer.name),
       body: inContractBody(plan, firstName(context.lead.answers.name), officer.name, { partnerLine }),
+    };
+  }
+  if (isStatusUpdatePlan(plan)) {
+    return {
+      subject: statusUpdateSubject(plan, officer.name),
+      body: statusUpdateBody(plan, firstName(context.lead.answers.name), officer.name),
     };
   }
   const base = outreachCopy[plan](firstName(context.lead.answers.name), officer.name);

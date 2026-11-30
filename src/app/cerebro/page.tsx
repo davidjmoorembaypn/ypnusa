@@ -4,7 +4,6 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
-import { FloatingAssistantLazy } from "@/components/assistant/floating-assistant-lazy";
 import { FREE_SIGNUP_HREF } from "@/lib/checkout";
 import { faqJsonLd, jsonLdScript, marketingMetadata, softwareApplicationJsonLd } from "@/lib/seo";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
@@ -267,7 +266,6 @@ export default function CerebroPage() {
         </section>
       </main>
       <SiteFooter />
-      <FloatingAssistantLazy />
     </div>
   );
 }

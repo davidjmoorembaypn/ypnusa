@@ -1,6 +1,7 @@
 import { generateId } from "./id";
 import { normalizeZip } from "./territory";
-import type { BorrowerLeadRecord, LoanOfficerRecord, ScheduledFollowUpRecord } from "./types";
+import type { LoanStage } from "./loan-stage";
+import type { BorrowerLeadRecord, FollowUpPlan, LoanOfficerRecord, ScheduledFollowUpRecord } from "./types";
 
 /**
  * Emails a borrower gets while their loan is in contract (Application through Clear to close).
@@ -153,4 +154,114 @@ export function inContractJobsFor(
     bodySummary: IN_CONTRACT_SUMMARY[plan],
     createdAt: now.toISOString(),
   }));
+}
+
+// --- Status updates ------------------------------------------------------------------------------
+
+/**
+ * While the officer is busy, Cerebro keeps the borrower posted: one short note when the officer
+ * moves the loan to Processing, Underwriting or Clear to close. It says only what the stage means
+ * and what the borrower can do; it never promises a date, an approval or a rate. Same switch, same
+ * consent and unsubscribe checks as the other in-contract emails, and it is dropped at send time
+ * if the loan has moved to another stage by then.
+ */
+export const STATUS_UPDATE_PLANS = {
+  processing: "in_contract_status_processing",
+  underwriting: "in_contract_status_underwriting",
+  clear_to_close: "in_contract_status_clear_to_close",
+} as const satisfies Partial<Record<LoanStage, FollowUpPlan>>;
+
+export type StatusUpdatePlan = (typeof STATUS_UPDATE_PLANS)[keyof typeof STATUS_UPDATE_PLANS];
+export type StatusUpdateStage = keyof typeof STATUS_UPDATE_PLANS;
+
+export function isStatusUpdatePlan(plan: string): plan is StatusUpdatePlan {
+  return (Object.values(STATUS_UPDATE_PLANS) as string[]).includes(plan);
+}
+
+/** The stage a status note is about. */
+export function statusUpdateStage(plan: StatusUpdatePlan): StatusUpdateStage {
+  return (Object.keys(STATUS_UPDATE_PLANS) as StatusUpdateStage[]).find((stage) => STATUS_UPDATE_PLANS[stage] === plan)!;
+}
+
+export const STATUS_UPDATE_SUMMARY: Record<StatusUpdatePlan, string> = {
+  in_contract_status_processing: "Status update: the file is in processing.",
+  in_contract_status_underwriting: "Status update: the file is with the underwriter.",
+  in_contract_status_clear_to_close: "Status update: clear to close.",
+};
+
+export function statusUpdateSubject(plan: StatusUpdatePlan, officerName: string): string {
+  if (plan === "in_contract_status_clear_to_close") return `Good news on your loan, from ${officerName}`;
+  return `Your loan update from ${officerName}`;
+}
+
+export function statusUpdateBody(plan: StatusUpdatePlan, firstName: string, officerName: string): string {
+  const close = `Questions? Just reply to this email and ${officerName} will get back to you.`;
+  switch (plan) {
+    case "in_contract_status_processing":
+      return [
+        `Hi ${firstName}, a quick update from ${officerName}'s office: your loan file is now in processing.`,
+        "",
+        "Processing means your documents are being checked and organized for the underwriter. If anything else is needed, you'll be asked for it.",
+        "",
+        "- Send any requested documents as soon as you can.",
+        "- Keep holding off on new credit and large money moves.",
+        "",
+        close,
+      ].join("\n");
+    case "in_contract_status_underwriting":
+      return [
+        `Hi ${firstName}, a quick update from ${officerName}'s office: your loan file is now with the underwriter.`,
+        "",
+        "The underwriter reviews the whole file. It's common for them to ask for a letter of explanation or one more document. That's normal, and quick answers keep things on schedule.",
+        "",
+        close,
+      ].join("\n");
+    case "in_contract_status_clear_to_close":
+      return [
+        `Hi ${firstName}, good news from ${officerName}'s office: your loan is clear to close.`,
+        "",
+        "Next comes your closing disclosure and signing. Read the closing disclosure when it arrives and ask about anything that doesn't look right.",
+        "",
+        "- Bring a valid photo ID to signing.",
+        "- Confirm how your closing funds are being sent before you send them. Call a number you already know, never one from an unexpected email.",
+        "",
+        close,
+      ].join("\n");
+    default:
+      return plan satisfies never;
+  }
+}
+
+/**
+ * The status note to queue when the officer moves a loan to one of those stages: none if
+ * in-contract emails are off, the borrower gave no consent or email, or this stage's note was
+ * already queued for this lead.
+ */
+export function statusUpdateJobFor(
+  lead: BorrowerLeadRecord,
+  officer: LoanOfficerRecord | undefined,
+  stage: LoanStage,
+  existing: readonly ScheduledFollowUpRecord[],
+  now: Date,
+): ScheduledFollowUpRecord[] {
+  if (!(stage in STATUS_UPDATE_PLANS)) return [];
+  const plan = STATUS_UPDATE_PLANS[stage as StatusUpdateStage];
+  if (!inContractEmailsOn(officer)) return [];
+  if (lead.answers.contactConsent !== true) return [];
+  const email = lead.answers.email?.trim();
+  if (!email) return [];
+  if (existing.some((job) => job.borrowerLeadId === lead.id && job.plan === plan)) return [];
+  return [
+    {
+      id: generateId("fu"),
+      borrowerLeadId: lead.id,
+      plan,
+      channel: "email",
+      recipient: email,
+      scheduledAt: now.toISOString(),
+      status: "pending",
+      bodySummary: STATUS_UPDATE_SUMMARY[plan],
+      createdAt: now.toISOString(),
+    },
+  ];
 }

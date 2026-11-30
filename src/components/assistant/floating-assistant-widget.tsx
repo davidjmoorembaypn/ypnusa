@@ -8,6 +8,15 @@ import { OPEN_ASSISTANT_EVENT } from "./open-assistant-button";
 import { FREE_SIGNUP_HREF } from "@/lib/checkout";
 import { track } from "@/lib/track";
 import { ZIP_STATUS_EVENT, ZIP_STATUS_STORAGE_KEY } from "@/lib/zip-session";
+import type { SiteAssistantAudience } from "@/lib/site-assistant";
+
+/** First questions a home buyer or homeowner can tap. */
+const BORROWER_STARTERS = [
+  "I'd like a local loan officer to contact me",
+  "How much home can I afford?",
+  "What documents do I need for a mortgage?",
+  "Can I buy with a low down payment?",
+] as const;
 
 // The chat bundle is only needed once the full chat opens, so keep it out of the initial page JS.
 const AssistantChat = dynamic(() => import("./assistant-chat").then((mod) => mod.AssistantChat), {
@@ -55,10 +64,16 @@ function greetingWouldCoverZipInput(): boolean {
  *  - the card would not cover a ZIP code field that is on screen.
  * A click on the pill, or on any "Ask Cerebro" button, opens it at once.
  *
- * Deliberately mounted per-page rather than in the root layout: it should not follow a
- * signed-in MLO into /dashboard, /login, etc., where other assistant surfaces already exist.
+ * Mounted once in the root layout through SiteAssistant, which keeps it off the signed-in app,
+ * sign-in pages and officers' own pages. On pages for home buyers and homeowners it greets
+ * borrowers and offers home-loan questions instead of ZIP code territories.
  */
-export function FloatingAssistantWidget({ startInChat = false }: { startInChat?: boolean } = {}) {
+export function FloatingAssistantWidget({
+  startInChat = false,
+  audience = "loan_officer",
+  funnelSource = "homepage_floating_widget",
+}: { startInChat?: boolean; audience?: SiteAssistantAudience; funnelSource?: string } = {}) {
+  const borrower = audience === "borrower";
   const [view, setView] = useState<View>(startInChat ? "chat" : "launcher");
   const router = useRouter();
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -139,7 +154,7 @@ export function FloatingAssistantWidget({ startInChat = false }: { startInChat?:
       if (greetingWouldCoverZipInput()) return; // tried again on the next scroll
       opened = true;
       setView((current) => (current === "launcher" ? "greeting" : current));
-      track("assistant_greeting_shown", { source: "homepage_floating_widget" });
+      track("assistant_greeting_shown", { source: funnelSource });
     };
 
     const timer = window.setTimeout(() => {
@@ -157,7 +172,7 @@ export function FloatingAssistantWidget({ startInChat = false }: { startInChat?:
       window.removeEventListener(ZIP_STATUS_EVENT, onZipChecked);
       window.removeEventListener("scroll", tryOpen);
     };
-  }, []);
+  }, [funnelSource]);
 
   useEffect(() => {
     const openFromCta = () => setView("chat");
@@ -211,9 +226,10 @@ export function FloatingAssistantWidget({ startInChat = false }: { startInChat?:
           <div className="overflow-y-auto">
             <AssistantChat
               mode="public_site"
-              funnelSource="homepage_floating_widget"
+              funnelSource={funnelSource}
               title="Ask Cerebro"
-              placeholder="Ask about your ZIP code, pricing, or how it works…"
+              placeholder={borrower ? "Ask any home-loan question…" : "Ask about your ZIP code, pricing, or how it works…"}
+              starterPrompts={borrower ? BORROWER_STARTERS : undefined}
               tone="light"
             />
           </div>
@@ -230,11 +246,37 @@ export function FloatingAssistantWidget({ startInChat = false }: { startInChat?:
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-violet-800">Cerebro</p>
               <p className="mt-1 text-[15px] font-semibold leading-snug">
-                Hi! I help loan officers get exclusive local leads. What do you want to do?
+                {borrower
+                  ? "Hi! I answer home-loan questions and can connect you with a licensed local loan officer."
+                  : "Hi! I help loan officers get exclusive local leads. What do you want to do?"}
               </p>
             </div>
             {closeButton}
           </div>
+          {borrower ? (
+            <div className="mt-3 grid gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  track("assistant_next_step", { step: "borrower_ask" });
+                  setView("chat");
+                }}
+                className="rounded-2xl bg-violet-700 px-4 py-2.5 text-left text-sm font-bold text-white transition hover:bg-violet-800"
+              >
+                Ask a home-loan question →
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  track("assistant_next_step", { step: "borrower_loan_officer" });
+                  setView("chat");
+                }}
+                className="rounded-2xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-left text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
+              >
+                Talk to a local loan officer
+              </button>
+            </div>
+          ) : (
           <div className="mt-3 grid gap-2">
             <button
               type="button"
@@ -268,6 +310,7 @@ export function FloatingAssistantWidget({ startInChat = false }: { startInChat?:
               Ask Cerebro a question
             </button>
           </div>
+          )}
         </div>
       ) : null}
 
@@ -276,7 +319,7 @@ export function FloatingAssistantWidget({ startInChat = false }: { startInChat?:
           type="button"
           ref={launcherRef}
           onClick={() => {
-            track("assistant_launcher_click", { source: "homepage_floating_widget" });
+            track("assistant_launcher_click", { source: funnelSource });
             setView("greeting");
           }}
           aria-haspopup="dialog"

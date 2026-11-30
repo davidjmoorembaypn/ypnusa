@@ -1,6 +1,7 @@
 import { claimedZipsForEmail } from "@/lib/accounts";
 import { readDb } from "@/lib/db";
 import { GBP_POSTS_PER_MONTH, GBP_REVIEW_GOAL } from "@/lib/gbp-playbook";
+import { listingsProgress } from "@/lib/local-listings";
 import { isOfficerProfileComplete, publicOfficerPageFor } from "@/lib/officer-profile";
 
 /**
@@ -63,6 +64,7 @@ export function computeVisibilityScore(input: { userId: string; email: string })
   const leads = db.crmLeads.filter((lead) => lead.assignedLoId === input.userId).length;
   const borrowerPage = publicOfficerPageFor(onboarding);
   const badgeHost = db.marketingKits.find((kit) => kit.userId === input.userId)?.badgeHost;
+  const listings = listingsProgress(db.localListings.find((record) => record.userId === input.userId) ?? null);
 
   const steps: VisibilityStep[] = [
     {
@@ -117,6 +119,16 @@ export function computeVisibilityScore(input: { userId: string; email: string })
       label: "Post on your Google Business Profile once a week",
       done: asked("gbpPost"),
       cerebroPrompt: PROMPTS.gbpPost,
+    },
+    {
+      id: "free-listings",
+      label:
+        listings.done === listings.total
+          ? `Listed on all ${listings.total} free sites`
+          : `List yourself on ${listings.total} free sites (${listings.done} of ${listings.total} done)`,
+      done: listings.done === listings.total,
+      href: "/dashboard/listings",
+      hrefLabel: listings.done > 0 ? "Continue my listings" : "Start my free listings",
     },
     {
       id: "website-badge",

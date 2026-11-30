@@ -115,4 +115,16 @@ describe("Local Visibility Score", async () => {
     // reviews (3) + the "asked Cerebro" step (1)
     assert.equal(afterAsk.percent, Math.round((4 / total) * 100));
   });
+  it("counts the free listings step only once every free site is marked done", async () => {
+    const { LISTING_SITES, saveLocalListings } = await import("./local-listings");
+    const step = () =>
+      computeVisibilityScore({ userId: "acct_list", email: "list@example.com" }).steps.find((item) => item.id === "free-listings")!;
+    assert.equal(step().done, false);
+    assert.equal(step().href, "/dashboard/listings");
+    saveLocalListings("acct_list", { done: ["google", "bing"] });
+    assert.equal(step().done, false);
+    assert.match(step().label, new RegExp(`2 of ${LISTING_SITES.length} done`));
+    saveLocalListings("acct_list", { done: LISTING_SITES.map((site) => site.id) });
+    assert.equal(step().done, true);
+  });
 });

@@ -79,6 +79,11 @@ const SECTIONS: readonly Section[] = [
     description: "Send new leads to your CRM through Zapier, and bring status changes back.",
   },
   {
+    href: "/dashboard/listings",
+    title: "Free business listings",
+    description: "Get on Google, Bing, Apple Maps, Yelp and 3 more for free, with your details ready to copy.",
+  },
+  {
     href: "/dashboard/local-seo",
     title: "Local SEO & GBP",
     description: "Territory pages and verified Google review connections.",

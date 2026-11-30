@@ -135,7 +135,7 @@ function EmailSettings({ initial }: { initial: TrackerSettings }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  async function change(next: Partial<Pick<TrackerSettings, "inContractEmails" | "partnerOffers">>) {
+  async function change(next: Partial<Pick<TrackerSettings, "inContractEmails" | "partnerOffers" | "dailyRecap">>) {
     setSaving(true);
     setMessage(null);
     try {
@@ -190,6 +190,23 @@ function EmailSettings({ initial }: { initial: TrackerSettings }) {
           <span className="block text-slate-600">
             Off by default. Adds one labeled line about Home Deck Handyman and Remodeling (ahandyremodel.com) to the
             new-home email, only for borrowers in Fresno, Clovis, Sanger, Kingsburg or Dinuba. Nobody is paid for it.
+          </span>
+        </span>
+      </label>
+      <label className="mt-3 flex min-h-11 items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={settings.dailyRecap}
+          disabled={saving || !settings.canChange}
+          onChange={(event) => change({ dailyRecap: event.target.checked })}
+          className="mt-0.5 h-5 w-5 accent-violet-700"
+        />
+        <span>
+          <span className="font-semibold">Email me a morning catch-up</span>
+          <span className="block text-slate-600">
+            On by default. At 7 AM, on days there&rsquo;s something in it: what waits for you, today&rsquo;s appointments,
+            new borrowers and what Cerebro handled. Cerebro also sends each borrower a short status note when you move
+            their loan to Processing, Underwriting or Clear to close, if in-contract emails are on.
           </span>
         </span>
       </label>

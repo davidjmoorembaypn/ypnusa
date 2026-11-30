@@ -26,7 +26,11 @@ export type FollowUpPlan =
   | "day_90_check_in"
   /** Queued when the officer moves a loan to Application (src/lib/in-contract-emails.ts). */
   | "in_contract_checklist_email"
-  | "in_contract_home_prep_email";
+  | "in_contract_home_prep_email"
+  /** One plain status note when the officer moves the loan to that stage (src/lib/in-contract-emails.ts). */
+  | "in_contract_status_processing"
+  | "in_contract_status_underwriting"
+  | "in_contract_status_clear_to_close";
 
 export type FollowUpChannel = "email" | "sms";
 export type CalendarProvider = "local" | "google" | "microsoft" | "calendly";
@@ -99,6 +103,10 @@ export interface LoanOfficerRecord {
   inContractEmails?: boolean;
   /** The partner remodel line in those emails. Off unless set to true. */
   partnerOffers?: boolean;
+  /** Cerebro's morning catch-up email (src/lib/officer-recap.ts). On unless set to false. */
+  dailyRecap?: boolean;
+  /** The officer's local day (YYYY-MM-DD) the last catch-up email went out, so it goes once a day. */
+  lastRecapOn?: string;
   /** Mirrored from the officer's onboarding profile (AgentOnboardingRecord.officerProfile). */
   nmlsId?: string;
   phone?: string;

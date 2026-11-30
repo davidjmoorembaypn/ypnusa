@@ -162,6 +162,7 @@ describe("toolsForMode", () => {
         "get_my_account",
         "list_appointments",
         "cancel_appointment",
+        "catch_up",
         "platform_help",
         "run_follow_ups",
         "draft_rate_alerts",

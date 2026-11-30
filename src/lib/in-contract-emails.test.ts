@@ -78,7 +78,7 @@ describe("in-contract emails", async () => {
     updateTrackedBorrower(viewer, { leadId: "lead_contract", stage: "processing" }, now);
     updateTrackedBorrower(viewer, { leadId: "lead_contract", stage: "contacted" }, now);
     updateTrackedBorrower(viewer, { leadId: "lead_contract", stage: "underwriting" }, now);
-    assert.equal(jobsFor("lead_contract").length, 2);
+    assert.equal(jobsFor("lead_contract").filter((job) => job.plan.startsWith("in_contract_") && !job.plan.startsWith("in_contract_status_")).length, 2);
   });
 
   it("queues nothing for a borrower who didn't agree to be contacted", () => {
@@ -87,7 +87,7 @@ describe("in-contract emails", async () => {
   });
 
   it("lets the officer turn them off, and the partner line on", () => {
-    assert.deepEqual(trackerViewFor(viewer, now).settings, { canChange: true, inContractEmails: true, partnerOffers: false });
+    assert.deepEqual(trackerViewFor(viewer, now).settings, { canChange: true, inContractEmails: true, partnerOffers: false, dailyRecap: true });
     const off = updateTrackerSettings(viewer, { inContractEmails: false });
     assert.equal(off.ok, true);
     updateTrackedBorrower(viewer, { leadId: "lead_far", stage: "application" }, now);
@@ -95,7 +95,10 @@ describe("in-contract emails", async () => {
 
     const on = updateTrackerSettings(viewer, { inContractEmails: true, partnerOffers: true });
     assert.equal(on.ok, true);
-    if (on.ok) assert.deepEqual(on.settings, { canChange: true, inContractEmails: true, partnerOffers: true });
+    if (on.ok) assert.deepEqual(on.settings, { canChange: true, inContractEmails: true, partnerOffers: true, dailyRecap: true });
+    const recapOff = updateTrackerSettings(viewer, { dailyRecap: false });
+    if (recapOff.ok) assert.equal(recapOff.settings.dailyRecap, false);
+    assert.equal(updateTrackerSettings(viewer, { dailyRecap: "no" }).ok, false);
     assert.equal(updateTrackerSettings(viewer, { partnerOffers: "yes" }).ok, false);
     assert.equal(updateTrackerSettings({ userId: "acct_nobody" }, { partnerOffers: true }).ok, false);
   });

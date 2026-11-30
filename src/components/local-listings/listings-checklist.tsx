@@ -97,9 +97,11 @@ export function ListingsChecklist({
 
   async function saveAddress(event: React.FormEvent) {
     event.preventDefault();
-    const ok = await save({ address, hideAddress });
+    const submitted = { address, hideAddress };
+    const ok = await save(submitted);
     if (ok) {
-      setSaved({ address, hideAddress });
+      setAddress(submitted.address);
+      setSaved(submitted);
       setEditingAddress(false);
       track("listings_address_saved", {});
     }
@@ -228,13 +230,14 @@ export function ListingsChecklist({
               {saved ? (
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => {
                     setAddress(saved.address);
                     setHideAddress(saved.hideAddress);
                     setError(null);
                     setEditingAddress(false);
                   }}
-                  className="text-sm font-semibold text-slate-600"
+                  className="text-sm font-semibold text-slate-600 disabled:opacity-60"
                 >
                   Cancel
                 </button>

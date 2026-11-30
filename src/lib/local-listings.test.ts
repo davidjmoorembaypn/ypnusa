@@ -129,6 +129,19 @@ describe("free listings checklist", async () => {
     assert.match(description, /Equal Housing Lender/);
   });
 
+  it("keeps the company NMLS ID when the company name is blank", () => {
+    const description = listings.listingDescription({
+      fullName: "Lee Park",
+      nmlsId: "444555",
+      phone: "5595120372",
+      companyNmlsId: "9911",
+      slug: officerSlug("Lee Park", "acct_co"),
+      updatedAt: new Date().toISOString(),
+    });
+    assert.match(description, /Company NMLS #9911/);
+    assert.equal(description.match(/#9911/g)?.length, 1, "printed once");
+  });
+
   it("asks for a profile first: no details for an officer without name, NMLS ID and phone", () => {
     assert.equal(listings.listingDetailsForUser("acct_3", null), null);
     const record = draftOnboardingRecord("acct_3", "lo3@example.com");

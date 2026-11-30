@@ -56,7 +56,10 @@ export function ListingsChecklist({
   const [address, setAddress] = useState<ListingsAddress>(
     initialAddress ?? { street: "", street2: "", city: "", state: "", zip: "" },
   );
-  const [savedAddress, setSavedAddress] = useState(Boolean(initialAddress));
+  // The last saved address and setting, so Cancel can put back what the copy-ready details show.
+  const [saved, setSaved] = useState<{ address: ListingsAddress; hideAddress: boolean } | null>(
+    initialAddress ? { address: initialAddress, hideAddress: initialHideAddress } : null,
+  );
   const [editingAddress, setEditingAddress] = useState(!initialAddress);
   const [hideAddress, setHideAddress] = useState(initialHideAddress);
   const [done, setDone] = useState<string[]>(initialDone);
@@ -96,7 +99,7 @@ export function ListingsChecklist({
     event.preventDefault();
     const ok = await save({ address, hideAddress });
     if (ok) {
-      setSavedAddress(true);
+      setSaved({ address, hideAddress });
       setEditingAddress(false);
       track("listings_address_saved", {});
     }
@@ -222,10 +225,15 @@ export function ListingsChecklist({
               >
                 {saving ? "Saving…" : "Save address"}
               </button>
-              {savedAddress ? (
+              {saved ? (
                 <button
                   type="button"
-                  onClick={() => setEditingAddress(false)}
+                  onClick={() => {
+                    setAddress(saved.address);
+                    setHideAddress(saved.hideAddress);
+                    setError(null);
+                    setEditingAddress(false);
+                  }}
                   className="text-sm font-semibold text-slate-600"
                 >
                   Cancel

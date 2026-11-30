@@ -96,7 +96,7 @@ describe("free listings checklist", async () => {
     assert.equal(phone.value, "(559) 512-0372");
     const description = noAddress.find((detail) => detail.id === "description")!.value;
     assert.match(description, /NMLS #123456/);
-    assert.match(description, /Company NMLS #7890/);
+    assert.match(description, /Valley Home Loans, NMLS #7890/);
     assert.match(description, /Equal Housing Opportunity/);
     assert.doesNotMatch(description, /best|guarantee|lowest/i);
 
@@ -108,6 +108,25 @@ describe("free listings checklist", async () => {
     });
     assert.equal(hidden.find((detail) => detail.id === "service-area")?.value, "Fresno, CA");
     assert.equal(hidden.find((detail) => detail.id === "website")?.value, "https://ypnus.com/lo/jane-doe-abc");
+  });
+
+  it("adds the same state license lines as the officer's other marketing", async () => {
+    const { officerLicenseLines } = await import("./compliance/guardrails");
+    const profile = {
+      fullName: "Ana Ruiz",
+      nmlsId: "222333",
+      phone: "5595120372",
+      licenses: [{ state: "CA", type: "ca_dre" as const, number: "01852847" }],
+      equalHousing: "lender" as const,
+      slug: officerSlug("Ana Ruiz", "acct_ca"),
+      updatedAt: new Date().toISOString(),
+    };
+    const description = listings.listingDescription(profile);
+    const expected = officerLicenseLines({ name: profile.fullName, nmlsId: profile.nmlsId, licenses: profile.licenses });
+    assert.ok(expected.length > 1, "California adds its own lines");
+    for (const line of expected) assert.ok(description.includes(line), `has "${line}"`);
+    assert.match(description, /Ana Ruiz, NMLS #222333/);
+    assert.match(description, /Equal Housing Lender/);
   });
 
   it("asks for a profile first: no details for an officer without name, NMLS ID and phone", () => {

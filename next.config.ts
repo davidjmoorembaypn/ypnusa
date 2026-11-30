@@ -10,7 +10,10 @@ import legacyRedirects from "./src/content/legacy-redirects.json";
 import consolidatedPages from "./src/content/consolidated-pages.json";
 import wpPages from "./src/content/wp-import/pages.json";
 import wpPosts from "./src/content/wp-import/posts.json";
-import augustBatchRedirects from "./src/content/august-batch-redirects.json";
+import augustBatchJson from "./src/content/august-batch-redirects.json";
+import duplicatePostRedirects from "./src/content/duplicate-post-redirects.json";
+// Posts folded into a stronger post: the 2026-08-07 batch plus later duplicates.
+const augustBatchRedirects: Record<string, string> = { ...augustBatchJson, ...duplicatePostRedirects };
 
 function gitCommit(): string {
   try {

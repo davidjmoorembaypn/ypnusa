@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CONSOLIDATED_POST_SLUGS, CONSOLIDATED_POST_TARGETS } from "@/content/august-batch-consolidation";
+import { AUGUST_BATCH_TARGETS, CONSOLIDATED_POST_SLUGS, CONSOLIDATED_POST_TARGETS, DUPLICATE_POST_TARGETS } from "@/content/august-batch-consolidation";
 import { ANSWER_POSTS } from "@/content/blog-answers-2026-11";
 import { ALL_BLOG_POSTS } from "@/content/blog-all";
 import legacy from "@/content/legacy-redirects.json";
@@ -17,7 +17,8 @@ describe("2026-08-07 batch consolidation", () => {
   it("covers exactly the migrated posts dated 2026-08-07", () => {
     const batch = WP_POSTS.filter((p) => p.date === "2026-08-07").map((p) => p.slug).sort();
     assert.equal(batch.length, 74);
-    assert.deepEqual([...CONSOLIDATED_POST_SLUGS].sort(), batch);
+    assert.deepEqual(Object.keys(AUGUST_BATCH_TARGETS).sort(), batch);
+    assert.equal(CONSOLIDATED_POST_SLUGS.size, batch.length + Object.keys(DUPLICATE_POST_TARGETS).length);
   });
 
   it("sends every post to an indexable post that is not itself redirected (one hop, no chains)", () => {

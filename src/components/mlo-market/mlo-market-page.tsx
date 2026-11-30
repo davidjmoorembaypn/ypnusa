@@ -3,7 +3,6 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { TerritoryClaim } from "@/components/territory-claim";
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
-import { FloatingAssistantLazy } from "@/components/assistant/floating-assistant-lazy";
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/seo/breadcrumbs";
 import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
 import { ORGANIZATION_ID, faqJsonLd, jsonLdScript, monthlyOfferPriceSpecification } from "@/lib/seo";
@@ -363,7 +362,6 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
         <FaqSection faq={faq} />
       </main>
       <SiteFooter />
-      <FloatingAssistantLazy />
     </div>
   );
 }

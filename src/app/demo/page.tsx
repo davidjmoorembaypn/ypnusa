@@ -3,7 +3,6 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
-import { FloatingAssistantLazy } from "@/components/assistant/floating-assistant-lazy";
 import { isValidZip, normalizeZip } from "@/lib/territory";
 
 /**
@@ -110,7 +109,6 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
         </section>
       </main>
       <SiteFooter />
-      <FloatingAssistantLazy />
     </div>
   );
 }

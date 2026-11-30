@@ -300,6 +300,9 @@ export interface DemoRequestRecord {
   /** Whether the submitter checked a contact-consent (TCPA) box, if the caller sent one. */
   consent?: boolean;
   consentAt?: string;
+  /** The automatic self-serve demo email: when the mail provider accepted it, and how many tries so far. */
+  demoEmailSentAt?: string;
+  demoEmailAttempts?: number;
 }
 
 export interface PropertyEvaluationRecord {

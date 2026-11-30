@@ -9,6 +9,7 @@ import { checkLedgerTerritory } from "@/lib/territory-ledger";
 import type { DemoRequestRecord } from "@/lib/types";
 import { isValidEmail, optionalText } from "@/lib/validation";
 import { escapeHtml, notifyOwnerOfLead } from "@/lib/email";
+import { isDemoRequestSource, selfServeDemoUrl, sendDemoEmail } from "@/lib/demo-autoreply";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -200,6 +201,11 @@ async function handlePost(request: Request) {
       },
     });
 
+    // The requester's demo is self-serve: one automatic email with the demo and the free
+    // sign-up link, straight away. Not awaited and never fails the request.
+    const isDemo = isDemoRequestSource(record.source);
+    if (isDemo) void sendDemoEmail(record.id);
+
     // Not awaited: this replaces what WordPress's WP Mail SMTP plugin did for
     // WPForms submissions, and must never delay or fail the visitor's response —
     // notifyOwnerOfLead() already degrades to a logged no-op without
@@ -217,6 +223,7 @@ async function handlePost(request: Request) {
         ${record.monthlyLeadVolume ? `<p>Team size: ${escapeHtml(record.monthlyLeadVolume)}</p>` : ""}
         ${record.message ? `<p>Message:</p><p style="white-space:pre-wrap">${escapeHtml(record.message)}</p>` : ""}
         <p>Source: ${escapeHtml(record.source ?? "marketing_site")}</p>
+        ${isDemo ? "<p>They were emailed the self-serve demo and free sign-up link automatically. Nothing to do unless they reply.</p>" : ""}
       `,
     });
 
@@ -225,9 +232,14 @@ async function handlePost(request: Request) {
       territory: territory
         ? { zip: territory.zip, available: territory.available }
         : null,
+      demoUrl: isDemo ? selfServeDemoUrl(record.zip) : undefined,
       message:
         territory && !territory.available
-          ? "We've logged your request and added you to the waitlist for that territory."
+          ? isDemo
+            ? "You're on the waitlist for that ZIP code. Your self-serve demo is on its way to your inbox."
+            : "We've logged your request and added you to the waitlist for that territory."
+          : isDemo
+            ? "Your self-serve demo is on its way to your inbox. This does not reserve a ZIP code; it locks only when you start a paid plan."
           : !zip && record.source && Object.hasOwn(NO_ZIP_REPLIES, record.source)
             ? NO_ZIP_REPLIES[record.source]
             : "Your inquiry is saved. This does not reserve a ZIP code. Availability and paid-plan activation must be confirmed before exclusivity begins.",

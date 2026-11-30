@@ -27,6 +27,8 @@ describe("territory inquiry capture", async () => {
     const body = await response.json();
     assert.equal(body.territory.available, true);
     assert.match(body.message, /does not reserve a ZIP/);
+    assert.match(body.message, /self-serve demo/);
+    assert.equal(body.demoUrl, "https://ypnus.com/demo?zip=92672");
     assert.equal(readDb().demoRequests.length, 1);
   });
 

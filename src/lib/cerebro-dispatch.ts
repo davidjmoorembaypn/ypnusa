@@ -255,6 +255,9 @@ export function startCerebroDispatchSchedule(): void {
       const confirmed = await retryPendingConfirmations();
       if (confirmed) console.log(`[cerebro-dispatch] finished ${confirmed} appointment confirmation(s) on retry`);
       await retryProviderCleanup();
+      const { retryDemoEmails } = await import("./demo-autoreply");
+      const demoEmails = await retryDemoEmails();
+      if (demoEmails) console.log(`[cerebro-dispatch] sent ${demoEmails} demo email(s) on retry`);
       if (result.sent || result.toOfficer) console.log(`[cerebro-dispatch] sent ${result.sent}, held ${result.held}, back to officer ${result.toOfficer}`);
     } catch (error) {
       console.error("[cerebro-dispatch] pass failed", error instanceof Error ? error.message : error);

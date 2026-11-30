@@ -236,7 +236,7 @@ export function listingDetailsFor(input: {
 export function listingDescription(profile: OfficerProfileRecord): string {
   const at = profile.company ? ` with ${profile.company}` : "";
   const sentence = `${profile.fullName} is a mortgage loan officer${at} helping home buyers and homeowners with purchase and refinance loans.`;
-  return withMarketingDisclosures(
+  const text = withMarketingDisclosures(
     sentence,
     {
       name: profile.fullName,
@@ -248,6 +248,12 @@ export function listingDescription(profile: OfficerProfileRecord): string {
     },
     "social_caption",
   ).text;
+  // The shared helper prints the company NMLS ID only next to a company name. The company name
+  // is optional in the profile, so keep the ID on its own when the name is blank.
+  if (profile.companyNmlsId && !profile.company && !text.includes(`#${profile.companyNmlsId}`)) {
+    return `${text}\nCompany NMLS #${profile.companyNmlsId}`;
+  }
+  return text;
 }
 
 /** "3 of 7" progress for the dashboard and the Visibility Score. */

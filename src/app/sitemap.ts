@@ -5,8 +5,6 @@ import { LOCAL_SEO_PROFILES, getLocalSeoPath } from "@/lib/local-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { MLO_MARKETS } from "@/content/mlo-markets";
 import { REPORT_COUNTIES } from "@/content/market-report";
-import { METRO_MARKETS, metroPath } from "@/content/metro-markets";
-import { METRO_DATA_FETCHED_ON } from "@/content/metro-markets-data";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
@@ -191,13 +189,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // unique landing-page content, not the programmatic city/ZIP pages the
     // warning above is about.
     ...wpPageEntries(origin, "", WP_TOP_PAGES.filter((page) => !SITEMAP_EXCLUDED_TOP_SLUGS.has(page.slug))),
-    // Big-city market data pages (HMDA 2024), rebuilt Nov 2026 to replace the lost WordPress hubs.
-    ...METRO_MARKETS.map((m) => ({
-      url: `${origin}${metroPath(m)}`,
-      lastModified: new Date(METRO_DATA_FETCHED_ON),
-      changeFrequency: "monthly" as const,
-      priority: 0.7,
-    })),
     // Top 100 metro mortgage markets (HMDA 2024), Nov 2026. Only pages that pass the uniqueness
     // check in src/content/metro-areas.ts are listed; the rest render with noindex.
     { url: `${origin}${METRO_AREA_HUB_PATH}`, lastModified: new Date(METRO_AREA_DATA_FETCHED_ON), changeFrequency: "monthly", priority: 0.7 },

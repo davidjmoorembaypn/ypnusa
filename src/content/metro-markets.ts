@@ -1,3 +1,5 @@
+import CONSOLIDATED from "@/content/consolidated-pages.json";
+
 /**
  * Big-city market pages for loan officers (/markets/<slug>), rebuilt in November 2026 to
  * replace the old WordPress "/markets/leads-in-<city>" hubs that were lost in the move.
@@ -521,6 +523,15 @@ export function relatedMetros(m: MetroMarket, limit = 5): MetroMarket[] {
 /** Old addresses -> new page, for next.config.ts redirects and tests. */
 export function metroLegacyRedirects(): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const m of METRO_MARKETS) for (const p of m.legacyPaths) out[p] = metroPath(m);
+  for (const m of METRO_MARKETS) for (const p of m.legacyPaths) out[p] = metroFoldTarget(m);
   return out;
+}
+
+/**
+ * Since Nov 30, 2026 each of these county pages 301s to the metro report for the same city
+ * (src/content/consolidated-pages.json), which now carries the hand-written local notes:
+ * two pages per city competed for the same search. The data above stays as the record.
+ */
+export function metroFoldTarget(m: Pick<MetroMarket, "slug">): string {
+  return (CONSOLIDATED as Record<string, string>)[metroPath(m)] ?? metroPath(m);
 }

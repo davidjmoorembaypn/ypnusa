@@ -15,11 +15,9 @@ export const LIBRARY_GUIDES: readonly LibraryGuide[] = [
     href: "/mlo-marketing/mortgage-lead-generation-for-loan-officers-the-complete-guide",
     cluster: "exclusive-mortgage-leads",
   },
-  { label: "AI mortgage follow-up", href: "/mlo-marketing/ai-mortgage-follow-up", cluster: "ai-lead-automation" },
+  { label: "AI lead follow-up for loan officers", href: "/features/ai-lead-follow-up", cluster: "ai-lead-automation" },
   { label: "The 2026 AI mortgage marketing guide", href: "/best-ai-mortgage-marketing-2026", cluster: "ai-lead-automation" },
   { label: "Realtor co-marketing for loan officers", href: "/realtor-co-marketing", cluster: "realtor-referral-partnerships" },
-  { label: "Realtor partnership strategy", href: "/mlo-marketing/realtor-partnership-strategy", cluster: "realtor-referral-partnerships" },
-  { label: "Local SEO for loan officers", href: "/mlo-marketing/local-seo-for-loan-officers", cluster: "local-seo-for-loan-officers" },
   {
     label: "Local SEO strategies for mortgage leads in 2026",
     href: "/local-seo-strategies-for-mortgage-leads-in-2026",

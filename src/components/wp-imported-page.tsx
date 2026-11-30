@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { MetroMarketList } from "@/components/metro-market/metro-market-page";
 import { MetroAreaIndex } from "@/components/metro-area/metro-area-links";
 import { WpFormBridge } from "@/components/wp-form-bridge";
 import { StickyCtaBar } from "@/components/sticky-cta-bar";
@@ -237,12 +236,6 @@ export function WpImportedPageView({
         {sectionPath === "" && path === "/markets" ? (
           <nav aria-labelledby="metro-index-heading" className="mx-auto w-full max-w-3xl px-6 pt-10">
             <h2 id="metro-index-heading" className="text-xl font-semibold text-slate-900">
-              Big-city market data for loan officers
-            </h2>
-            <div className="mt-3">
-              <MetroMarketList />
-            </div>
-            <h2 id="metro-area-index-heading" className="mt-10 text-xl font-semibold text-slate-900">
               Top 100 metro mortgage markets
             </h2>
             <div className="mt-3">

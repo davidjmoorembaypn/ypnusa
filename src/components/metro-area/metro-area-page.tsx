@@ -27,6 +27,8 @@ import {
   type MetroArea,
 } from "@/content/metro-areas";
 import { metroAreaZips } from "@/lib/metro-area-zips";
+import { METRO_MARKETS, metroPath } from "@/content/metro-markets";
+import CONSOLIDATED from "@/content/consolidated-pages.json";
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -67,6 +69,8 @@ function Breakdown({ caption, rows, total, unit }: { caption: string; rows: Arra
 }
 
 export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: MetroArea; origin?: string }) {
+  // Hand-written notes from the county page for the same city, which now redirects here.
+  const localNotes = METRO_MARKETS.find((m) => metroPath(m) === metro.countyPage && metro.countyPage in CONSOLIDATED)?.localNotes;
   const path = metroAreaPath(metro);
   const url = `${origin}${path}`;
   const s = statsFor(metro);
@@ -282,7 +286,7 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
                 <Link href="/cerebro" className="underline">
                   What Cerebro does
                 </Link>
-                {metro.countyPage ? (
+                {metro.countyPage && !(metro.countyPage in CONSOLIDATED) ? (
                   <Link href={metro.countyPage} className="underline">
                     {metro.short} county-level data
                   </Link>
@@ -295,6 +299,20 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
           </div>
         </section>
 
+        {localNotes ? (
+          <section className="border-t border-slate-200 py-12" aria-labelledby="local-notes-heading">
+            <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+              <h2 id="local-notes-heading" className="text-3xl font-semibold text-[#13254a]">
+                What loan officers in {metro.short} deal with
+              </h2>
+              <div className="mt-4 space-y-4 text-lg leading-relaxed text-slate-700">
+                {localNotes.map((p) => (
+                  <p key={p.slice(0, 32)}>{p}</p>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
         <section className="border-t border-slate-200 bg-slate-50 py-12">
           <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
             <h2 className="text-3xl font-semibold text-[#13254a]">FAQ</h2>

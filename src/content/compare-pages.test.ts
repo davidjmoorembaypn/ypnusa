@@ -8,11 +8,12 @@ import { COMPARE_PAGES, resolveComparePage } from "./compare-pages";
 const paths = () => sitemap().map((entry) => new URL(entry.url).pathname);
 
 describe("head-to-head comparison pages", () => {
-  it("are exactly the three agreed URLs, each in the sitemap once", () => {
+  it("are exactly the two agreed URLs, each in the sitemap once", () => {
+    // The Zillow Premier Lender page was folded into /zillow-alternatives-for-loan-officers
+    // (src/content/consolidated-pages.json) because both aimed at the same search.
     assert.deepEqual(COMPARE_PAGES.map((p) => p.path).sort(), [
       "/compare/homebot-vs-cerebro-ai",
       "/compare/lendingtree-vs-exclusive-zip-mortgage-leads",
-      "/compare/zillow-premier-lender-alternatives",
     ]);
     for (const page of COMPARE_PAGES) assert.equal(paths().filter((p) => p === page.path).length, 1, page.path);
   });

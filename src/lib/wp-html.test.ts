@@ -10,7 +10,7 @@ test("same-site hrefs lose trailing slashes and absolute ypnus.com hosts", () =>
   assert.equal(normalizeWpHref("/features/"), "/features");
   assert.equal(normalizeWpHref("/blog/"), "/blog");
   assert.equal(normalizeWpHref("/"), "/");
-  assert.equal(normalizeWpHref("https://ypnus.com/vs/homebot/"), "/vs/homebot");
+  assert.equal(normalizeWpHref("https://ypnus.com/vs/zillow-flex/"), "/vs/zillow-flex");
   assert.equal(normalizeWpHref("https://www.ypnus.com/markets/"), "/markets");
   assert.equal(normalizeWpHref("https://app.ypnus.com"), "/");
   assert.equal(normalizeWpHref("https://ypnus.com"), "/");

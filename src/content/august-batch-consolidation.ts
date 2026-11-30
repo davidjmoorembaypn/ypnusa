@@ -1,4 +1,5 @@
 import targets from "@/content/august-batch-redirects.json";
+import duplicates from "@/content/duplicate-post-redirects.json";
 
 /**
  * The 74 templated posts dated 2026-08-07, each folded into its closest strong post.
@@ -22,6 +23,11 @@ import targets from "@/content/august-batch-redirects.json";
  *
  * Reverse: delete a slug from august-batch-redirects.json and ship.
  */
-export const CONSOLIDATED_POST_TARGETS: Readonly<Record<string, string>> = targets;
+/** Posts that repeat another post (checked Nov 30, 2026: 53-80% of their text is shared), folded
+ * into the one Google indexes or the fuller one. Same handling as the batch above. */
+export const DUPLICATE_POST_TARGETS: Readonly<Record<string, string>> = duplicates;
 
-export const CONSOLIDATED_POST_SLUGS: ReadonlySet<string> = new Set(Object.keys(targets));
+export const AUGUST_BATCH_TARGETS: Readonly<Record<string, string>> = targets;
+export const CONSOLIDATED_POST_TARGETS: Readonly<Record<string, string>> = { ...targets, ...duplicates };
+
+export const CONSOLIDATED_POST_SLUGS: ReadonlySet<string> = new Set(Object.keys(CONSOLIDATED_POST_TARGETS));

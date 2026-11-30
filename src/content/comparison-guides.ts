@@ -611,7 +611,7 @@ export const LEADPOPS_ALTERNATIVES_GUIDE: ComparisonGuide = {
     { label: "All YPN USA comparisons", href: "/compare" },
     { label: "YPN USA vs LeadPops", href: "/vs/leadpops" },
     { label: "YPN USA vs Bonzo", href: "/vs/bonzo" },
-    { label: "YPN USA vs Homebot", href: "/vs/homebot" },
+    { label: "Homebot vs Cerebro AI", href: "/compare/homebot-vs-cerebro-ai" },
     { label: "Best AI assistants for loan officers", href: "/best-ai-assistants-for-loan-officers" },
     { label: "Zillow alternatives for loan officers", href: "/zillow-alternatives-for-loan-officers" },
     { label: "Best CRM for loan officers", href: "/best-crm-for-loan-officers" },
@@ -886,7 +886,6 @@ export const ZILLOW_ALTERNATIVES_GUIDE: ComparisonGuide = {
     "We read each company's own website on November 17, 2026 and describe only what those pages say, in our own words. Zillow's lender pages were not available to us, so Zillow facts come from its SEC filings, its Flex FAQ and HousingWire's reporting. Where a company publishes no price, we cite HousingWire's reported figures and say so. We did not test the products or receive anything to list them. YPN Inc. publishes this page and sells YPN USA.",
   related: [
     { label: "LendingTree vs exclusive ZIP code mortgage leads", href: "/compare/lendingtree-vs-exclusive-zip-mortgage-leads" },
-    { label: "Zillow Premier Lender alternatives", href: "/compare/zillow-premier-lender-alternatives" },
     { label: "All YPN USA comparisons", href: "/compare" },
     { label: "YPN USA vs Zillow Flex", href: "/vs/zillow-flex" },
     { label: "YPN USA vs LendingTree", href: "/vs/lendingtree" },

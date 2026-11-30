@@ -70,29 +70,6 @@ export const COMPARE_PAGES: readonly ComparePage[] = [
     ],
   },
   {
-    slug: "zillow-premier-lender-alternatives",
-    path: "/compare/zillow-premier-lender-alternatives",
-    title: "Zillow Premier Lender Alternatives | YPN USA",
-    description:
-      "Looking for a Zillow Premier Lender alternative? See Zillow's lender marketplace next to an exclusive ZIP code on YPN USA, with sources, price and fit.",
-    h1: "Zillow Premier Lender alternatives: marketplace vs exclusive ZIP code",
-    eyebrow: "Zillow lender advertising vs one loan officer per ZIP code",
-    intro:
-      "A side-by-side look at Zillow's lender marketplace and YPN USA for licensed mortgage loan officers: where the borrowers come from, whether you share them, and what it costs. Every statement about Zillow comes from the sources listed on this page, each checked on the date shown.",
-    searchNote:
-      "Loan officers often search for \"Zillow Premier Lender\". In its SEC filings, Zillow describes its lender advertising as Connect, its mortgage marketplace, sold on a cost per lead basis. This page compares that marketplace with an exclusive ZIP code. For more options, see the full roundup of Zillow alternatives.",
-    guideSlug: "zillow-alternatives-for-loan-officers",
-    competitorId: "zillow",
-    datePublished: PUBLISHED,
-    dateModified: PUBLISHED,
-    faq: SHARED_FAQ,
-    related: [
-      { label: "Zillow alternatives for loan officers (full roundup)", href: "/zillow-alternatives-for-loan-officers" },
-      { label: "LendingTree vs exclusive ZIP code mortgage leads", href: "/compare/lendingtree-vs-exclusive-zip-mortgage-leads" },
-      { label: "All YPN USA comparisons", href: "/compare" },
-    ],
-  },
-  {
     slug: "homebot-vs-cerebro-ai",
     path: "/compare/homebot-vs-cerebro-ai",
     title: "Homebot vs Cerebro AI for Loan Officers | YPN USA",
@@ -116,7 +93,6 @@ export const COMPARE_PAGES: readonly ComparePage[] = [
     ],
     related: [
       { label: "Best AI assistants for loan officers (full roundup)", href: "/best-ai-assistants-for-loan-officers" },
-      { label: "YPN USA vs Homebot", href: "/vs/homebot" },
       { label: "What Cerebro does today", href: "/cerebro" },
     ],
   },

@@ -124,8 +124,9 @@ const SECTIONS: PageSections = (() => {
 })();
 
 /**
- * Old top-level WordPress pages folded into a native page (thin, broken or duplicate copies of
- * a page that already exists). They 301 to their replacement (next.config.ts), so they are not
+ * Old WordPress pages folded into a native page (thin, broken or duplicate copies of a page
+ * that already exists, or a second page aiming at the same search). Top-level, /vs and
+ * /mlo-marketing pages listed here are filtered out below. They 301 to their replacement (next.config.ts), so they are not
  * built, listed in the sitemap or linked.
  */
 export const CONSOLIDATED_PAGES: Readonly<Record<string, string>> = consolidatedData as Record<string, string>;
@@ -133,10 +134,12 @@ export const CONSOLIDATED_PAGES: Readonly<Record<string, string>> = consolidated
 export const WP_TOP_PAGES: readonly WpImportedPage[] = (SECTIONS.top ?? []).filter((page) => !(`/${page.slug}` in CONSOLIDATED_PAGES));
 export const WP_MARKET_PAGES: readonly WpImportedPage[] = SECTIONS.markets ?? [];
 export const WP_LOAN_TYPE_PAGES: readonly WpImportedPage[] = SECTIONS["loan-types"] ?? [];
-export const WP_VS_PAGES: readonly WpImportedPage[] = SECTIONS.vs ?? [];
+export const WP_VS_PAGES: readonly WpImportedPage[] = (SECTIONS.vs ?? []).filter((page) => !(`/vs/${page.slug}` in CONSOLIDATED_PAGES));
 export const WP_PLATFORM_PAGES: readonly WpImportedPage[] = SECTIONS.platform ?? [];
 export const WP_FEATURES_SUBPAGES: readonly WpImportedPage[] = SECTIONS.features ?? [];
-export const WP_MLO_MARKETING_PAGES: readonly WpImportedPage[] = SECTIONS["mlo-marketing"] ?? [];
+export const WP_MLO_MARKETING_PAGES: readonly WpImportedPage[] = (SECTIONS["mlo-marketing"] ?? []).filter(
+  (page) => !(`/mlo-marketing/${page.slug}` in CONSOLIDATED_PAGES),
+);
 export const WP_TERRITORY_PAGES: readonly WpImportedPage[] = SECTIONS.territory ?? [];
 export const WP_RESOURCE_PAGES: readonly WpImportedPage[] = SECTIONS.resources ?? [];
 export const WP_AGENT_PAGES: readonly WpImportedPage[] = SECTIONS.agents ?? [];

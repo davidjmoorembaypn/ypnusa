@@ -1,3 +1,4 @@
+import { withMarketingDisclosures } from "@/lib/compliance/guardrails";
 import { readAgentOnboarding, readDb, writeDb } from "@/lib/db";
 import { formatUsPhone, officerPagePath, publicOfficerPageFor } from "@/lib/officer-profile";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -226,16 +227,27 @@ export function listingDetailsFor(input: {
   return details;
 }
 
-/** A short, factual business description with the NMLS disclosure. No rates, promises or superlatives. */
+/**
+ * A short, factual business description followed by the same disclosure lines as the officer's
+ * other public marketing: name and NMLS ID, company NMLS ID, each licensed state's required
+ * lines (for example California DRE or DFPI wording), licensed states and Equal Housing.
+ * No rates, promises or superlatives.
+ */
 export function listingDescription(profile: OfficerProfileRecord): string {
   const at = profile.company ? ` with ${profile.company}` : "";
-  const ids = [`NMLS #${profile.nmlsId}`];
-  if (profile.companyNmlsId) ids.push(`Company NMLS #${profile.companyNmlsId}`);
-  const equalHousing = profile.equalHousing === "lender" ? "Equal Housing Lender" : "Equal Housing Opportunity";
-  return (
-    `${profile.fullName} is a mortgage loan officer${at} helping home buyers and homeowners with purchase and refinance loans. ` +
-    `${ids.join(". ")}. ${equalHousing}.`
-  );
+  const sentence = `${profile.fullName} is a mortgage loan officer${at} helping home buyers and homeowners with purchase and refinance loans.`;
+  return withMarketingDisclosures(
+    sentence,
+    {
+      name: profile.fullName,
+      nmlsId: profile.nmlsId,
+      company: profile.company,
+      companyNmlsId: profile.companyNmlsId,
+      licenses: profile.licenses,
+      equalHousing: profile.equalHousing,
+    },
+    "social_caption",
+  ).text;
 }
 
 /** "3 of 7" progress for the dashboard and the Visibility Score. */

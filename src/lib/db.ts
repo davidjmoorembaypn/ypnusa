@@ -18,6 +18,7 @@ import type {
   CrmDeliveryRecord,
   FreeUsageRecord,
   LinkedInArticleRecord,
+  LocalListingsRecord,
   MarketingKitRecord,
   SiteOverrideRecord,
   SiteOptimizerState,
@@ -252,6 +253,7 @@ const emptyDb = (): DbShape => ({
   freeUsage: [],
   marketingKits: [],
   zipScarcityEvents: [],
+  localListings: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -330,6 +332,11 @@ function normalize(snapshot: unknown): DbShape {
     marketingKits: arrayOrEmpty<MarketingKitRecord>(parsed.marketingKits).map((kit) => ({
       ...kit,
       linkedinArticles: arrayOrEmpty<LinkedInArticleRecord>(kit.linkedinArticles),
+    })),
+    localListings: arrayOrEmpty<LocalListingsRecord>(parsed.localListings).map((record) => ({
+      ...record,
+      hideAddress: record.hideAddress === true,
+      done: arrayOrEmpty<string>(record.done).filter((id) => typeof id === "string"),
     })),
   };
 }

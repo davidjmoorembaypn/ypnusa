@@ -875,6 +875,30 @@ export interface LinkedInArticleRecord {
  * The officer's marketing kit: the "Powered by YPN USA" website badge and their LinkedIn
  * article drafts. Kept apart from the onboarding record so onboarding saves can't drop it.
  */
+/**
+ * Free business listings checklist (/dashboard/listings): the business address the officer
+ * wants on directories, and which free directories they have marked as done. The officer signs
+ * up on each site themselves; nothing is sent anywhere from here.
+ */
+export interface LocalListingsRecord {
+  userId: string;
+  address?: {
+    street: string;
+    /** Suite or unit, optional. */
+    street2?: string;
+    city: string;
+    /** Two-letter state code. */
+    state: string;
+    /** Five-digit ZIP code. */
+    zip: string;
+  };
+  /** True when the officer works from home and should hide the street address (service area only). */
+  hideAddress: boolean;
+  /** Ids of the directories marked done (see LISTING_SITES in @/lib/local-listings). */
+  done: string[];
+  updatedAt: string;
+}
+
 export interface MarketingKitRecord {
   userId: string;
   /** Host of the first outside website seen showing the officer's badge (from the image request's Referer). */
@@ -976,4 +1000,5 @@ export interface DbShape {
   freeUsage: FreeUsageRecord[];
   marketingKits: MarketingKitRecord[];
   zipScarcityEvents: ZipScarcityEventRecord[];
+  localListings: LocalListingsRecord[];
 }

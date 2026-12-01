@@ -82,10 +82,8 @@ export async function runCerebroWeeklyMarketing(
     const brandVoice = "warm, plain-spoken, and factual";
     const audience = "local home buyers and homeowners";
 
-    const drafts: Array<{ kind: "social" | "email" }> = [
-      { kind: "social" },
-      { kind: "email" },
-    ].slice(0, MAX_DRAFTS_PER_RUN);
+    const allDrafts: Array<{ kind: "social" | "email" }> = [{ kind: "social" }, { kind: "email" }];
+    const drafts = allDrafts.slice(0, MAX_DRAFTS_PER_RUN);
 
     for (const draft of drafts) {
       try {
@@ -123,7 +121,7 @@ export async function runCerebroWeeklyMarketing(
         }
 
         const action: CerebroQueuedActionRecord = {
-          id: generateId(),
+          id: generateId("act"),
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
           loId: officer.id,

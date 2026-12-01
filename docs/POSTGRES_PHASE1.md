@@ -40,6 +40,23 @@ Every line must be true. None of them is done by the code.
 
 ---
 
+## Where the live server stands (Nov 29, 2026)
+
+- **Step 1 since Nov 29, 2026, 01:58 UTC.** `DATABASE_URL` and `DATABASE_CA_FILE` are set; both stores are on `json`.
+- **Database:** Aurora PostgreSQL 17.9 cluster `database-1` (us-east-2), serverless v2, 0 to 2 capacity units,
+  deletion protection on, 7-day point-in-time restore. A restore into a scratch cluster was tried on Nov 28 and worked.
+- **Login:** the site uses its own login `ypnusa_app`, owner of the databases `ypnusa` (live) and `ypnusa_test`
+  (scratch, for the concurrency tests). Its password was made on the server and exists only in `app.env`. The admin
+  login's password stays in Secrets Manager (`ypnus/aurora-postgres/master`); the server has no access to it.
+- **Certificate:** `/etc/ypnusa/rds-us-east-2-bundle.pem` (the RDS us-east-2 bundle).
+- **Checklist item 4 passed on Nov 29** against `ypnusa_test`: `postgres-concurrency.test.ts` 6 of 6 and
+  `sql-client.test.ts` 7 of 7 (the tests were bundled and run on the server, which can reach the database).
+- **Before step 3:** the cluster pauses after 5 idle minutes and takes longer to wake than the 3-second connect
+  limit, so the first connection after a pause fails (`database not ready: Connection terminated due to connection
+  timeout`) and the next try 10 to 30 seconds later succeeds. In steps 1 and 2 that is harmless. From step 3, where
+  PostgreSQL answers, either keep the cluster awake (minimum 0.5 capacity units, which costs money every hour) or
+  raise `DATABASE_CONNECT_TIMEOUT_MS`.
+
 ## 1. The three settings
 
 They live in the server settings file (`/etc/ypnusa/app.env`, see [OPERATIONS.md](OPERATIONS.md) section 6).
@@ -102,7 +119,7 @@ The `database` part of the answer:
 | Field | Healthy value | What it means |
 | --- | --- | --- |
 | `configured` | `true` | `DATABASE_URL` is set. |
-| `ready` | `true` | Connected, tables in place, and the two stores brought in line since the last restart. `false` for more than a minute means the database cannot be reached. |
+| `ready` | `true` | Connected, tables in place, and the two stores brought in line since the last restart. `false` for more than a minute means the database cannot be reached. A database that sleeps when idle (Aurora Serverless with a minimum capacity of 0) takes 15 to 20 seconds to wake, so `false` is normal for the first half minute after a restart: the site tries again every 30 seconds until it answers. |
 | `ledger`, `subscriptions` | the step you are on | The values in use. If they differ from what you set, the server log says why. |
 | `parityClean` | `true` | Both stores hold the same plans and the same locked ZIP codes. `null` in step 1. |
 | `parityMismatches` | `0` | How many records or ZIP codes differ. The server log lists them. A difference found by the 5-minute comparison is repaired by copying again from the store in charge, so a number that stays above `0` is something a copy cannot fix (a plan only the other store holds, or one it cannot store) and needs a person. |

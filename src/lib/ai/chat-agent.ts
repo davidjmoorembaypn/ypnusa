@@ -1,8 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { generateId } from "@/lib/id";
 import { bookAppointment, listSyncedAvailableSlots } from "@/lib/calendar";
-import { readAgentOnboarding, readChatSession, readDb, saveChatSession, writeDb } from "@/lib/db";
+import { cancelPendingFollowUps, readAgentOnboarding, readChatSession, readDb, saveChatSession, writeDb } from "@/lib/db";
+import { latestConsent, recordOptOutAllChannels } from "@/lib/consent";
 import { normalizeEmail } from "@/lib/accounts";
+import { CHAT_LEAD_JOURNEY_PLANS, chatLeadJourneyEnabled, scheduleBorrowerJourney } from "@/lib/automation";
 import { findZipOwnerSubscription, HOUSE_OFFICER_ID, logCrmActivity, routeLead } from "@/lib/crm";
 import { isValidZip, normalizeZip } from "@/lib/territory";
 import { emailNewLeadAlert, notifyAssignedOfficer } from "@/lib/notifications";
@@ -20,7 +22,7 @@ import type {
   QualificationSummary,
 } from "@/lib/types";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
-import { isPricingTierId, PUBLIC_PRICING_TIERS } from "@/lib/pricing";
+import { isPricingTierId, PUBLIC_PRICING_TIERS, type PricingTierId } from "@/lib/pricing";
 import { checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { executeMloTool, MLO_TOOL_NAMES, MLO_TOOLS, type MloToolContext } from "./cerebro-tools";
 import { findExplainerVideo } from "./explainer-videos";
@@ -57,6 +59,7 @@ import {
 import { generateWebsiteAutopilotPlan, runWebsiteAutopilot, type WebsiteAutopilotPlan } from "./website-autopilot";
 import { alertOfficerOfNewChat } from "@/lib/push-alerts";
 import { queueLeadForOfficer } from "@/lib/integrations/crm/link";
+import { CONTACT_CONSENT_QUESTION } from "@/lib/sms-program";
 import {
   appendBorrowerMessageIfTakenOver,
   chatHandlerFirstName,
@@ -119,6 +122,34 @@ function signupUrl(input: { plan?: unknown; zip?: unknown }): string {
   const href = checkoutUrlForTier(plan, zip);
   // Relative app paths (the free sign-in) become absolute so the link works anywhere.
   return href.startsWith("/") ? marketingUrl(href) : href;
+}
+
+/**
+ * start_signup takes the PUBLIC plan names the visitor sees (pro = $99, growth = $199,
+ * exclusive = $299), which differ from the internal tier ids (growth = $99, pro = $199,
+ * elite = $299). Without this map a visitor asking for "Growth" got the $99 Pro link.
+ */
+const PUBLIC_PLAN_TO_TIER: Readonly<Record<string, PricingTierId>> = {
+  free: "free",
+  pro: "growth",
+  growth: "pro",
+  exclusive: "elite",
+  starter: "starter",
+  elite: "elite",
+};
+
+function tierFromPublicPlan(plan: unknown): PricingTierId {
+  return typeof plan === "string" ? PUBLIC_PLAN_TO_TIER[plan.trim().toLowerCase()] ?? "free" : "free";
+}
+
+/** Pay-now and trial links for every paid plan, each labelled with its public name and price. */
+function checkoutByPlan(zip?: string) {
+  return PUBLIC_PRICING_TIERS.filter((tier) => tier.id !== "free").map((tier) => ({
+    plan: tier.name,
+    price: `${tier.price}${tier.cadence}`,
+    payNowUrl: payNowUrlForTier(tier.id, zip),
+    trialUrl: signupUrl({ plan: tier.id, zip }),
+  }));
 }
 
 /** Runs schedule_meeting: lists open slots (no startIso) or books one (startIso given). */
@@ -250,6 +281,8 @@ async function executeTerritoryCheck(zip: string, viewerEmail?: string): Promise
     // /pricing has pay-now, trial and 5-year prepaid options for every plan.
     lockCheckoutUrl: lockNowUrl(result.zip),
     trialCheckoutUrl: signupUrl({ plan: "growth", zip: result.zip }),
+    linksArePlan: "Pro ($99/mo)",
+    checkoutByPlan: checkoutByPlan(result.zip),
     pricingUrl: marketingUrl("/pricing"),
   });
 }
@@ -331,8 +364,8 @@ async function executeActionTool(
       });
     }
     if (call.toolName === "start_signup") {
-      const plan = isPricingTierId(call.input.plan) ? call.input.plan : "free";
-      if (plan !== "free") return JSON.stringify({ url: signupUrl(call.input) });
+      const plan = tierFromPublicPlan(call.input.plan);
+      if (plan !== "free") return JSON.stringify({ url: signupUrl({ plan, zip: call.input.zip }) });
       // A free signup never reserves a ZIP code, so the free link carries none, and the model
       // gets the lock rule plus the Pro checkout link to offer alongside it.
       const zip = typeof call.input.zip === "string" && call.input.zip.trim() ? call.input.zip.trim() : undefined;
@@ -341,6 +374,8 @@ async function executeActionTool(
         lockNote: ZIP_LOCK_NOTE,
         lockCheckoutUrl: lockNowUrl(zip),
         trialCheckoutUrl: signupUrl({ plan: "growth", zip }),
+        linksArePlan: "Pro ($99/mo)",
+        checkoutByPlan: checkoutByPlan(zip),
       });
     }
     if (call.toolName === "schedule_meeting") {
@@ -766,6 +801,21 @@ function inferLeadQuality(score: number | undefined): LeadQuality {
 }
 
 /**
+ * A borrower who said yes to being contacted and then, later in the same chat, says no. The lead
+ * and its consent record already exist by then, so the change of mind has to be written to the
+ * consent record too: that record, not the chat, is what every send checks. Also drops anything
+ * already queued for them. Does nothing unless the chat's latest answer is a clear no, and
+ * records it once.
+ */
+function recordChatConsentWithdrawal(session: ChatSessionRecord): void {
+  const leadId = session.borrowerLeadId;
+  if (!leadId || session.capturedFields.consent !== false) return;
+  const latest = latestConsent(readDb(), leadId, "email");
+  if (!latest || latest.granted) recordOptOutAllChannels(leadId, `chat_assistant:${session.id}`);
+  cancelPendingFollowUps(leadId);
+}
+
+/**
  * Hands a qualified lead_qualification session off into the same deterministic
  * borrower-lead / CRM store the manual intake flow uses, so an MLO sees it
  * alongside every other lead. Chat-captured fields don't map to the full
@@ -776,6 +826,7 @@ function inferLeadQuality(score: number | undefined): LeadQuality {
  * never creates a second borrower/CRM lead for the same session.
  */
 export function linkQualifiedLead(session: ChatSessionRecord): void {
+  recordChatConsentWithdrawal(session);
   if (session.status !== "qualified") return;
   if (session.borrowerLeadId || session.crmLeadId) return;
 
@@ -807,7 +858,14 @@ export function linkQualifiedLead(session: ChatSessionRecord): void {
   const officerSlug =
     pageOfficer && officerLicensedFor(pageOfficer, { zip: f.zip, state: f.state }) ? pageOfficer.slug : undefined;
   const route = routeLead({ program: answers.loanProgram, zip: answers.zip, officerSlug });
-  const result = logCrmActivity(answers, qualification, route.officer.id, session.funnelSource, session.id);
+  // The assistant asks the fixed consent question word for word (see prompts.ts and
+  // src/lib/sms-program.ts). The entry stores that wording and names the chat session, whose
+  // transcript is the record of exactly what was asked and answered.
+  const result = logCrmActivity(answers, qualification, route.officer.id, session.funnelSource, session.id, {
+    source: `chat_assistant:${session.id}`,
+    textShown: CONTACT_CONSENT_QUESTION,
+    channels: ["email", "sms", "call"],
+  });
 
   session.borrowerLeadId = result.borrowerLeadId;
   session.crmLeadId = result.crmLeadId;
@@ -827,6 +885,21 @@ export function linkQualifiedLead(session: ChatSessionRecord): void {
     answers,
     qualification,
   });
+
+  // Scheduled follow-up emails, as form leads get (off unless the server turns it on). Queued
+  // only with the borrower's consent and an email address; each one is checked again for
+  // consent, opt-out, a booked call, licensing and advertising rules when it comes due
+  // (src/lib/automation.ts, src/lib/outreach.ts). A failure here never loses the lead.
+  // The emails are about a home loan, so only someone buying or refinancing gets them. A ZIP
+  // code is required because it is how each email is checked against the states the officer is
+  // licensed in; a lead that named a state but no ZIP code gets none.
+  if (chatLeadJourneyEnabled() && (f.leadType === "buyer" || f.leadType === "refinance") && /^\d{5}$/.test(f.zip?.trim() ?? "")) {
+    try {
+      scheduleBorrowerJourney(result.borrowerLeadId, answers, { plans: CHAT_LEAD_JOURNEY_PLANS });
+    } catch (error) {
+      console.error("[chat-agent] could not schedule the chat lead's follow-ups", error);
+    }
+  }
 }
 
 /**

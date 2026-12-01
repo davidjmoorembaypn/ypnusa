@@ -32,7 +32,7 @@ describe("PR #212 review findings", async () => {
   const { JsonSubscriptionRepository, JsonTerritoryLedgerRepository } = await import("./json-repositories");
   const { Persistence } = await import("./persistence");
   const { replacePersistenceForTests } = await import("./index");
-  const { createPgliteClient, subscription, withOutageSwitch } = await import("./test-support");
+  const { createPgliteClient, dropAllTables, subscription, withOutageSwitch } = await import("./test-support");
 
   let database: SqlClient;
   let switched: SqlClient & { down: boolean };
@@ -108,7 +108,7 @@ describe("PR #212 review findings", async () => {
     writeDb((db) => {
       db.revenueSubscriptions.length = 0;
     });
-    await database.exec("drop table if exists zip_claims, revenue_subscriptions, persistence_state, schema_migrations cascade");
+    await dropAllTables(database);
   });
   after(async () => {
     await database.close();

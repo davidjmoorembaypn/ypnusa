@@ -54,6 +54,7 @@ const COMPANY_LEGAL: FooterLink[] = [
 const MORE: FooterLink[] = [
   { href: "/loan-officers", label: "Loan officer markets" },
   { href: "/research", label: "Market report" },
+  { href: "/markets/metro", label: "Top 100 metro markets" },
   { href: "/topics", label: "Guides by topic" },
   { href: "/loan-types", label: "Leads by loan type" },
   { href: "/self-employed-mortgage", label: "Self-employed and investor loans" },
@@ -61,6 +62,9 @@ const MORE: FooterLink[] = [
   { href: "/best-ai-assistants-for-loan-officers", label: "Best AI assistants" },
   { href: "/best-crm-for-loan-officers", label: "Best CRM" },
   { href: "/vs", label: "Compare platforms" },
+  { href: "/compare", label: "Head-to-head comparisons" },
+  { href: "/reports/quarterly-mortgage-demand", label: "Quarterly demand report" },
+  { href: "/rate-sheets", label: "Rate sheet directory" },
   { href: "/mortgage-payment-calculator", label: "Payment calculator" },
   { href: "/embed", label: "Free embeddable tools" },
   { href: "/consultation", label: "Book a consultation" },

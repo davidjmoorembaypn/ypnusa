@@ -2,6 +2,7 @@ import { borrowerFacingOfficer, houseOfficerRecord, HOUSE_OFFICER_ID } from "@/l
 import { applyComplianceGuardrails, describeBlock, type ComplianceOfficer } from "@/lib/compliance/guardrails";
 import { appendCrmNote, readDb, saveCerebroAction, writeDb } from "@/lib/db";
 import { generateId } from "@/lib/id";
+import { followUpsAllowed, loanStageOf } from "@/lib/loan-stage";
 import type {
   BorrowerLeadRecord,
   CerebroQueuedActionRecord,
@@ -365,7 +366,7 @@ export function executeRunFollowUps(call: AiToolCall, officer: LoanOfficerRecord
   const crmStatus = new Map(db.crmLeads.map((crm) => [crm.borrowerLeadId, crm.status]));
   const actions = db.cerebroActions;
   const cutoff = Date.now() - quietDays * DAY_MS;
-  const skipped = { noConsent: 0, recentlyTouched: 0, closed: 0, noContact: 0, notLicensedInState: 0 };
+  const skipped = { noConsent: 0, recentlyTouched: 0, closed: 0, pastNurtureStage: 0, noContact: 0, notLicensedInState: 0 };
   const drafted: Array<{ borrower: string; channel: string; goal: string }> = [];
 
   const leads = db.borrowerLeads
@@ -375,6 +376,8 @@ export function executeRunFollowUps(call: AiToolCall, officer: LoanOfficerRecord
     if (drafted.length >= maxLeads) break;
     if (lead.answers.contactConsent !== true) { skipped.noConsent++; continue; }
     if (CLOSED_STATUSES.test(crmStatus.get(lead.id) ?? "")) { skipped.closed++; continue; }
+    // Application and later (src/lib/loan-stage.ts): the borrower is working with the officer.
+    if (!followUpsAllowed(loanStageOf(crmStatus.get(lead.id)), "nurture")) { skipped.pastNurtureStage++; continue; }
     if (lastTouch(actions, lead) > cutoff || hasOpenDraft(actions, lead.id, ["nudge_draft", "follow_up_draft"])) {
       skipped.recentlyTouched++;
       continue;

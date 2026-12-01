@@ -132,6 +132,15 @@ export interface PersistenceOptions {
    * next restart. 0 turns it off. Default 5 minutes.
    */
   parityEveryMs?: number;
+  /**
+   * When the database was not ready at start, try again this often in the background until it
+   * is. A database that sleeps when idle (Aurora Serverless with a minimum capacity of 0) takes
+   * 15 to 20 seconds to wake, longer than one connection attempt waits, so the first attempt
+   * after a restart fails; without this nothing would try again while the data file is the only
+   * store in use, and the database would show as not ready until the next restart. 0 turns it
+   * off. Default 30 seconds.
+   */
+  startRetryMs?: number;
   log?: (message: string) => void;
   /** See AuthorityMarker. Without one, nothing is refused on a switch back (tests that do not need it). */
   authorityMarker?: AuthorityMarker | null;
@@ -195,6 +204,10 @@ export class Persistence {
   private readonly log: (message: string) => void;
   private readonly marker: AuthorityMarker | null;
   private readonly parityEveryMs: number;
+  private readonly startRetryMs: number;
+  private startRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  private closed = false;
+  private lastNotReadyLog = { message: "", at: Number.NEGATIVE_INFINITY };
   private parityTimer: ReturnType<typeof setInterval> | null = null;
   private parityRunning = false;
   private warnedNoDatabaseForHandover = false;
@@ -224,6 +237,7 @@ export class Persistence {
     this.log = options.log ?? ((message) => console.log(`[persistence] ${message}`));
     this.marker = options.authorityMarker ?? null;
     this.parityEveryMs = options.parityEveryMs ?? 5 * 60_000;
+    this.startRetryMs = options.startRetryMs ?? 30_000;
 
     this.subscriptions = {
       findById: (id) => this.read((repository) => repository.findById(id), (record) => (record ? [record] : [])),
@@ -279,7 +293,23 @@ export class Persistence {
       this.parityTimer = setInterval(() => void this.periodicParity(), this.parityEveryMs);
       this.parityTimer.unref?.();
     }
+    if (!ready) this.retryStartLater();
     return ready;
+  }
+
+  /**
+   * The database was not ready (asleep, restarting, unreachable): come back and try again, and
+   * keep doing so until it answers. One timer at a time, and never one that keeps the process
+   * alive on shutdown.
+   */
+  private retryStartLater(): void {
+    if (!this.connect || this.closed || this.startRetryTimer || this.startRetryMs <= 0) return;
+    this.startRetryTimer = setTimeout(() => {
+      this.startRetryTimer = null;
+      // start() arms the next retry itself if this one fails too.
+      if (!this.closed && !this.ready) void this.start();
+    }, this.startRetryMs);
+    this.startRetryTimer.unref?.();
   }
 
   /**
@@ -324,6 +354,9 @@ export class Persistence {
   }
 
   async close(): Promise<void> {
+    this.closed = true;
+    if (this.startRetryTimer) clearTimeout(this.startRetryTimer);
+    this.startRetryTimer = null;
     if (this.parityTimer) clearInterval(this.parityTimer);
     this.parityTimer = null;
     await this.settle();
@@ -573,7 +606,13 @@ export class Persistence {
       return true;
     } catch (error) {
       this.ready = false;
-      this.log(`database not ready: ${error instanceof Error ? error.message : String(error)}`);
+      // Retried in the background now, so the same failure is said once every ten minutes, not every time.
+      const message = error instanceof Error ? error.message : String(error);
+      const at = this.clock();
+      if (message !== this.lastNotReadyLog.message || at - this.lastNotReadyLog.at >= 10 * 60_000) {
+        this.lastNotReadyLog = { message, at };
+        this.log(`database not ready: ${message}`);
+      }
       return false;
     }
   }

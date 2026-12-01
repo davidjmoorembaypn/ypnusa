@@ -16,7 +16,7 @@ describe("consolidated WordPress pages", () => {
 
   it("land on a live page in one hop", () => {
     for (const [source, destination] of Object.entries(CONSOLIDATED)) {
-      assert.match(source, /^\/[a-z0-9-]+$/, source);
+      assert.match(source, /^\/[a-z0-9-]+(\/[a-z0-9-]+)?$/, source);
       assert.ok(destination.startsWith("/") && destination !== source, `${source} -> ${destination}`);
       assert.ok(!(destination in CONSOLIDATED), `${source} chains through ${destination}`);
       for (const [name, map] of Object.entries(REDIRECT_MAPS)) {
@@ -37,5 +37,26 @@ describe("consolidated WordPress pages", () => {
 
   it("are never linked from the guide library", () => {
     for (const guide of LIBRARY_GUIDES) assert.ok(!(guide.href in CONSOLIDATED), guide.href);
+  });
+});
+
+describe("pages folded together on Nov 30, 2026 (one page per search)", () => {
+  it("leave the sitemap and the section lists", async () => {
+    const { default: sitemap } = await import("@/app/sitemap");
+    const { WP_VS_PAGES, WP_MLO_MARKETING_PAGES } = await import("@/content/wp-import");
+    const listed = new Set(sitemap().map((e) => new URL(e.url).pathname));
+    for (const path of [
+      "/mlo-marketing/ai-mortgage-follow-up",
+      "/mlo-marketing/local-seo-for-loan-officers",
+      "/mlo-marketing/realtor-partnership-strategy",
+      "/vs/homebot",
+      "/compare/zillow-premier-lender-alternatives",
+    ]) {
+      assert.ok(path in CONSOLIDATED, path);
+      assert.ok(!listed.has(path), `${path} still in the sitemap`);
+      assert.ok(listed.has(CONSOLIDATED[path]), `${CONSOLIDATED[path]} missing from the sitemap`);
+    }
+    assert.ok(!WP_VS_PAGES.some((p) => p.slug === "homebot"));
+    assert.ok(!WP_MLO_MARKETING_PAGES.some((p) => p.slug === "ai-mortgage-follow-up"));
   });
 });

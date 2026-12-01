@@ -23,7 +23,14 @@ export type FollowUpPlan =
   | "day_5_urgency_email"
   | "day_30_check_in"
   | "day_60_check_in"
-  | "day_90_check_in";
+  | "day_90_check_in"
+  /** Queued when the officer moves a loan to Application (src/lib/in-contract-emails.ts). */
+  | "in_contract_checklist_email"
+  | "in_contract_home_prep_email"
+  /** One plain status note when the officer moves the loan to that stage (src/lib/in-contract-emails.ts). */
+  | "in_contract_status_processing"
+  | "in_contract_status_underwriting"
+  | "in_contract_status_clear_to_close";
 
 export type FollowUpChannel = "email" | "sms";
 export type CalendarProvider = "local" | "google" | "microsoft" | "calendly";
@@ -92,6 +99,16 @@ export interface LoanOfficerRecord {
    * message waits for the officer's OK.
    */
   cerebroReplyMode?: "live" | "approve";
+  /** Closing-checklist emails while a loan is in contract. On unless set to false (src/lib/in-contract-emails.ts). */
+  inContractEmails?: boolean;
+  /** The partner remodel line in those emails. Off unless set to true. */
+  partnerOffers?: boolean;
+  /** Cerebro's morning catch-up email (src/lib/officer-recap.ts). On unless set to false. */
+  dailyRecap?: boolean;
+  /** The officer's local day (YYYY-MM-DD) the last catch-up email went out, so it goes once a day. */
+  lastRecapOn?: string;
+  /** ISO week string (YYYY-Www) the last weekly marketing run completed for this officer. */
+  lastWeeklyRunOn?: string;
   /** Mirrored from the officer's onboarding profile (AgentOnboardingRecord.officerProfile). */
   nmlsId?: string;
   phone?: string;
@@ -171,6 +188,12 @@ export interface CrmLeadRecord {
   externalRefs?: Array<{ connectionId: string; externalId: string }>;
   /** When the officer's CRM last changed this lead; older CRM updates are ignored. */
   crmUpdatedAt?: string;
+  /** When the officer last picked a loan stage on /dashboard/borrowers (src/lib/loan-stage.ts). */
+  stageUpdatedAt?: string;
+  /** The officer's own short note on the borrower, edited in place (borrower personal data). */
+  officerNote?: string;
+  /** The day the officer wants to follow up, YYYY-MM-DD in their own time zone. */
+  followUpOn?: string;
 }
 
 export interface LoAlertRecord {
@@ -244,6 +267,11 @@ export interface IntakeSessionRecord {
   prefillZip?: string;
   /** Officer page slug passed as ?lo= (from /lo/[slug]); a live officer it names receives the lead. */
   officerSlug?: string;
+  /**
+   * How and when the borrower agreed to be contacted, with the exact wording shown. Copied into
+   * the consent ledger when the lead is created (src/lib/consent.ts).
+   */
+  consentCapture?: { source: string; textShown?: string; at: string; channels?: ConsentChannel[] };
 }
 
 export interface AnalyticsEventRecord {
@@ -282,6 +310,9 @@ export interface DemoRequestRecord {
   /** Whether the submitter checked a contact-consent (TCPA) box, if the caller sent one. */
   consent?: boolean;
   consentAt?: string;
+  /** The automatic self-serve demo email: when the mail provider accepted it, and how many tries so far. */
+  demoEmailSentAt?: string;
+  demoEmailAttempts?: number;
 }
 
 export interface PropertyEvaluationRecord {
@@ -672,6 +703,11 @@ export interface CerebroQueuedActionRecord {
   /** sent: Cerebro emailed it. held: waiting on something (see holdReason), retried later. */
   status: "awaiting_approval" | "approved" | "dismissed" | "sent" | "held";
   sentAt?: string;
+  /**
+   * Set while Cerebro is emailing it (from claim to result). While it is fresh the officer can't
+   * approve, edit or dismiss it and nothing rewrites it, so what goes out is what was checked.
+   */
+  sendingAt?: string;
   /** When the officer approved it; kept through holds so a later send knows a person reviewed it. */
   approvedAt?: string;
   /** Why it hasn't gone out yet. On an awaiting_approval item, what the officer needs to do. */
@@ -692,7 +728,8 @@ export interface CerebroQueuedActionRecord {
 export interface SiteOverrideRecord {
   id: string;
   path: string;
-  field: "title" | "description";
+  /** "headline" is the homepage's main heading (first sentence of its h1), edited by an admin only. */
+  field: "title" | "description" | "headline";
   value: string;
   /** What the page showed before (the coded default or an earlier override). */
   previousValue?: string;
@@ -731,6 +768,27 @@ export interface ConsentRecord {
   source: string;
   /** The exact consent wording the borrower saw, when there was one (encrypted at rest). */
   textShown?: string;
+  at: string;
+}
+
+/**
+ * One entry in the loan officer text opt-in ledger (ypnus.com/sms-opt-in), keyed by mobile
+ * number. Newest entry for a number wins: a STOP reply adds `granted: false`. Separate from the
+ * borrower consent ledger above, which is keyed by borrower lead.
+ */
+export interface SmsOptInRecord {
+  id: string;
+  /** 10-digit US mobile number (encrypted at rest). */
+  phone: string;
+  granted: boolean;
+  /** Where it came from: "lo_sms_opt_in_page", "sms_stop", "sms_start". */
+  source: string;
+  /** Name or business name, when given (encrypted at rest). */
+  name?: string;
+  /** The exact consent wording shown beside the box (encrypted at rest). */
+  textShown?: string;
+  /** Page the opt-in was submitted from. */
+  pageUrl?: string;
   at: string;
 }
 
@@ -827,6 +885,44 @@ export interface LinkedInArticleRecord {
  * The officer's marketing kit: the "Powered by YPN USA" website badge and their LinkedIn
  * article drafts. Kept apart from the onboarding record so onboarding saves can't drop it.
  */
+/**
+ * Free business listings checklist (/dashboard/listings): the business address the officer
+ * wants on directories, and which free directories they have marked as done. The officer signs
+ * up on each site themselves; nothing is sent anywhere from here.
+ */
+export interface LocalListingsRecord {
+  userId: string;
+  address?: {
+    street: string;
+    /** Suite or unit, optional. */
+    street2?: string;
+    city: string;
+    /** Two-letter state code. */
+    state: string;
+    /** Five-digit ZIP code. */
+    zip: string;
+  };
+  /** True when the officer works from home and should hide the street address (service area only). */
+  hideAddress: boolean;
+  /** Ids of the directories marked done (see LISTING_SITES in @/lib/local-listings). */
+  done: string[];
+  updatedAt: string;
+}
+
+/** The last website SEO check a loan officer ran on their own site (/dashboard/website-seo). */
+export interface WebsiteSeoCheckRecord {
+  userId: string;
+  /** The address they checked, normalized. */
+  url: string;
+  /** City and state they asked us to look for, when they typed them in the form. */
+  city?: string;
+  state?: string;
+  score: number;
+  checkedAt: string;
+  /** The full report, as returned by analyzeWebsite in @/lib/website-seo/analyze. */
+  report: unknown;
+}
+
 export interface MarketingKitRecord {
   userId: string;
   /** Host of the first outside website seen showing the officer's badge (from the image request's Referer). */
@@ -869,6 +965,31 @@ export interface ZipScarcityEventRecord {
   checkedCount: number;
 }
 
+export type MloDripStepId = "day_1_free_account" | "day_3_exclusive_zip" | "day_6_cerebro" | "day_10_plans" | "day_14_last_note";
+
+/** One loan officer's place in the free-account email series (src/lib/mlo-drip.ts). One per address, ever. */
+export interface MloDripEnrollmentRecord {
+  id: string;
+  /** Lowercased, trimmed. */
+  email: string;
+  /** When the account was created; step timing counts from here. */
+  enrolledAt: string;
+  sent: Array<{ step: MloDripStepId; at: string }>;
+  /** Steps that came due too late to send. */
+  skipped: MloDripStepId[];
+  /** "unsubscribed" is permanent for the address. "converted": they bought a plan or started a trial. */
+  status: "active" | "completed" | "unsubscribed" | "converted";
+  statusAt?: string;
+  /** Set while one run is sending a step, so a second run cannot send it too. */
+  sending?: { step: MloDripStepId; at: string };
+}
+
+export interface MloDripState {
+  /** First time the series ran switched on. Accounts created before it are never enrolled. */
+  enabledAt?: string;
+  enrollments: MloDripEnrollmentRecord[];
+}
+
 export interface DbShape {
   loanOfficers: LoanOfficerRecord[];
   sessions: IntakeSessionRecord[];
@@ -893,7 +1014,9 @@ export interface DbShape {
   cerebroActions: CerebroQueuedActionRecord[];
   siteOverrides: SiteOverrideRecord[];
   siteOptimizer: SiteOptimizerState;
+  mloDrip: MloDripState;
   consents: ConsentRecord[];
+  smsOptIns: SmsOptInRecord[];
   processedKeys: ProcessedKeyRecord[];
   pushSubscriptions: PushSubscriptionRecord[];
   crmConnections: CrmConnectionRecord[];
@@ -901,4 +1024,6 @@ export interface DbShape {
   freeUsage: FreeUsageRecord[];
   marketingKits: MarketingKitRecord[];
   zipScarcityEvents: ZipScarcityEventRecord[];
+  localListings: LocalListingsRecord[];
+  websiteSeoChecks: WebsiteSeoCheckRecord[];
 }

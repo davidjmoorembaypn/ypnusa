@@ -9,13 +9,14 @@ import { ALL_BLOG_POSTS, getAnyBlogPost } from "@/content/blog-all";
 import { faqForSchema } from "@/content/blog";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
-import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript, pageTitle, socialImageFor } from "@/lib/seo";
+import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, fitTitle, jsonLdScript, pageTitle, socialImageFor } from "@/lib/seo";
 import { homeTrail, topicTrail } from "@/lib/seo/breadcrumbs";
 import { AUTHOR_NAME } from "@/lib/author";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { getPostCluster, getRelatedPosts, isThinPost } from "@/lib/seo/clusters";
 import { clampDescription } from "@/lib/seo/meta-description";
 import { NextStepBlock } from "@/components/next-step";
+import { MetroAreasMentioned } from "@/components/metro-area/metro-area-links";
 import { nextStepForCluster } from "@/lib/cta/next-steps";
 import { blogImageFor, blogBodyHtml } from "@/lib/blog-images";
 
@@ -33,13 +34,13 @@ export async function generateMetadata({
   if (!post) return {};
   const origin = MARKETING_SITE_URL;
   const url = `${origin}/blog/${post.slug}`;
-  const title = post.metaTitle ? { absolute: post.metaTitle } : pageTitle(post.title);
+  const title = post.metaTitle ? pageTitle(post.metaTitle, { absolute: true }) : pageTitle(post.title);
   if (isThinPost(post)) {
     return { title, robots: { index: false, follow: true }, alternates: { canonical: url } };
   }
   const photo = blogImageFor(post.slug);
   const image = photo ? { url: photo.ogUrl, width: 1200, height: 630, alt: photo.alt } : socialImageFor(origin);
-  const socialTitle = post.metaTitle ?? post.title;
+  const socialTitle = fitTitle(post.metaTitle ?? post.title);
   const description = clampDescription(post.description);
   return {
     title,
@@ -125,7 +126,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           { "@type": "ImageObject", url: photo.ogUrl, width: 1200, height: 630 },
         ]
       : `${origin}/opengraph-image`,
-    mainEntityOfPage: `${origin}/blog/${post.slug}`,
+    // The page itself, so engines see the post as the main entity of a WebPage on this site.
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": `${origin}/blog/${post.slug}#webpage`,
+      url: `${origin}/blog/${post.slug}`,
+      name: post.metaTitle ?? post.title,
+      isPartOf: { "@id": `${MARKETING_SITE_URL}/#website` },
+    },
   };
 
   return (
@@ -191,6 +199,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               dangerouslySetInnerHTML={{ __html: post.closingHtml }}
             />
           ) : null}
+          <MetroAreasMentioned text={`${post.title} ${post.html}`} className="mt-10" />
           {post.closingHtml ? null : (
             <NextStepBlock step={nextStepForCluster(cluster?.slug)} source={`blog_post:${cluster?.slug ?? "none"}`} className="mt-12" />
           )}

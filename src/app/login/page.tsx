@@ -26,7 +26,7 @@ export default async function LoginPage({
   const errorKey = Array.isArray(params.error) ? params.error[0] : params.error;
   const errorMessage = errorKey ? ERROR_MESSAGES[errorKey] : undefined;
 
-  const isSignup = next === "/onboarding";
+  const isSignup = next === "/onboarding" || next.startsWith("/onboarding?");
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16 text-slate-900">
@@ -59,6 +59,11 @@ export default async function LoginPage({
         </p>
       )}
       <EmailLoginForm next={next} />
+      {isSignup && (
+        <p className="mt-3 text-xs leading-5 text-slate-500">
+          After you sign up we may send a few short emails about getting started. Every one has an unsubscribe link.
+        </p>
+      )}
       <p className="mt-6 text-sm leading-6 text-slate-600">
         Trouble signing in?{" "}
         <a href="mailto:support@ypnus.com" className="font-medium text-[#13254a] underline">

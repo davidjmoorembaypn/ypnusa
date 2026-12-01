@@ -4,18 +4,22 @@ import { openSnapshot, sealSnapshot } from "@/lib/crypto/pii-snapshot";
 import type { Stats } from "fs";
 import path from "path";
 import type {
+  MloDripEnrollmentRecord,
   AccountRecord,
   LoginTokenRecord,
   StarterKitRecord,
   OfficerProspectRecord,
   CerebroQueuedActionRecord,
   ConsentRecord,
+  SmsOptInRecord,
   ProcessedKeyRecord,
   PushSubscriptionRecord,
   CrmConnectionRecord,
   CrmDeliveryRecord,
   FreeUsageRecord,
   LinkedInArticleRecord,
+  LocalListingsRecord,
+  WebsiteSeoCheckRecord,
   MarketingKitRecord,
   SiteOverrideRecord,
   SiteOptimizerState,
@@ -240,7 +244,9 @@ const emptyDb = (): DbShape => ({
   cerebroActions: [],
   siteOverrides: [],
   siteOptimizer: {},
+  mloDrip: { enrollments: [] },
   consents: [],
+  smsOptIns: [],
   processedKeys: [],
   pushSubscriptions: [],
   crmConnections: [],
@@ -248,6 +254,8 @@ const emptyDb = (): DbShape => ({
   freeUsage: [],
   marketingKits: [],
   zipScarcityEvents: [],
+  localListings: [],
+  websiteSeoChecks: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -307,7 +315,16 @@ function normalize(snapshot: unknown): DbShape {
     cerebroActions: arrayOrEmpty<CerebroQueuedActionRecord>(parsed.cerebroActions),
     siteOverrides: arrayOrEmpty<SiteOverrideRecord>(parsed.siteOverrides),
     siteOptimizer: isPlainRecord(parsed.siteOptimizer) ? (parsed.siteOptimizer as SiteOptimizerState) : {},
+    mloDrip: {
+      ...(isPlainRecord(parsed.mloDrip) && typeof parsed.mloDrip.enabledAt === "string" ? { enabledAt: parsed.mloDrip.enabledAt } : {}),
+      enrollments: arrayOrEmpty<MloDripEnrollmentRecord>(isPlainRecord(parsed.mloDrip) ? parsed.mloDrip.enrollments : undefined).map((item) => ({
+        ...item,
+        sent: arrayOrEmpty<MloDripEnrollmentRecord["sent"][number]>(item.sent),
+        skipped: arrayOrEmpty<MloDripEnrollmentRecord["skipped"][number]>(item.skipped),
+      })),
+    },
     consents: arrayOrEmpty<ConsentRecord>(parsed.consents),
+    smsOptIns: arrayOrEmpty<SmsOptInRecord>(parsed.smsOptIns),
     processedKeys: arrayOrEmpty<ProcessedKeyRecord>(parsed.processedKeys),
     pushSubscriptions: arrayOrEmpty<PushSubscriptionRecord>(parsed.pushSubscriptions),
     crmConnections: arrayOrEmpty<CrmConnectionRecord>(parsed.crmConnections),
@@ -318,6 +335,14 @@ function normalize(snapshot: unknown): DbShape {
       ...kit,
       linkedinArticles: arrayOrEmpty<LinkedInArticleRecord>(kit.linkedinArticles),
     })),
+    localListings: arrayOrEmpty<LocalListingsRecord>(parsed.localListings).map((record) => ({
+      ...record,
+      hideAddress: record.hideAddress === true,
+      done: arrayOrEmpty<string>(record.done).filter((id) => typeof id === "string"),
+    })),
+    websiteSeoChecks: arrayOrEmpty<WebsiteSeoCheckRecord>(parsed.websiteSeoChecks).filter(
+      (record) => typeof record?.userId === "string" && typeof record.url === "string",
+    ),
   };
 }
 
@@ -1193,6 +1218,30 @@ export function saveCerebroAction(action: CerebroQueuedActionRecord): void {
     else db.cerebroActions.push(action);
     if (db.cerebroActions.length > MAX_CEREBRO_ACTIONS) db.cerebroActions.splice(0, db.cerebroActions.length - MAX_CEREBRO_ACTIONS);
   });
+}
+
+/**
+ * Claims one queued action for sending, in one locked write: only when the stored record is still
+ * the version the sender decided on (same updatedAt and status). Returns the claimed record, or
+ * null when it changed meanwhile (dismissed, edited, rewritten) and must not be sent.
+ */
+export function claimCerebroActionForSend(
+  id: string,
+  expected: Pick<CerebroQueuedActionRecord, "updatedAt" | "status">,
+  stamp: string,
+  /** A claim younger than this belongs to a send still in progress. */
+  claimMs = 10 * 60 * 1000,
+): CerebroQueuedActionRecord | null {
+  let claimed: CerebroQueuedActionRecord | null = null;
+  writeDb((db) => {
+    const record = db.cerebroActions.find((item) => item.id === id);
+    if (!record || record.updatedAt !== expected.updatedAt || record.status !== expected.status) return;
+    if (record.sendingAt && Date.parse(stamp) - Date.parse(record.sendingAt) < claimMs) return;
+    record.sendingAt = stamp;
+    record.updatedAt = stamp;
+    claimed = { ...record };
+  });
+  return claimed;
 }
 
 export function listCerebroActions(loId: string): CerebroQueuedActionRecord[] {

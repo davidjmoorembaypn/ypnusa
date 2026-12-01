@@ -2,7 +2,9 @@ import { appendAnalytics, persistFollowUpsBatch, readDb, writeDb } from "./db";
 import { canContact } from "./consent";
 import { automationDailyLimitFor, resolveOfficerEntitlement } from "./entitlements";
 import { generateId } from "./id";
-import { deliverOutreach, OutreachNotConfiguredError } from "./outreach";
+import { inContractEmailsOn, IN_CONTRACT_DELAY_DAYS, IN_CONTRACT_SUMMARY, isInContractPlan, isStatusUpdatePlan, STATUS_UPDATE_SUMMARY, statusUpdateStage } from "./in-contract-emails";
+import { followUpKindForPlan, followUpsAllowed, LOAN_STAGE_LABEL, stageForLead, stageStopReason } from "./loan-stage";
+import { deliverOutreach, OutreachBlockedError, OutreachNotConfiguredError } from "./outreach";
 import { buildZipContext } from "./agents/zipContext";
 import { buildCountyEvents } from "./agents/countyEvents";
 import { scoreLead, type Lead } from "./agents/predictiveAgent";
@@ -51,7 +53,7 @@ async function resolveOutreachPersonalization(
 
   try {
     const zipContext = await buildZipContext(zip);
-    const countyEvents = await buildCountyEvents(zipContext.county);
+    const countyEvents = await buildCountyEvents(zipContext.county, zipContext);
     const leadForScoring: Lead = {
       id: lead.id,
       name: lead.answers.name ?? "Borrower",
@@ -102,6 +104,13 @@ function offsetSinceNow(plan: FollowUpPlan): number {
       return day * 60;
     case "day_90_check_in":
       return day * 90;
+    case "in_contract_checklist_email":
+    case "in_contract_home_prep_email":
+      return day * IN_CONTRACT_DELAY_DAYS[plan];
+    case "in_contract_status_processing":
+    case "in_contract_status_underwriting":
+    case "in_contract_status_clear_to_close":
+      return 0;
     default:
       return plan satisfies never;
   }
@@ -121,18 +130,48 @@ const nurtureCopy: Record<FollowUpPlan, string> = {
   day_30_check_in: "30-day borrower readiness check-in.",
   day_60_check_in: "60-day purchase or refinance timeline check-in.",
   day_90_check_in: "90-day mortgage game-plan refresh.",
+  in_contract_checklist_email: IN_CONTRACT_SUMMARY.in_contract_checklist_email,
+  in_contract_home_prep_email: IN_CONTRACT_SUMMARY.in_contract_home_prep_email,
+  ...STATUS_UPDATE_SUMMARY,
 };
+
+/**
+ * The follow-up emails a lead captured in a Cerebro chat gets, when the server setting below is
+ * on. A subset of the form journey:
+ * - No instant email or text: the chat itself answered the borrower, and Cerebro may already
+ *   have queued its own first reply.
+ * - No texts at all, so a chat lead is only ever emailed.
+ * - Not the day-5 "timing and rates can change quickly" email.
+ */
+export const CHAT_LEAD_JOURNEY_PLANS: readonly FollowUpPlan[] = [
+  "day_1_educational_email",
+  "day_3_book_call_email",
+  "day_30_check_in",
+  "day_60_check_in",
+  "day_90_check_in",
+];
+
+/**
+ * Off unless the server sets CHAT_LEAD_JOURNEY_ENABLED=true. Chat leads were never emailed on a
+ * schedule before, so turning this on raises how many emails go out.
+ */
+export function chatLeadJourneyEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.CHAT_LEAD_JOURNEY_ENABLED?.trim().toLowerCase() === "true";
+}
 
 export function scheduleBorrowerJourney(
   borrowerLeadId: string,
   answers: BorrowerAnswers,
+  options?: { /** Only these steps are queued. Default: the whole journey. */ plans?: readonly FollowUpPlan[] },
 ): ScheduledFollowUpRecord[] {
   if (answers.contactConsent !== true) return [];
 
-  const email = answers.email ?? "borrower-not-provided@loanapilot.ai";
-  const phone = answers.phone ?? "+10005550199";
+  // A message is only queued for a channel the borrower actually gave an address for. (Before,
+  // a missing phone or email was replaced by a placeholder and the message was sent to it.)
+  const email = answers.email?.trim();
+  const phone = answers.phone?.trim();
 
-  const plans: FollowUpPlan[] = [
+  const allPlans: FollowUpPlan[] = [
     "immediate_confirmation_email",
     "immediate_sms_ack",
     "day_1_educational_email",
@@ -142,6 +181,11 @@ export function scheduleBorrowerJourney(
     "day_60_check_in",
     "day_90_check_in",
   ];
+  const wanted = options?.plans;
+  const plans = allPlans
+    .filter((plan) => !wanted || wanted.includes(plan))
+    .filter((plan) => (plan === "immediate_sms_ack" ? Boolean(phone) : Boolean(email)));
+  if (plans.length === 0) return [];
 
   const anchor = Date.now();
   const created: ScheduledFollowUpRecord[] = plans.map((plan) => ({
@@ -149,7 +193,7 @@ export function scheduleBorrowerJourney(
     borrowerLeadId,
     plan,
     channel: plan === "immediate_sms_ack" ? "sms" : "email",
-    recipient: plan === "immediate_sms_ack" ? phone : email,
+    recipient: (plan === "immediate_sms_ack" ? phone : email) as string,
     scheduledAt: new Date(anchor + offsetSinceNow(plan)).toISOString(),
     status: "pending",
     bodySummary: nurtureCopy[plan],
@@ -162,6 +206,60 @@ export function scheduleBorrowerJourney(
 
 /** How long after a lead arrives its instant acknowledgment may still go out during quiet hours. */
 const IMMEDIATE_REPLY_WINDOW_MS = 10 * 60_000;
+
+
+/**
+ * The last check before a claimed follow-up goes out, on a fresh read of the store:
+ * - the job must still be the one this run claimed (nothing cancelled it meanwhile);
+ * - the borrower must not have opted out of this channel since the first check;
+ * - the loan stage must still allow it (no drip once an application is in, nothing to Closed or Lost);
+ * - a drip job created before the borrower booked a call is dropped, because booking is what
+ *   it asks for. Booking cancels pending jobs itself; this covers calls booked before that
+ *   code existed and a job already claimed when the booking landed.
+ * Returns why it must not go out, or null.
+ */
+function sendTimeStop(jobId: string, now: Date): { message: string; event: string } | null {
+  const db = readDb();
+  const job = db.followUps.find((item) => item.id === jobId);
+  if (!job || job.status !== "sending") return { message: "Cancelled before sending.", event: "cancelled_before_send" };
+  const lead = db.borrowerLeads.find((item) => item.id === job.borrowerLeadId);
+  const decision = canContact({
+    db,
+    borrowerLeadId: job.borrowerLeadId,
+    channel: job.channel,
+    legacyConsent: lead?.answers.contactConsent === true,
+    now,
+  });
+  if (!decision.allowed && decision.reason !== "quiet_hours") {
+    return {
+      message: decision.reason === "opted_out" ? "Cancelled: borrower opted out." : "Cancelled: no contact consent.",
+      event: decision.reason,
+    };
+  }
+  // The loan stage the officer set (src/lib/loan-stage.ts): drip emails stop once an application
+  // is in, and nothing goes out on its own to a Closed or Lost lead.
+  const stage = stageForLead(db.crmLeads, job.borrowerLeadId);
+  if (!followUpsAllowed(stage, followUpKindForPlan(job.plan))) {
+    return { message: `Cancelled: ${stageStopReason(stage)}.`, event: "loan_stage" };
+  }
+  if ((isInContractPlan(job.plan) || isStatusUpdatePlan(job.plan)) && !inContractEmailsOn(db.loanOfficers.find((item) => item.id === lead?.assignedLoId))) {
+    return { message: "Cancelled: the loan officer turned off in-contract emails.", event: "in_contract_off" };
+  }
+  // A status note is only true for the stage it describes.
+  if (isStatusUpdatePlan(job.plan) && stage !== statusUpdateStage(job.plan)) {
+    return { message: `Cancelled: the loan moved on to ${LOAN_STAGE_LABEL[stage]}.`, event: "loan_stage" };
+  }
+  if (!job.plan.startsWith("immediate_")) {
+    const booked = db.appointments.some(
+      (appointment) =>
+        appointment.borrowerLeadId === job.borrowerLeadId &&
+        appointment.status !== "cancelled" &&
+        appointment.createdAt >= job.createdAt,
+    );
+    if (booked) return { message: "Cancelled: the borrower already booked a call.", event: "already_booked" };
+  }
+  return null;
+}
 
 export async function processDueFollowUps(options?: {
   borrowerLeadId?: string;
@@ -266,6 +364,19 @@ export async function processDueFollowUps(options?: {
 
     try {
       const personalization = await resolveOutreachPersonalization(lead);
+      // Personalization awaits network lookups, so a STOP, an unsubscribe or a booking can land
+      // in between. Look again right before the send and drop the job if any of them did.
+      const lateStop = sendTimeStop(jobId, clock);
+      if (lateStop) {
+        writeDb((db) => {
+          const current = db.followUps.find((item) => item.id === jobId);
+          if (!current) return;
+          current.status = "cancelled";
+          current.lastError = lateStop.message;
+        });
+        events.push(`${job.plan}:${job.channel}:${lateStop.event}`);
+        continue;
+      }
       const delivery = await deliverOutreach(job, { lead, officer, personalization });
       writeDb((db) => {
         const current = db.followUps.find((item) => item.id === jobId);
@@ -290,6 +401,18 @@ export async function processDueFollowUps(options?: {
           current.lastError = error.message;
         });
         events.push(`${job.plan}:${job.channel}:provider_not_configured`);
+        continue;
+      }
+      if (error instanceof OutreachBlockedError) {
+        // The compliance checks refused it (no NMLS ID, wrong state, or the wording): it is
+        // not sent and not retried. Later steps are checked again when they come due.
+        writeDb((db) => {
+          const current = db.followUps.find((item) => item.id === jobId);
+          if (!current) return;
+          current.status = "cancelled";
+          current.lastError = `Not sent: ${error.reason}`.slice(0, 500);
+        });
+        events.push(`${job.plan}:${job.channel}:blocked`);
         continue;
       }
       const message = error instanceof Error ? error.message : "Unknown outreach delivery failure.";

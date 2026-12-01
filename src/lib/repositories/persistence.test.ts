@@ -17,7 +17,7 @@ describe("moving subscriptions and the ZIP code ledger from the data file to Pos
   const { JsonSubscriptionRepository, JsonTerritoryLedgerRepository } = await import("./json-repositories");
   const { Persistence } = await import("./persistence");
   const { replacePersistenceForTests } = await import("./index");
-  const { createPgliteClient, subscription, withOutageSwitch } = await import("./test-support");
+  const { createPgliteClient, dropAllTables, subscription, withOutageSwitch } = await import("./test-support");
 
   let database: SqlClient;
   let switched: SqlClient & { down: boolean };
@@ -70,7 +70,7 @@ describe("moving subscriptions and the ZIP code ledger from the data file to Pos
     writeDb((db) => {
       db.revenueSubscriptions.length = 0;
     });
-    await database.exec("drop table if exists zip_claims, revenue_subscriptions, persistence_state, schema_migrations cascade");
+    await dropAllTables(database);
   });
   after(async () => {
     await database.close();
@@ -182,6 +182,61 @@ describe("moving subscriptions and the ZIP code ledger from the data file to Pos
     assert.equal(await persistence.start(), true);
     assert.equal((await inPostgres()).length, 1);
     assert.equal((await persistence.checkParity())?.clean, true);
+  });
+
+  it("a database that is asleep at start is tried again in the background until it answers, with nobody asking", async () => {
+    // The data file is the only store in use, so nothing in the app touches the database after
+    // start. A sleeping database (Aurora paused when idle) refuses the first attempt and wakes
+    // a few seconds later: it must not stay "not ready" until the next restart.
+    switched.down = true;
+    const persistence = new Persistence({
+      modes: modes("json", "json"),
+      json: { subscriptions: new JsonSubscriptionRepository(), ledger: new JsonTerritoryLedgerRepository() },
+      connect: async () => {
+        if (switched.down) throw new Error("connect ETIMEDOUT");
+        return { ...switched, query: switched.query, exec: switched.exec, transaction: switched.transaction, close: async () => undefined };
+      },
+      retryAfterMs: 0,
+      startRetryMs: 15,
+      log: (message) => logs.push(message),
+    }).activate();
+    open.push(persistence);
+
+    assert.equal(await persistence.start(), false);
+    assert.equal(persistence.status().ready, false);
+    // Still asleep through several retries: still not ready, and the same failure is logged once.
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    assert.equal(persistence.status().ready, false);
+    assert.equal(logs.filter((line) => line.startsWith("database not ready")).length, 1);
+
+    switched.down = false;
+    const deadline = Date.now() + 2_000;
+    while (!persistence.status().ready && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(persistence.status().ready, true);
+    assert.ok(logs.some((line) => line.includes("database reachable and tables in place")));
+  });
+
+  it("stops retrying once it is closed", async () => {
+    switched.down = true;
+    let attempts = 0;
+    const persistence = new Persistence({
+      modes: modes("json", "json"),
+      json: { subscriptions: new JsonSubscriptionRepository(), ledger: new JsonTerritoryLedgerRepository() },
+      connect: async () => {
+        attempts += 1;
+        throw new Error("connect ETIMEDOUT");
+      },
+      retryAfterMs: 0,
+      startRetryMs: 10,
+      log: (message) => logs.push(message),
+    }).activate();
+    await persistence.start();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.ok(attempts >= 2, `only ${attempts} attempt(s)`);
+    await persistence.close();
+    const atClose = attempts;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.equal(attempts, atClose);
   });
 
   it("shadow: a subscription that differs between the stores is noticed on read", async () => {

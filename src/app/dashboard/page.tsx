@@ -13,9 +13,13 @@ import { InstallAppCard } from "@/components/pwa/install-app-card";
 import { PhoneAlertsCard } from "@/components/pwa/phone-alerts-card";
 import { APP_THEME_COLOR } from "@/lib/pwa/theme";
 import { VisibilityScoreCard } from "@/components/visibility-score-card";
+import { GbpPlaybookCard } from "@/components/gbp-playbook-card";
 import { MarketingKitCard } from "@/components/marketing-kit/marketing-kit-card";
 import { computeVisibilityScore } from "@/lib/visibility-score";
 import { requireSession } from "@/lib/auth";
+import { trackerViewFor } from "@/lib/borrower-tracker";
+import { LOAN_STAGE_LABEL, type LoanStage } from "@/lib/loan-stage";
+import { officerForEmail, queueViewFor } from "@/lib/cerebro-queue";
 import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { officerPagePath, publicOfficerPageForUser } from "@/lib/officer-profile";
 import { getPricingTier, isPricingTierId, TRIAL_DAYS } from "@/lib/pricing";
@@ -45,6 +49,21 @@ const SECTIONS: readonly Section[] = [
     description: "Set the mission, permissions, guardrails, and run a safe agent test.",
   },
   {
+    href: "/dashboard/borrowers",
+    title: "My borrowers",
+    description: "Every borrower's loan stage, your notes and who to follow up with today.",
+  },
+  {
+    href: "/dashboard/approvals",
+    title: "Waiting for your OK",
+    description: "Messages Cerebro drafted for your borrowers. Edit, approve or dismiss each one.",
+  },
+  {
+    href: "/dashboard/activity",
+    title: "Cerebro activity",
+    description: "Everything Cerebro drafted, sent, held, or changed on your behalf — the full log.",
+  },
+  {
     href: "/portal/nurture",
     title: "Lead Nurture & Appointments",
     description: "AI-qualified borrowers, outreach health, and calendar conversions.",
@@ -63,6 +82,16 @@ const SECTIONS: readonly Section[] = [
     href: "/portal/crm",
     title: "CRM link",
     description: "Send new leads to your CRM through Zapier, and bring status changes back.",
+  },
+  {
+    href: "/dashboard/listings",
+    title: "Free business listings",
+    description: "Get on Google, Bing, Apple Maps, Yelp and 3 more for free, with your details ready to copy.",
+  },
+  {
+    href: "/dashboard/website-seo",
+    title: "Website SEO check",
+    description: "Score your own website for local search and get plain-words fixes you can paste in.",
   },
   {
     href: "/dashboard/local-seo",
@@ -87,7 +116,7 @@ const SECTIONS: readonly Section[] = [
   {
     href: "/dashboard/life-events",
     title: "Life-Event Intelligence",
-    description: "Rule-based lead scoring across census and county life-event signals.",
+    description: "Public county and state statistics for a ZIP code, and a rule-based area score.",
   },
   {
     href: "/dashboard/autopilot",
@@ -137,6 +166,17 @@ const SECTIONS: readonly Section[] = [
     description: "Requests, trials and verified payments toward the goal.",
     adminOnly: true,
   },
+];
+
+/** Stages shown on the dashboard's borrower summary, in loan order. */
+const TRACKER_SUMMARY_STAGES: readonly LoanStage[] = [
+  "new_lead",
+  "contacted",
+  "application",
+  "processing",
+  "underwriting",
+  "clear_to_close",
+  "closed",
 ];
 
 const STARTER_PROMPTS = [
@@ -190,6 +230,9 @@ export default async function DashboardHubPage({
   // A paid plan with no ZIP code: its pick was taken first, or checkout carried no ZIP code at all.
   const planNeedingZip = viewerPlanNeedingZip(feedViewer);
   const zipConflict = planNeedingZip?.zipLockConflict ?? null;
+  const queueOfficer = officerForEmail(session.email);
+  const waitingOnYou = queueOfficer ? queueViewFor(queueOfficer).waiting.length : 0;
+  const tracker = trackerViewFor({ userId: session.sub, email: session.email, isAdmin });
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-12">
@@ -206,6 +249,44 @@ export default async function DashboardHubPage({
           </div>
           <SessionBar />
         </header>
+
+        {waitingOnYou > 0 ? (
+          <Link
+            href="/dashboard/approvals"
+            className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-amber-950 hover:border-amber-400"
+          >
+            <span className="font-semibold">
+              {waitingOnYou} {waitingOnYou === 1 ? "message from Cerebro is" : "messages from Cerebro are"} waiting for your OK
+            </span>
+            <span className="text-sm font-semibold underline">Review now</span>
+          </Link>
+        ) : null}
+
+        {tracker.borrowers.length > 0 ? (
+          <Link
+            href="/dashboard/borrowers"
+            aria-label="My borrowers"
+            className="mt-6 block rounded-2xl border border-slate-200 bg-white px-5 py-4 hover:border-violet-300 hover:shadow"
+          >
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-lg font-semibold">My borrowers</span>
+              {tracker.dueNow > 0 ? (
+                <span className="rounded-full bg-rose-600 px-3 py-1 text-sm font-semibold text-white">
+                  {tracker.dueNow} to follow up today
+                </span>
+              ) : (
+                <span className="text-sm font-semibold text-violet-700 underline">Open</span>
+              )}
+            </span>
+            <span className="mt-3 flex flex-wrap gap-2 text-sm">
+              {TRACKER_SUMMARY_STAGES.filter((stage) => tracker.counts[stage] > 0).map((stage) => (
+                <span key={stage} className="rounded-full bg-slate-100 px-3 py-1 text-slate-800">
+                  {LOAN_STAGE_LABEL[stage]}: <span className="font-semibold">{tracker.counts[stage]}</span>
+                </span>
+              ))}
+            </span>
+          </Link>
+        ) : null}
 
         <InstallAppCard />
         <PhoneAlertsCard />
@@ -289,6 +370,8 @@ export default async function DashboardHubPage({
           score={computeVisibilityScore({ userId: session.sub, email: session.email })}
           chatAnchorId="cerebro-chat"
         />
+
+        <GbpPlaybookCard />
 
         <MarketingKitCard userId={session.sub} entitlement={entitlement} isAdmin={isAdmin} />
 

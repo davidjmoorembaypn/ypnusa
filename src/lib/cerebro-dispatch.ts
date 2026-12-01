@@ -3,11 +3,13 @@ import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
 import { applyComplianceGuardrails, describeBlock } from "@/lib/compliance/guardrails";
 import { canContact } from "@/lib/consent";
 import { borrowerFacingOfficer, HOUSE_OFFICER_ID, houseOfficerRecord } from "@/lib/crm";
-import { readDb, saveCerebroAction } from "@/lib/db";
+import { claimCerebroActionForSend, readDb, saveCerebroAction } from "@/lib/db";
 import { escapeHtml, sendEmail } from "@/lib/email";
-import { signValue, verifySignedValue } from "@/lib/session";
-import { MARKETING_SITE_URL } from "@/lib/site";
+import { followUpsAllowed, stageForLead, stageStopReason } from "@/lib/loan-stage";
+import { BUSINESS_ADDRESS_LINE, BUSINESS_NAME } from "@/lib/business-profile";
+import { unsubscribeHeaders, unsubscribeUrl } from "@/lib/unsubscribe-link";
 import type { BorrowerLeadRecord, CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
+import { isTestLead } from "./test-leads";
 
 /**
  * Sends Cerebro's follow-up emails to borrowers, so a borrower hears back while their loan
@@ -39,6 +41,9 @@ export const AUTO_SEND_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = n
   "rate_alert_draft",
 ]);
 
+/** Messages that push toward a first conversation, so a booking makes them stale. Rate alerts are not. */
+const BOOKING_SENSITIVE_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = new Set(["follow_up_draft", "nudge_draft"]);
+
 /** Never more than this many emails in one pass (cost and sender-reputation guard). */
 const MAX_SENDS_PER_PASS = 25;
 const NMLS_PLACEHOLDER = "[add your NMLS ID]";
@@ -49,12 +54,6 @@ const NMLS_PLACEHOLDER = "[add your NMLS ID]";
  */
 export const LIVE_REPLIES_SINCE = "2026-11-16T12:30:00Z";
 
-/** Reserved test domains, and leads marked as tests, never get a real email. */
-function isTestLead(lead: BorrowerLeadRecord): boolean {
-  const domain = lead.answers.email?.split("@")[1]?.toLowerCase() ?? "";
-  if (/(^|\.)(example\.(com|org|net)|test|invalid|localhost)$/.test(domain)) return true;
-  return /\(claude test\)/i.test(lead.answers.name ?? "");
-}
 
 export function officerFor(loId: string): LoanOfficerRecord {
   const found = readDb().loanOfficers.find((officer) => officer.id === loId);
@@ -66,23 +65,8 @@ export function replyModeFor(officer: LoanOfficerRecord): "live" | "approve" {
   return officer.cerebroReplyMode === "approve" ? "approve" : "live";
 }
 
-export function unsubscribeToken(borrowerLeadId: string): string {
-  return signValue(`unsub:${borrowerLeadId}`);
-}
-
-export function verifyUnsubscribeToken(borrowerLeadId: string, token: string): boolean {
-  return Boolean(borrowerLeadId && token) && verifySignedValue(`unsub:${borrowerLeadId}`, token);
-}
-
-export function unsubscribeUrl(borrowerLeadId: string): string {
-  const params = new URLSearchParams({ l: borrowerLeadId, t: unsubscribeToken(borrowerLeadId) });
-  return `${MARKETING_SITE_URL}/unsubscribe?${params.toString()}`;
-}
-
-function oneClickUrl(borrowerLeadId: string): string {
-  const params = new URLSearchParams({ l: borrowerLeadId, t: unsubscribeToken(borrowerLeadId) });
-  return `${MARKETING_SITE_URL}/api/unsubscribe?${params.toString()}`;
-}
+// The link helpers live in src/lib/unsubscribe-link.ts (the follow-up journey uses them too).
+export { unsubscribeToken, unsubscribeUrl, verifyUnsubscribeToken } from "@/lib/unsubscribe-link";
 
 export function emailHtml(body: string, officer: LoanOfficerRecord, borrowerLeadId: string, sentWithoutReview: boolean): string {
   const firstName = officer.name.split(/\s+/)[0] || officer.name;
@@ -95,6 +79,8 @@ export function emailHtml(body: string, officer: LoanOfficerRecord, borrowerLead
       ? `Cerebro is an AI assistant. It can't quote rates or make loan decisions; ${escapeHtml(firstName)} handles those.`
       : `Sent with the help of Cerebro, ${escapeHtml(firstName)}'s AI assistant.`,
     `<a href="${escapeHtml(unsubscribeUrl(borrowerLeadId))}">Unsubscribe</a> from these emails.`,
+    // The sender's postal address, which every commercial email must carry.
+    escapeHtml(`${BUSINESS_NAME}, ${BUSINESS_ADDRESS_LINE}`),
   ].join("<br>");
   return `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#13254a">${header}${text}<hr style="border:none;border-top:1px solid #ddd;margin:20px 0"><p style="font-size:12px;color:#666">${footer}</p></div>`;
 }
@@ -107,6 +93,16 @@ export type DispatchDecision =
   | { action: "needs_officer"; reason: string }
   | { action: "skip" };
 
+/** How long a send claim holds. A claim older than this was left by a pass that stopped mid-send. */
+export const SEND_CLAIM_MS = 10 * 60 * 1000;
+
+/** True while a pass is emailing this item: nobody may decide on it or rewrite it. */
+export function isBeingSent(action: Pick<CerebroQueuedActionRecord, "sendingAt">, now = new Date()): boolean {
+  if (!action.sendingAt) return false;
+  const age = now.getTime() - Date.parse(action.sendingAt);
+  return Number.isFinite(age) && age < SEND_CLAIM_MS;
+}
+
 /** Pure decision for one queued item. */
 export function decideDispatch(
   action: CerebroQueuedActionRecord,
@@ -116,7 +112,11 @@ export function decideDispatch(
   now: Date,
 ): DispatchDecision {
   if (!AUTO_SEND_KINDS.has(action.kind) || action.status === "dismissed" || action.status === "sent") return { action: "skip" };
+  if (isBeingSent(action, now)) return { action: "skip" };
   const approved = action.status === "approved" || Boolean(action.approvedAt);
+  // Cerebro cannot send a text or make a call. Once the officer has approved one it is theirs to
+  // send, so it is never put back on hold.
+  if (approved && action.channel !== "email") return { action: "skip" };
   const live = replyModeFor(officer) === "live";
   // Waiting on the officer: either they asked to approve first, or it was sent back with a reason.
   if (action.status === "awaiting_approval" && (!live || action.holdReason)) return { action: "skip" };
@@ -125,6 +125,25 @@ export function decideDispatch(
   // Written for another officer before the lead moved (a ZIP code claim or a reroute): never send it.
   if (lead.assignedLoId !== action.loId) return { action: "skip" };
   if (isTestLead(lead)) return { action: "skip" };
+  // A follow-up or nudge written before the borrower booked a call is out of date: it would ask
+  // them to do what they already did. It never goes out on its own.
+  if (
+    !approved &&
+    BOOKING_SENSITIVE_KINDS.has(action.kind) &&
+    db.appointments.some(
+      (item) => item.borrowerLeadId === lead.id && item.status !== "cancelled" && Date.parse(item.end) > now.getTime() && item.createdAt > action.createdAt,
+    )
+  ) {
+    return { action: "needs_officer", reason: "Needs your OK: the borrower booked a call after this was written." };
+  }
+  // The loan stage the officer set: check-ins and nudges stop once an application is in, and
+  // nothing goes to a Closed or Lost lead on its own. An officer's own approval still sends it.
+  if (!approved) {
+    const stage = stageForLead(db.crmLeads, lead.id);
+    if (!followUpsAllowed(stage, action.kind === "rate_alert_draft" ? "requested" : "nurture")) {
+      return { action: "needs_officer", reason: `Needs your OK: ${stageStopReason(stage)}.` };
+    }
+  }
   if (!approved && Date.parse(action.createdAt) < Date.parse(LIVE_REPLIES_SINCE)) {
     return action.status === "awaiting_approval" ? { action: "skip" } : { action: "needs_officer", reason: "Needs your OK: drafted before Cerebro sent emails on its own." };
   }
@@ -169,40 +188,46 @@ export async function dispatchCerebroMessages(now = new Date(), send: typeof sen
   const result: DispatchResult = { sent: 0, held: 0, toOfficer: 0 };
   const stamp = now.toISOString();
 
-  for (const action of db.cerebroActions) {
+  for (const listed of db.cerebroActions) {
     if (result.sent >= MAX_SENDS_PER_PASS) break;
+    // A pass can take a while (one email at a time), so decide on the record as it is now: the
+    // officer may have dismissed or edited it since the pass began.
+    const action = readDb().cerebroActions.find((item) => item.id === listed.id);
+    if (!action) continue;
     const officer = officerFor(action.loId);
     const decision = decideDispatch(action, leads.get(action.borrowerLeadId), officer, db, now);
     if (decision.action === "skip") continue;
     if (decision.action === "hold") {
       if (action.status !== "held" || action.holdReason !== decision.reason) {
-        saveCerebroAction({ ...action, status: "held", holdReason: decision.reason, updatedAt: stamp });
+        saveCerebroAction({ ...action, sendingAt: undefined, status: "held", holdReason: decision.reason, updatedAt: stamp });
       }
       result.held++;
       continue;
     }
     if (decision.action === "needs_officer") {
-      saveCerebroAction({ ...action, status: "awaiting_approval", holdReason: decision.reason, updatedAt: stamp });
+      saveCerebroAction({ ...action, sendingAt: undefined, status: "awaiting_approval", holdReason: decision.reason, updatedAt: stamp });
       result.toOfficer++;
       continue;
     }
+    // Claim it before the email goes out, in one locked write that only succeeds if the record is
+    // still the one just decided on. From here the officer can't dismiss or edit it and a
+    // borrower's new request can't rewrite it, so the email matches the record it is saved as.
+    const claimed = claimCerebroActionForSend(action.id, action, stamp, SEND_CLAIM_MS);
+    if (!claimed) continue;
     const outcome = await send({
       to: decision.to,
       subject: decision.subject,
       html: emailHtml(decision.body, officer, action.borrowerLeadId, decision.sentWithoutReview),
       replyTo: officer.email,
       fromName: `${officer.name} via YPN USA`,
-      headers: {
-        "List-Unsubscribe": `<${oneClickUrl(action.borrowerLeadId)}>`,
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-      },
+      headers: unsubscribeHeaders(action.borrowerLeadId),
     });
     if (!outcome.sent) {
-      saveCerebroAction({ ...action, status: "held", holdReason: `Email didn't send: ${outcome.reason ?? "unknown error"}`, updatedAt: stamp });
+      saveCerebroAction({ ...claimed, sendingAt: undefined, status: "held", holdReason: `Email didn't send: ${outcome.reason ?? "unknown error"}`, updatedAt: stamp });
       result.held++;
       continue;
     }
-    saveCerebroAction({ ...action, status: "sent", body: decision.body, sentAt: stamp, holdReason: undefined, updatedAt: stamp });
+    saveCerebroAction({ ...claimed, sendingAt: undefined, status: "sent", body: decision.body, sentAt: stamp, holdReason: undefined, updatedAt: stamp });
     result.sent++;
   }
   return result;
@@ -225,6 +250,12 @@ export function startCerebroDispatchSchedule(): void {
       const confirmed = await retryPendingConfirmations();
       if (confirmed) console.log(`[cerebro-dispatch] finished ${confirmed} appointment confirmation(s) on retry`);
       await retryProviderCleanup();
+      const { retryDemoEmails } = await import("./demo-autoreply");
+      const demoEmails = await retryDemoEmails();
+      if (demoEmails) console.log(`[cerebro-dispatch] sent ${demoEmails} demo email(s) on retry`);
+      const { sendDueOfficerRecaps } = await import("./officer-recap");
+      const recaps = await sendDueOfficerRecaps();
+      if (recaps) console.log(`[cerebro-dispatch] sent ${recaps} morning catch-up email(s)`);
       if (result.sent || result.toOfficer) console.log(`[cerebro-dispatch] sent ${result.sent}, held ${result.held}, back to officer ${result.toOfficer}`);
     } catch (error) {
       console.error("[cerebro-dispatch] pass failed", error instanceof Error ? error.message : error);

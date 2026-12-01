@@ -44,7 +44,7 @@ const EXTRA_ZIP_PRICES = `${formatUsd(STRIPE_PLANS.extra_zip_monthly.priceCents 
 const PRICING_FAQ = [
   {
     q: "How much does it cost to start?",
-    a: "Nothing. Run Cerebro and the AI intake free, no credit card. Paid plans are Pro $99/mo, Growth $199/mo, and Exclusive $299/mo. Every paid plan offers a 15-day free trial so you can try the tools. Neither the Free plan nor the trial locks a ZIP code: your ZIP code locks when your first payment goes through.",
+    a: "Nothing. Run the Cerebro growth diagnostic and preview borrower intake free, with no credit card. Paid plans are Pro $99/mo, Growth $199/mo, and Exclusive $299/mo. Every paid plan offers a 15-day free trial so you can try the tools. Neither the Free plan nor the trial locks a ZIP code: your ZIP code locks when your first payment goes through.",
   },
   {
     q: "Does the 15-day trial lock my ZIP code?",
@@ -57,6 +57,18 @@ const PRICING_FAQ = [
   {
     q: "How does the 5-year plan work?",
     a: `You pay once: Pro ${formatUsd(PREPAID_5Y.growth.priceCents / 100)}, Growth ${formatUsd(PREPAID_5Y.pro.priceCents / 100)}, or Exclusive ${formatUsd(PREPAID_5Y.elite.priceCents / 100)}. Your ZIP code is locked to you, and your plan stays active, for ${PREPAID_5Y_YEARS} years from the payment date. Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase; no refunds after ${PREPAID_5Y_REFUND_WINDOW_DAYS} days. A refund releases your ZIP code.`,
+  },
+  {
+    q: "What do I need to get started?",
+    a: "A work email. You sign in with a one-time link, with no password, and a five-step setup walks you through your profile, what Cerebro should handle first, where it may act, a safe test with a made-up borrower, and activation, which gives you your borrower page. The safe test contacts nobody. Live lead delivery and outside automations start with a paid plan.",
+  },
+  {
+    q: "How do borrower inquiries reach me?",
+    a: "Borrowers who use your YPN USA pages for your ZIP code talk to Cerebro, which answers their questions and gathers their goal, timeline and contact preference. The inquiry is then handed to you in your dashboard with Cerebro's summary and a drafted follow-up. Cerebro never quotes rates or makes credit decisions; you, the licensed loan officer, take it from there.",
+  },
+  {
+    q: "Are leads or loans guaranteed?",
+    a: "No. YPN USA gives you an exclusive ZIP code within YPN USA, local pages and Cerebro to answer and follow up with borrowers, but it does not promise a number of leads, appointments or closed loans. Results depend on your market and how you work the inquiries you get.",
   },
   {
     q: "Can I change plans later?",
@@ -79,7 +91,7 @@ const PREPAID_5Y_TERMS = `Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} da
 export default function PricingPage() {
   return (
     <div className="flex min-h-full flex-col bg-[#09081b] text-white">
-      <SiteHeader />
+      <SiteHeader zipCtaHref="#check-zip" />
 
       <main id="main-content" className="flex-1">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(softwareApplicationJsonLd()) }} />
@@ -95,10 +107,10 @@ export default function PricingPage() {
               Start free. Lock your territory when you&apos;re ready.
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-white/85">
-              Run Cerebro and the AI borrower intake assistant free, no credit card. Neither the Free plan nor the 15-day trial locks a ZIP
+              Run the Cerebro growth diagnostic and preview borrower intake free, with no credit card. Live lead delivery starts with a paid subscription. Neither the Free plan nor the 15-day trial locks a ZIP
               code: your exclusive ZIP code locks at your first payment. Pay now, or choose a 5-year plan, to lock it today.
             </p>
-            <div className="mx-auto mt-8 max-w-md text-left">
+            <div id="check-zip" className="mx-auto mt-8 max-w-md scroll-mt-24 text-left">
               <TerritoryClaim source="pricing_hero" />
               <p className="mt-3 text-center text-xs text-white/70">
                 Checking availability is free &mdash; locking a ZIP code takes your first payment on a paid plan.
@@ -107,7 +119,7 @@ export default function PricingPage() {
           </div>
         </section>
 
-        <section className="bg-white py-16 text-slate-900 sm:py-20">
+        <section id="paid-plans" className="scroll-mt-24 bg-white py-16 text-slate-900 sm:py-20">
           <div className="mx-auto w-full max-w-6xl px-6">
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
               {PUBLIC_PRICING_TIERS.map((tier) => (
@@ -146,6 +158,7 @@ export default function PricingPage() {
                         : "bg-[#09081b] text-white"
                     }`}
                     aria-describedby={tier.priceMonthlyCents > 0 ? `trial-note-${tier.id}` : undefined}
+                    aria-label={tier.priceMonthlyCents > 0 ? `${tier.cta}, ${tier.name} plan` : undefined}
                   >
                     {tier.cta}
                   </PricingCta>
@@ -165,19 +178,20 @@ export default function PricingPage() {
                             ? "border-amber-300 text-amber-200 hover:bg-white/10 focus-visible:ring-amber-200"
                             : "border-[#09081b] text-[#09081b] hover:bg-slate-50 focus-visible:ring-violet-500"
                         }`}
+                        aria-label={`Pay now & lock my ZIP code today, ${tier.name} plan`}
                       >
                         Pay now &amp; lock my ZIP code today
                       </PricingCta>
                     </>
                   ) : null}
-                  <Link
-                    href="/#territories"
+                  <a
+                    href="#check-zip"
                     className={`mt-3 text-center text-xs font-semibold underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-2 ${
                       tier.highlight ? "text-white/75 focus-visible:ring-violet-300" : "text-violet-700 focus-visible:ring-violet-500"
                     }`}
                   >
                     Check ZIP code availability first
-                  </Link>
+                  </a>
                 </article>
               ))}
             </div>
@@ -272,7 +286,7 @@ export default function PricingPage() {
                 Get Pro yearly for {PRO_YEARLY_PRICE}
               </PricingCta>
               {EXTRA_ZIP_LIVE ? (
-                <p className="text-xs text-slate-500">Need more than one ZIP code? Add one for {EXTRA_ZIP_PRICES} from your dashboard.</p>
+                <p className="text-xs text-slate-600">Need more than one ZIP code? Add one for {EXTRA_ZIP_PRICES} from your dashboard.</p>
               ) : null}
             </div>
           </section>
@@ -366,12 +380,12 @@ export default function PricingPage() {
               Check availability free. Pay now to lock it today, or start a 15-day trial to try the tools first &mdash; your ZIP code
               locks at your first payment.
             </p>
-            <Link
-              href="/#territories"
+            <a
+              href="#check-zip"
               className="mt-8 inline-flex items-center justify-center rounded-full bg-amber-400 px-8 py-4 text-base font-semibold text-[#09081b] shadow-xl shadow-amber-500/30 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
             >
               Check your ZIP code — free
-            </Link>
+            </a>
           </div>
         </section>
       </main>

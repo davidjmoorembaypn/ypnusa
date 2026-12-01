@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import sitemap from "../app/sitemap";
 import legacy from "./legacy-redirects.json";
 import { METRO_HMDA_2024 } from "./metro-markets-data";
-import { METRO_MARKETS, metroDescription, metroFaq, metroPath, metroTakeaways, metroTitle, relatedMetros } from "./metro-markets";
+import { METRO_MARKETS, metroDescription, metroFaq, metroFoldTarget, metroPath, metroTakeaways, metroTitle, relatedMetros } from "./metro-markets";
 import { WP_MARKET_PAGES } from "./wp-import";
 
 const LEGACY = legacy as Record<string, string>;
@@ -47,16 +47,21 @@ describe("big-city market pages", () => {
 
   it("send every old address to its page in one hop", () => {
     for (const m of METRO_MARKETS) {
-      for (const p of m.legacyPaths) assert.equal(LEGACY[p], metroPath(m), p);
+      for (const p of m.legacyPaths) assert.equal(LEGACY[p], metroFoldTarget(m), p);
     }
     for (const [source, dest] of Object.entries(LEGACY)) {
       if (source.startsWith("/markets/leads-in-")) assert.notEqual(dest, "/loan-officers", `${source} still goes to the generic hub`);
     }
   });
 
-  it("are in the sitemap once each", () => {
+  it("are folded into their metro report: out of the sitemap, which lists the metro page once", () => {
     const urls = sitemap().map((entry) => new URL(entry.url).pathname);
-    for (const m of METRO_MARKETS) assert.equal(urls.filter((u) => u === metroPath(m)).length, 1, m.slug);
+    for (const m of METRO_MARKETS) {
+      const target = metroFoldTarget(m);
+      assert.notEqual(target, metroPath(m), `${m.slug} has no metro report to fold into`);
+      assert.equal(urls.filter((u) => u === metroPath(m)).length, 0, m.slug);
+      assert.equal(urls.filter((u) => u === target).length, 1, target);
+    }
   });
 
   it("link to related markets other than themselves", () => {

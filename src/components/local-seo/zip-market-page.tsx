@@ -9,6 +9,8 @@ import { CA_DRE_ID, NMLS_ID } from "@/lib/author";
 import type { ZipDistance } from "@/lib/geo/zip-geo";
 import { localIntakeHref, serializeJsonLd } from "@/lib/local-seo";
 import { zipCanonicalUrl } from "@/lib/zip-index";
+import { metroAreaForZip } from "@/lib/metro-area-zips";
+import { metroAreaPath } from "@/content/metro-areas";
 
 /**
  * ZIP code page for a ZIP code without a hand-written profile.
@@ -17,10 +19,22 @@ import { zipCanonicalUrl } from "@/lib/zip-index";
  * Every other ZIP code gets this short page with "noindex, follow" set in metadata: enough for a
  * visitor who lands on it, and nothing that invites crawlers deeper.
  */
-export function ZipMarketPage({ intel, indexable, neighbors }: { intel: ZipLocalIntel; indexable: boolean; neighbors: ZipDistance[] }) {
+export function ZipMarketPage({
+  intel,
+  indexable,
+  neighbors,
+  sameCityZip,
+}: {
+  intel: ZipLocalIntel;
+  indexable: boolean;
+  neighbors: ZipDistance[];
+  /** For an extra ZIP code in a city whose main ZIP code page is indexed: that ZIP code. */
+  sameCityZip?: string;
+}) {
   const { zip, city, state } = intel;
   const place = city && state ? `${city}, ${state}` : `ZIP code ${zip}`;
   const canonical = zipCanonicalUrl(zip);
+  const metro = city && state ? metroAreaForZip({ city, state }) : undefined;
   const webPage = {
     "@context": "https://schema.org",
     "@type": "WebPage",
@@ -60,7 +74,21 @@ export function ZipMarketPage({ intel, indexable, neighbors }: { intel: ZipLocal
 
         <ZipTerritoryBanner zip={zip} city={city} state={state} />
 
-        {indexable ? (
+        {sameCityZip ? (
+          <section className="mx-auto max-w-3xl px-6 pt-12">
+            <p className="leading-7 text-slate-700">
+              More about buying a home in {city}:{" "}
+              <Link href={`/zip/${sameCityZip}`} className="font-semibold text-violet-700 underline">
+                mortgage help in {city} {sameCityZip}
+              </Link>
+              .
+            </p>
+          </section>
+        ) : null}
+
+        {indexable || intel.county ? (
+          // County facts are checked for the flagship counties, so a visitor on a same-city page that
+          // is kept out of the index still gets them; neighbor links stay for indexable pages only.
           <div className="pt-14">
             <ZipLocalIntelSection intel={intel} neighbors={neighbors} />
           </div>
@@ -75,6 +103,18 @@ export function ZipMarketPage({ intel, indexable, neighbors }: { intel: ZipLocal
             </p>
           </section>
         )}
+
+        {metro ? (
+          <section className="mx-auto max-w-3xl px-6 pb-10">
+            <p className="leading-7 text-slate-700">
+              Loan officers: see the{" "}
+              <Link href={metroAreaPath(metro)} className="font-semibold text-violet-700 underline">
+                {metro.short} metro mortgage market data
+              </Link>{" "}
+              for loan counts, loan types and approval rates across the {metro.name} area.
+            </p>
+          </section>
+        ) : null}
 
         <section className="mx-auto max-w-4xl px-6 pb-14">
           <p className="rounded-2xl bg-slate-50 p-5 text-xs leading-6 text-slate-600 ring-1 ring-slate-200">

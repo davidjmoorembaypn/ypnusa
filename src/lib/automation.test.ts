@@ -72,6 +72,10 @@ describe("automation.ts outreach personalization connector", async () => {
       assert.ok(officer);
       officer.entitlementTier = "growth";
       officer.entitlementStatus = "active";
+      // Every borrower message must show the officer's NMLS ID, so the test officer has one.
+      officer.nmlsId = "123456";
+      // Unreviewed journey messages only go to borrowers in a state the officer lists.
+      officer.licenses = [{ state: "CA", type: "ca_dre", number: "01234567" }];
     });
     server = http.createServer((req, res) => {
       let raw = "";
@@ -120,6 +124,38 @@ describe("automation.ts outreach personalization connector", async () => {
     const job = readDb().followUps.find((entry) => entry.id === followUp.id);
     assert.equal(job?.status, "sent");
     assert.equal(job?.deliveryProvider, "webhook");
+  });
+
+  it("stops drip emails once the officer moves the loan to Application, and sends them while it is Contacted", async () => {
+    const inContract = buildLead();
+    const talking = buildLead();
+    appendBorrowerLead(inContract);
+    appendBorrowerLead(talking);
+    writeDb((db) => {
+      for (const [item, status] of [[inContract, "application"], [talking, "contacted"]] as const) {
+        db.crmLeads.push({
+          id: `crm_${item.id}`,
+          createdAt: item.createdAt,
+          borrowerLeadId: item.id,
+          assignedLoId: item.assignedLoId,
+          status,
+          notes: [],
+          qualificationSnapshot: item.qualification,
+        });
+      }
+    });
+    const stopped = buildFollowUp(inContract.id);
+    const sent = buildFollowUp(talking.id);
+    persistFollowUpsBatch([stopped, sent]);
+
+    await processDueFollowUps({ borrowerLeadId: inContract.id });
+    await processDueFollowUps({ borrowerLeadId: talking.id });
+
+    const stoppedJob = readDb().followUps.find((entry) => entry.id === stopped.id);
+    assert.equal(stoppedJob?.status, "cancelled");
+    assert.match(stoppedJob?.lastError ?? "", /loan is at Application/);
+    assert.equal(readDb().followUps.find((entry) => entry.id === sent.id)?.status, "sent");
+    assert.equal(received.length, 1, "only the Contacted borrower was emailed");
   });
 
   it("delivers successfully and omits personalization when the lead has no ZIP", async () => {
@@ -272,6 +308,9 @@ describe("automation.ts consent gate", async () => {
       createdAt: "2026-10-18T00:00:00Z",
     });
     persistFollowUpsBatch([followUp]);
+    writeDb((db) => {
+      db.consents.push({ id: "c_sms_optin", borrowerLeadId: lead.id, channel: "sms", granted: true, source: "intake_form", at: "2026-10-01T00:00:00Z" });
+    });
 
     const summary = await processDueFollowUps({ borrowerLeadId: lead.id, now: TEN_PM_PACIFIC });
 

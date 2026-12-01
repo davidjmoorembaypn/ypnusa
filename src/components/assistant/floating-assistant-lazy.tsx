@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { OPEN_ASSISTANT_EVENT } from "./open-assistant-button";
+import type { SiteAssistantAudience } from "@/lib/site-assistant";
 
 const FloatingAssistantWidget = dynamic(
   () => import("./floating-assistant-widget").then((m) => m.FloatingAssistantWidget),
@@ -15,7 +16,10 @@ const FloatingAssistantWidget = dynamic(
  * A click on an "ask Cerebro" button before then mounts it at once and replays the
  * click by opening straight into the chat, so no visitor's tap is lost.
  */
-export function FloatingAssistantLazy() {
+export function FloatingAssistantLazy({
+  audience = "loan_officer",
+  funnelSource = "homepage_floating_widget",
+}: { audience?: SiteAssistantAudience; funnelSource?: string } = {}) {
   const [mounted, setMounted] = useState(false);
   const [openedEarly, setOpenedEarly] = useState(false);
 
@@ -43,5 +47,5 @@ export function FloatingAssistantLazy() {
     };
   }, [mounted]);
 
-  return mounted ? <FloatingAssistantWidget startInChat={openedEarly} /> : null;
+  return mounted ? <FloatingAssistantWidget startInChat={openedEarly} audience={audience} funnelSource={funnelSource} /> : null;
 }

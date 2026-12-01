@@ -253,7 +253,7 @@ export const NEW_LOAN_OFFICER_CLIENTS: BlogPost = {
 <p><strong>Do not pay for referrals.</strong> RESPA Section 8 prohibits fees or other things of value for referrals of settlement business. Read <a href="/blog/respa-compliant-realtor-co-marketing-ideas-for-loan-officers">RESPA-compliant co-marketing ideas</a> before you offer an agent anything beyond your own work.</p>
 
 <h2>Week 3: pick a niche you can explain in one sentence</h2>
-<p>A new loan officer cannot out-spend established ones, but can know one group of borrowers better. Pick one or two: first-time buyers, self-employed borrowers, veterans, buyers who need down payment help in your county. Learn the programs and the paperwork for that group, and say it plainly: "I help self-employed buyers in [town] get approved." See <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer marketing</a> and <a href="/blog/marketing-down-payment-assistance-dpa-programs-to-capture-first-time-homebuyers">marketing down payment assistance programs</a> for two good starting points.</p>
+<p>A new loan officer cannot out-spend established ones, but can know one group of borrowers better. Pick one or two: first-time buyers, self-employed borrowers, veterans, buyers who need down payment help in your county. Learn the programs and the paperwork for that group, and say it plainly: "I help self-employed buyers in [town] get approved." See <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer marketing</a>, down payment assistance included, for a good starting point.</p>
 
 <h2>Week 4: give people somewhere to find you</h2>
 <ul>
@@ -442,7 +442,7 @@ export const LANDING_PAGE_EXAMPLES: BlogPost = {
 <p><strong>Promise:</strong> a rate quote without a long application. <strong>Watch out:</strong> this is the page most likely to trip advertising rules. If it states a rate, it triggers disclosure rules (see "Rules to check first"). Only promise "no credit impact" if that is true for how you pull credit, and say what the quote assumes.</p>
 
 <h2>3. The first-time buyer page</h2>
-<p><strong>Promise:</strong> a plain-English path from "can I afford this?" to keys. <strong>On the page:</strong> the programs you actually offer, a short checklist and one call to action. Pair it with <a href="/blog/marketing-down-payment-assistance-dpa-programs-to-capture-first-time-homebuyers">down payment assistance marketing</a> and <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer marketing</a>.</p>
+<p><strong>Promise:</strong> a plain-English path from "can I afford this?" to keys. <strong>On the page:</strong> the programs you actually offer, a short checklist and one call to action. Pair it with <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer and down payment assistance marketing</a>.</p>
 
 <h2>4. The refinance or cash-out page</h2>
 <p><strong>Promise:</strong> a review of whether refinancing makes sense for one specific reason, such as shortening the term or using equity. <strong>Why it can work:</strong> it targets a life event instead of everyone. <strong>Watch out:</strong> do not imply a payment or savings figure you cannot back up for that visitor.</p>

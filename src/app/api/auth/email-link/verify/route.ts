@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSession } from "@/lib/auth";
 import { entitlementForEmail, upsertAccount } from "@/lib/accounts";
 import { consumeLoginToken } from "@/lib/email-login";
+import { emitLogin } from "@/lib/events/app-events";
 import { logApiError } from "@/lib/http";
 import { getSiteOrigin } from "@/lib/request-host";
 
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
       tier: entitlement.tier,
       subscriptionStatus: entitlement.subscriptionStatus,
     });
+    emitLogin(account.id);
     const destination = new URL(result.next, origin);
     // A brand-new account (created by this sign-in) fires the signup_complete funnel event
     // in the browser; the flag carries no personal data and is removed on arrival.

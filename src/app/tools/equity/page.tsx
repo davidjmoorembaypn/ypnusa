@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Home Equity Snapshot",
     description:
-      "Estimate home equity, loan-to-value, and an illustrative cash-out ceiling using values you provide.",
+      "Free home equity calculator: estimate equity, loan-to-value and an illustrative cash-out ceiling from values you enter. A starting point, not a loan offer.",
     alternates: { canonical: `${origin}/tools/equity` },
     robots: {
       index: true,
@@ -40,6 +40,8 @@ export default async function EquitySnapshotPage() {
     // canonical Organization node regardless of which host served this page.
     isPartOf: { "@id": `${MARKETING_SITE_URL}/#organization` },
     isAccessibleForFree: true,
+    // Google's software-app rich result needs an offer; these tools are free.
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     description:
       "Free borrower tool that estimates home equity, loan-to-value, and an illustrative cash-out ceiling from values the visitor provides. Educational estimate only, not an appraisal or eligibility determination.",
   };

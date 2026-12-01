@@ -19,6 +19,14 @@ export async function register() {
   } catch (error) {
     console.error("[persistence] could not start", error);
   }
+  // The event pipeline's background workers, only when YPN_EVENT_WORKERS and DATABASE_URL are
+  // set (see docs/EVENT_PIPELINE.md). Never blocks startup.
+  try {
+    const { startEventPipeline } = await import("./lib/events/pipeline");
+    startEventPipeline();
+  } catch (error) {
+    console.error("[events] could not start", error);
+  }
   // Cerebro's site optimizer: checks its live changes every 10 minutes and runs weekly once
   // Search Console is connected (see src/lib/site-optimizer.ts). Never blocks startup.
   try {

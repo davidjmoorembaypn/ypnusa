@@ -1,11 +1,14 @@
+import { emitPlanChange } from "@/lib/events/app-events";
+import { eventRecordingOn } from "@/lib/events/pipeline";
 import { onePlanAtATime, retryStaleWrites, subscriptionRepository } from "@/lib/repositories";
 import { generateId } from "@/lib/id";
 import { logApiError } from "@/lib/http";
 import { PAID_PRICING_TIERS, resolveTierFromStripeIdentifier, type PricingTierId } from "@/lib/pricing";
-import { isKnownZip } from "@/lib/geo/zip-geo";
+import { isKnownZip } from "@/lib/zip-known";
 import { isValidZip, normalizeZip } from "@/lib/territory";
 import { stripePlan } from "@/lib/stripe-plans";
 import { scheduleZipLockHook } from "@/lib/zip-scarcity";
+import { scheduleCerebroOnboarding } from "@/lib/cerebro-onboarding";
 import type { RevenueSubscriptionRecord } from "@/lib/types";
 import { optionalText, requiredText } from "@/lib/validation";
 
@@ -175,10 +178,32 @@ function reportedTier(record: RevenueSubscriptionRecord): PricingTierId | undefi
  */
 export function applyFulfillmentEvent(payload: FulfillmentPayload): Promise<FulfillmentResult> {
   const planKey = typeof payload.stripeSubscriptionId === "string" ? payload.stripeSubscriptionId.trim() : null;
-  return onePlanAtATime(planKey, () => retryStaleWrites(() => applyFulfillmentEventOnce(payload)));
+  // Names this one status change, so a plan that is paused and later active again records both.
+  const transition = typeof payload.eventId === "string" && payload.eventId.trim() ? payload.eventId.trim() : `t${String(payload.eventCreatedAt)}`;
+  const observe = planObserver(transition);
+  return onePlanAtATime(planKey, () => retryStaleWrites(() => applyFulfillmentEventOnce(payload, observe)));
 }
 
-async function applyFulfillmentEventOnce(payload: FulfillmentPayload): Promise<FulfillmentResult> {
+/**
+ * Told about a plan's change by the payment logic, right after the save that made it: the
+ * status the plan had in the read that save was decided from, and the plan as the save
+ * returned it. So the event describes exactly the change that was written, with no extra read.
+ */
+type PlanObserver = (before: RevenueSubscriptionRecord["status"] | null, saved: RevenueSubscriptionRecord) => void;
+
+/** Undefined with event recording off (the default): the payment logic then runs as it always did. */
+function planObserver(transition: string): PlanObserver | undefined {
+  if (!eventRecordingOn()) return undefined;
+  return (before, saved) => {
+    try {
+      emitPlanChange(before, saved, transition);
+    } catch {
+      // The payment has been applied; its event is best effort.
+    }
+  };
+}
+
+async function applyFulfillmentEventOnce(payload: FulfillmentPayload, observe?: PlanObserver): Promise<FulfillmentResult> {
   // Every read and write of the subscription goes through the repository, so the same code runs
   // on the data file and on PostgreSQL (see @/lib/repositories).
   const subscriptions = subscriptionRepository();
@@ -218,7 +243,10 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload): Promise<F
       lastStripeEventId: eventId,
       lastStripeEventCreatedAt: eventCreatedAt,
     };
-    await subscriptions.save(cancelled, { expected: existing });
+    // The save stands on its own line: inside `observe?.(...)` it would not run at all when
+    // there is no observer, because the arguments of a skipped optional call are never evaluated.
+    const stored = await subscriptions.save(cancelled, { expected: existing });
+    observe?.(existing.status, stored);
     // Data written before one plan per Stripe subscription was enforced can hold a second copy;
     // a copy left active would keep its ZIP code locked after the cancellation.
     const duplicates = (await subscriptions.list()).filter(
@@ -282,6 +310,7 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload): Promise<F
           lastStripeEventCreatedAt: eventCreatedAt,
         };
     const planned = await subscriptions.save(withPlan(record, payload.plan), { expected: existing });
+    observe?.(existing?.status ?? null, planned);
     return { ok: true, applied: true, created: !existing, subscriptionId: planned.id, tier: reportedTier(planned), status: planned.status };
   }
 
@@ -371,10 +400,13 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload): Promise<F
     isTrialCheckout ? null : zipToClaim,
     { expected: existing },
   );
+  observe?.(existing?.status ?? null, saved);
   // Only a ZIP code that truly went from open to locked logs the neighbor alert (async, never blocks
   // this webhook). A same-customer transfer or replacement is not new scarcity.
   if (zipNewlyLocked && zipToClaim) {
     scheduleZipLockHook(zipToClaim, saved.id, "checkout");
+    // Fire-and-forget: welcome email + first weekly marketing drafts. Never throws.
+    void scheduleCerebroOnboarding(saved.ownerLoId ?? userId ?? undefined, zipToClaim);
   }
   if (zipConflict && zipToClaim) {
     // Paid, but another officer locked this ZIP code first. Flag it so the dashboard asks
@@ -421,14 +453,19 @@ export function lockZipOnPaidInvoice(input: {
   amountPaidCents: number;
   invoiceStatus: string | null | undefined;
 }): Promise<PaidInvoiceLockResult> {
-  return onePlanAtATime(input.stripeSubscriptionId, () => retryStaleWrites(() => lockZipOnPaidInvoiceOnce(input)));
+  // A trial's first real payment is what makes the plan active.
+  const observe = planObserver("first_payment");
+  return onePlanAtATime(input.stripeSubscriptionId, () => retryStaleWrites(() => lockZipOnPaidInvoiceOnce(input, observe)));
 }
 
-async function lockZipOnPaidInvoiceOnce(input: {
-  stripeSubscriptionId: string | undefined;
-  amountPaidCents: number;
-  invoiceStatus: string | null | undefined;
-}): Promise<PaidInvoiceLockResult> {
+async function lockZipOnPaidInvoiceOnce(
+  input: {
+    stripeSubscriptionId: string | undefined;
+    amountPaidCents: number;
+    invoiceStatus: string | null | undefined;
+  },
+  observe?: PlanObserver,
+): Promise<PaidInvoiceLockResult> {
   if (input.invoiceStatus !== "paid") return { applied: false, reason: "Invoice is not paid." };
   if (!(input.amountPaidCents > 0)) return { applied: false, reason: "$0 invoice (trial) does not lock a ZIP code." };
   if (!input.stripeSubscriptionId) return { applied: false, reason: "Invoice has no subscription." };
@@ -441,7 +478,12 @@ async function lockZipOnPaidInvoiceOnce(input: {
 
   const paid: RevenueSubscriptionRecord = { ...existing, status: "active", pendingZip: undefined, zipLockConflict: undefined };
   const { record: saved, zipClaimed, zipConflict, zipNewlyLocked } = await subscriptions.saveWithZipClaim(paid, zip, { expected: existing });
-  if (zipNewlyLocked) scheduleZipLockHook(zip, existing.id, "first_payment");
+  observe?.(existing.status, saved);
+  if (zipNewlyLocked) {
+    scheduleZipLockHook(zip, existing.id, "first_payment");
+    // Fire-and-forget: welcome email + first weekly marketing drafts. Never throws.
+    void scheduleCerebroOnboarding(existing.ownerLoId, zip);
+  }
   if (zipConflict) {
     await subscriptions.saveWithZipClaim({ ...saved, zipLockConflict: { zip, at: new Date().toISOString() } }, null);
     logApiError(

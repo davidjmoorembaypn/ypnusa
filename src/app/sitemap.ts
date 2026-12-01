@@ -5,8 +5,8 @@ import { LOCAL_SEO_PROFILES, getLocalSeoPath } from "@/lib/local-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { MLO_MARKETS } from "@/content/mlo-markets";
 import { REPORT_COUNTIES } from "@/content/market-report";
-import { METRO_MARKETS, metroPath } from "@/content/metro-markets";
-import { METRO_DATA_FETCHED_ON } from "@/content/metro-markets-data";
+import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
+import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
 import { indexableZips, zipCanonicalUrl } from "@/lib/zip-index";
 import { COMPARE_PAGES } from "@/content/compare-pages";
@@ -18,6 +18,7 @@ import {
   SELF_EMPLOYED_COUNTY_ANGLES,
   selfEmployedCountyPath,
 } from "@/content/self-employed-loans";
+import { LIFE_EVENT_GUIDES, LIFE_EVENT_HUB_PATH, LIFE_EVENT_REVIEWED_ON, lifeEventGuidePath } from "@/content/life-event-mortgages";
 import { COMPARISON_GUIDES, COMPARISON_GUIDES_LAST_MODIFIED } from "@/content/comparison-guides";
 import {
   WP_TOP_PAGES,
@@ -70,6 +71,8 @@ const SEO_PLAN_LAST_MODIFIED = new Date("2026-11-08T00:00:00.000Z");
 /** Loan Officer Market Report (HMDA county data), first published Nov 2026. */
 const MARKET_REPORT_LAST_MODIFIED = new Date("2026-11-16T00:00:00.000Z");
 const LEGAL_PAGES_LAST_MODIFIED = new Date("2026-09-13T00:00:00.000Z");
+/** Loan officer text opt-in page, added Nov 23 2026. */
+const SMS_OPT_IN_LAST_MODIFIED = new Date("2026-11-23T00:00:00.000Z");
 
 function wpPageEntries(origin: string, sectionPath: string, pages: readonly WpImportedPage[]) {
   return pages.map((page) => ({
@@ -112,6 +115,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     { url: `${origin}/about`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/book`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${origin}/book/ai-real-estate-advantage`, lastModified: new Date("2026-11-24"), priority: 0.7 },
+    { url: `${origin}/book/ai-lead-follow-up`, lastModified: new Date("2026-11-24"), priority: 0.7 },
     { url: `${origin}/claim-territory`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/consultation`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/blog`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "weekly", priority: 0.7 },
@@ -119,6 +124,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/embed`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}/tools/equity`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}/tools/gbp-optimizer`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${origin}/tools/website-seo-check`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/tools/social-writer`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     // Three head-to-head comparison pages and the quarterly demand report: the only editorial URLs added Nov 19, 2026.
     ...COMPARE_PAGES.map((page) => ({
@@ -141,6 +147,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...[BANK_STATEMENT_PATH, SELF_EMPLOYED_HUB_PATH, ...REPORT_COUNTIES.filter((c) => SELF_EMPLOYED_COUNTY_ANGLES[c.slug]).map(selfEmployedCountyPath)].map((path) => ({
       url: `${origin}${path}`,
       lastModified: new Date(`${SELF_EMPLOYED_LAST_MODIFIED}T00:00:00.000Z`),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+    // Life-event borrower guides (src/content/life-event-mortgages.ts).
+    ...[LIFE_EVENT_HUB_PATH, ...LIFE_EVENT_GUIDES.map(lifeEventGuidePath)].map((path) => ({
+      url: `${origin}${path}`,
+      lastModified: new Date(`${LIFE_EVENT_REVIEWED_ON}T00:00:00.000Z`),
       changeFrequency: "monthly" as const,
       priority: 0.7,
     })),
@@ -177,12 +190,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // unique landing-page content, not the programmatic city/ZIP pages the
     // warning above is about.
     ...wpPageEntries(origin, "", WP_TOP_PAGES.filter((page) => !SITEMAP_EXCLUDED_TOP_SLUGS.has(page.slug))),
-    // Big-city market data pages (HMDA 2024), rebuilt Nov 2026 to replace the lost WordPress hubs.
-    ...METRO_MARKETS.map((m) => ({
-      url: `${origin}${metroPath(m)}`,
-      lastModified: new Date(METRO_DATA_FETCHED_ON),
+    // Top 100 metro mortgage markets (HMDA 2024), Nov 2026. Only pages that pass the uniqueness
+    // check in src/content/metro-areas.ts are listed; the rest render with noindex.
+    { url: `${origin}${METRO_AREA_HUB_PATH}`, lastModified: new Date(METRO_AREA_DATA_FETCHED_ON), changeFrequency: "monthly", priority: 0.7 },
+    ...METRO_AREAS.filter(isMetroAreaIndexable).map((m) => ({
+      url: `${origin}${metroAreaPath(m)}`,
+      lastModified: new Date(METRO_AREA_DATA_FETCHED_ON),
       changeFrequency: "monthly" as const,
-      priority: 0.7,
+      priority: 0.6,
     })),
     ...wpPageEntries(origin, "/markets", WP_MARKET_PAGES),
     ...wpPageEntries(origin, "/loan-types", WP_LOAN_TYPE_PAGES),
@@ -195,5 +210,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/terms-of-service`, lastModified: LEGAL_PAGES_LAST_MODIFIED, changeFrequency: "yearly", priority: 0.3 },
     { url: `${origin}/licensing-disclosures`, lastModified: LEGAL_PAGES_LAST_MODIFIED, changeFrequency: "yearly", priority: 0.3 },
     { url: `${origin}/accessibility-statement`, lastModified: LEGAL_PAGES_LAST_MODIFIED, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${origin}/sms-opt-in`, lastModified: SMS_OPT_IN_LAST_MODIFIED, changeFrequency: "yearly", priority: 0.3 },
   ];
 }

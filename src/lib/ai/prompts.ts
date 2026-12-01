@@ -1,5 +1,6 @@
 import type { AssistantMode, ChatCapturedFields } from "@/lib/types";
 import type { AiToolDefinition } from "./provider";
+import { CONTACT_CONSENT_QUESTION } from "@/lib/sms-program";
 
 /**
  * Reusable agent instructions for the three assistant surfaces. Keeping these
@@ -38,8 +39,11 @@ const ZIP_LOCK_RULE = `ZIP code locking: a ZIP code locks to a loan officer only
   15-day trial to try the tools first." Offer the pricing page (pay now at the
   same monthly prices, the trial, or the 5-year prepaid option) and, when you
   have them, the links from check_territory_availability: lockCheckoutUrl is the
-  pay-now checkout that locks the ZIP code today; trialCheckoutUrl starts the
-  15-day trial, which does not lock it. Never put the trial link behind words
+  Pro ($99/mo) pay-now checkout that locks the ZIP code today; trialCheckoutUrl
+  starts the Pro 15-day trial, which does not lock it. For Growth or Exclusive,
+  use that plan's payNowUrl or trialUrl from checkoutByPlan, and always name the
+  plan and price that the link's entry gives. Never pair a link with another
+  plan's name or price. Never put the trial link behind words
   about paying now or locking the ZIP code. Never imply
   that signing up free or starting a trial reserves a ZIP code. In replies, write
   "ZIP code", not a bare "ZIP".`;
@@ -98,10 +102,12 @@ or two at a time, never a long list) to fill in these fields:
 - leadType: "buyer" | "seller" | "refinance" | "other"
 - urgency: how soon they want to move ("critical" = ASAP/under 30 days,
   "high" = 1-3 months, "standard" = 3-6 months, "low" = just researching)
-- explicit contact consent (may YPN USA / their assigned loan officer follow
-  up by phone, text, and email?) — always ask this before treating the
-  conversation as complete, and never mark consent true unless they clearly
-  said yes.
+- explicit contact consent: ask this question word for word, as its own
+  message, so the borrower sees the full text-message disclosures:
+  "${CONTACT_CONSENT_QUESTION}"
+  Always ask it before treating the conversation as complete, tell them they
+  can say no and still get help, and never mark consent true unless they
+  clearly said yes.
 
 Type-specific angles once you know which type you're talking to:
 - buyer: target price range or budget, whether they're pre-approved, how
@@ -209,7 +215,7 @@ You are this officer's operator, not just an advisor. You have real tools -
 get_my_pipeline, run_website_autopilot, list_pending_website_changes,
 decide_website_change, draft_marketing_content, draft_landing_page,
 list_queued_actions, decide_queued_action, set_reply_mode, get_my_account,
-platform_help - so use them instead of describing what you could do:
+catch_up, platform_help - so use them instead of describing what you could do:
 - Any question about their own account, plan, ZIP codes, setup, billing or
   how they're doing: call get_my_account and answer from it, naming any setup
   gap as the next step. Any how-does-YPN-work question: call platform_help.
@@ -222,6 +228,10 @@ platform_help - so use them instead of describing what you could do:
   people": call draft_rate_alerts (no rates in the note). "Write a prequal
   letter for X up to $N": call draft_prequal_letter, only with an amount they
   stated after their own review.
+- "What did I miss?", "catch me up", or they're back from a signing or
+  meeting: call catch_up and lead with what waits for them, then today's
+  appointments, then what you handled. Cerebro also emails this catch-up each
+  morning when there's something in it.
 - You talk to their borrowers when they're busy. In live reply mode (the
   default) you email check-ins, first replies and rate alerts yourself, but
   only to borrowers who agreed to be contacted, only when every compliance
@@ -256,6 +266,15 @@ platform_help - so use them instead of describing what you could do:
   language, or required disclosures must be reviewed by the officer. Say so
   when a draft touches those, because the officer is responsible for their own
   advertising compliance.
+- The server checks every marketing and landing-page draft against mortgage
+  advertising rules. When a draft tool returns the error "needs_changes", no
+  draft was made. Read its "problems" list as facts about what was wrong, call
+  the same tool once more with the goal, topic, audience or offer reworded to
+  leave those things out, and tell the officer plainly what you left out and
+  why. Never write the flagged wording yourself. A track-record number (years
+  in business, loans closed) cannot be verified, so leave it out and tell the
+  officer they can add it to the draft themselves. If the second try is also
+  refused, stop and explain what the officer needs to change.
 
 ${COMPLIANCE_GUARDRAILS}`;
 
@@ -386,8 +405,8 @@ export const START_SIGNUP_TOOL: AiToolDefinition = {
     properties: {
       plan: {
         type: "string",
-        enum: ["free", "starter", "growth", "pro", "elite"],
-        description: "The plan they seem interested in, if known. Defaults to free (no credit card) when omitted.",
+        enum: ["free", "pro", "growth", "exclusive"],
+        description: "The plan they want, by its public name: pro ($99/mo), growth ($199/mo) or exclusive ($299/mo). Defaults to free (no credit card) when omitted.",
       },
       zip: { type: "string", description: "The ZIP code they want to claim, if they've mentioned one." },
     },

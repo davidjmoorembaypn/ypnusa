@@ -57,7 +57,7 @@ async function connectLeadIntelligence(input: {
 
   try {
     const zipContext = await buildZipContext(answers.zip);
-    const countyEvents = await buildCountyEvents(zipContext.county);
+    const countyEvents = await buildCountyEvents(zipContext.county, zipContext);
     const lead: Lead = {
       id: borrowerLeadId,
       name: answers.name ?? "Borrower",
@@ -192,6 +192,7 @@ export async function finalizeIntakeArtifacts(
     officerProfile.id,
     session.funnelSource,
     session.id,
+    session.consentCapture,
   );
 
   notifyAssignedOfficer({

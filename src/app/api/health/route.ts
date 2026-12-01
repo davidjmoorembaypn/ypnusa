@@ -1,5 +1,7 @@
+import { backupHealth } from "@/lib/backup-status";
 import { piiEncryptionStatus } from "@/lib/crypto/pii";
 import { storageMode } from "@/lib/db";
+import { eventPipelineStatus } from "@/lib/events/pipeline";
 import { jsonError, jsonOk, logApiError } from "@/lib/http";
 import { persistenceStatus } from "@/lib/repositories";
 
@@ -26,6 +28,9 @@ export async function GET() {
         headroom,
         piiEncryption: piiEncryptionStatus(),
       },
+      // Whether the hourly data backup is running (aws/ops/ypnusa-backup.sh). "unknown" means the
+      // backup tool is not installed on this server or has never run. Times and on/off only.
+      backup: backupHealth(),
       // The move to PostgreSQL (see docs/POSTGRES_PHASE1.md). Modes and counts only: never a
       // host name, a record or an error message. "json" for both means the data file alone.
       database: {
@@ -58,6 +63,9 @@ export async function GET() {
         // How long PostgreSQL writes, reads and copies take, in milliseconds, since this process started.
         latencyMs: database.latency,
       },
+      // The event pipeline's background workers (see docs/EVENT_PIPELINE.md). Counts and times
+      // only. An empty "workers" list means it is off, which is the default.
+      events: eventPipelineStatus(),
       // Whether outgoing email (Cerebro's borrower follow-ups, lead alerts) can send. On/off only.
       email: process.env.RESEND_API_KEY?.trim() ? "on" : "off",
       build: { commit: process.env.APP_COMMIT, builtAt: process.env.APP_BUILT_AT },

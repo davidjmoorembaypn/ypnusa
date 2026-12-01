@@ -10,7 +10,10 @@ import legacyRedirects from "./src/content/legacy-redirects.json";
 import consolidatedPages from "./src/content/consolidated-pages.json";
 import wpPages from "./src/content/wp-import/pages.json";
 import wpPosts from "./src/content/wp-import/posts.json";
-import augustBatchRedirects from "./src/content/august-batch-redirects.json";
+import augustBatchJson from "./src/content/august-batch-redirects.json";
+import duplicatePostRedirects from "./src/content/duplicate-post-redirects.json";
+// Posts folded into a stronger post: the 2026-08-07 batch plus later duplicates.
+const augustBatchRedirects: Record<string, string> = { ...augustBatchJson, ...duplicatePostRedirects };
 
 function gitCommit(): string {
   try {
@@ -113,7 +116,20 @@ const nextConfig: NextConfig = {
   // With the root layout's revalidate = 300: s-maxage=300, stale-while-revalidate=300.
   expireTime: 600,
   // Hostinger LVE reports 64 CPUs but caps processes far lower; cap Next's build workers so page-data collection does not hit EAGAIN.
-  experimental: { cpus: 2, workerThreads: false },
+  // inlineCss: the site-wide stylesheet arrives inside the HTML instead of as a separate,
+  // render-blocking file, so a first-time visitor on a phone sees the page one round trip
+  // sooner (lab, phone throttling: first paint 2.1 s -> 1.2 s, hero image 2.3 s -> 1.7 s).
+  // Trade-off: each full page load carries the CSS again (~65 KB compressed); client-side
+  // navigations still use the cached stylesheet file.
+  experimental: {
+    cpus: 2,
+    workerThreads: false,
+    inlineCss: true,
+    // Pages rendered on demand (every /zip/<zip> page, and any made-up /markets/<slug> address)
+    // were saved to disk with no limit and filled the 20 GB server (Nov 26-28 2026). Keep them
+    // in the in-memory cache instead, which Next caps by size; build-time pages still come off disk.
+    isrFlushToDisk: false,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     // Homepage hero poster lives in the media library under ypnus.com/wp-content/uploads.
@@ -166,6 +182,8 @@ const nextConfig: NextConfig = {
       })),
       // WordPress addresses Search Console still lists that 404ed (checked 2026-11-17).
       // Junk pages (test posts, form-plugin screens) stay 404 so Google drops them.
+      // People type /compliance looking for the licensing page (it 404ed until 2026-11-27).
+      { source: "/compliance", destination: "/licensing-disclosures", permanent: true },
       { source: "/about-us", destination: "/about", permanent: true },
       { source: "/contact-3", destination: "/contact", permanent: true },
       { source: "/cart", destination: "/pricing", permanent: true },

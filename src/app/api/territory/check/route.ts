@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { emitTerritoryViewed } from "@/lib/events/app-events";
 import { jsonError, logApiError } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
   try {
     const zip = new URL(request.url).searchParams.get("zip") ?? "";
     const result = checkLedgerTerritory(zip);
+    if (result.valid) emitTerritoryViewed(result.zip, result.available);
     return NextResponse.json(
       {
         ok: result.ok,

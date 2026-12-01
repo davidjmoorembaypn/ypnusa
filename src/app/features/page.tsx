@@ -66,14 +66,16 @@ const DEEP_DIVES = [
     ],
   },
   {
-    tag: "Predictive intelligence",
-    title: "Find motivated borrowers before the listing hits",
-    body: "Where supported data is available, YPN USA organizes public-record life-event signals in your territory to help identify timely financing conversations — probate, divorce, and new-union homebuyer signals among them.",
+    // Describes only what is built: area statistics in /dashboard/life-events (src/lib/area-data.ts).
+    // There is no feed of individual probate, divorce or deed records; do not advertise one.
+    tag: "Area insight",
+    title: "See what is changing in your territory",
+    body: "For any ZIP code, YPN USA shows public statistics for the county and state around it next to the national figure: births, deaths, people moving in and out, marriage and divorce rates, and how many households rent. They describe the area, not any person, and help you decide which topics and guides to lead with.",
     bullets: [
-      "Probate & estate financing signals",
-      "Divorce & refinance signals",
-      "New-union homebuyer signals",
-      "Availability, permitted use, and freshness vary by county and plan",
+      "County births, deaths and net migration, from Census Bureau estimates",
+      "State marriage and divorce rates (the Census does not publish them by county)",
+      "Share of households that rent, and that moved in the past year, by ZIP code",
+      "Not included: individual probate, divorce or deed records",
     ],
   },
 ];
@@ -172,12 +174,12 @@ export default function FeaturesPage() {
         <section className="relative isolate overflow-hidden bg-[#09081b] py-20">
           <div className="ypn-aurora pointer-events-none absolute inset-0" aria-hidden />
           <div className="relative z-10 mx-auto max-w-3xl px-6 text-center">
-            <h2 className="text-3xl font-semibold lg:text-4xl">See it running on your own territory.</h2>
+            <h2 className="text-3xl font-semibold lg:text-4xl">Find out if your ZIP code is open.</h2>
             <p className="mt-4 text-lg text-white/85">
-              Check your ZIP code free, then let Cerebro answer the borrowers it brings in.
+              Check availability for free. Paid plans include an exclusive ZIP code within YPN USA, and it locks at your first payment.
             </p>
             <Link
-              href="/#territories"
+              href="/#claim"
               className="mt-8 inline-flex items-center justify-center rounded-full bg-amber-400 px-8 py-4 text-base font-semibold text-[#09081b] shadow-xl shadow-amber-500/30 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
             >
               Check your ZIP code — free

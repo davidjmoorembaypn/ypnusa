@@ -49,7 +49,7 @@ interface OpenNeighbor {
 type SubmitState =
   | { status: "idle" }
   | { status: "submitting" }
-  | { status: "done"; message: string; id?: string }
+  | { status: "done"; message: string; id?: string; demoUrl?: string }
   | { status: "error"; message: string };
 
 /** Optional step 2 after the short form (progressive profiling). */
@@ -247,7 +247,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
     }
     setSubmit({ status: "submitting" });
     try {
-      const { data } = await postJson<{ ok?: boolean; error?: string; message?: string; id?: string }>(
+      const { data } = await postJson<{ ok?: boolean; error?: string; message?: string; id?: string; demoUrl?: string }>(
         "/api/demo-request",
         {
           ...form,
@@ -262,7 +262,12 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
         return;
       }
       track("generate_lead", { source, method: "territory_reservation" });
-      setSubmit({ status: "done", message: data.message ?? "You're in — we'll be in touch shortly.", id: data.id });
+      setSubmit({
+        status: "done",
+        message: data.message ?? "Your self-serve demo is on its way to your inbox.",
+        id: data.id,
+        demoUrl: data.demoUrl ? new URL(data.demoUrl).pathname + new URL(data.demoUrl).search : undefined,
+      });
       setDetailsState("idle");
     } catch {
       setSubmit({ status: "error", message: "Network error — try again in a moment." });
@@ -302,7 +307,9 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
   const showForm = check.status === "result";
   const claimed = check.status === "result" && !check.available;
   // A free account doesn't lock a ZIP (only a paid plan does), so no ZIP rides along.
-  const signupHref = FREE_SIGNUP_HREF;
+  const signupHref = check.status === "result" && check.available
+    ? `/login?next=${encodeURIComponent(`/onboarding?zip=${check.zip}`)}`
+    : FREE_SIGNUP_HREF;
   const resultTitle =
     check.status === "result"
       ? check.available
@@ -463,6 +470,9 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
                 >
                   {openNearby.length ? "Check a different ZIP code" : "Check an adjacent ZIP code →"}
                 </button>
+                <a href={FREE_SIGNUP_HREF} className="ml-3 inline-flex min-h-[48px] items-center text-sm font-semibold text-violet-800 underline">
+                  Try Cerebro free
+                </a>
               </>
             )}
             <p className="mt-2 text-[12px] text-slate-700">
@@ -520,8 +530,8 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
               required
               className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700"
             />
-            YPN USA and an assigned loan officer may contact me by email and, if provided, text or
-            phone about this request. Message and data rates may apply; reply STOP to opt out.
+            YPN USA may contact me by email and, if provided, phone about this request. We do not
+            send text messages from this form.
           </label>
 
           {submit.status === "error" ? (
@@ -549,6 +559,16 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             {claimed ? "Waitlist request received" : "Request received"}
           </p>
           <p className="mt-2 text-center text-sm font-semibold text-emerald-950">{submit.message}</p>
+          {submit.demoUrl ? (
+            <p className="mt-4 text-center">
+              <a
+                href={submit.demoUrl}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-800 px-6 py-2 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                Start your demo now
+              </a>
+            </p>
+          ) : null}
 
           {submit.id && (detailsState === "idle" || detailsState === "saving") ? (
             <form onSubmit={saveDetails} className="mt-5 border-t border-emerald-200 pt-4">

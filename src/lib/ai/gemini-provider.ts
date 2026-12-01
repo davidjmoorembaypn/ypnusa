@@ -16,6 +16,28 @@ const DEFAULT_FALLBACK_MODEL = "gemini-3-flash-preview";
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 
+/**
+ * With tool calling switched off, Gemini still tries to follow a system prompt that says "call
+ * this tool after every reply" and ends with MALFORMED_FUNCTION_CALL and no text. Telling it
+ * plainly that tools are off for this reply makes it write the answer (tested on the live key).
+ */
+const TOOLS_OFF_NOTE =
+  "\n\nFor this one reply, tools are switched off: do not call or write out any tool call, and do not mention tools. Write your reply in plain text.";
+
+function withToolsOff(body: Record<string, unknown>): Record<string, unknown> {
+  const system = (body.systemInstruction as { parts: { text: string }[] } | undefined)?.parts?.[0]?.text ?? "";
+  return {
+    ...body,
+    systemInstruction: { parts: [{ text: `${system}${TOOLS_OFF_NOTE}` }] },
+    toolConfig: { functionCallingConfig: { mode: "NONE" } },
+  };
+}
+
+/** An answer with no text and no tool call: usually MALFORMED_FUNCTION_CALL (Gemini garbled a tool call). */
+function isMalformedEmpty(result: AiGenerateResult): boolean {
+  return !result.text.trim() && result.toolCalls.length === 0;
+}
+
 type GeminiPart = { text?: string; functionCall?: { name: string; args?: Record<string, unknown> } };
 
 /** Gemini accepts an OpenAPI-style subset of JSON Schema; drop keys it rejects. */
@@ -68,8 +90,8 @@ export class GeminiProvider implements AiProvider {
           })),
         },
       ];
-      if (request.toolChoice === "none") body.toolConfig = { functionCallingConfig: { mode: "NONE" } };
     }
+    const requestBody = request.toolChoice === "none" && request.tools?.length ? withToolsOff(body) : body;
 
     // Google returns 503 ("high demand") and 429 in bursts. Retry the primary model once, then try a
     // second model, before giving up so the caller can fail over to another provider.
@@ -78,14 +100,37 @@ export class GeminiProvider implements AiProvider {
     if (fallbackModel !== this.model) attempts.push(fallbackModel);
     const retryDelayMs = Number(process.env.GEMINI_RETRY_DELAY_MS ?? 600);
 
+    const deadline = Date.now() + Math.min(request.timeoutMs ?? 45_000, 45_000);
+    const first = await this.call(apiKey, attempts, requestBody, deadline, retryDelayMs);
+    if (!isMalformedEmpty(first) || !request.tools?.length) return first;
+
+    // Gemini sometimes ends a turn with MALFORMED_FUNCTION_CALL: it tried to call a tool, garbled
+    // the call, and returned no text. The visitor then saw no real answer. Try once more as is
+    // (it is usually a one-off), then once with tool calling switched off so it must write text.
+    if (request.toolChoice !== "none") {
+      const second = await this.call(apiKey, [this.model], requestBody, deadline, 0).catch(() => first);
+      if (!isMalformedEmpty(second)) return second;
+    }
+    return this.call(apiKey, [this.model], withToolsOff(body), deadline, 0).catch(() => first);
+  }
+
+  private async call(
+    apiKey: string,
+    attempts: string[],
+    body: Record<string, unknown>,
+    deadline: number,
+    retryDelayMs: number,
+  ): Promise<AiGenerateResult> {
     let response: Response | undefined;
     let lastStatus = 0;
     for (let i = 0; i < attempts.length; i++) {
+      const left = deadline - Date.now();
+      if (left < 1_000) throw new Error("Gemini request ran out of time.");
       response = await fetch(`${ENDPOINT}/${encodeURIComponent(attempts[i])}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(Math.min(request.timeoutMs ?? 45_000, 45_000)),
+        signal: AbortSignal.timeout(left),
       });
       if (response.ok) break;
       lastStatus = response.status;

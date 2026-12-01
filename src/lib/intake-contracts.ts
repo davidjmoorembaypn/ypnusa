@@ -1,7 +1,6 @@
 import type {
   BorrowerAnswers,
   LoanProgram,
-  QualificationSummary,
 } from "./types";
 
 export type IntakeAssistantInputKind =
@@ -46,15 +45,12 @@ export interface IntakeTickRequest {
   };
 }
 
+/** What the borrower's browser receives after the intake. Internal scores and the officer's email stay server-side. */
 export interface BorrowerFinalizeClientSnapshot {
   alreadyCompleted?: boolean;
   borrowerLeadId?: string;
   crmLeadId?: string;
-  qualification?: QualificationSummary;
-  assignedOfficer?: { id: string; name: string; email: string };
-  routedPrograms?: LoanProgram[];
-  followUpsQueued?: number;
-  immediateOutreachSent?: number;
+  assignedOfficer?: { id: string; name: string };
 }
 
 export interface IntakeTickResponse {
@@ -71,7 +67,6 @@ export interface IntakeTickResponse {
   answers: BorrowerAnswers;
   loanProgram: LoanProgram;
   activeStep?: AssistantStep | null;
-  qualification?: QualificationSummary;
   crmArtifacts?: BorrowerFinalizeClientSnapshot;
   slotPreview?: Array<{ start: string; end: string; loId: string }>;
 }

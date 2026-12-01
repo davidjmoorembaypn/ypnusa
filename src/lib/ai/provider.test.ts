@@ -192,4 +192,25 @@ describe("GeminiProvider", () => {
       (error: Error) => /429/.test(error.message) && !/secret/.test(error.message),
     );
   });
+  it("retries a garbled tool call, then forces a text answer", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.GEMINI_RETRY_DELAY_MS = "0";
+    const bodies: Array<Record<string, unknown>> = [];
+    mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+      const malformed = { candidates: [{ finishReason: "MALFORMED_FUNCTION_CALL", content: { parts: [{ text: "" }] } }] };
+      const answer = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "FHA allows 3.5% down." }] } }] };
+      return new Response(JSON.stringify(bodies.length < 3 ? malformed : answer), { status: 200 });
+    });
+    const result = await new GeminiProvider().generate({
+      system: "s",
+      messages: [{ role: "user", content: "FHA down payment?" }],
+      tools: [{ name: "mortgage_guide", description: "d", inputSchema: { type: "object", properties: {} } }],
+    });
+    assert.equal(result.text, "FHA allows 3.5% down.");
+    assert.equal(bodies.length, 3);
+    assert.equal(bodies[1].toolConfig, undefined);
+    assert.deepEqual(bodies[2].toolConfig, { functionCallingConfig: { mode: "NONE" } });
+    assert.match(JSON.stringify(bodies[2].systemInstruction), /tools are switched off/);
+  });
 });

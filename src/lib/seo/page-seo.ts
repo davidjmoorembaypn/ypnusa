@@ -75,6 +75,11 @@ export const PAGE_SEO = {
     description:
       "Free guides for mortgage loan officers on leads, AI follow-up, local SEO, referral partners and marketing that works. Pick a topic and start.",
   },
+  websiteSeoCheck: {
+    title: "Free Website SEO Checker for Loan Officers",
+    description:
+      "Check your mortgage website free: title, mobile speed, NMLS ID, local keywords and schema. Get a score and plain-words fixes in about a minute.",
+  },
   gbpOptimizer: {
     title: "Free Google Business Profile Optimizer for Loan Officers",
     description:

@@ -19,6 +19,7 @@ import type {
   FreeUsageRecord,
   LinkedInArticleRecord,
   LocalListingsRecord,
+  WebsiteSeoCheckRecord,
   MarketingKitRecord,
   SiteOverrideRecord,
   SiteOptimizerState,
@@ -254,6 +255,7 @@ const emptyDb = (): DbShape => ({
   marketingKits: [],
   zipScarcityEvents: [],
   localListings: [],
+  websiteSeoChecks: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -338,6 +340,9 @@ function normalize(snapshot: unknown): DbShape {
       hideAddress: record.hideAddress === true,
       done: arrayOrEmpty<string>(record.done).filter((id) => typeof id === "string"),
     })),
+    websiteSeoChecks: arrayOrEmpty<WebsiteSeoCheckRecord>(parsed.websiteSeoChecks).filter(
+      (record) => typeof record?.userId === "string" && typeof record.url === "string",
+    ),
   };
 }
 

@@ -89,6 +89,11 @@ const SECTIONS: readonly Section[] = [
     description: "Get on Google, Bing, Apple Maps, Yelp and 3 more for free, with your details ready to copy.",
   },
   {
+    href: "/dashboard/website-seo",
+    title: "Website SEO check",
+    description: "Score your own website for local search and get plain-words fixes you can paste in.",
+  },
+  {
     href: "/dashboard/local-seo",
     title: "Local SEO & GBP",
     description: "Territory pages and verified Google review connections.",

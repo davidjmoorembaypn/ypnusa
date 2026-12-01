@@ -84,7 +84,9 @@ const PRICING_FAQ = [
   },
 ];
 
-const PAID_CARD_TRIAL_NOTE = "Try the tools. Your ZIP code is not locked until your first payment.";
+const PAID_CARD_TRIAL_NOTE = "Free for 15 days, but the trial does NOT lock your ZIP code. Another loan officer who pays first can take it.";
+
+const PAY_NOW_NOTE = "Charged today at the same monthly price, no trial. Your ZIP code locks to you as soon as payment clears.";
 
 const PREPAID_5Y_TERMS = `Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase; no refunds after ${PREPAID_5Y_REFUND_WINDOW_DAYS} days. A refund releases your ZIP code.`;
 
@@ -107,8 +109,11 @@ export default function PricingPage() {
               Start free. Lock your territory when you&apos;re ready.
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-white/85">
-              Run the Cerebro growth diagnostic and preview borrower intake free, with no credit card. Live lead delivery starts with a paid subscription. Neither the Free plan nor the 15-day trial locks a ZIP
-              code: your exclusive ZIP code locks at your first payment. Pay now, or choose a 5-year plan, to lock it today.
+              Run the Cerebro growth diagnostic and preview borrower intake free, with no credit card. Live lead delivery starts with a paid subscription.
+            </p>
+            <p className="mx-auto mt-4 max-w-2xl rounded-2xl border border-amber-300/40 bg-amber-300/10 px-5 py-3 text-base font-medium text-amber-50">
+              Only paying locks your ZIP code. The 15-day free trial lets you try the tools, but it does not hold your ZIP code. To lock it today, choose
+              &ldquo;Pay now &amp; lock my ZIP code today&rdquo; or a 5-year plan.
             </p>
             <div id="check-zip" className="mx-auto mt-8 max-w-md scroll-mt-24 text-left">
               <TerritoryClaim source="pricing_hero" />
@@ -182,6 +187,9 @@ export default function PricingPage() {
                       >
                         Pay now &amp; lock my ZIP code today
                       </PricingCta>
+                      <p className={`mt-2 text-center text-xs leading-snug ${tier.highlight ? "text-white/75" : "text-slate-600"}`}>
+                        {PAY_NOW_NOTE}
+                      </p>
                     </>
                   ) : null}
                   <a
@@ -377,8 +385,8 @@ export default function PricingPage() {
           <div className="relative z-10 mx-auto max-w-3xl px-6 text-center">
             <h2 className="text-3xl font-semibold lg:text-4xl">Lock your ZIP code before a competitor does.</h2>
             <p className="mt-4 text-lg text-white/85">
-              Check availability free. Pay now to lock it today, or start a 15-day trial to try the tools first &mdash; your ZIP code
-              locks at your first payment.
+              Check availability free. Paying locks your ZIP code today. The 15-day trial lets you try the tools first, but it does not lock your ZIP
+              code.
             </p>
             <a
               href="#check-zip"

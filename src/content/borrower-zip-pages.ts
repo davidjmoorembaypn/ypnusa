@@ -337,6 +337,112 @@ export const BORROWER_ZIP_PAGES: readonly BorrowerZipPageData[] = [
     ],
     sourcesCheckedOn: "2026-12-01",
   },
+  {
+    zip: "93654",
+    city: "Reedley",
+    stateCode: "CA",
+    county: "Fresno County",
+    areaLabel: "Reedley and the Kings River area",
+    intro:
+      "Buying or refinancing a home in Reedley, ZIP code 93654? Answer a few questions and a licensed mortgage loan officer who serves Reedley will follow up about FHA, conventional, VA and first-time buyer options.",
+    localNotes: [
+      {
+        heading: "Check the flood map",
+        body: "Reedley sits along the Kings River, and some properties near the river may be in a FEMA flood zone. If a home is in a special flood hazard area, lenders require flood insurance on most mortgages, which adds to the monthly cost. Look the address up on FEMA's Flood Map Service Center before you make an offer.",
+      },
+      {
+        heading: "Homes on farmland",
+        body: "Some Reedley-area homes come with orchard or vineyard acreage. Most home loans are written for the house and a typical residential lot, not for a working farm, so a property with income-producing land may need a different kind of financing. Tell the loan officer about the acreage at the start.",
+      },
+      {
+        heading: "Fresno County, next to Tulare County",
+        body: "Reedley is in Fresno County, while neighboring Dinuba is in Tulare County. If you are comparing homes in both towns, property taxes and assessments come from different counties, so check each parcel with its own county assessor.",
+      },
+    ],
+    programNotes: {
+      fha: "Reedley buyers using FHA should check the Fresno County FHA limit in the local facts below against their price range before shopping.",
+      va: "Veterans buying in Reedley can have the loan officer request the Certificate of Eligibility first, so the VA loan is ready when the right home comes up.",
+      conventional: "For a Reedley home that needs flood insurance, ask the loan officer to show the full monthly payment, insurance included, when comparing loan types.",
+      "first-time":
+        "First-time buyers in Reedley can ask the loan officer to compare FHA, a 3% down conventional loan and any CalHFA help for the same purchase price.",
+      "pre-approval":
+        "A pre-approval for a Reedley home is subject to the property too, so tell the loan officer early if the home has acreage, a well or a flood zone.",
+      refinance:
+        "Reedley homeowners can ask whether a refinance would lower the payment, shorten the term or remove mortgage insurance once there is enough equity.",
+    },
+    faqs: [
+      {
+        q: "Do I need flood insurance to buy a home in Reedley?",
+        a: "Only if the home is in a FEMA special flood hazard area, which some properties near the Kings River may be. In that case lenders require flood insurance on most mortgages. Check the address on FEMA's Flood Map Service Center.",
+      },
+      {
+        q: "Can I get a regular home loan on a Reedley home with orchard land?",
+        a: "Sometimes. Most home loans finance the home and a typical lot, not a working farm. A property with income-producing acreage may need a different kind of loan, so share the details with the loan officer early.",
+      },
+      {
+        q: "Who can help me get a home loan in Reedley 93654?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93654 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "Fresno County Assessor", url: "https://www.fresnocountyca.gov/Departments/Assessor" },
+      { name: "FEMA Flood Map Service Center", url: "https://msc.fema.gov/portal" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+  },
+  {
+    zip: "93637",
+    city: "Madera",
+    stateCode: "CA",
+    county: "Madera County",
+    areaLabel: "Madera, just north of Fresno",
+    intro:
+      "Buying or refinancing a home in Madera, ZIP code 93637? Answer a few questions and a licensed mortgage loan officer who serves Madera will follow up about FHA, conventional, VA and first-time buyer options.",
+    localNotes: [
+      {
+        heading: "Living in Madera, working in Fresno",
+        body: "Many Madera buyers commute to Fresno. Madera is in Madera County, not Fresno County, so property taxes, assessments and some local programs follow Madera County rules. Compare homes on both sides of the county line with each county's own records.",
+      },
+      {
+        heading: "Estimate the supplemental tax",
+        body: "California counties reassess a home when it is sold and send a supplemental tax bill for the difference. Madera County's Assessor has an online supplemental tax estimator, so you can budget for that bill before you close instead of after.",
+      },
+      {
+        heading: "Manufactured homes",
+        body: "If you are looking at a manufactured home in or around Madera, the loan options depend on whether the home is on a permanent foundation and sold together with the land. Ask the loan officer which programs fit the specific home before you make an offer.",
+      },
+    ],
+    programNotes: {
+      fha: "Madera buyers using FHA should check the Madera County FHA limit in the local facts below against their price range.",
+      va: "Veterans buying in Madera can start with the Certificate of Eligibility, which the loan officer can usually request for you.",
+      conventional: "If you have 5% or more to put down, ask the loan officer to compare a conventional loan for your Madera home, since its mortgage insurance can be removed later.",
+      "first-time":
+        "First-time buyers in Madera can ask the loan officer to price the same home with FHA, a 3% down conventional loan and any CalHFA help, side by side.",
+      "pre-approval":
+        "If you work in Fresno and buy in Madera, have your pay stubs, W-2s and bank statements ready: the pre-approval is based on your income, wherever you work.",
+      refinance:
+        "Madera homeowners who bought with FHA sometimes refinance to a conventional loan once they have enough equity, to stop paying FHA mortgage insurance.",
+    },
+    faqs: [
+      {
+        q: "Is Madera in Fresno County?",
+        a: "No. Madera is in Madera County, just north of Fresno. Property taxes and some local programs follow Madera County rules, so check the parcel with the Madera County Assessor.",
+      },
+      {
+        q: "How do I estimate the supplemental tax bill for a Madera home?",
+        a: "Madera County's Assessor offers an online supplemental tax estimator. The bill covers the difference between the old and new assessed values after a sale and is often not paid through the mortgage escrow account.",
+      },
+      {
+        q: "Who can help me get a home loan in Madera 93637?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93637 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "City of Madera", url: "https://madera.gov/" },
+      { name: "Madera County supplemental tax estimator", url: "https://www.maderacounty.com/government/assessor/supplemental-tax-estimator" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+  },
 ];
 
 const BY_ZIP = new Map(BORROWER_ZIP_PAGES.map((page) => [page.zip, page]));

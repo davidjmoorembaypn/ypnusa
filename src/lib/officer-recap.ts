@@ -6,13 +6,15 @@ import { escapeHtml, sendEmail } from "./email";
 import { getPublicBusinessProfile } from "./local-seo";
 import { LOAN_STAGE_LABEL, loanStageOf } from "./loan-stage";
 import { MARKETING_SITE_URL } from "./site";
+import { isTestLead } from "./test-leads";
 import type { LoanOfficerRecord } from "./types";
 
 /**
  * "While you were busy": what Cerebro did for a loan officer and what waits for them.
  *
  * The same summary answers "what did I miss?" in the officer's Cerebro chat (catch_up tool) and
- * goes out as one morning email, at 7 AM in the officer's time zone, only on a day there is
+ * goes out as one morning email, between 7 and 11 AM in the officer's time zone (never later, so
+ * a release in the afternoon sends nothing until the next morning), only on a day there is
  * something in it. It covers the last 24 hours: new borrowers, emails Cerebro sent for them,
  * loans whose stage changed, what waits for the officer's OK, and today's appointments.
  *
@@ -23,7 +25,9 @@ import type { LoanOfficerRecord } from "./types";
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Goes out between 7 and 11 AM the officer's time; a day missed by then is skipped, never sent late. */
 const RECAP_HOUR = 7;
+const RECAP_LAST_HOUR = 11;
 
 export interface OfficerRecap {
   since: string;
@@ -60,13 +64,14 @@ export function buildOfficerRecap(officer: LoanOfficerRecord, now: Date = new Da
   const sinceMs = now.getTime() - DAY_MS;
   const since = new Date(sinceMs).toISOString();
   const recent = (iso: string | undefined) => Boolean(iso) && Date.parse(iso!) >= sinceMs && Date.parse(iso!) <= now.getTime();
-  const mine = db.borrowerLeads.filter((lead) => lead.assignedLoId === officer.id);
+  // Test leads (reserved test domains, "(claude test)" names) never count.
+  const mine = db.borrowerLeads.filter((lead) => lead.assignedLoId === officer.id && !isTestLead(lead));
   const leadName = new Map(mine.map((lead) => [lead.id, firstName(lead.answers.name)]));
   const mineIds = new Set(leadName.keys());
 
   const actions = listCerebroActions(officer.id);
   const followUpsSent = db.followUps.filter((job) => mineIds.has(job.borrowerLeadId) && job.status === "sent" && recent(job.sentAt)).length;
-  const actionsSent = actions.filter((action) => action.status === "sent" && recent(action.sentAt)).length;
+  const actionsSent = actions.filter((action) => mineIds.has(action.borrowerLeadId) && action.status === "sent" && recent(action.sentAt)).length;
 
   const timeZone = officerTimeZone(officer);
   const today = localDay(now, timeZone);
@@ -78,10 +83,10 @@ export function buildOfficerRecap(officer: LoanOfficerRecord, now: Date = new Da
       .filter((crm) => crm.borrowerLeadId && mineIds.has(crm.borrowerLeadId) && recent(crm.stageUpdatedAt))
       .map((crm) => ({ borrower: leadName.get(crm.borrowerLeadId!) ?? "A borrower", stage: LOAN_STAGE_LABEL[loanStageOf(crm.status)] })),
     waitingForYou: actions
-      .filter((action) => needsOfficer(action))
+      .filter((action) => mineIds.has(action.borrowerLeadId) && needsOfficer(action))
       .map((action) => ({ borrower: leadName.get(action.borrowerLeadId) ?? "A borrower", what: WAITING_LABEL[action.kind] ?? "needs you" })),
     appointmentsToday: db.appointments
-      .filter((item) => item.loId === officer.id && item.status !== "cancelled" && localDay(new Date(item.start), timeZone) === today)
+      .filter((item) => item.loId === officer.id && mineIds.has(item.borrowerLeadId) && item.status !== "cancelled" && localDay(new Date(item.start), timeZone) === today)
       .sort((a, b) => a.start.localeCompare(b.start))
       .map((item) => ({ borrower: leadName.get(item.borrowerLeadId) ?? "A borrower", start: item.start })),
   };
@@ -144,7 +149,8 @@ export async function sendDueOfficerRecaps(now: Date = new Date(), send: typeof 
     try {
       const timeZone = officerTimeZone(officer);
       const today = localDay(now, timeZone);
-      if (officer.lastRecapOn === today || localHour(now, timeZone) < RECAP_HOUR) continue;
+      const hour = localHour(now, timeZone);
+      if (officer.lastRecapOn === today || hour < RECAP_HOUR || hour >= RECAP_LAST_HOUR) continue;
       const recap = buildOfficerRecap(officer, now);
       if (recapIsEmpty(recap)) continue;
       const email = renderOfficerRecap(recap, officer);

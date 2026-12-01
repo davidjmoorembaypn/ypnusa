@@ -9,6 +9,7 @@ import { followUpsAllowed, stageForLead, stageStopReason } from "@/lib/loan-stag
 import { BUSINESS_ADDRESS_LINE, BUSINESS_NAME } from "@/lib/business-profile";
 import { unsubscribeHeaders, unsubscribeUrl } from "@/lib/unsubscribe-link";
 import type { BorrowerLeadRecord, CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
+import { isTestLead } from "./test-leads";
 
 /**
  * Sends Cerebro's follow-up emails to borrowers, so a borrower hears back while their loan
@@ -53,12 +54,6 @@ const NMLS_PLACEHOLDER = "[add your NMLS ID]";
  */
 export const LIVE_REPLIES_SINCE = "2026-11-16T12:30:00Z";
 
-/** Reserved test domains, and leads marked as tests, never get a real email. */
-function isTestLead(lead: BorrowerLeadRecord): boolean {
-  const domain = lead.answers.email?.split("@")[1]?.toLowerCase() ?? "";
-  if (/(^|\.)(example\.(com|org|net)|test|invalid|localhost)$/.test(domain)) return true;
-  return /\(claude test\)/i.test(lead.answers.name ?? "");
-}
 
 export function officerFor(loId: string): LoanOfficerRecord {
   const found = readDb().loanOfficers.find((officer) => officer.id === loId);

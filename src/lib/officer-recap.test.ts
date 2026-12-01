@@ -78,7 +78,23 @@ describe("morning catch-up for a busy officer", async () => {
     assert.equal(await sendDueOfficerRecaps(now, send), 1);
     assert.deepEqual(sent, ["dana@lender.test"]);
     assert.equal(await sendDueOfficerRecaps(new Date("2026-12-01T20:00:00Z"), send), 0, "already sent today");
+    writeDb((db) => {
+      db.loanOfficers.find((o) => o.id === officer.id)!.lastRecapOn = undefined;
+    });
+    assert.equal(await sendDueOfficerRecaps(new Date("2026-12-01T22:49:00Z"), send), 0, "2:49 PM Pacific: too late for a morning catch-up");
+    assert.equal(await sendDueOfficerRecaps(now, send), 1);
     assert.equal(readDb().loanOfficers.find((o) => o.id === officer.id)?.lastRecapOn, "2026-12-01");
+  });
+
+  it("leaves test leads out of every part of it", () => {
+    writeDb((db) => {
+      db.borrowerLeads.push(lead("lead_test", officer.id, "2026-12-01T03:00:00Z", "Test Lead (claude test)"));
+      db.borrowerLeads.push({ ...lead("lead_test_domain", officer.id, "2026-12-01T03:00:00Z", "Pat Probe"), answers: { loanProgram: "FHA", name: "Pat Probe", email: "pat@example.com", contactConsent: true } });
+      db.cerebroActions.push({ id: "cq_test", createdAt: "2026-12-01T05:00:00Z", updatedAt: "2026-12-01T05:00:00Z", loId: officer.id, borrowerLeadId: "lead_test", kind: "prequal_letter_draft", status: "awaiting_approval", channel: "email", body: "x", source: "officer_chat" } as never);
+    });
+    const recap = buildOfficerRecap(readDb().loanOfficers.find((o) => o.id === officer.id)!, now);
+    assert.deepEqual(recap.newBorrowers, ["Taylor"]);
+    assert.equal(recap.waitingForYou.length, 1);
   });
 
   it("does not record a recap the mail provider refused", async () => {

@@ -39,8 +39,11 @@ const ZIP_LOCK_RULE = `ZIP code locking: a ZIP code locks to a loan officer only
   15-day trial to try the tools first." Offer the pricing page (pay now at the
   same monthly prices, the trial, or the 5-year prepaid option) and, when you
   have them, the links from check_territory_availability: lockCheckoutUrl is the
-  pay-now checkout that locks the ZIP code today; trialCheckoutUrl starts the
-  15-day trial, which does not lock it. Never put the trial link behind words
+  Pro ($99/mo) pay-now checkout that locks the ZIP code today; trialCheckoutUrl
+  starts the Pro 15-day trial, which does not lock it. For Growth or Exclusive,
+  use that plan's payNowUrl or trialUrl from checkoutByPlan, and always name the
+  plan and price that the link's entry gives. Never pair a link with another
+  plan's name or price. Never put the trial link behind words
   about paying now or locking the ZIP code. Never imply
   that signing up free or starting a trial reserves a ZIP code. In replies, write
   "ZIP code", not a bare "ZIP".`;
@@ -402,8 +405,8 @@ export const START_SIGNUP_TOOL: AiToolDefinition = {
     properties: {
       plan: {
         type: "string",
-        enum: ["free", "starter", "growth", "pro", "elite"],
-        description: "The plan they seem interested in, if known. Defaults to free (no credit card) when omitted.",
+        enum: ["free", "pro", "growth", "exclusive"],
+        description: "The plan they want, by its public name: pro ($99/mo), growth ($199/mo) or exclusive ($299/mo). Defaults to free (no credit card) when omitted.",
       },
       zip: { type: "string", description: "The ZIP code they want to claim, if they've mentioned one." },
     },

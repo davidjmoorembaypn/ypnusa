@@ -22,7 +22,7 @@ import type {
   QualificationSummary,
 } from "@/lib/types";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
-import { isPricingTierId, PUBLIC_PRICING_TIERS } from "@/lib/pricing";
+import { isPricingTierId, PUBLIC_PRICING_TIERS, type PricingTierId } from "@/lib/pricing";
 import { checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { executeMloTool, MLO_TOOL_NAMES, MLO_TOOLS, type MloToolContext } from "./cerebro-tools";
 import { findExplainerVideo } from "./explainer-videos";
@@ -122,6 +122,34 @@ function signupUrl(input: { plan?: unknown; zip?: unknown }): string {
   const href = checkoutUrlForTier(plan, zip);
   // Relative app paths (the free sign-in) become absolute so the link works anywhere.
   return href.startsWith("/") ? marketingUrl(href) : href;
+}
+
+/**
+ * start_signup takes the PUBLIC plan names the visitor sees (pro = $99, growth = $199,
+ * exclusive = $299), which differ from the internal tier ids (growth = $99, pro = $199,
+ * elite = $299). Without this map a visitor asking for "Growth" got the $99 Pro link.
+ */
+const PUBLIC_PLAN_TO_TIER: Readonly<Record<string, PricingTierId>> = {
+  free: "free",
+  pro: "growth",
+  growth: "pro",
+  exclusive: "elite",
+  starter: "starter",
+  elite: "elite",
+};
+
+function tierFromPublicPlan(plan: unknown): PricingTierId {
+  return typeof plan === "string" ? PUBLIC_PLAN_TO_TIER[plan.trim().toLowerCase()] ?? "free" : "free";
+}
+
+/** Pay-now and trial links for every paid plan, each labelled with its public name and price. */
+function checkoutByPlan(zip?: string) {
+  return PUBLIC_PRICING_TIERS.filter((tier) => tier.id !== "free").map((tier) => ({
+    plan: tier.name,
+    price: `${tier.price}${tier.cadence}`,
+    payNowUrl: payNowUrlForTier(tier.id, zip),
+    trialUrl: signupUrl({ plan: tier.id, zip }),
+  }));
 }
 
 /** Runs schedule_meeting: lists open slots (no startIso) or books one (startIso given). */
@@ -253,6 +281,8 @@ async function executeTerritoryCheck(zip: string, viewerEmail?: string): Promise
     // /pricing has pay-now, trial and 5-year prepaid options for every plan.
     lockCheckoutUrl: lockNowUrl(result.zip),
     trialCheckoutUrl: signupUrl({ plan: "growth", zip: result.zip }),
+    linksArePlan: "Pro ($99/mo)",
+    checkoutByPlan: checkoutByPlan(result.zip),
     pricingUrl: marketingUrl("/pricing"),
   });
 }
@@ -334,8 +364,8 @@ async function executeActionTool(
       });
     }
     if (call.toolName === "start_signup") {
-      const plan = isPricingTierId(call.input.plan) ? call.input.plan : "free";
-      if (plan !== "free") return JSON.stringify({ url: signupUrl(call.input) });
+      const plan = tierFromPublicPlan(call.input.plan);
+      if (plan !== "free") return JSON.stringify({ url: signupUrl({ plan, zip: call.input.zip }) });
       // A free signup never reserves a ZIP code, so the free link carries none, and the model
       // gets the lock rule plus the Pro checkout link to offer alongside it.
       const zip = typeof call.input.zip === "string" && call.input.zip.trim() ? call.input.zip.trim() : undefined;
@@ -344,6 +374,8 @@ async function executeActionTool(
         lockNote: ZIP_LOCK_NOTE,
         lockCheckoutUrl: lockNowUrl(zip),
         trialCheckoutUrl: signupUrl({ plan: "growth", zip }),
+        linksArePlan: "Pro ($99/mo)",
+        checkoutByPlan: checkoutByPlan(zip),
       });
     }
     if (call.toolName === "schedule_meeting") {

@@ -107,6 +107,8 @@ export interface LoanOfficerRecord {
   dailyRecap?: boolean;
   /** The officer's local day (YYYY-MM-DD) the last catch-up email went out, so it goes once a day. */
   lastRecapOn?: string;
+  /** ISO week string (YYYY-Www) the last weekly marketing run completed for this officer. */
+  lastWeeklyRunOn?: string;
   /** Mirrored from the officer's onboarding profile (AgentOnboardingRecord.officerProfile). */
   nmlsId?: string;
   phone?: string;

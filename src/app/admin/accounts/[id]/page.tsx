@@ -6,6 +6,7 @@ import {
   MAX_NAME_LENGTH,
   MAX_REASON_LENGTH,
   getAccountDetail,
+  markSignInLinkFailed,
   reactivateAccount,
   recordSignInLinkSent,
   renameAccount,
@@ -86,16 +87,22 @@ async function sendLink(formData: FormData) {
   const account = readDb().accounts.find((item) => item.id === id);
   if (!account) back(id, "That account doesn't exist.");
   if (account.suspendedAt) back(id, "Reactivate the account first: a suspended account can't sign in.");
-  const result = await sendSignInEmail(account.email, "/dashboard", await getSiteOrigin());
-  if (!result.ok) {
-    back(id, result.code === "RATE_LIMITED" ? "This email already got 5 sign-in links this hour. Try again later." : "That email address isn't valid.");
-  }
-  // The link itself is never shown here: it would let whoever sees this page sign in as them.
-  if (!result.sent) back(id, "The email couldn't be sent just now, so no link went out. Try again shortly.");
+  // Logged before sending, so no link goes out without a saved record of who sent it.
+  let auditId: string | null = null;
   try {
-    recordSignInLinkSent(id, session.email);
-  } catch {
-    // The email went out; only the log line was lost.
+    auditId = recordSignInLinkSent(id, session.email);
+  } catch (error) {
+    if (error instanceof StoreNotDurableError) back(id, "Nothing was sent: the record of it couldn't be saved. Try again in a minute.");
+    throw error;
+  }
+  const result = await sendSignInEmail(account.email, "/dashboard", await getSiteOrigin());
+  if (!result.ok || !result.sent) {
+    if (auditId) markSignInLinkFailed(auditId);
+    if (!result.ok) {
+      back(id, result.code === "RATE_LIMITED" ? "This email already got 5 sign-in links this hour. Try again later." : "That email address isn't valid.");
+    }
+    // The link itself is never shown here: it would let whoever sees this page sign in as them.
+    back(id, "The email couldn't be sent just now, so no link went out. Try again shortly.");
   }
   back(id, `Sign-in link emailed to ${account.email}. It works once, for 15 minutes.`);
 }

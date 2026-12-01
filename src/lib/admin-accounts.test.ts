@@ -104,6 +104,23 @@ describe("owner account tools", async () => {
     assert.deepEqual(actions, ["rename", "suspend", "reactivate"]);
   });
 
+  it("treats an unreadable store as suspended, so a storage problem never lets a suspended officer back in", () => {
+    const broken = {
+      get accounts(): never {
+        throw new Error("store unavailable");
+      },
+    } as unknown as Parameters<typeof tools.isSuspended>[1];
+    assert.equal(tools.suspensionStatus({ sub: "acct_a" }, broken), "unknown");
+    assert.equal(tools.isSuspended({ sub: "acct_a" }, broken), true);
+  });
+
+  it("marks a sign-in link whose email failed", () => {
+    const auditId = tools.recordSignInLinkSent("acct_a", "owner@example.com", new Date(NOW));
+    assert.ok(auditId);
+    tools.markSignInLinkFailed(auditId);
+    assert.equal(readDb().adminAudit.find((entry) => entry.id === auditId)?.detail, "email could not be sent");
+  });
+
   it("never suspends an admin or the owner's own account", () => {
     assert.equal(tools.suspendAccount("acct_admin", "", "someone@example.com").ok, false);
     assert.equal(tools.suspendAccount("acct_a", "", "ANA@example.com").ok, false);

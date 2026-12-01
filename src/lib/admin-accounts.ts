@@ -1,5 +1,5 @@
 import { normalizeEmail } from "@/lib/accounts";
-import { readDb, writeDbDurably } from "@/lib/db";
+import { StoreNotDurableError, readDb, writeDb, writeDbDurably } from "@/lib/db";
 import { generateId } from "@/lib/id";
 import { PRICING_TIERS, type PricingTierId } from "@/lib/pricing";
 import { isLiveSubscription } from "@/lib/subscription-live";
@@ -127,9 +127,11 @@ export function getAccountDetail(id: string, db: DbShape = readDb(), now = Date.
 
 export type AdminAccountResult = { ok: true; message: string } | { ok: false; message: string };
 
-function pushAudit(db: DbShape, entry: Omit<AdminAuditRecord, "id" | "at">, at: string): void {
-  db.adminAudit.push({ id: generateId("audit"), at, ...entry });
+function pushAudit(db: DbShape, entry: Omit<AdminAuditRecord, "id" | "at">, at: string): string {
+  const id = generateId("audit");
+  db.adminAudit.push({ id, at, ...entry });
   if (db.adminAudit.length > MAX_ADMIN_AUDIT) db.adminAudit.splice(0, db.adminAudit.length - MAX_ADMIN_AUDIT);
+  return id;
 }
 
 function clean(value: string, max: number): string {
@@ -139,6 +141,10 @@ function clean(value: string, max: number): string {
 /**
  * Runs one owner change and its audit entry in a single durable save. `change` returns an error
  * message to refuse, or null after changing the account in place.
+ *
+ * writeDbDurably leaves a change in memory when the disk write fails, so on StoreNotDurableError
+ * the account and its audit entry are put back as they were before the error is passed on: a
+ * failed suspend or reactivate must not change who can sign in.
  */
 function changeAccount(
   id: string,
@@ -150,17 +156,33 @@ function changeAccount(
   now: Date,
 ): AdminAccountResult {
   let result: AdminAccountResult = { ok: false, message: "That account doesn't exist." };
-  writeDbDurably((db) => {
-    const account = db.accounts.find((item) => item.id === id);
-    if (!account) return;
-    const refused = change(account);
-    if (refused) {
-      result = { ok: false, message: refused };
-      return;
+  let before: AccountRecord | null = null;
+  let auditId: string | null = null;
+  try {
+    writeDbDurably((db) => {
+      const account = db.accounts.find((item) => item.id === id);
+      if (!account) return;
+      const original = structuredClone(account);
+      const refused = change(account);
+      if (refused) {
+        result = { ok: false, message: refused };
+        return;
+      }
+      before = original;
+      auditId = pushAudit(db, { actorEmail, action, accountId: account.id, accountEmail: account.email, detail: detail(account) }, now.toISOString());
+      result = { ok: true, message: okMessage };
+    });
+  } catch (error) {
+    if (error instanceof StoreNotDurableError && before) {
+      const original: AccountRecord = before;
+      writeDb((db) => {
+        const index = db.accounts.findIndex((item) => item.id === id);
+        if (index >= 0) db.accounts[index] = original;
+        db.adminAudit = db.adminAudit.filter((entry) => entry.id !== auditId);
+      });
     }
-    pushAudit(db, { actorEmail, action, accountId: account.id, accountEmail: account.email, detail: detail(account) }, now.toISOString());
-    result = { ok: true, message: okMessage };
-  });
+    throw error;
+  }
   return result;
 }
 
@@ -221,28 +243,54 @@ export function reactivateAccount(id: string, actorEmail: string, now = new Date
   );
 }
 
-/** Records that the owner sent this account a sign-in link (the link itself is never stored here). */
-export function recordSignInLinkSent(id: string, actorEmail: string, now = new Date()): void {
+/**
+ * Records, before the email goes out, that the owner is sending this account a sign-in link (the
+ * link itself is never stored). Throws when the record can't be saved, so no link is sent without
+ * one. Returns the entry's id for markSignInLinkFailed.
+ */
+export function recordSignInLinkSent(id: string, actorEmail: string, now = new Date()): string | null {
+  let auditId: string | null = null;
   writeDbDurably((db) => {
     const account = db.accounts.find((item) => item.id === id);
     if (!account) return;
-    pushAudit(db, { actorEmail, action: "send_sign_in_link", accountId: account.id, accountEmail: account.email }, now.toISOString());
+    auditId = pushAudit(db, { actorEmail, action: "send_sign_in_link", accountId: account.id, accountEmail: account.email }, now.toISOString());
   });
+  return auditId;
+}
+
+/** Notes on the audit entry that the email could not be sent. Best effort: the entry already exists. */
+export function markSignInLinkFailed(auditId: string): void {
+  try {
+    writeDb((db) => {
+      const entry = db.adminAudit.find((item) => item.id === auditId);
+      if (entry) entry.detail = "email could not be sent";
+    });
+  } catch {
+    // The entry stays as "sent"; the owner was told on screen that nothing went out.
+  }
 }
 
 /**
- * True when the session belongs to a suspended account. Matches by account id (the session
- * subject for email sign-in) or by email. An unreadable store answers false: the store being
- * down already stops the site, and a suspension is not a security boundary for admins.
+ * True when the session belongs to a suspended account, matched by account id (the session
+ * subject for email sign-in) or by email. Fails closed: when the store can't be read the answer
+ * is unknown, and an unknown answer counts as suspended, so a suspended loan officer is never let
+ * back in by a storage problem. Callers skip this check for admin sessions, so the owner is not
+ * locked out by the same problem.
  */
 export function isSuspended(identity: { sub?: string; email?: string }, db?: DbShape): boolean {
+  return suspensionStatus(identity, db) !== "active";
+}
+
+/** "unknown" when the store can't be read. */
+export function suspensionStatus(identity: { sub?: string; email?: string }, db?: DbShape): "active" | "suspended" | "unknown" {
   try {
     const store = db ?? readDb();
     const email = normalizeEmail(identity.email);
-    return store.accounts.some(
+    const suspended = store.accounts.some(
       (account) => Boolean(account.suspendedAt) && (account.id === identity.sub || (email !== null && account.email === email)),
     );
+    return suspended ? "suspended" : "active";
   } catch {
-    return false;
+    return "unknown";
   }
 }

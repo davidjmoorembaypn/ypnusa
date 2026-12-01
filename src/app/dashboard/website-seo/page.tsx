@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AssistantChat } from "@/components/assistant/assistant-chat";
 import { SessionBar } from "@/components/session-bar";
+import { CompetitorCheck } from "@/components/website-seo/competitor-check";
 import { WebsiteSeoCheck } from "@/components/website-seo/website-seo-check";
 import { requireSession } from "@/lib/auth";
 import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
+import { competitorSearchUrl, type CompetitorComparison } from "@/lib/website-seo/competitors";
 import { contextForUser, presentReport, readLastWebsiteCheck, storedReport } from "@/lib/website-seo/officer";
 
 export const metadata: Metadata = {
@@ -29,6 +31,7 @@ export default async function WebsiteSeoPage() {
   const known = contextForUser(session.sub);
   // Ask for the city only when we don't already know it from the listing address, or when they typed one last time.
   const askPlace = !known.city || Boolean(last?.city);
+  const place = contextForUser(session.sub, { city: last?.city, state: last?.state });
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-12">
@@ -45,7 +48,7 @@ export default async function WebsiteSeoPage() {
           <p className="mt-4 max-w-3xl text-base leading-7 text-slate-600">
             Enter your own website and we&rsquo;ll check what borrowers and Google see: your title, mobile speed, NMLS ID,
             phone, city, business details for Google, broken links and more. You get a score and a short list of fixes in
-            plain words, most important first.
+            plain words, most important first. Tap &ldquo;Fix it for me&rdquo; and Cerebro writes the fix, ready to copy.
           </p>
           {known.fullName ? (
             <p className="mt-3 text-sm text-slate-500">
@@ -76,6 +79,20 @@ export default async function WebsiteSeoPage() {
             unlockHref={paid ? undefined : "/pricing"}
             unlockLabel="See the plans that include every copy-paste fix"
             canAskCerebro
+            fixEnabled
+            paid={paid}
+            monthlyEmail={last?.monthlyEmail !== false}
+          />
+        </div>
+
+        <div className="mt-8">
+          <CompetitorCheck
+            searchUrl={competitorSearchUrl(place.city, place.state)}
+            place={place.city ? [place.city, place.state].filter(Boolean).join(", ") : undefined}
+            initialUrls={last?.competitorUrls}
+            initialComparison={(last?.competitors as CompetitorComparison | undefined) ?? null}
+            initialCheckedAt={last?.competitorsCheckedAt}
+            hasOwnCheck
           />
         </div>
 

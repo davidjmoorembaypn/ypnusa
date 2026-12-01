@@ -1,4 +1,5 @@
 import { readAgentOnboarding, readDb, writeDb } from "@/lib/db";
+import { generateId } from "@/lib/id";
 import { readLocalListings } from "@/lib/local-listings";
 import type { WebsiteSeoCheckRecord } from "@/lib/types";
 import type { OfficerSiteContext, SeoCheck, SeoReport } from "./analyze";
@@ -102,23 +103,50 @@ export function readLastWebsiteCheck(userId: string): WebsiteSeoCheckRecord | nu
 
 export function saveWebsiteCheck(
   userId: string,
-  input: { url: string; city?: string; state?: string; report: SeoReport },
+  input: { url: string; city?: string; state?: string; report: SeoReport; email?: string; monthly?: boolean },
   now = new Date().toISOString(),
 ): WebsiteSeoCheckRecord {
-  const record: WebsiteSeoCheckRecord = {
-    userId,
-    url: input.url,
-    ...(input.city ? { city: input.city } : {}),
-    ...(input.state ? { state: input.state } : {}),
-    score: input.report.score,
-    checkedAt: now,
-    report: input.report,
-  };
+  let saved: WebsiteSeoCheckRecord | null = null;
   writeDb((db) => {
+    const prior = db.websiteSeoChecks.find((item) => item.userId === userId);
+    const sameSite = prior?.url === input.url;
+    const record: WebsiteSeoCheckRecord = {
+      userId,
+      url: input.url,
+      ...(input.city ? { city: input.city } : {}),
+      ...(input.state ? { state: input.state } : {}),
+      score: input.report.score,
+      checkedAt: now,
+      report: input.report,
+      email: input.email ?? prior?.email,
+      monthlyEmail: prior?.monthlyEmail ?? true,
+      monthlyId: prior?.monthlyId ?? generateId("seom"),
+      ...(sameSite && prior ? { previousScore: prior.score } : {}),
+      ...(input.monthly ? { lastMonthlyAt: now } : prior?.lastMonthlyAt ? { lastMonthlyAt: prior.lastMonthlyAt } : {}),
+      ...(prior?.competitorUrls ? { competitorUrls: prior.competitorUrls } : {}),
+      ...(prior?.competitors !== undefined ? { competitors: prior.competitors, competitorsCheckedAt: prior.competitorsCheckedAt } : {}),
+    };
+    if (!record.email) delete record.email;
     db.websiteSeoChecks = db.websiteSeoChecks.filter((item) => item.userId !== userId);
     db.websiteSeoChecks.push(record);
+    saved = record;
   });
-  return record;
+  return saved!;
+}
+
+/** Changes one officer's saved check: the monthly email setting or the last competitor comparison. */
+export function updateWebsiteCheck(
+  userId: string,
+  update: Partial<Pick<WebsiteSeoCheckRecord, "monthlyEmail" | "competitorUrls" | "competitors" | "competitorsCheckedAt">>,
+): WebsiteSeoCheckRecord | null {
+  let saved: WebsiteSeoCheckRecord | null = null;
+  writeDb((db) => {
+    const record = db.websiteSeoChecks.find((item) => item.userId === userId);
+    if (!record) return;
+    Object.assign(record, update);
+    saved = { ...record };
+  });
+  return saved;
 }
 
 /** Narrow check that a stored report has the shape we expect before showing it. */

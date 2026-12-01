@@ -100,6 +100,8 @@ export interface SeoReport {
   grade: "Strong" | "Good start" | "Needs work";
   checks: SeoCheck[];
   counts: { pass: number; warn: number; fail: number; skip: number };
+  /** What the page says today, so Cerebro can rewrite it. */
+  page?: { title: string; description: string; h1: string; words: number };
 }
 
 const US_STATE_NAMES: Record<string, string> = {
@@ -798,6 +800,7 @@ export function analyzeWebsite(input: AnalyzeInput): SeoReport {
     grade: score >= 85 ? "Strong" : score >= 60 ? "Good start" : "Needs work",
     checks: sorted,
     counts,
+    page: { title: cut(title, 200), description: cut(description, 400), h1: cut(h1s[0] ?? "", 200), words },
   };
 }
 

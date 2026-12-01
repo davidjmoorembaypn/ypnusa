@@ -5,6 +5,8 @@ import { useState } from "react";
 import { CEREBRO_ASK_EVENT } from "@/components/assistant/assistant-chat";
 import { track } from "@/lib/track";
 import type { CheckStatus } from "@/lib/website-seo/analyze";
+import type { FixResult } from "@/lib/website-seo/fix-it";
+import { FIX_FOR_CHECK, FREE_FIX_KINDS } from "@/lib/website-seo/fix-kinds";
 import type { PresentedCheck, PresentedReport } from "@/lib/website-seo/officer";
 
 const STATES =
@@ -67,17 +69,73 @@ function ScoreBadge({ score, grade }: { score: number; grade: string }) {
   );
 }
 
+function FixPanel({ fix }: { fix: FixResult }) {
+  return (
+    <div className="space-y-3 rounded-xl border border-violet-200 bg-white p-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">
+        {fix.source === "cerebro" ? "Written by Cerebro for your site" : "Built from your profile"}
+      </p>
+      <p>{fix.where}</p>
+      {fix.options.map((option) => (
+        <div key={option.label + option.code.slice(0, 20)}>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{option.label}</p>
+            <CopyButton value={option.code} label={`${fix.checkId} ${option.label}`} />
+          </div>
+          <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-800">
+            {option.code}
+          </pre>
+        </div>
+      ))}
+      <p className="text-xs text-slate-500">Read it over and change anything that isn&rsquo;t right for you before it goes on your site.</p>
+    </div>
+  );
+}
+
 function CheckRow(props: {
   check: PresentedCheck;
   unlockHref?: string;
   unlockLabel: string;
   canAskCerebro: boolean;
   siteUrl: string;
+  /** Dashboard only: offer "Fix it for me". */
+  fixEnabled?: boolean;
+  paid?: boolean;
 }) {
   const { check } = props;
   const style = STATUS_STYLE[check.status];
+  const fixKind = FIX_FOR_CHECK[check.id];
+  const canFix = Boolean(props.fixEnabled && fixKind && check.status !== "pass" && check.status !== "skip");
+  const fixLocked = canFix && !props.paid && !FREE_FIX_KINDS.has(fixKind);
   const [open, setOpen] = useState(check.status === "fail");
-  const hasMore = Boolean(check.fix || check.snippet || check.snippetLocked);
+  const [fix, setFix] = useState<FixResult | null>(null);
+  const [fixBusy, setFixBusy] = useState(false);
+  const [fixError, setFixError] = useState<string | null>(null);
+  const hasMore = Boolean(check.fix || check.snippet || check.snippetLocked || canFix);
+
+  async function fixIt() {
+    if (fixBusy) return;
+    setFixBusy(true);
+    setFixError(null);
+    track("website_seo_fix_it", { check: check.id });
+    try {
+      const res = await fetch("/api/website-seo/fix", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ checkId: check.id }),
+      });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; fix?: FixResult } | null;
+      if (!res.ok || !data?.ok || !data.fix) {
+        setFixError(data?.error ?? "Something went wrong writing that fix. Please try again.");
+        return;
+      }
+      setFix(data.fix);
+    } catch {
+      setFixError("We couldn't reach YPN USA just now. Check your connection and try again.");
+    } finally {
+      setFixBusy(false);
+    }
+  }
 
   function askCerebro() {
     const prompt = `My website ${props.siteUrl} failed the "${check.label}" check: ${check.found} Walk me through fixing it step by step in plain words. Ask me which website builder I use if you need to.`;
@@ -111,7 +169,19 @@ function CheckRow(props: {
       {open && hasMore ? (
         <div className="ml-5 mt-3 space-y-3 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
           {check.fix ? <p>{check.fix}</p> : null}
-          {check.snippet ? (
+          {canFix && !fixLocked && !fix ? (
+            <button
+              type="button"
+              onClick={fixIt}
+              disabled={fixBusy}
+              className="rounded-full bg-violet-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-800 disabled:cursor-wait disabled:opacity-70"
+            >
+              {fixBusy ? "Writing your fix…" : "Fix it for me"}
+            </button>
+          ) : null}
+          {fixError ? <p className="rounded-xl bg-rose-50 px-3 py-2 text-rose-800">{fixError}</p> : null}
+          {fix ? <FixPanel fix={fix} /> : null}
+          {check.snippet && !fix ? (
             <div>
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{check.snippet.label}</p>
@@ -122,7 +192,7 @@ function CheckRow(props: {
               </pre>
             </div>
           ) : null}
-          {check.snippetLocked && props.unlockHref ? (
+          {(check.snippetLocked || fixLocked) && props.unlockHref ? (
             <p className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-violet-900">
               A ready-to-paste fix for this is waiting for you.{" "}
               <Link href={props.unlockHref} className="font-semibold underline" onClick={() => track("website_seo_unlock_click", { check: check.id })}>
@@ -134,7 +204,7 @@ function CheckRow(props: {
             <button
               type="button"
               onClick={askCerebro}
-              className="rounded-full bg-violet-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-800"
+              className="rounded-full border border-violet-300 px-4 py-2 text-xs font-semibold text-violet-800 transition hover:bg-violet-50"
             >
               Ask Cerebro to walk me through it
             </button>
@@ -162,6 +232,13 @@ export function WebsiteSeoCheck(props: {
   unlockLabel?: string;
   canAskCerebro?: boolean;
   source: "dashboard" | "public";
+  /** Dashboard: "Fix it for me" buttons, and whether the officer is on a paid plan. */
+  fixEnabled?: boolean;
+  paid?: boolean;
+  /** Dashboard: the monthly re-check email setting. Undefined hides the switch. */
+  monthlyEmail?: boolean;
+  /** Called after each successful check (the dashboard refreshes the competitor section). */
+  onReport?: (report: PresentedReport) => void;
 }) {
   const [url, setUrl] = useState(props.initialUrl ?? "");
   const [city, setCity] = useState(props.initialCity ?? "");
@@ -170,6 +247,30 @@ export function WebsiteSeoCheck(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassed, setShowPassed] = useState(false);
+  const [monthly, setMonthly] = useState(props.monthlyEmail ?? true);
+  const [monthlyNote, setMonthlyNote] = useState<string | null>(null);
+
+  async function toggleMonthly(next: boolean) {
+    setMonthly(next);
+    setMonthlyNote(null);
+    try {
+      const res = await fetch(props.endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ monthlyEmail: next }),
+      });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        setMonthly(!next);
+        setMonthlyNote(data?.error ?? "We couldn't save that. Please try again.");
+        return;
+      }
+      track("website_seo_monthly_toggle", { on: next });
+    } catch {
+      setMonthly(!next);
+      setMonthlyNote("We couldn't save that. Please try again.");
+    }
+  }
 
   async function run(event: React.FormEvent) {
     event.preventDefault();
@@ -193,6 +294,7 @@ export function WebsiteSeoCheck(props: {
         return;
       }
       setReport(data.report);
+      props.onReport?.(data.report);
       setShowPassed(false);
       track("website_seo_check_done", { source: props.source, score: data.report.score });
     } catch {
@@ -314,6 +416,8 @@ export function WebsiteSeoCheck(props: {
                   unlockLabel={props.unlockLabel ?? "Unlock it"}
                   canAskCerebro={Boolean(props.canAskCerebro)}
                   siteUrl={report.finalUrl}
+                  fixEnabled={props.fixEnabled}
+                  paid={props.paid}
                 />
               ))}
             </ul>
@@ -348,6 +452,24 @@ export function WebsiteSeoCheck(props: {
                 </li>
               ))}
             </ul>
+          ) : null}
+
+          {props.monthlyEmail !== undefined ? (
+            <div className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm">
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={monthly}
+                  onChange={(e) => toggleMonthly(e.target.checked)}
+                  className="mt-1 h-4 w-4 accent-violet-700"
+                />
+                <span>
+                  <span className="font-semibold text-slate-900">Re-check my site every month</span>
+                  <span className="block text-slate-600">We&rsquo;ll check this site again in about 30 days and email you the new score and what changed.</span>
+                </span>
+              </label>
+              {monthlyNote ? <p className="mt-2 text-rose-700">{monthlyNote}</p> : null}
+            </div>
           ) : null}
 
           <p className="mt-5 text-xs leading-5 text-slate-500">

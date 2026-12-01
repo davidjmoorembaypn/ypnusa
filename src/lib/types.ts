@@ -940,6 +940,20 @@ export interface WebsiteSeoCheckRecord {
   checkedAt: string;
   /** The full report, as returned by analyzeWebsite in @/lib/website-seo/analyze. */
   report: unknown;
+  /** Where the monthly re-check email goes (the officer's sign-in email). */
+  email?: string;
+  /** False once the officer turns off (or unsubscribes from) the monthly re-check email. */
+  monthlyEmail?: boolean;
+  /** Random id used in the monthly email's unsubscribe link. */
+  monthlyId?: string;
+  /** Score before the latest check, for "up 6 points". */
+  previousScore?: number;
+  /** When the last monthly re-check ran. */
+  lastMonthlyAt?: string;
+  /** Up to 3 competitor websites the officer compared against, and the last comparison. */
+  competitorUrls?: string[];
+  competitors?: unknown;
+  competitorsCheckedAt?: string;
 }
 
 export interface MarketingKitRecord {

@@ -106,6 +106,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
             <Link href="/admin/revenue" className="text-cyan-700 hover:text-teal-600">Revenue</Link>
             <Link href="/admin/cerebro" className="text-cyan-700 hover:text-teal-600">Cerebro activity</Link>
             <Link href="/admin/scarcity-alerts" className="text-cyan-700 hover:text-teal-600">ZIP code alerts</Link>
+            <Link href="/admin/privacy" className="text-cyan-700 hover:text-teal-600">Privacy requests</Link>
           </div>
           <SessionBar />
         </nav>

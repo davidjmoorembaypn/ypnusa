@@ -32,7 +32,7 @@ jobs:
           # Public GA4 measurement ID (not a secret). Next.js inlines NEXT_PUBLIC_* at build time, so it must be
           # set here, not in /etc/ypnusa/app.env. The host CSP must also allow googletagmanager.com and
           # google-analytics.com, or the tag silently never loads.
-          NEXT_PUBLIC_GA_ID: G-Q3V5DC6E80
+          NEXT_PUBLIC_GA_ID: G-CXD3D62J2Q
           # Public Microsoft Clarity project ID (not a secret). Records public marketing pages only
           # (src/lib/clarity.ts); app, admin and borrower pages are never recorded.
           NEXT_PUBLIC_CLARITY_ID: x214y1lr5s

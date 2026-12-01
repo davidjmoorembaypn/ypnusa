@@ -442,6 +442,255 @@ export const BORROWER_ZIP_PAGES: readonly BorrowerZipPageData[] = [
       { name: "Madera County supplemental tax estimator", url: "https://www.maderacounty.com/government/assessor/supplemental-tax-estimator" },
     ],
     sourcesCheckedOn: "2026-12-01",
+  },  {
+    zip: "93277",
+    city: "Visalia",
+    stateCode: "CA",
+    county: "Tulare County",
+    areaLabel: "south and west Visalia",
+    intro:
+      "Buying, getting pre-approved or refinancing in Visalia, ZIP code 93277? Answer a few questions and a licensed mortgage loan officer who serves Visalia will follow up about FHA, VA, conventional, condo and multi-unit options.",
+    localNotes: [
+      {
+        heading: "Two- to four-unit homes",
+        body: "Buying a duplex, triplex or fourplex and living in one unit? FHA and conventional loans can finance two- to four-unit homes you occupy, with higher loan limits than a single-family home. Lenders may count part of the expected rent from the other units toward your income.",
+      },
+      {
+        heading: "Condos and townhomes",
+        body: "For a condo or townhome, the loan depends on the project as well as on you. FHA requires the condo project to be FHA-approved, and lenders review the homeowners association's budget and insurance. Ask for the HOA's name early so the loan officer can check it.",
+      },
+      {
+        heading: "Tulare County parcel records",
+        body: "Before you rely on a tax estimate for a 93277 home, look the parcel up with the Tulare County Assessor. A sale triggers a reassessment, and the supplemental tax bill that follows is often not paid through escrow.",
+      },
+    ],
+    programNotes: {
+      fha: "In 93277, FHA can also finance an owner-occupied duplex to fourplex, up to the higher multi-unit limits for Tulare County.",
+      va: "Veterans can use a VA loan for a two- to four-unit home in Visalia as long as they live in one of the units.",
+      conventional: "Conventional loans are often the choice for a Visalia condo whose project is not FHA-approved.",
+      "first-time": "First-time buyers in south Visalia comparing a condo with a single-family home can ask the loan officer to price both, HOA dues included.",
+      "pre-approval": "If you plan to buy a multi-unit home, tell the loan officer before the pre-approval, because rental income and reserves change the numbers.",
+      refinance: "Owners of Visalia rentals and multi-unit homes can ask what refinance options apply when they no longer live in the property.",
+    },
+    faqs: [
+      {
+        q: "Can I buy a duplex in Visalia with an FHA loan?",
+        a: "Yes, if you will live in one of the units and you and the property meet FHA rules. FHA limits for two- to four-unit homes are higher than for a single-family home, and part of the expected rent may count toward your income.",
+      },
+      {
+        q: "Can I use an FHA loan for a Visalia condo?",
+        a: "Only if the condo project is FHA-approved. A loan officer can check the project, and a conventional loan may work when it is not.",
+      },
+      {
+        q: "Who can help me get a home loan in Visalia 93277?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93277 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "City of Visalia", url: "https://www.visalia.city/" },
+      { name: "Tulare County Assessor: homeowner information", url: "https://tularecounty.ca.gov/assessor/property-information/homeowners" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+    siblingZips: ["93291"],
+  },
+  {
+    zip: "93631",
+    city: "Kingsburg",
+    stateCode: "CA",
+    county: "Fresno County",
+    areaLabel: "Kingsburg, between Fresno and Visalia",
+    intro:
+      "Buying, getting pre-approved or refinancing in Kingsburg, ZIP code 93631? Answer a few questions and a licensed mortgage loan officer who serves Kingsburg will follow up about FHA, conventional, VA and first-time buyer options.",
+    localNotes: [
+      {
+        heading: "Commuting on Highway 99",
+        body: "Kingsburg sits on Highway 99 between Fresno and Visalia, and many buyers commute. Lenders qualify you on your total monthly debts, including car payments, so a new vehicle loan before closing can lower what you qualify for. Hold off on new credit until the loan closes.",
+      },
+      {
+        heading: "Get insurance quotes early",
+        body: "Lenders require homeowners insurance before closing, and in California some insurers have cut back on new policies. Start getting quotes as soon as you are in contract, and ask your agent about the California FAIR Plan if regular coverage is hard to find.",
+      },
+      {
+        heading: "Fresno County records",
+        body: "Kingsburg is in Fresno County. Check the parcel's assessed value and tax details with the Fresno County Assessor, and plan for the supplemental tax bill that usually follows a purchase.",
+      },
+    ],
+    programNotes: {
+      fha: "Kingsburg buyers using FHA should check the Fresno County FHA limit in the local facts below against their price range.",
+      va: "Veterans buying in Kingsburg can have the loan officer request the Certificate of Eligibility at the start.",
+      conventional: "With 5% or more to put down, a conventional loan for a Kingsburg home can carry mortgage insurance that is removed later.",
+      "first-time": "First-time buyers in Kingsburg should keep new credit, like a car loan, on hold until after closing.",
+      "pre-approval": "Your Kingsburg pre-approval assumes your debts stay the same, so tell the loan officer before you take on any new payment.",
+      refinance: "Kingsburg homeowners can ask whether a refinance would lower the payment or remove mortgage insurance once there is enough equity.",
+    },
+    faqs: [
+      {
+        q: "Will a car loan affect my mortgage in Kingsburg?",
+        a: "It can. Lenders count your monthly debts when they decide how much you can borrow, so a new car payment can lower the amount. Avoid new credit until your loan closes.",
+      },
+      {
+        q: "What if I cannot find homeowners insurance for a Kingsburg home?",
+        a: "Start quotes early and ask an agent about other carriers. The California FAIR Plan is a last-resort option, and the California Department of Insurance has guidance on shopping for coverage.",
+      },
+      {
+        q: "Who can help me get a home loan in Kingsburg 93631?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93631 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "Fresno County Assessor", url: "https://www.fresnocountyca.gov/Departments/Assessor" },
+      { name: "California Department of Insurance", url: "https://www.insurance.ca.gov/" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+  },
+  {
+    zip: "93662",
+    city: "Selma",
+    stateCode: "CA",
+    county: "Fresno County",
+    areaLabel: "Selma, the Raisin Capital of the World",
+    intro:
+      "Buying, getting pre-approved or refinancing in Selma, ZIP code 93662? Answer a few questions and a licensed mortgage loan officer who serves Selma will follow up about FHA, conventional, VA and first-time buyer options.",
+    localNotes: [
+      {
+        heading: "Buying with family",
+        body: "Many Selma families buy together. FHA allows a family member who will not live in the home to be a co-borrower, which can help you qualify. Everyone on the loan is responsible for the payment, so make that decision together.",
+      },
+      {
+        heading: "Gift money for the down payment",
+        body: "Down payment money can often come as a gift from a relative. Lenders need a signed gift letter and a paper trail showing the money moving into your account, so do not deposit large amounts of cash without talking to the loan officer first.",
+      },
+      {
+        heading: "Fresno County parcel check",
+        body: "Selma is in Fresno County. Look up the parcel with the Fresno County Assessor before you rely on a tax estimate, and budget for the supplemental tax bill after closing.",
+      },
+    ],
+    programNotes: {
+      fha: "Selma buyers using FHA can add a family member who will not live in the home as a co-borrower, within FHA's rules.",
+      va: "Veterans buying in Selma can start with the Certificate of Eligibility, which the loan officer can usually request for you.",
+      conventional: "Conventional loans also accept gift money from family toward the down payment, with a gift letter.",
+      "first-time": "First-time buyers in Selma getting help from family should talk to the loan officer before the money moves, so it is documented the right way.",
+      "pre-approval": "For your Selma pre-approval, bring two months of bank statements and explain any large deposits up front.",
+      refinance: "Selma homeowners who bought with a family co-borrower can ask whether a refinance could remove them once your income qualifies alone.",
+    },
+    faqs: [
+      {
+        q: "Can my parents help me buy a home in Selma?",
+        a: "Yes. They can give you gift money for the down payment with a signed gift letter, or, with FHA, be a non-occupant co-borrower. Either way, talk to the loan officer before any money moves.",
+      },
+      {
+        q: "Why does the lender ask about large deposits?",
+        a: "Lenders must document where your down payment comes from. A large cash deposit without a paper trail may not count, so keep records and ask first.",
+      },
+      {
+        q: "Who can help me get a home loan in Selma 93662?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93662 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "Fresno County Assessor", url: "https://www.fresnocountyca.gov/Departments/Assessor" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+  },
+  {
+    zip: "93720",
+    city: "Fresno",
+    stateCode: "CA",
+    county: "Fresno County",
+    areaLabel: "north Fresno near Woodward Park",
+    intro:
+      "Buying, getting pre-approved or refinancing in Fresno, ZIP code 93720? Answer a few questions and a licensed mortgage loan officer who serves Fresno will follow up about FHA, conventional, jumbo, VA and refinance options.",
+    localNotes: [
+      {
+        heading: "Conforming or jumbo?",
+        body: "Some north Fresno homes are priced near or above the 2026 conforming loan limit for Fresno County, shown in the local facts below. A loan above that limit is a jumbo loan, which usually needs a larger down payment and more cash reserves. Check your loan amount, not the price, against the limit.",
+      },
+      {
+        heading: "Selling one home to buy the next",
+        body: "Many 93720 buyers are moving up from a home they already own. You can make an offer that depends on selling your current home, or ask the loan officer whether you can qualify with both payments for a short time. Each choice changes how strong your offer looks.",
+      },
+      {
+        heading: "HOA communities",
+        body: "Some north Fresno neighborhoods have homeowners associations. The monthly dues count in the payment a lender uses to qualify you, so get the amount before you make an offer.",
+      },
+    ],
+    programNotes: {
+      fha: "In 93720, check the Fresno County FHA limit below early, because some north Fresno prices are above it.",
+      va: "VA loans for eligible borrowers with full entitlement have no VA loan limit, which can matter for higher-priced north Fresno homes.",
+      conventional: "North Fresno buyers near the conforming limit can sometimes stay under it with a slightly larger down payment and avoid a jumbo loan.",
+      "first-time": "First-time buyers in north Fresno can ask the loan officer to compare FHA, a 3% down conventional loan and any CalHFA help for the same price.",
+      "pre-approval": "If you are selling a home to buy in 93720, tell the loan officer, because your current mortgage counts in the pre-approval until it is paid off.",
+      refinance: "North Fresno homeowners with a jumbo loan can ask whether a refinance into a conforming loan is possible once the balance drops under the limit.",
+    },
+    faqs: [
+      {
+        q: "What is the conforming loan limit in north Fresno?",
+        a: "The 2026 conforming limit for a one-unit home in Fresno County is in the local facts on this page. A loan above it is a jumbo loan, with its own down payment and reserve rules.",
+      },
+      {
+        q: "Can I buy in 93720 before I sell my current home?",
+        a: "Possibly. You can make an offer contingent on selling, or the loan officer can check whether you qualify with both payments for a while. Each option affects your offer and your budget.",
+      },
+      {
+        q: "Who can help me get a home loan in Fresno 93720?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93720 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "City of Fresno", url: "https://www.fresno.gov/" },
+      { name: "Fresno County Assessor", url: "https://www.fresnocountyca.gov/Departments/Assessor" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+  },
+  {
+    zip: "93612",
+    city: "Clovis",
+    stateCode: "CA",
+    county: "Fresno County",
+    areaLabel: "central Clovis",
+    intro:
+      "Buying, getting pre-approved or refinancing in Clovis, ZIP code 93612? Answer a few questions and a licensed mortgage loan officer who serves Clovis will follow up about FHA, conventional, VA, new-construction and refinance options.",
+    localNotes: [
+      {
+        heading: "Check the school district by address",
+        body: "Many families shop in Clovis for its schools. School attendance areas follow the address, not the ZIP code, so confirm the assigned schools for the exact home with the school district before you buy.",
+      },
+      {
+        heading: "Buying from a builder",
+        body: "Builders in the Clovis area sometimes offer incentives for using their preferred lender. You are free to choose your own lender, so compare the full offer, including the rate, fees and the incentive, before you decide.",
+      },
+      {
+        heading: "Fresno County taxes",
+        body: "Clovis is in Fresno County. Check the parcel with the Fresno County Assessor, and ask whether a newer home carries special taxes or assessments, which count in your monthly payment.",
+      },
+    ],
+    programNotes: {
+      fha: "Clovis buyers using FHA should check the Fresno County FHA limit in the local facts below against their price range.",
+      va: "Veterans buying new construction in Clovis can use a VA loan once the home is finished and passes the VA appraisal.",
+      conventional: "Conventional loans are common for new-construction homes in Clovis, especially when buyers have 5% or more to put down.",
+      "first-time": "First-time buyers in Clovis can ask the loan officer to compare a builder's incentive with an outside loan, side by side.",
+      "pre-approval": "Builders in Clovis often ask for a pre-approval before you sign a purchase contract, so get yours before touring model homes.",
+      refinance: "Clovis homeowners can ask whether a refinance would lower the payment or remove mortgage insurance once there is enough equity.",
+    },
+    faqs: [
+      {
+        q: "Do I have to use the builder's lender for a new home in Clovis?",
+        a: "No. A builder may offer incentives for using its preferred lender, but you can choose your own. Compare the total cost of each offer before deciding.",
+      },
+      {
+        q: "Does a Clovis ZIP code guarantee a certain school?",
+        a: "No. School assignments follow the exact address. Check the home's assigned schools with the school district before you buy.",
+      },
+      {
+        q: "Who can help me get a home loan in Clovis 93612?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93612 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "City of Clovis", url: "https://www.clovisca.gov/" },
+      { name: "Fresno County Assessor", url: "https://www.fresnocountyca.gov/Departments/Assessor" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
   },
 ];
 

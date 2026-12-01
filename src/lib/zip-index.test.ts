@@ -134,9 +134,21 @@ describe("ZIP page indexation gate", async () => {
   });
 
   it("describes the page with the 60-day activity wording, within the length limit", async () => {
-    const meta = await generateMetadata({ params: Promise.resolve({ zipcode: "93618" }) });
+    const meta = await generateMetadata({ params: Promise.resolve({ zipcode: "93631" }) });
     assert.match(String(meta.description), /estimated 60-day home-buying activity/);
     assert.ok(String(meta.description).length <= 160, `${String(meta.description).length}`);
+  });
+
+  it("gives borrower pages a home-loan title and description within the length limits", async () => {
+    for (const zipcode of ["93291", "93230", "93274", "93618"]) {
+      const meta = await generateMetadata({ params: Promise.resolve({ zipcode }) });
+      const title = meta.title && typeof meta.title === "object" && "absolute" in meta.title ? meta.title.absolute : String(meta.title);
+      assert.match(String(title), new RegExp(`Home Loans ${zipcode}`), zipcode);
+      assert.ok(String(title).length <= 60, `${zipcode} title ${String(title).length}`);
+      assert.match(String(meta.description), /FHA, VA, conventional, first-time buyer, pre-approval and refinance/, zipcode);
+      assert.ok(String(meta.description).length <= 160, `${zipcode} description ${String(meta.description).length}`);
+      assert.deepEqual(meta.robots, { index: true, follow: true }, zipcode);
+    }
   });
 
   it("uses a clean self-referencing canonical", async () => {

@@ -177,6 +177,166 @@ export const BORROWER_ZIP_PAGES: readonly BorrowerZipPageData[] = [
     sourcesCheckedOn: "2026-12-01",
     siblingZips: ["93277"],
   },
+  {
+    zip: "93230",
+    city: "Hanford",
+    stateCode: "CA",
+    county: "Kings County",
+    areaLabel: "Hanford, the Kings County seat",
+    intro:
+      "Buying or refinancing a home in Hanford, ZIP code 93230? Answer a few questions and a licensed mortgage loan officer who serves Hanford will follow up about VA, FHA, conventional and first-time buyer options.",
+    localNotes: [
+      {
+        heading: "Military moves and VA loans",
+        body: "Naval Air Station Lemoore sits west of Hanford, and many military families buy in the area. If you are moving on orders, tell the loan officer your report date early: the purchase, the VA appraisal and your move have to line up. Veterans who used a VA loan before may still have entitlement left for the next home.",
+      },
+      {
+        heading: "Older homes and FHA rules",
+        body: "Hanford has many older homes near its historic downtown. FHA and VA appraisers look at a home's condition, and for homes built before 1978, peeling or chipping paint usually has to be fixed before closing. Ask for a home inspection early so repairs can be planned into the deal.",
+      },
+      {
+        heading: "Kings County records",
+        body: "Hanford is the Kings County seat. Property tax, parcel and assessment questions go to the Kings County Assessor, and the county reassesses a home when it is sold, which can bring a supplemental tax bill after you close.",
+      },
+    ],
+    programNotes: {
+      fha: "Hanford buyers using FHA should check the Kings County FHA limit in the local facts below against their price range before shopping.",
+      va: "Service members at NAS Lemoore can often start the Certificate of Eligibility and a pre-approval before orders take effect, so they can shop as soon as they arrive.",
+      conventional: "Dual-income military and civilian households in Hanford sometimes compare a conventional loan with a VA loan; the right choice depends on entitlement, down payment and the funding fee.",
+      "first-time":
+        "First-time buyers in Hanford can ask the loan officer to price the same home with FHA, a 3% down conventional loan and any CalHFA help, side by side.",
+      "pre-approval":
+        "If you are relocating to Hanford, a pre-approval before you arrive shows sellers you can close, even when you are buying from out of town.",
+      refinance:
+        "Hanford homeowners with a VA loan can ask about a VA Interest Rate Reduction Refinance Loan (IRRRL), which usually needs less paperwork than a full refinance.",
+    },
+    faqs: [
+      {
+        q: "Can I use a VA loan to buy a home in Hanford near NAS Lemoore?",
+        a: "Yes, if you are eligible for VA home loan benefits and the home meets VA rules. Eligible borrowers can often buy with no down payment and no monthly mortgage insurance, and a VA funding fee may apply unless you are exempt.",
+      },
+      {
+        q: "Will an older Hanford home pass an FHA appraisal?",
+        a: "It can. FHA appraisers check that the home is safe, sound and secure. For homes built before 1978, peeling or chipping paint usually has to be repaired before closing, so an early inspection helps.",
+      },
+      {
+        q: "Who can help me get a home loan in Hanford 93230?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93230 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "Kings County Assessor", url: "https://www.countyofkingsca.gov/departments/general-services/assessor-clerk-recorder/assessor" },
+      { name: "VA home loans", url: "https://www.va.gov/housing-assistance/home-loans/" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+  },
+  {
+    zip: "93274",
+    city: "Tulare",
+    stateCode: "CA",
+    county: "Tulare County",
+    areaLabel: "the city of Tulare",
+    intro:
+      "Buying a home, getting pre-approved or refinancing in Tulare, ZIP code 93274? Answer a few questions and a licensed mortgage loan officer who serves Tulare will follow up about FHA, conventional, VA and first-time buyer options.",
+    localNotes: [
+      {
+        heading: "Farm and dairy income",
+        body: "Dairy and farming are a large part of the Tulare economy. If you own a farm or dairy business, lenders usually ask for two years of personal and business tax returns, including Schedule F, and average the income. Farm employees paid by the season are usually reviewed on a two-year history too.",
+      },
+      {
+        heading: "New homes and community costs",
+        body: "When you look at newer subdivisions in Tulare, ask whether the home has homeowners association dues or a special tax such as a community facilities district. Those costs count in the monthly payment a lender uses to qualify you.",
+      },
+      {
+        heading: "Check the parcel, not just the ZIP code",
+        body: "A 93274 address can be inside Tulare city limits or in unincorporated Tulare County. Which one changes local services and assessments, so look the parcel up with the Tulare County Assessor and the City of Tulare before you rely on an estimate.",
+      },
+    ],
+    programNotes: {
+      fha: "FHA is a common choice for Tulare buyers with a smaller down payment. Check the Tulare County FHA limit in the local facts below against the price of the home.",
+      va: "Veterans buying in Tulare can ask the loan officer to request the Certificate of Eligibility first, so the VA loan is ready when you find a home.",
+      conventional: "Tulare buyers with steady income and 5% or more to put down often compare a conventional loan, since its mortgage insurance can be removed later.",
+      "first-time":
+        "If this is your first home in Tulare, bring two years of W-2s or tax returns to the first call, especially if your hours or pay change with the season.",
+      "pre-approval":
+        "Self-employed farm and dairy owners should expect the pre-approval to take longer, because the lender reviews business returns as well as personal ones.",
+      refinance:
+        "Tulare homeowners who bought with FHA sometimes refinance to a conventional loan once they have enough equity, to stop paying FHA mortgage insurance.",
+    },
+    faqs: [
+      {
+        q: "Can I get a mortgage in Tulare if my income comes from a dairy or farm?",
+        a: "Yes. Lenders usually average two years of income from your tax returns, including Schedule F for farm income, and may ask for business returns if you own the operation. Seasonal workers are usually reviewed on a two-year history.",
+      },
+      {
+        q: "Do newer Tulare homes have extra monthly costs?",
+        a: "Some do. Homes in newer subdivisions can carry homeowners association dues or a special tax such as a community facilities district. Ask for those amounts before you make an offer, because they affect how much you qualify for.",
+      },
+      {
+        q: "Who can help me get a home loan in Tulare 93274?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93274 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "City of Tulare", url: "https://www.tulare.ca.gov/" },
+      { name: "Tulare County Assessor: homeowner information", url: "https://tularecounty.ca.gov/assessor/property-information/homeowners" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+  },
+  {
+    zip: "93618",
+    city: "Dinuba",
+    stateCode: "CA",
+    county: "Tulare County",
+    areaLabel: "Dinuba and the north end of Tulare County",
+    intro:
+      "Buying or refinancing a home in Dinuba, ZIP code 93618? Answer a few questions and a licensed mortgage loan officer who serves Dinuba will follow up about FHA, conventional, VA, USDA and first-time buyer options.",
+    localNotes: [
+      {
+        heading: "Near the county line",
+        body: "Dinuba is in Tulare County, while neighboring Reedley is in Fresno County. If you are shopping in both towns, the property tax rates, special assessments and some local programs come from different counties, so compare each home with its own county's records.",
+      },
+      {
+        heading: "Check USDA eligibility",
+        body: "USDA home loans can allow no down payment in eligible rural areas, for buyers under the program's income limits. Some homes in and around Dinuba may qualify. The USDA property eligibility site shows whether a specific address does.",
+      },
+      {
+        heading: "A smaller market",
+        body: "Dinuba has fewer homes for sale at any one time than Fresno or Visalia, so a good home can go quickly. Getting pre-approved before you start looking lets you make an offer when the right one comes up.",
+      },
+    ],
+    programNotes: {
+      fha: "Many Dinuba buyers use FHA for its lower down payment. Check the Tulare County FHA limit in the local facts below against your price range.",
+      va: "Veterans buying in Dinuba can start with the Certificate of Eligibility, which the loan officer can usually request for you.",
+      conventional: "If you have 5% or more to put down, ask the loan officer to compare a conventional loan, whose mortgage insurance can be removed later.",
+      "first-time":
+        "Dinuba first-time buyers can ask the loan officer to compare FHA, USDA if the address is eligible, a 3% down conventional loan and any CalHFA help for the same home.",
+      "pre-approval":
+        "With fewer listings in Dinuba, have your pre-approval letter ready before you tour homes, so you can offer the same day if you need to.",
+      refinance:
+        "Dinuba homeowners who bought with FHA or USDA can ask whether a refinance would lower the payment or remove mortgage insurance once there is enough equity.",
+    },
+    faqs: [
+      {
+        q: "Can I buy a home in Dinuba with no money down?",
+        a: "Possibly. USDA loans can allow no down payment for eligible buyers in eligible rural areas, and VA loans can for eligible veterans and service members. Check the address on the USDA property eligibility site and ask the loan officer which programs fit you.",
+      },
+      {
+        q: "Is Dinuba in Tulare County or Fresno County?",
+        a: "Dinuba is in Tulare County. Nearby Reedley is in Fresno County, so homes a few miles apart can have different county taxes and programs.",
+      },
+      {
+        q: "Who can help me get a home loan in Dinuba 93618?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93618 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "City of Dinuba", url: "https://www.dinuba.org/" },
+      { name: "Tulare County Assessor: homeowner information", url: "https://tularecounty.ca.gov/assessor/property-information/homeowners" },
+      { name: "USDA property eligibility site", url: "https://eligibility.sc.egov.usda.gov" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+  },
 ];
 
 const BY_ZIP = new Map(BORROWER_ZIP_PAGES.map((page) => [page.zip, page]));

@@ -126,7 +126,7 @@ ${src("https://www.housingwire.com/articles/buy-mortgage-leads/", "HousingWire: 
 export const ZIP_CODE_LEAD_CHECKLIST: BlogPost = {
   slug: "what-to-check-before-buying-mortgage-leads-in-a-zip-code",
   title: "What to Check Before You Pay for Mortgage Leads in a ZIP Code",
-  metaTitle: "What to Check Before Paying for Mortgage Leads in a ZIP Code | YPN USA",
+  metaTitle: "Buying Mortgage Leads? What to Check First | YPN USA",
   description:
     "Before paying for mortgage leads in a ZIP code, check local loan demand in HMDA data, your license, who else gets the leads, how consent was collected and the contract terms.",
   date: DATE,

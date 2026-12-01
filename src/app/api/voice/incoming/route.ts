@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { logApiError } from "@/lib/http";
-import { APP_SITE_URL } from "@/lib/site";
-import { gatherSpeechTwiml, REJECT_TWIML, validateTwilioSignature } from "@/lib/voice/twilio";
+import { gatherSpeechTwiml, REJECT_TWIML, isSignedVoiceRequest, voiceUrl } from "@/lib/voice/twilio";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +12,7 @@ const TWIML_HEADERS = { "Content-Type": "text/xml" };
 
 /**
  * Twilio's Voice webhook for an inbound call — configure this exact URL
- * (https://app.ypnus.com/api/voice/incoming) as the phone number's "A call
+ * (https://ypnus.com/api/voice/incoming) as the phone number's "A call
  * comes in" webhook in the Twilio console. See docs/voice-assistant.md.
  *
  * This route never calls the AI provider itself — it just plays a static
@@ -31,18 +30,16 @@ export async function POST(request: Request) {
       if (typeof value === "string") params[key] = value;
     }
 
-    const incoming = new URL(request.url);
-    const fullUrl = `${APP_SITE_URL}${incoming.pathname}${incoming.search}`;
     const signature = request.headers.get("x-twilio-signature");
 
-    if (!validateTwilioSignature(fullUrl, params, signature, authToken)) {
+    if (!isSignedVoiceRequest(request.url, params, signature, authToken)) {
       // Fails closed whether the cause is a bad signature or TWILIO_AUTH_TOKEN
       // simply not being configured yet — never run the greeting/Gather loop
       // for a request that isn't verified as genuinely from Twilio.
       return new NextResponse(REJECT_TWIML, { status: authToken ? 403 : 503, headers: TWIML_HEADERS });
     }
 
-    const actionUrl = `${APP_SITE_URL}/api/voice/respond`;
+    const actionUrl = voiceUrl(`/api/voice/respond`);
     return new NextResponse(gatherSpeechTwiml(GREETING, actionUrl), { headers: TWIML_HEADERS });
   } catch (error) {
     logApiError("/api/voice/incoming", error);

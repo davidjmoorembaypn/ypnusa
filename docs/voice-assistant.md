@@ -8,10 +8,10 @@ and scheduling meetings with a loan officer, all by voice.
 
 ```
 Caller dials the YPN USA number
-  → Twilio POSTs to https://app.ypnus.com/api/voice/incoming
+  → Twilio POSTs to https://ypnus.com/api/voice/incoming
   → static greeting + <Gather input="speech"> (Twilio does the speech-to-text)
   → caller speaks
-  → Twilio POSTs the transcript to https://app.ypnus.com/api/voice/respond?sid=<session>
+  → Twilio POSTs the transcript to https://ypnus.com/api/voice/respond?sid=<session>
   → runAssistantTurn() — the SAME chat-agent.ts brain the web widget uses,
     mode "lead_qualification" (territory check, lead capture, scheduling,
     explainer-video lookup all available)
@@ -81,7 +81,7 @@ that can't be done from code.
    paste it into chat**.
 4. **Point the number at this app**: on the phone number's configuration
    page, under "Voice Configuration" → "A call comes in", set:
-   - Webhook: `https://app.ypnus.com/api/voice/incoming`
+   - Webhook: `https://ypnus.com/api/voice/incoming`
    - HTTP method: `POST`
 5. Call the number. First turn is a static greeting; every turn after that
    is the real AI assistant.

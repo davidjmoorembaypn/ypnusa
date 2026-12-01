@@ -5,10 +5,12 @@ import {
   dialStatusTwiml,
   dialTwiml,
   gatherSpeechTwiml,
+  isSignedVoiceRequest,
   REJECT_TWIML,
   sayAndHangupTwiml,
   toSpeakableText,
   validateTwilioSignature,
+  voiceUrl,
 } from "./twilio";
 
 /**
@@ -135,5 +137,32 @@ describe("TwiML builders", () => {
       assert.match(xml, /No one&apos;s available/);
       assert.match(xml, /<Hangup\/>/);
     }
+  });
+});
+
+describe("voice webhook host", () => {
+  const token = "test-token";
+  const params = { CallSid: "CA123", From: "+15555550100" };
+
+  it("builds Twilio action URLs on the live ypnus.com host", () => {
+    assert.equal(voiceUrl("/api/voice/respond?sid=abc"), "https://ypnus.com/api/voice/respond?sid=abc");
+  });
+
+  it("accepts a request Twilio signed for ypnus.com", () => {
+    const url = "https://ypnus.com/api/voice/respond?sid=abc";
+    const sig = referenceTwilioSignature(url, params, token);
+    assert.equal(isSignedVoiceRequest("http://127.0.0.1:3000/api/voice/respond?sid=abc", params, sig, token), true);
+  });
+
+  it("still accepts a request signed for app.ypnus.com", () => {
+    const sig = referenceTwilioSignature("https://app.ypnus.com/api/voice/incoming", params, token);
+    assert.equal(isSignedVoiceRequest("http://127.0.0.1:3000/api/voice/incoming", params, sig, token), true);
+  });
+
+  it("rejects a bad signature or a missing token", () => {
+    const sig = referenceTwilioSignature("https://evil.example/api/voice/incoming", params, token);
+    assert.equal(isSignedVoiceRequest("http://127.0.0.1:3000/api/voice/incoming", params, sig, token), false);
+    const good = referenceTwilioSignature("https://ypnus.com/api/voice/incoming", params, token);
+    assert.equal(isSignedVoiceRequest("http://127.0.0.1:3000/api/voice/incoming", params, good, undefined), false);
   });
 });

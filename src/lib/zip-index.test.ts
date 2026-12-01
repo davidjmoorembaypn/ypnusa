@@ -134,13 +134,13 @@ describe("ZIP page indexation gate", async () => {
   });
 
   it("describes the page with the 60-day activity wording, within the length limit", async () => {
-    const meta = await generateMetadata({ params: Promise.resolve({ zipcode: "93631" }) });
+    const meta = await generateMetadata({ params: Promise.resolve({ zipcode: "93711" }) });
     assert.match(String(meta.description), /estimated 60-day home-buying activity/);
     assert.ok(String(meta.description).length <= 160, `${String(meta.description).length}`);
   });
 
   it("gives borrower pages a home-loan title and description within the length limits", async () => {
-    for (const zipcode of ["93291", "93230", "93274", "93618", "93654", "93637"]) {
+    for (const zipcode of ["93291", "93230", "93274", "93618", "93654", "93637", "93277", "93631", "93662", "93720", "93612"]) {
       const meta = await generateMetadata({ params: Promise.resolve({ zipcode }) });
       const title = meta.title && typeof meta.title === "object" && "absolute" in meta.title ? meta.title.absolute : String(meta.title);
       assert.match(String(title), new RegExp(`Home Loans ${zipcode}`), zipcode);

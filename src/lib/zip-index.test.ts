@@ -140,7 +140,7 @@ describe("ZIP page indexation gate", async () => {
   });
 
   it("gives borrower pages a home-loan title and description within the length limits", async () => {
-    for (const zipcode of ["93291", "93230", "93274", "93618"]) {
+    for (const zipcode of ["93291", "93230", "93274", "93618", "93654", "93637"]) {
       const meta = await generateMetadata({ params: Promise.resolve({ zipcode }) });
       const title = meta.title && typeof meta.title === "object" && "absolute" in meta.title ? meta.title.absolute : String(meta.title);
       assert.match(String(title), new RegExp(`Home Loans ${zipcode}`), zipcode);

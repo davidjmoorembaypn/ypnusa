@@ -9,6 +9,7 @@ import {
   readLastWebsiteCheck,
   saveWebsiteCheck,
   storedReport,
+  updateWebsiteCheck,
 } from "@/lib/website-seo/officer";
 import { runWebsiteCheck, WebsiteCheckError } from "@/lib/website-seo/run";
 
@@ -28,6 +29,7 @@ export async function GET() {
   const report = storedReport(last);
   return jsonOk({
     last: last && report ? { url: last.url, city: last.city, state: last.state, report: presentReport(report, paid, last.checkedAt) } : null,
+    monthlyEmail: last?.monthlyEmail !== false,
     paid,
   });
 }
@@ -40,6 +42,14 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return jsonError("Authentication required.", 401, "UNAUTHORIZED");
   const paid = isPaidEntitlement(resolveEntitlement(session));
+
+  const parsedBody = await parseJsonBody(request.clone());
+  // { monthlyEmail: boolean } alone turns the monthly re-check email on or off.
+  if (parsedBody.ok && isRecord(parsedBody.data) && typeof parsedBody.data.monthlyEmail === "boolean" && !("url" in parsedBody.data)) {
+    const updated = updateWebsiteCheck(session.sub, { monthlyEmail: parsedBody.data.monthlyEmail });
+    if (!updated) return jsonError("Check your website first, then choose the monthly email.", 400, "NO_CHECK");
+    return jsonOk({ monthlyEmail: updated.monthlyEmail !== false });
+  }
 
   const limited = paid
     ? rateLimit(`website-seo:${session.sub}`, PAID_HOURLY_CHECKS, 60 * 60_000)
@@ -64,7 +74,7 @@ export async function POST(request: Request) {
   try {
     const context = contextForUser(session.sub, place);
     const report = await runWebsiteCheck(body.url, { mode: "full", context });
-    const saved = saveWebsiteCheck(session.sub, { url: report.url, city: place.city, state: place.state, report });
+    const saved = saveWebsiteCheck(session.sub, { url: report.url, city: place.city, state: place.state, report, email: session.email });
     return jsonOk({ report: presentReport(report, paid, saved.checkedAt), paid });
   } catch (error) {
     if (error instanceof WebsiteCheckError) return jsonError(error.message, 422, error.code);

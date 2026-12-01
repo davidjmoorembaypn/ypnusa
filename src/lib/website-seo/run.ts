@@ -95,6 +95,51 @@ export function robotsBlocksAll(robots: string): boolean {
   return false;
 }
 
+/**
+ * True when robots.txt shuts our checker out of the home page: the group for our user agent
+ * ("YPNUSA-SiteCheck") if there is one, otherwise the "*" group, says "Disallow: /".
+ */
+export function robotsDisallowsChecker(robots: string, token = "ypnusa-sitecheck"): boolean {
+  const groups: { agents: string[]; disallowRoot: boolean }[] = [];
+  let current: { agents: string[]; disallowRoot: boolean } | null = null;
+  let lastWasAgent = false;
+  for (const rawLine of robots.split(/\r?\n/)) {
+    const line = rawLine.replace(/#.*/, "").trim();
+    if (!line) continue;
+    const [field, ...rest] = line.split(":");
+    const key = field.trim().toLowerCase();
+    const value = rest.join(":").trim();
+    if (key === "user-agent") {
+      if (!lastWasAgent || !current) {
+        current = { agents: [], disallowRoot: false };
+        groups.push(current);
+      }
+      current.agents.push(value.toLowerCase());
+      lastWasAgent = true;
+      continue;
+    }
+    lastWasAgent = false;
+    if (current && key === "disallow" && value === "/") current.disallowRoot = true;
+  }
+  const mine = groups.find((g) => g.agents.some((a) => a !== "*" && token.includes(a)));
+  const star = groups.find((g) => g.agents.includes("*"));
+  return Boolean((mine ?? star)?.disallowRoot);
+}
+
+/** Polite check before reading someone else's site: does its robots.txt let us read the home page? */
+export async function robotsAllowsChecker(url: string, fetchPage: typeof safeFetch = safeFetch): Promise<boolean> {
+  const parsed = normalizeWebsiteUrl(url);
+  if (!parsed) return false;
+  try {
+    const res = await fetchPage(`${parsed.origin}/robots.txt`, { timeoutMs: 6_000, maxBytes: 500_000 });
+    if (res.status !== 200 || /<html/i.test(res.body)) return true;
+    return !robotsDisallowsChecker(res.body);
+  } catch {
+    // No robots.txt we can read: the web's convention is that reading is allowed.
+    return true;
+  }
+}
+
 async function fullExtras(finalUrl: string, html: string, fetchPage: typeof safeFetch): Promise<FullCheckExtras> {
   const origin = new URL(finalUrl).origin;
   const small: SafeFetchOptions = { timeoutMs: 8_000, maxBytes: 1_000_000 };

@@ -327,6 +327,15 @@ export function publicOfficerPageForUser(userId: string): PublicOfficerPage | nu
   return publicOfficerPageFor(readDb().agentOnboarding.find((record) => record.userId === userId));
 }
 
+/** The live public page of the loan officer who holds this ZIP code, or null when nobody does. */
+export function publicOfficerPageForZip(zip: string): PublicOfficerPage | null {
+  for (const record of readDb().agentOnboarding) {
+    const page = publicOfficerPageFor(record);
+    if (page?.zips.includes(zip)) return page;
+  }
+  return null;
+}
+
 export function officerPagePath(slug: string): string {
   return `/lo/${slug}`;
 }

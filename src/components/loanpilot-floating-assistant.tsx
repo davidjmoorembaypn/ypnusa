@@ -7,6 +7,7 @@ import { useStageTracking } from "@/lib/hooks/useStageTracking";
 import { postJson } from "@/lib/client-api";
 import { formatDateTime } from "@/lib/format";
 import { marketingUrl } from "@/lib/site";
+import { track } from "@/lib/track";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 type Bubble = { id: string; role: "assistant" | "user" | "system"; body: string };
@@ -246,6 +247,8 @@ export function MortgageIntakeChat(props: {
       if (snapshot.ok && !completedTrackedRef.current) {
         completedTrackedRef.current = true;
         void trackStage("completed_signup");
+        // GA4 key event: a borrower finished the intake (lead created and routed).
+        track("generate_lead", { method: "borrower_intake", source: funnel, zip: prefillZip, brand });
       }
     } else {
       setSlots([]);

@@ -69,7 +69,11 @@
     ProxyPassReverse /wp-content/ https://@WP_ORIGIN_HOST@/wp-content/
     ProxyPass        /wp-includes/ https://@WP_ORIGIN_HOST@/wp-includes/
     ProxyPassReverse /wp-includes/ https://@WP_ORIGIN_HOST@/wp-includes/
-    ProxyPassMatch   "^/((lo-[A-Za-z0-9_-]+|check-zip|pricing|onboarding|ypn-ai-borrower-intake|predictive-intelligence)\.html)$" "https://@WP_ORIGIN_HOST@/$1"
+    # Old static pages still served from the WordPress host. pricing, check-zip, onboarding,
+    # predictive-intelligence, lo-signup, lo-dashboard and lo-website-builder .html duplicated
+    # native pages (Search Console: duplicates / broken redirect to app.ypnus.com), so they now
+    # fall through to the app, which 308s each to its native page (src/content/legacy-redirects.json).
+    ProxyPassMatch   "^/((lo-(?!(?:signup|dashboard|website-builder)\.html$)[A-Za-z0-9_-]+|ypn-ai-borrower-intake)\.html)$" "https://@WP_ORIGIN_HOST@/$1"
 
     # --- Everything else: the Next.js app ---
     ProxyPass        / http://127.0.0.1:3000/

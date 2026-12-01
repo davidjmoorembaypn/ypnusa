@@ -909,6 +909,20 @@ export interface LocalListingsRecord {
   updatedAt: string;
 }
 
+/** The last website SEO check a loan officer ran on their own site (/dashboard/website-seo). */
+export interface WebsiteSeoCheckRecord {
+  userId: string;
+  /** The address they checked, normalized. */
+  url: string;
+  /** City and state they asked us to look for, when they typed them in the form. */
+  city?: string;
+  state?: string;
+  score: number;
+  checkedAt: string;
+  /** The full report, as returned by analyzeWebsite in @/lib/website-seo/analyze. */
+  report: unknown;
+}
+
 export interface MarketingKitRecord {
   userId: string;
   /** Host of the first outside website seen showing the officer's badge (from the image request's Referer). */
@@ -1011,4 +1025,5 @@ export interface DbShape {
   marketingKits: MarketingKitRecord[];
   zipScarcityEvents: ZipScarcityEventRecord[];
   localListings: LocalListingsRecord[];
+  websiteSeoChecks: WebsiteSeoCheckRecord[];
 }

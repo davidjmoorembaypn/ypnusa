@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 const ERROR_MESSAGES: Record<string, string> = {
   expired: "That sign-in link expired. Enter your email for a fresh one.",
   used: "That sign-in link was already used. Enter your email for a fresh one.",
+  suspended: "This account is paused. Email support@ypnus.com and we'll sort it out.",
   invalid: "That sign-in link isn't valid. Enter your email for a fresh one.",
   failed: "We couldn't sign you in just now. Please try again.",
 };

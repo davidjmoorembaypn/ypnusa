@@ -5,6 +5,7 @@ import type { Stats } from "fs";
 import path from "path";
 import type {
   MloDripEnrollmentRecord,
+  AdminAuditRecord,
   AccountRecord,
   LoginTokenRecord,
   StarterKitRecord,
@@ -254,6 +255,7 @@ const emptyDb = (): DbShape => ({
   marketingKits: [],
   zipScarcityEvents: [],
   localListings: [],
+  adminAudit: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -338,6 +340,7 @@ function normalize(snapshot: unknown): DbShape {
       hideAddress: record.hideAddress === true,
       done: arrayOrEmpty<string>(record.done).filter((id) => typeof id === "string"),
     })),
+    adminAudit: arrayOrEmpty<AdminAuditRecord>(parsed.adminAudit),
   };
 }
 

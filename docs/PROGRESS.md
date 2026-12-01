@@ -68,7 +68,7 @@ Last updated: 2026-11-10.
   /vs/lendware, /vs/leadpops (facts from each site, checked 2026-11-10), BNTouch moved to /vs/bntouch.
 - No launch timeframes ("Live in 48 Hours", "48hr", "live in 60 seconds") and no "70%+ of borrowers" stat.
 - GA4 measurement ID changed to G-Q3V5DC6E80 (the "YPNUS.COM - GA4" property) in the release build.
-- Dec 1, 2026: GA4 measurement ID changed to G-CXD3D62J2Q (the "YPN USA" property David uses, stream www.ypnus.com).
+- Dec 1, 2026: GA4 sends every visit to both G-Q3V5DC6E80 (YPNUS.COM - GA4) and G-CXD3D62J2Q (YPN USA, stream www.ypnus.com).
 
 ## Blockers
 

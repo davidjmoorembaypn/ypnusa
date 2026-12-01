@@ -18,7 +18,7 @@ export async function sendServerFunnelEvent(
   const clean = sanitizeFunnelParams(params);
   try {
     console.info(JSON.stringify({ funnel: name, ...clean }));
-    const measurementId = process.env.NEXT_PUBLIC_GA_ID?.trim();
+    const measurementId = process.env.NEXT_PUBLIC_GA_ID?.split(",")[0]?.trim();
     const apiSecret = process.env.GA_MEASUREMENT_API_SECRET?.trim();
     if (!measurementId || !apiSecret) return;
     const digest = createHash("sha256").update(`ypnus-funnel:${subjectId}`).digest();

@@ -76,7 +76,12 @@ const jsonLd = {
 };
 
 // GA4 stays off until NEXT_PUBLIC_GA_ID is set AND the host CSP allows googletagmanager.com / google-analytics.com.
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim();
+// One ID, or several separated by commas: each Google Analytics property then gets every visit.
+const GA_IDS = (process.env.NEXT_PUBLIC_GA_ID ?? "")
+  .split(",")
+  .map((id) => id.trim())
+  .filter((id) => /^G-[A-Z0-9]+$/.test(id));
+const GA_ID = GA_IDS[0];
 // Microsoft Clarity stays off until NEXT_PUBLIC_CLARITY_ID is set at build time (public project ID, not a secret).
 const CLARITY_ID = normalizeClarityId(process.env.NEXT_PUBLIC_CLARITY_ID);
 
@@ -103,7 +108,7 @@ export default function RootLayout({
                 Accepted trade-off: a visitor who leaves before then sends none of the queued events. */}
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />
             <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());${GA_IDS.map((id) => `gtag('config','${id}');`).join("")}`}
             </Script>
           </>
         ) : null}

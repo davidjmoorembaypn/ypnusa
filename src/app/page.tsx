@@ -14,7 +14,7 @@ import { FaqAccordion } from "@/components/homepage/faq-accordion";
 import { StickyZipBar } from "@/components/homepage/sticky-zip-bar";
 import { MobileCollapse } from "@/components/homepage/mobile-collapse";
 import { TrackedAnchor } from "@/components/homepage/tracked-anchor";
-import { BTN_PRIMARY, EYEBROW, H2, LINK } from "@/components/homepage/ui";
+import { BTN_ACCENT, BTN_PRIMARY, EYEBROW, H2, LINK } from "@/components/homepage/ui";
 import { YouTubeFacade } from "@/components/youtube-facade";
 import { EXPLAINER_VIDEO, explainerVideoJsonLd } from "@/lib/explainer-video";
 import { FOUNDER_ID, faqJsonLd, jsonLdScript, liveHeadline, marketingMetadata, softwareApplicationJsonLd } from "@/lib/seo";
@@ -60,6 +60,14 @@ const NEVER = [
   "Make credit decisions",
   "Give legal or tax advice",
   "Send a borrower to another lender",
+];
+
+/** Proof strip under the hero. Every figure restates FOUNDER_CREDENTIALS and the licenses shown on this page. */
+const HERO_PROOF: ReadonlyArray<[string, string]> = [
+  ["Experience", "25+ years"],
+  ["Loans closed", "2,000+"],
+  ["Formerly", "Chase & Wells Fargo"],
+  ["Licensed", `NMLS #${NMLS_ID}`],
 ];
 
 /** Trust row under the hero copy. Every line restates terms already on /pricing. */
@@ -176,7 +184,8 @@ const HOME_WEBPAGE_JSON_LD = {
   inLanguage: "en-US",
 };
 
-const CARD = "rounded-3xl border border-slate-200 bg-white p-6 shadow-sm";
+const CARD =
+  "rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_18px_40px_-24px_rgb(15_23_42/0.18)]";
 const SUBTLE_LINKS = "mt-4 text-sm text-slate-700";
 
 export default function Home() {
@@ -190,39 +199,44 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(softwareApplicationJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(FAQ)) }} />
 
-      {/* HERO: the video fills the whole section and plays behind the copy, with no
-          panel or gradient over it. A soft text shadow (not a backing) keeps the white
-          copy readable on the footage; the slate-900 fill shows only until the poster
-          paints. The ZIP code checker keeps its own white card because it is a form. */}
-      <section id="hero" className="relative isolate overflow-hidden border-b border-slate-200 bg-slate-900">
+      {/* HERO: the neighborhood video fills the whole section and plays behind the copy
+          (a portrait loop on phones). A graded scrim keeps the side with the copy dark and
+          the houses clear, and a light text shadow backs it up; the ink fill shows only
+          until the poster paints. The ZIP code checker sits in a glass frame because it is
+          the page's main form. */}
+      <section id="hero" className="relative isolate overflow-hidden bg-[#070a1a]">
         <div className="absolute inset-0 -z-10">
           <HeroVideo />
+          <div aria-hidden className="ypn-hero-overlay pointer-events-none absolute inset-0" />
         </div>
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-4 py-12 sm:px-8 sm:py-16 lg:min-h-[35rem] lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-14 lg:gap-y-5 lg:px-14 lg:py-20">
-          <div data-cerebro-avoid="" className="max-w-lg [text-shadow:0_1px_3px_rgb(2_6_23/0.9),0_2px_18px_rgb(2_6_23/0.7)] lg:col-start-1 lg:row-start-1 lg:self-end">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-100">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-7 px-4 pb-12 pt-10 sm:px-8 sm:py-16 lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-16 lg:gap-y-6 lg:px-14 lg:py-24">
+          <div data-cerebro-avoid="" className="max-w-xl [text-shadow:0_1px_2px_rgb(2_6_23/0.6),0_2px_14px_rgb(2_6_23/0.45)] lg:col-start-1 lg:row-start-1 lg:self-end">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-50 [text-shadow:none]">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgb(52_211_153/0.25)]" />
               For licensed mortgage loan officers nationwide
             </p>
-            <h1 className="mt-3 text-balance text-3xl font-semibold leading-tight text-white sm:text-4xl lg:text-5xl">
+            <h1 className="mt-4 text-balance text-[2rem] font-semibold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[3.5rem] lg:leading-[1.04]">
               {liveHeadline("/") ?? HOMEPAGE_HEADLINE}{" "}
-              <span className="text-violet-200">Cerebro answers your borrowers 24/7.</span>
+              <span className="bg-gradient-to-r from-violet-200 via-fuchsia-100 to-amber-100 bg-clip-text text-transparent [text-shadow:none]">
+                Cerebro answers your borrowers 24/7.
+              </span>
             </h1>
 
-            <p className="mt-4 max-w-md text-base font-medium leading-7 text-white">
+            <p className="mt-5 max-w-lg text-base font-medium leading-7 text-white/95 sm:text-lg sm:leading-8">
               Cerebro, your AI assistant, answers and qualifies borrowers day and night and hands the ready ones to you.
               Leads stay yours, even if you switch brokerages.
             </p>
           </div>
 
-          <div id="claim" className="relative w-full max-w-sm scroll-mt-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+          <div id="claim" className="relative w-full max-w-md scroll-mt-24 rounded-[1.9rem] border border-white/25 bg-white/10 p-1.5 shadow-2xl shadow-black/40 backdrop-blur-sm lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
             <TerritoryClaim source="hero" />
           </div>
 
           {/* After the ZIP code card on phones (so the card stays near the top), under the copy on desktop. */}
-          <div data-cerebro-avoid="" className="max-w-lg [text-shadow:0_1px_3px_rgb(2_6_23/0.9),0_2px_18px_rgb(2_6_23/0.7)] lg:col-start-1 lg:row-start-2 lg:self-start">
-            <ul className="flex max-w-md flex-wrap gap-x-4 gap-y-1.5 text-[13px] font-semibold text-white" aria-label="How the ZIP code works">
+          <div data-cerebro-avoid="" className="max-w-xl [text-shadow:0_1px_2px_rgb(2_6_23/0.6),0_2px_14px_rgb(2_6_23/0.45)] lg:col-start-1 lg:row-start-2 lg:self-start">
+            <ul className="flex max-w-xl flex-wrap gap-2 text-[13px] font-semibold text-white" aria-label="How the ZIP code works">
               {HERO_TRUST.map((item) => (
-                <li key={item} className="flex items-center gap-1.5">
+                <li key={item} className="flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/35 px-3 py-1.5 backdrop-blur-sm">
                   <span aria-hidden className="text-emerald-300">✓</span>
                   {item}
                 </li>
@@ -241,8 +255,20 @@ export default function Home() {
         </div>
       </section>
 
+      {/* TRUST STRIP: the founder facts already shown further down the page, up front. */}
+      <section aria-label="Who built YPN USA" className="ypn-ink-band border-t border-white/10 text-white">
+        <dl className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-x-6 gap-y-5 px-4 py-7 sm:px-8 md:grid-cols-4 lg:px-14">
+          {HERO_PROOF.map(([label, value]) => (
+            <div key={label} className="border-l border-white/15 pl-4">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-200">{label}</dt>
+              <dd className="mt-1 text-lg font-semibold tracking-tight text-white sm:text-xl">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
       {/* LIVE CEREBRO */}
-      <section id="cerebro" className="scroll-mt-24 border-y border-slate-200 bg-slate-50 py-12 md:py-16">
+      <section id="cerebro" className="scroll-mt-24 border-b border-slate-200 bg-white py-14 md:py-20">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <p className={EYEBROW}>Interactive Cerebro example</p>
@@ -308,22 +334,27 @@ export default function Home() {
       <HowItWorks />
 
       {/* OBJECTIONS: the three questions loan officers ask before they check a ZIP code. */}
-      <section id="why-ypn" aria-labelledby="why-ypn-heading" className="bg-white py-12 md:py-16">
+      <section id="why-ypn" aria-labelledby="why-ypn-heading" className="ypn-ink-band py-16 text-white md:py-24">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className={EYEBROW}>Before you check your ZIP code</p>
-            <h2 id="why-ypn-heading" className={`mt-3 ${H2}`}>Exclusive leads, no setup, your license</h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-200">Before you check your ZIP code</p>
+            <h2 id="why-ypn-heading" className="mt-3 text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
+              Exclusive leads, no setup, your license
+            </h2>
           </div>
-          <ul className="mt-8 grid gap-4 md:grid-cols-3 md:gap-5">
-            {OBJECTIONS.map((card) => (
-              <li key={card.title} className={CARD}>
-                <h3 className="text-lg font-semibold text-slate-900">{card.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-700">{card.body}</p>
+          <ul className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
+            {OBJECTIONS.map((card, i) => (
+              <li key={card.title} className="rounded-3xl border border-white/12 bg-white/[0.06] p-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] sm:p-7">
+                <span aria-hidden className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-violet-700 text-sm font-bold text-white shadow-lg shadow-violet-950/40">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="mt-4 text-lg font-semibold text-white">{card.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-300">{card.body}</p>
               </li>
             ))}
           </ul>
-          <div className="mt-8 text-center">
-            <TrackedAnchor href="#claim" cta="objections_check_zip" className={BTN_PRIMARY}>
+          <div className="mt-10 text-center">
+            <TrackedAnchor href="#claim" cta="objections_check_zip" className={BTN_ACCENT}>
               Check my ZIP code
             </TrackedAnchor>
           </div>
@@ -348,7 +379,7 @@ export default function Home() {
       </section>
 
       {/* COMING TO CEREBRO */}
-      <section className="bg-white py-12 md:py-16">
+      <section className="border-t border-slate-200 bg-white py-12 md:py-16">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
           <h2 className={H2}>Coming to Cerebro</h2>
           <p className="mt-3 max-w-2xl text-slate-700">In development and not available yet.</p>
@@ -508,17 +539,17 @@ export default function Home() {
           </div>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_18px_40px_-24px_rgb(15_23_42/0.18)] transition hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgb(15_23_42/0.04),0_24px_48px_-24px_rgb(15_23_42/0.26)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
               <h3 className="text-lg font-semibold text-slate-900">$0 Free plan</h3>
               <p className="my-3 text-sm text-slate-700">Run the growth diagnostic and preview borrower intake. No card required. Live lead delivery starts with a paid subscription.</p>
               <Link href={FREE_SIGNUP_HREF} className={LINK}>Start free</Link>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_18px_40px_-24px_rgb(15_23_42/0.18)] transition hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgb(15_23_42/0.04),0_24px_48px_-24px_rgb(15_23_42/0.26)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
               <h3 className="text-lg font-semibold text-slate-900">15-day paid-plan trial</h3>
               <p className="my-3 text-sm text-slate-700">Try the paid tools for 15 days. Your ZIP code locks at your first payment.</p>
               <Link href="/pricing#paid-plans" className={LINK}>Choose a plan to try</Link>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_18px_40px_-24px_rgb(15_23_42/0.18)] transition hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgb(15_23_42/0.04),0_24px_48px_-24px_rgb(15_23_42/0.26)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
               <h3 className="text-lg font-semibold text-slate-900">Lock your ZIP code</h3>
               <p className="my-3 text-sm text-slate-700">Check availability, then make your first payment to lock the ZIP code you choose.</p>
               <TrackedAnchor href="#claim" cta="pricing_pay_now_zip" className={LINK}>Check your ZIP code</TrackedAnchor>

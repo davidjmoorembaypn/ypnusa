@@ -8,6 +8,7 @@ import { isKnownZip } from "@/lib/zip-known";
 import { isValidZip, normalizeZip } from "@/lib/territory";
 import { stripePlan } from "@/lib/stripe-plans";
 import { scheduleZipLockHook } from "@/lib/zip-scarcity";
+import { scheduleCerebroOnboarding } from "@/lib/cerebro-onboarding";
 import type { RevenueSubscriptionRecord } from "@/lib/types";
 import { optionalText, requiredText } from "@/lib/validation";
 
@@ -404,6 +405,8 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload, observe?: 
   // this webhook). A same-customer transfer or replacement is not new scarcity.
   if (zipNewlyLocked && zipToClaim) {
     scheduleZipLockHook(zipToClaim, saved.id, "checkout");
+    // Fire-and-forget: welcome email + first weekly marketing drafts. Never throws.
+    void scheduleCerebroOnboarding(saved.ownerLoId ?? userId ?? undefined, zipToClaim);
   }
   if (zipConflict && zipToClaim) {
     // Paid, but another officer locked this ZIP code first. Flag it so the dashboard asks
@@ -476,7 +479,11 @@ async function lockZipOnPaidInvoiceOnce(
   const paid: RevenueSubscriptionRecord = { ...existing, status: "active", pendingZip: undefined, zipLockConflict: undefined };
   const { record: saved, zipClaimed, zipConflict, zipNewlyLocked } = await subscriptions.saveWithZipClaim(paid, zip, { expected: existing });
   observe?.(existing.status, saved);
-  if (zipNewlyLocked) scheduleZipLockHook(zip, existing.id, "first_payment");
+  if (zipNewlyLocked) {
+    scheduleZipLockHook(zip, existing.id, "first_payment");
+    // Fire-and-forget: welcome email + first weekly marketing drafts. Never throws.
+    void scheduleCerebroOnboarding(existing.ownerLoId ?? existing.userId ?? undefined, zip);
+  }
   if (zipConflict) {
     await subscriptions.saveWithZipClaim({ ...saved, zipLockConflict: { zip, at: new Date().toISOString() } }, null);
     logApiError(

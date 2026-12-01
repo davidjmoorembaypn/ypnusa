@@ -5,6 +5,7 @@ import { applyFulfillmentEvent, lockZipOnPaidInvoice } from "@/lib/fulfillment";
 import { jsonError, jsonOk, logApiError } from "@/lib/http";
 import { sendServerFunnelEvent } from "@/lib/funnel-server";
 import { mapStripeEventToFulfillmentPayload, verifyStripeWebhookEvent } from "@/lib/stripe-webhook";
+import { notifyPaymentFailed } from "@/lib/cerebro-payment-failed";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -63,6 +64,16 @@ export async function POST(request: Request) {
       }
       return jsonOk({ applied: outcome.recorded, reason: outcome.reason, zipLock: lock });
     }
+
+    if (event.type === "invoice.payment_failed") {
+      const invoice = event.data.object as InvoiceLike;
+      const stripeSubscriptionId =
+        idOf(invoice.parent?.subscription_details?.subscription) ?? idOf(invoice.subscription);
+      // Fire-and-forget — never throws, never retried (ack 200 always).
+      void notifyPaymentFailed(stripeSubscriptionId, invoice.hosted_invoice_url ?? undefined);
+      return jsonOk({ applied: true, event: "invoice.payment_failed" });
+    }
+
     const payload = mapStripeEventToFulfillmentPayload(event);
     if (!payload) {
       return jsonOk({ applied: false, reason: `Event type ${event.type} is not acted on.` });

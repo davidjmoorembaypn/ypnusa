@@ -5,6 +5,7 @@ import type { Stats } from "fs";
 import path from "path";
 import type {
   MloDripEnrollmentRecord,
+  AdminAuditRecord,
   AccountRecord,
   LoginTokenRecord,
   StarterKitRecord,
@@ -256,6 +257,7 @@ const emptyDb = (): DbShape => ({
   zipScarcityEvents: [],
   localListings: [],
   websiteSeoChecks: [],
+  adminAudit: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -343,6 +345,7 @@ function normalize(snapshot: unknown): DbShape {
     websiteSeoChecks: arrayOrEmpty<WebsiteSeoCheckRecord>(parsed.websiteSeoChecks).filter(
       (record) => typeof record?.userId === "string" && typeof record.url === "string",
     ),
+    adminAudit: arrayOrEmpty<AdminAuditRecord>(parsed.adminAudit),
   };
 }
 

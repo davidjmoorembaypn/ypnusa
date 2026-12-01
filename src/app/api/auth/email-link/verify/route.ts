@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSession } from "@/lib/auth";
 import { entitlementForEmail, upsertAccount } from "@/lib/accounts";
+import { suspensionStatus } from "@/lib/admin-accounts";
 import { consumeLoginToken } from "@/lib/email-login";
 import { emitLogin } from "@/lib/events/app-events";
 import { logApiError } from "@/lib/http";
@@ -21,6 +22,11 @@ export async function POST(request: Request) {
     if (!result.ok) {
       const reason = result.code === "EXPIRED_TOKEN" ? "expired" : result.code === "USED_TOKEN" ? "used" : "invalid";
       return NextResponse.redirect(new URL(`/login?error=${reason}`, origin), 303);
+    }
+
+    const suspension = suspensionStatus({ email: result.email });
+    if (suspension !== "active") {
+      return NextResponse.redirect(new URL(`/login?error=${suspension === "suspended" ? "suspended" : "failed"}`, origin), 303);
     }
 
     const account = upsertAccount({ email: result.email, source: "email_signup", markLogin: true });

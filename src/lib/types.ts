@@ -626,6 +626,25 @@ export interface AccountRecord {
   /** How the account first appeared: self-serve sign-up or a Stripe checkout. */
   source: "email_signup" | "stripe_checkout";
   name?: string;
+  /** Set by the owner at /admin/accounts: the account can't sign in, and its open sessions stop working. */
+  suspendedAt?: string;
+  /** The owner's note on why, shown only on the admin pages. */
+  suspendedReason?: string;
+}
+
+/**
+ * One owner action on a loan officer account (/admin/accounts), kept so every change can be
+ * traced: who did it, to which account, when, and what changed. Never holds a password,
+ * a sign-in link or a payment detail.
+ */
+export interface AdminAuditRecord {
+  id: string;
+  at: string;
+  actorEmail: string;
+  action: "rename" | "suspend" | "reactivate" | "send_sign_in_link";
+  accountId: string;
+  accountEmail: string;
+  detail?: string;
 }
 
 /** A single-use emailed sign-in link. Only the SHA-256 of the token is stored. */
@@ -1026,4 +1045,5 @@ export interface DbShape {
   zipScarcityEvents: ZipScarcityEventRecord[];
   localListings: LocalListingsRecord[];
   websiteSeoChecks: WebsiteSeoCheckRecord[];
+  adminAudit: AdminAuditRecord[];
 }

@@ -692,6 +692,260 @@ export const BORROWER_ZIP_PAGES: readonly BorrowerZipPageData[] = [
     ],
     sourcesCheckedOn: "2026-12-01",
   },
+  {
+    zip: "93292",
+    city: "Visalia",
+    stateCode: "CA",
+    county: "Tulare County",
+    areaLabel: "northeast Visalia",
+    intro:
+      "Buying, getting pre-approved or refinancing in Visalia, ZIP code 93292? Answer a few questions and a licensed mortgage loan officer who serves Visalia will follow up about FHA, VA, conventional and refinance options.",
+    localNotes: [
+      {
+        heading: "Homes with a granny flat",
+        body: "California makes it easier to build accessory dwelling units (ADUs). If the home you want has a legal ADU, some conventional loans can count part of its rent toward your income. The ADU must be permitted, so ask the seller for the paperwork.",
+      },
+      {
+        heading: "Solar panels: owned or leased?",
+        body: "Many Visalia homes have solar. Owned panels usually just become part of the home, but leased panels or a solar loan come with a contract that the lender and you must review, and a solar loan recorded as a lien may need to be paid off or handled before closing. Ask the seller which kind it is early.",
+      },
+      {
+        heading: "Check the tax bill for assessments",
+        body: "Some property tax bills carry extra assessments, such as a PACE loan for energy upgrades. Most lenders require a PACE lien to be paid off before a purchase or refinance closes, so look over the current tax bill with the Tulare County records before you make an offer.",
+      },
+    ],
+    programNotes: {
+      fha: "Northeast Visalia buyers using FHA should check the Tulare County FHA limit in the local facts below against their price range.",
+      va: "If a 93292 home has leased solar, the VA appraisal and loan review will look at the lease too, so share the contract early.",
+      conventional: "A conventional loan may count part of the rent from a legal ADU on a 93292 home toward your income.",
+      "first-time": "First-time buyers in northeast Visalia can ask the loan officer to compare FHA, a 3% down conventional loan and any CalHFA help for the same price.",
+      "pre-approval": "If you plan to use ADU rent to qualify in 93292, tell the loan officer before the pre-approval so the right loan is used.",
+      refinance: "93292 homeowners with a PACE assessment should know it usually has to be paid off in a refinance, which affects the cash needed or the new loan amount.",
+    },
+    faqs: [
+      {
+        q: "Can rent from an ADU help me qualify for a mortgage in Visalia?",
+        a: "Sometimes. Some conventional loans can count part of the rent from a legal, permitted ADU on a single-family home. Ask the loan officer which loans allow it.",
+      },
+      {
+        q: "Does leased solar affect buying a home in Visalia?",
+        a: "It can. Leased panels or a recorded solar loan come with a contract the lender has to review, and some must be paid off or transferred before closing. Ask the seller for the paperwork early.",
+      },
+      {
+        q: "Who can help me get a home loan in Visalia 93292?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93292 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "City of Visalia", url: "https://www.visalia.city/" },
+      { name: "Tulare County Assessor: homeowner information", url: "https://tularecounty.ca.gov/assessor/property-information/homeowners" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+    siblingZips: ["93291", "93277"],
+  },
+  {
+    zip: "93611",
+    city: "Clovis",
+    stateCode: "CA",
+    county: "Fresno County",
+    areaLabel: "north and east Clovis",
+    intro:
+      "Buying, getting pre-approved or refinancing in Clovis, ZIP code 93611? Answer a few questions and a licensed mortgage loan officer who serves Clovis will follow up about FHA, conventional, VA and new-construction options.",
+    localNotes: [
+      {
+        heading: "Special taxes in newer neighborhoods",
+        body: "Some newer Clovis neighborhoods are in a community facilities district, often called Mello-Roos, which adds a special tax to the property tax bill. That tax counts in the monthly payment a lender uses to qualify you, so ask the seller or builder for the amount.",
+      },
+      {
+        heading: "Using retirement savings for a down payment",
+        body: "If part of your down payment comes from a 401(k) or IRA, the lender will want statements and the loan or withdrawal paperwork. A 401(k) loan payment can count as a monthly debt, so ask the loan officer how it changes what you qualify for before you take the money out.",
+      },
+      {
+        heading: "Fresno County parcel records",
+        body: "Clovis is in Fresno County. Check the home's assessed value, special taxes and assessments with the Fresno County Assessor before you rely on an estimate.",
+      },
+    ],
+    programNotes: {
+      fha: "93611 buyers using FHA should check the Fresno County FHA limit in the local facts below against their price range.",
+      va: "Veterans buying in north Clovis can use a VA loan for a newer home in a Mello-Roos district; the special tax is part of the payment the lender reviews.",
+      conventional: "Many 93611 buyers compare a conventional loan, especially with 5% or more down, since its mortgage insurance can be removed later.",
+      "first-time": "First-time buyers in north Clovis should ask for the special tax amount on any home they like, because it changes the monthly cost.",
+      "pre-approval": "If your down payment is coming from a retirement account, bring those statements to the pre-approval so the loan officer can plan for it.",
+      refinance: "North Clovis homeowners can ask whether a refinance would lower the payment or remove mortgage insurance once there is enough equity.",
+    },
+    faqs: [
+      {
+        q: "What is Mello-Roos on a Clovis home?",
+        a: "It is a special tax from a community facilities district, used in some newer neighborhoods to pay for things like roads and schools. It appears on the property tax bill and counts in your monthly housing cost.",
+      },
+      {
+        q: "Can I use my 401(k) for a down payment in Clovis?",
+        a: "Often, yes, through a 401(k) loan or a withdrawal. The lender will need the paperwork, and a 401(k) loan payment may count as a debt. Ask about taxes and penalties before you withdraw.",
+      },
+      {
+        q: "Who can help me get a home loan in Clovis 93611?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93611 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "City of Clovis", url: "https://www.clovisca.gov/" },
+      { name: "Fresno County Assessor", url: "https://www.fresnocountyca.gov/Departments/Assessor" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+    siblingZips: ["93612"],
+  },
+  {
+    zip: "93619",
+    city: "Clovis",
+    stateCode: "CA",
+    county: "Fresno County",
+    areaLabel: "east Clovis",
+    intro:
+      "Buying, getting pre-approved or refinancing in Clovis, ZIP code 93619? Answer a few questions and a licensed mortgage loan officer who serves Clovis will follow up about FHA, conventional, VA and new-construction options.",
+    localNotes: [
+      {
+        heading: "Buying a home that is still being built",
+        body: "East Clovis has a lot of new construction. When a home will not be finished for months, ask the loan officer about longer rate locks, and plan for the appraisal and final inspection to happen when the home is complete.",
+      },
+      {
+        heading: "Upgrades and the appraisal",
+        body: "Builder upgrades raise the price, but the appraisal may not count every dollar of them. If the appraised value comes in below the contract price, you may need to bring more cash or renegotiate, so choose upgrades with that in mind.",
+      },
+      {
+        heading: "Plan for the supplemental tax bill",
+        body: "A newly built home in Fresno County is assessed when it is finished and sold, and a supplemental tax bill often follows. It is usually not paid through escrow, so set money aside for it after closing.",
+      },
+    ],
+    programNotes: {
+      fha: "East Clovis buyers using FHA on new construction should check the Fresno County FHA limit in the local facts below against the full price, upgrades included.",
+      va: "Veterans buying a new home in 93619 can use a VA loan once the home is complete and passes the VA appraisal.",
+      conventional: "Conventional loans are common for new east Clovis homes; ask how long a rate lock you can get for the build timeline.",
+      "first-time": "First-time buyers choosing upgrades on a new east Clovis home should keep some cash in reserve in case the appraisal comes in low.",
+      "pre-approval": "Builders in east Clovis often want a pre-approval before you sign, and your finances need to stay the same until the home is done.",
+      refinance: "East Clovis owners who locked a rate during construction can ask later whether a refinance would lower the payment.",
+    },
+    faqs: [
+      {
+        q: "How long can I lock my rate on a new home in east Clovis?",
+        a: "It depends on the lender and the loan. Longer locks for homes under construction are often available, sometimes for a fee. Ask the loan officer to match the lock to the builder's timeline.",
+      },
+      {
+        q: "What if a new Clovis home appraises for less than the price?",
+        a: "You may need to bring more cash, ask the builder to adjust the price or upgrades, or change the loan. Choosing upgrades carefully helps keep the price in line with the appraisal.",
+      },
+      {
+        q: "Who can help me get a home loan in Clovis 93619?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93619 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "City of Clovis", url: "https://www.clovisca.gov/" },
+      { name: "Fresno County Assessor", url: "https://www.fresnocountyca.gov/Departments/Assessor" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+    siblingZips: ["93612"],
+  },
+  {
+    zip: "93711",
+    city: "Fresno",
+    stateCode: "CA",
+    county: "Fresno County",
+    areaLabel: "northwest Fresno",
+    intro:
+      "Buying, getting pre-approved or refinancing in Fresno, ZIP code 93711? Answer a few questions and a licensed mortgage loan officer who serves Fresno will follow up about FHA, conventional, HELOC and refinance options.",
+    localNotes: [
+      {
+        heading: "Established homes with pools",
+        body: "Northwest Fresno has many established homes, and lots of them have pools. A pool can affect the inspection, the appraisal and your homeowners insurance cost, so get the pool inspected and insurance quotes early.",
+      },
+      {
+        heading: "Buying from an estate or trust",
+        body: "Some older homes are sold by a trust or through probate. Those sales can take longer and may need court approval, so ask your agent about the timeline and keep your pre-approval current while you wait.",
+      },
+      {
+        heading: "Equity for remodeling",
+        body: "If you already own in 93711 and want to update an older home, a home equity line of credit (HELOC) or a cash-out refinance can turn equity into cash. Each has different costs, so compare them before you start the project.",
+      },
+    ],
+    programNotes: {
+      fha: "Northwest Fresno buyers using FHA should know the appraiser checks that a pool and its equipment are safe.",
+      va: "Veterans buying an older home in 93711 should expect the VA appraisal to note any repairs the home needs before closing.",
+      conventional: "A conventional loan is often the choice for 93711 homes that need small cosmetic updates but are otherwise sound.",
+      "first-time": "First-time buyers looking at older northwest Fresno homes should budget for repairs as well as the down payment.",
+      "pre-approval": "If you are buying a probate or trust sale in 93711, ask the loan officer to keep your pre-approval current, because these sales can take longer.",
+      refinance: "93711 homeowners planning a remodel can ask the loan officer to compare a HELOC with a cash-out refinance.",
+    },
+    faqs: [
+      {
+        q: "Does a pool affect buying a home in northwest Fresno?",
+        a: "It can. The pool may be noted on the inspection and appraisal, and it usually raises homeowners insurance. Get it inspected and get insurance quotes early.",
+      },
+      {
+        q: "Should I use a HELOC or a cash-out refinance to remodel my Fresno home?",
+        a: "It depends on your current rate, how much you need and how fast you will repay it. A HELOC keeps your first mortgage, while a cash-out refinance replaces it. Ask the loan officer to compare both.",
+      },
+      {
+        q: "Who can help me get a home loan in Fresno 93711?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93711 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "City of Fresno", url: "https://www.fresno.gov/" },
+      { name: "Fresno County Assessor", url: "https://www.fresnocountyca.gov/Departments/Assessor" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+    siblingZips: ["93720"],
+  },
+  {
+    zip: "93722",
+    city: "Fresno",
+    stateCode: "CA",
+    county: "Fresno County",
+    areaLabel: "west and northwest Fresno",
+    intro:
+      "Buying, getting pre-approved or refinancing in Fresno, ZIP code 93722? Answer a few questions and a licensed mortgage loan officer who serves Fresno will follow up about FHA, conventional, VA and first-time buyer options.",
+    localNotes: [
+      {
+        heading: "Building credit to buy",
+        body: "If you have little credit history, you may still have options. FHA lenders can sometimes use records like rent, utility and phone payments to show how you pay your bills. Start gathering 12 months of those records.",
+      },
+      {
+        heading: "Comparing rent with owning",
+        body: "When you compare your rent with buying in 93722, use the full monthly payment: principal, interest, property taxes, homeowners insurance and any mortgage insurance or HOA dues. The loan officer can show that full number for a specific price.",
+      },
+      {
+        heading: "Fresno County records",
+        body: "93722 is in Fresno County. Look up the parcel with the Fresno County Assessor for tax details before you make an offer, and budget for the supplemental tax bill after closing.",
+      },
+    ],
+    programNotes: {
+      fha: "West Fresno first-time buyers with a short credit history can ask whether FHA could use rent and utility records.",
+      va: "Veterans buying in 93722 can have the loan officer request the Certificate of Eligibility first.",
+      conventional: "Buyers in 93722 with steady credit and 3% to 5% down can ask the loan officer to compare a conventional loan with FHA.",
+      "first-time": "First-time buyers in west Fresno should compare the full monthly payment with their rent, not just the principal and interest.",
+      "pre-approval": "Bring 12 months of rent records to your 93722 pre-approval if your credit history is short.",
+      refinance: "93722 homeowners who bought with FHA sometimes refinance to a conventional loan once they have enough equity, to stop paying FHA mortgage insurance.",
+    },
+    faqs: [
+      {
+        q: "Can I buy a home in Fresno with no credit score?",
+        a: "Sometimes. Some FHA lenders can use nontraditional credit, such as 12 months of rent, utility and phone payments. Ask the loan officer what records you need.",
+      },
+      {
+        q: "How do I compare my rent with a mortgage payment in Fresno?",
+        a: "Compare your rent with the full monthly payment: principal, interest, property taxes, homeowners insurance and any mortgage insurance or HOA dues. A loan officer can show that number for a specific price.",
+      },
+      {
+        q: "Who can help me get a home loan in Fresno 93722?",
+        a: "Start the short form on this page and a licensed mortgage loan officer who serves ZIP code 93722 will follow up. YPN USA is not a lender, does not make credit decisions and does not quote rates.",
+      },
+    ],
+    sources: [
+      { name: "Fresno County Assessor", url: "https://www.fresnocountyca.gov/Departments/Assessor" },
+    ],
+    sourcesCheckedOn: "2026-12-01",
+    siblingZips: ["93720"],
+  },
 ];
 
 const BY_ZIP = new Map(BORROWER_ZIP_PAGES.map((page) => [page.zip, page]));

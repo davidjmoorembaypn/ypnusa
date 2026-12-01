@@ -12,7 +12,7 @@ const FLAGSHIP = ["93618", "93654", "93631", "93662", "93611", "93619", "93711",
 /** Extra ZIP codes in a city whose main ZIP code page is indexed: noindex until claimed. */
 const SAME_CITY = ["93611", "93619", "93711", "93722", "93291", "93292"];
 /** Same-city ZIP codes with their own hand-written borrower page (src/content/borrower-zip-pages.ts): indexed. */
-const BORROWER = ["93291"];
+const BORROWER = ["93291", "93292", "93611", "93619", "93711", "93722"];
 const INDEXED_FLAGSHIP = FLAGSHIP.filter((z) => !SAME_CITY.includes(z));
 
 function paidSub(zip: string, overrides: Partial<RevenueSubscriptionRecord> = {}): RevenueSubscriptionRecord {
@@ -72,7 +72,7 @@ describe("ZIP page indexation gate", async () => {
     });
     assert.equal(zipIndexReason("90210"), "claimed");
     for (const zip of ["10001", "60614", "33139"]) assert.equal(isZipIndexable(zip), false, zip);
-    assert.equal(indexableZips().length, 12);
+    assert.equal(indexableZips().length, INDEXED_FLAGSHIP.length + 1 + BORROWER.length + 1);
     writeDb((db) => {
       db.revenueSubscriptions = [];
     });
@@ -88,7 +88,7 @@ describe("ZIP page indexation gate", async () => {
     writeDb((db) => {
       db.revenueSubscriptions = [paidSub("90210")];
     });
-    assert.equal(zipUrls().length, 12);
+    assert.equal(zipUrls().length, INDEXED_FLAGSHIP.length + 1 + BORROWER.length + 1);
     assert.ok(zipUrls().includes("/zip/90210"));
   });
 
@@ -134,13 +134,13 @@ describe("ZIP page indexation gate", async () => {
   });
 
   it("describes the page with the 60-day activity wording, within the length limit", async () => {
-    const meta = await generateMetadata({ params: Promise.resolve({ zipcode: "93711" }) });
+    const meta = await generateMetadata({ params: Promise.resolve({ zipcode: "93616" }) });
     assert.match(String(meta.description), /estimated 60-day home-buying activity/);
     assert.ok(String(meta.description).length <= 160, `${String(meta.description).length}`);
   });
 
   it("gives borrower pages a home-loan title and description within the length limits", async () => {
-    for (const zipcode of ["93291", "93230", "93274", "93618", "93654", "93637", "93277", "93631", "93662", "93720", "93612"]) {
+    for (const zipcode of ["93291", "93230", "93274", "93618", "93654", "93637", "93277", "93631", "93662", "93720", "93612", "93292", "93611", "93619", "93711", "93722"]) {
       const meta = await generateMetadata({ params: Promise.resolve({ zipcode }) });
       const title = meta.title && typeof meta.title === "object" && "absolute" in meta.title ? meta.title.absolute : String(meta.title);
       assert.match(String(title), new RegExp(`Home Loans ${zipcode}`), zipcode);

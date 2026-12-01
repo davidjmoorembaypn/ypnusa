@@ -59,6 +59,11 @@ const SECTIONS: readonly Section[] = [
     description: "Messages Cerebro drafted for your borrowers. Edit, approve or dismiss each one.",
   },
   {
+    href: "/dashboard/activity",
+    title: "Cerebro activity",
+    description: "Everything Cerebro drafted, sent, held, or changed on your behalf — the full log.",
+  },
+  {
     href: "/portal/nurture",
     title: "Lead Nurture & Appointments",
     description: "AI-qualified borrowers, outreach health, and calendar conversions.",

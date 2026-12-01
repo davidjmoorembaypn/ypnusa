@@ -77,13 +77,14 @@ describe("intake engine tick loop", async () => {
       "contact_consent",
     ]);
 
-    assert.ok(response.qualification);
     assert.ok(response.crmArtifacts?.borrowerLeadId);
     assert.ok(response.crmArtifacts?.crmLeadId);
     assert.equal(response.crmArtifacts?.alreadyCompleted, false);
-    assert.ok((response.crmArtifacts?.followUpsQueued ?? 0) > 0);
-    assert.match(response.assistantMessage, /Lead aura/);
-    assert.match(response.assistantMessage, /Live assignment/);
+    // The borrower sees a friendly wrap-up: no lead score, routing details, officer email or automations.
+    assert.match(response.assistantMessage, /you're all set/i);
+    assert.doesNotMatch(response.assistantMessage, /Lead aura|LOS composite|Program matrix|coaching|nurture|automation|@/i);
+    assert.equal("qualification" in response, false);
+    assert.deepEqual(Object.keys(response.crmArtifacts?.assignedOfficer ?? {}).sort(), ["id", "name"]);
 
     const db = readDb();
     const session = db.sessions.find((entry) => entry.id === response.sessionId);
@@ -140,7 +141,7 @@ describe("intake engine tick loop", async () => {
     });
 
     assert.equal(rejected.ok, false);
-    assert.match(rejected.error ?? "", /already flowed to LOS/);
+    assert.match(rejected.error ?? "", /Pick a time below/);
     assert.equal(rejected.phase, "crm_synced");
     assert.equal(rejected.answers.name, "Taylor Borrower");
   });
@@ -149,7 +150,7 @@ describe("intake engine tick loop", async () => {
     const response = await intakeTick({ loanProgram: "CRYPTO" });
 
     assert.equal(response.ok, false);
-    assert.match(response.error ?? "", /funded program lane/);
+    assert.match(response.error ?? "", /type of home loan/);
     assert.equal(response.sessionId, "");
     assert.equal(response.loanProgram, "FHA");
     assert.equal(readDb().sessions.some((entry) => entry.id === ""), false);
@@ -159,7 +160,7 @@ describe("intake engine tick loop", async () => {
     const response = await intakeTick({ sessionId: "sess_missing", loanProgram: "FHA" });
 
     assert.equal(response.ok, false);
-    assert.match(response.error ?? "", /Session stale/);
+    assert.match(response.error ?? "", /timed out/);
   });
 
   it("refuses to switch program lanes mid-session", async () => {
@@ -168,7 +169,7 @@ describe("intake engine tick loop", async () => {
     const response = await intakeTick({ sessionId: opening.sessionId, loanProgram: "DSCR" });
 
     assert.equal(response.ok, false);
-    assert.match(response.error ?? "", /Program lanes lock/);
+    assert.match(response.error ?? "", /different loan type/);
     assert.equal(response.loanProgram, "FHA");
   });
 
@@ -182,7 +183,7 @@ describe("intake engine tick loop", async () => {
     });
 
     assert.equal(response.ok, false);
-    assert.match(response.error ?? "", /sequencing drifted/);
+    assert.match(response.error ?? "", /out of order/);
     assert.equal(response.activeStep?.id, "borrower_goal");
     assert.equal(response.answers.email, undefined);
   });
@@ -288,7 +289,12 @@ describe("intake engine tick loop", async () => {
     });
     const { response } = await runSession("FHA");
     assert.equal(response.phase, "crm_synced");
-    assert.equal(response.crmArtifacts?.assignedOfficer?.email, "zip.owner@example.com");
+    const routedLead = readDb().borrowerLeads.find((lead) => lead.id === response.crmArtifacts?.borrowerLeadId);
+    const routedOfficer = readDb().loanOfficers.find((officer) => officer.id === routedLead?.assignedLoId);
+    assert.equal(routedOfficer?.email, "zip.owner@example.com");
+    // The borrower's browser gets the officer's name for booking, never their email.
+    assert.equal(response.crmArtifacts?.assignedOfficer?.id, routedOfficer?.id);
+    assert.equal("email" in (response.crmArtifacts?.assignedOfficer ?? {}), false);
     writeDb((db) => {
       db.revenueSubscriptions = db.revenueSubscriptions.filter((entry) => entry.id !== "sub_zip_owner");
     });

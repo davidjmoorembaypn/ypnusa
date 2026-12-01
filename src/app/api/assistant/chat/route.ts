@@ -104,7 +104,15 @@ export async function POST(request: Request) {
       userMessage: message,
     });
 
-    return NextResponse.json({ ok: true, ...result });
+    // Lead scores, summaries and lead ids are for the loan officer, never a visitor's browser.
+    // The dashboard (and an admin previewing the borrower chat) still get them.
+    const { summary, leadScore, recommendedAction, borrowerLeadId, crmLeadId, ...publicResult } = result;
+    const internalAllowed = mode === "mlo_dashboard" || (await getSession())?.role === "admin";
+    return NextResponse.json({
+      ok: true,
+      ...publicResult,
+      ...(internalAllowed ? { summary, leadScore, recommendedAction, borrowerLeadId, crmLeadId } : {}),
+    });
   } catch (error) {
     logApiError("/api/assistant/chat", error);
     return jsonError("The assistant is temporarily unavailable. Please try again.", 500, "ASSISTANT_FAILED");

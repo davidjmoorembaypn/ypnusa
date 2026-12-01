@@ -14,6 +14,7 @@ type Bubble = { id: string; role: "assistant" | "user" | "system"; body: string 
 type IncomingPayload = { field: keyof BorrowerAnswers; rawValue: string };
 type BookedAppointment = {
   id: string;
+  start?: string;
   provider?: string;
   meetingUrl?: string;
   externalBookingUrl?: string;
@@ -297,7 +298,7 @@ export function MortgageIntakeChat(props: {
       const message =
         brand === "ypn"
           ? "Connection glitch — retry when you’re back online."
-          : "Network turbulence—LoanPilot LOS bridge unavailable.";
+          : "We couldn't reach the server. Please check your connection and try again.";
       if (!opts?.silent) {
         setLastError(error instanceof Error && error.message ? `${message} ${error.message}` : message);
         pushSys(message);
@@ -438,7 +439,7 @@ export function MortgageIntakeChat(props: {
 
   async function handleBook(startIso: string, loId: string) {
     if (!crm?.borrowerLeadId || !crm?.assignedOfficer?.id) {
-      pushSys("Complete intake routing before booking LOS consultations.");
+      pushSys("Please finish the questions above before booking a call.");
       return;
     }
 
@@ -456,15 +457,19 @@ export function MortgageIntakeChat(props: {
       });
 
       if (!body?.ok) {
-        pushSys(body?.error ?? "Booking blocked—double-check slot availability.");
+        pushSys("That time was just taken or is no longer open. Please pick another time.");
         return;
       }
 
       setBooked(body.appointment ?? null);
-      pushSys(`Consultation locked (${body.appointment?.id ?? "reference pending"}).`);
+      pushAssistant(
+        body.appointment?.start
+          ? `You're booked for ${slotPretty(body.appointment.start)}. ${crm.assignedOfficer.name} will call you then, and a confirmation is on its way.`
+          : `You're booked. ${crm.assignedOfficer.name} will reach out, and a confirmation is on its way.`,
+      );
     } catch (error) {
       console.error("[loanpilot-assistant] Booking request failed.", error);
-      pushSys("Booking transport failed.");
+      pushSys("We couldn't book that time just now. Please try again in a moment.");
     } finally {
       setBusy(false);
     }
@@ -525,16 +530,16 @@ export function MortgageIntakeChat(props: {
   const progressNote =
     phase === "crm_synced"
       ? brand === "ypn"
-        ? "Profile synced — team follow-up engaged"
-        : "CRM + nurture automations engaged"
+        ? "All set — your loan officer will follow up"
+        : "Your loan officer will follow up"
       : brand === "ypn"
         ? "Quick conversational intake"
         : "Quick conversational intake";
 
   const closedFooter =
     brand === "ypn"
-      ? "Profile captured. Your loan team can continue by SMS or email when those channels are connected."
-      : "LOS + CRM payloads mirrored. Wire Twilio/SendGrid webhooks atop the automation ledger for prod.";
+      ? "Thanks! Your loan officer will follow up by phone or email."
+      : "Thanks! Your loan officer will follow up by phone or email.";
 
   return (
     <div ref={rootRef} className="relative">
@@ -816,7 +821,7 @@ function InnerChrome(props: {
         </div>
 
         <label className={`mt-4 block ${labelTone}`}>
-          Program lane
+          Loan type
           <select
             className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-inner disabled:opacity-55"
             value={loanProgram}
@@ -830,7 +835,7 @@ function InnerChrome(props: {
             ))}
           </select>
         </label>
-        <p className="mt-2 text-[11px] text-slate-500">Program locks once the LOS handshake begins.</p>
+        <p className="mt-2 text-[11px] text-slate-500">You can change this until you start answering.</p>
       </header>
 
       <div ref={scrollerRef} className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
@@ -870,7 +875,7 @@ function InnerChrome(props: {
       <footer className="space-y-3 border-t border-slate-100 px-5 py-4">
         {phase === "crm_synced" ? (
           <div className="space-y-2">
-            <p className={labelTone}>Appointment rail</p>
+            <p className={labelTone}>Book a call</p>
             <div className="flex flex-wrap gap-2">
               {(slots ?? []).map((slot) => (
                 <button
@@ -886,7 +891,7 @@ function InnerChrome(props: {
             </div>
             {booked ? (
               <div className="space-y-1 text-xs text-emerald-700">
-                <p>Consultation confirmed through {booked.provider ?? "YPN USA"}.</p>
+                <p>Your call is booked. Check your email for the confirmation.</p>
                 {booked.meetingUrl || booked.externalBookingUrl ? (
                   <a
                     className="font-semibold underline underline-offset-2"

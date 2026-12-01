@@ -773,7 +773,7 @@ function rerouteLinkedLead(session: ChatSessionRecord): void {
  * the next missing piece of a borrower's details (or offers help), so the chat keeps moving.
  */
 export function fallbackReply(session: ChatSessionRecord): string {
-  if (!CUSTOMER_FACING_MODES.includes(session.mode)) return "Done. What would you like to do next?";
+  if (!CUSTOMER_FACING_MODES.includes(session.mode)) return "Sorry, that one didn't come through on my end. Could you ask it again, maybe in different words?";
   const f = session.capturedFields;
   if (!f.leadType) {
     return "Happy to help. Are you a loan officer, or are you buying, selling or refinancing a home?";

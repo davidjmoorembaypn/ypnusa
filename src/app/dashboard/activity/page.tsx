@@ -96,12 +96,12 @@ export default async function CerebroActivityPage() {
   // Automated borrower follow-up emails — most recent first, cap 50
   const followUps = db.followUps
     .filter((j) => myLeadIds.has(j.borrowerLeadId) && j.status === "sent")
-    .sort((a, b) => (b.sentAt ?? b.scheduledFor ?? "").localeCompare(a.sentAt ?? a.scheduledFor ?? ""))
+    .sort((a, b) => (b.sentAt ?? b.scheduledAt ?? "").localeCompare(a.sentAt ?? a.scheduledAt ?? ""))
     .slice(0, 50);
 
   // Website autopilot runs — most recent first, cap 20
   const autopilotRuns = listAutopilotRuns(officer.id)
-    .sort((a, b) => b.ranAt.localeCompare(a.ranAt))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 20);
 
   const totalEvents = actions.length + followUps.length + autopilotRuns.length;
@@ -205,7 +205,7 @@ export default async function CerebroActivityPage() {
                           — {run.autoAppliedCount ?? 0} applied, {run.needsApprovalCount ?? 0} waiting
                         </span>
                       </span>
-                      <span className="text-slate-500 text-xs">{when(run.ranAt)}</span>
+                      <span className="text-slate-500 text-xs">{when(run.createdAt)}</span>
                     </li>
                   ))}
                 </ul>

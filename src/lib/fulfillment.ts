@@ -482,7 +482,7 @@ async function lockZipOnPaidInvoiceOnce(
   if (zipNewlyLocked) {
     scheduleZipLockHook(zip, existing.id, "first_payment");
     // Fire-and-forget: welcome email + first weekly marketing drafts. Never throws.
-    void scheduleCerebroOnboarding(existing.ownerLoId ?? existing.userId ?? undefined, zip);
+    void scheduleCerebroOnboarding(existing.ownerLoId, zip);
   }
   if (zipConflict) {
     await subscriptions.saveWithZipClaim({ ...saved, zipLockConflict: { zip, at: new Date().toISOString() } }, null);

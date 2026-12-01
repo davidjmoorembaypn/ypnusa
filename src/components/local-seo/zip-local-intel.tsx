@@ -11,11 +11,22 @@ const EXT = "font-semibold text-violet-700 underline underline-offset-2 hover:te
  * Local mortgage context, FAQs (with matching FAQPage JSON-LD) and links to nearby indexable ZIP
  * code pages. Shown only on ZIP code pages that pass the indexation gate.
  */
-export function ZipLocalIntelSection({ intel, neighbors }: { intel: ZipLocalIntel; neighbors: ZipDistance[] }) {
+export function ZipLocalIntelSection({
+  intel,
+  neighbors,
+  faqs = intel.faqs,
+  faqHeading,
+}: {
+  intel: ZipLocalIntel;
+  neighbors: ZipDistance[];
+  /** The page's full FAQ list, when it adds its own (there must be one FAQPage block per page). */
+  faqs?: ReadonlyArray<{ q: string; a: string }>;
+  faqHeading?: string;
+}) {
   const { zip, city, county, demand } = intel;
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(intel.faqs)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(faqs)) }} />
 
       <section aria-labelledby="zip-intel-heading" className="mx-auto max-w-6xl px-6 pb-16">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-700">Local mortgage facts</p>
@@ -104,10 +115,10 @@ export function ZipLocalIntelSection({ intel, neighbors }: { intel: ZipLocalInte
 
       <section aria-labelledby="zip-faq-heading" className="mx-auto max-w-4xl px-6 pb-16">
         <h2 id="zip-faq-heading" className="text-2xl font-semibold">
-          Common questions about ZIP code {zip}
+          {faqHeading ?? `Common questions about ZIP code ${zip}`}
         </h2>
         <div className="mt-6 space-y-3">
-          {intel.faqs.map((item) => (
+          {faqs.map((item) => (
             <details key={item.q} className="rounded-2xl border border-slate-200 p-5">
               <summary className="cursor-pointer font-semibold">{item.q}</summary>
               <p className="mt-3 text-sm leading-6 text-slate-700">{item.a}</p>

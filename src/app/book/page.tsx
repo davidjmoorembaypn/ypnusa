@@ -74,6 +74,10 @@ export default function BookPage() {
           <Link href="/book/ai-real-estate-advantage" className="font-semibold text-violet-300 underline underline-offset-4">
             Explore the second edition and read a sample
           </Link>
+          <span className="text-slate-400"> · </span>
+          <Link href="/book/ai-lead-follow-up" className="font-semibold text-violet-300 underline underline-offset-4">
+            AI lead follow-up workflow for agents
+          </Link>
         </aside>
         <div className="mx-auto grid w-full max-w-5xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:py-16">
           <Image

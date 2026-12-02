@@ -392,6 +392,11 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
               />
               <span className={`font-semibold ${check.available ? "text-emerald-950" : "text-amber-950"}`}>{resultTitle}</span>
             </p>
+            {check.available ? (
+              <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-800">
+                0 of 1 YPN USA territory seats claimed
+              </p>
+            ) : null}
             {check.city && check.state ? <p className="mt-1 text-[13px] text-slate-800">{check.message}</p> : null}
 
             {check.demandTotal ? (

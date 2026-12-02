@@ -49,12 +49,6 @@ const CEREBRO_TODAY = [
   },
 ] as const;
 
-const COMING_SOON: Array<[string, string]> = [
-  ["Done-for-you Google profile setup", "Cerebro setting up and filling in your Google Business Profile for you."],
-  ["Local Visibility Score", "How visible you are in local search for your ZIP code, and what to fix first."],
-  ["Multi-task agentic mode", "Cerebro working through several tasks in a row, with you approving each result."],
-];
-
 const NEVER = [
   "Offer or lock rates",
   "Make credit decisions",
@@ -375,27 +369,6 @@ export default function Home() {
           <div className="mt-6 md:mt-10">
             <ClientCalculatorPreview source="home" />
           </div>
-        </div>
-      </section>
-
-      {/* COMING TO CEREBRO */}
-      <section className="border-t border-slate-200 bg-white py-12 md:py-16">
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-          <h2 className={H2}>Coming to Cerebro</h2>
-          <p className="mt-3 max-w-2xl text-slate-700">In development and not available yet.</p>
-          <MobileCollapse label="See what's coming (3 features in development)" name="coming_soon" className="mt-6 md:mt-8">
-          <ul className="grid gap-4 md:grid-cols-3">
-            {COMING_SOON.map(([title, body]) => (
-              <li key={title} className="rounded-2xl border border-dashed border-slate-400 bg-slate-50 p-5">
-                <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950">
-                  Coming soon
-                </span>
-                <h3 className="mt-3 font-semibold text-slate-900">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-700">{body}</p>
-              </li>
-            ))}
-          </ul>
-          </MobileCollapse>
         </div>
       </section>
 

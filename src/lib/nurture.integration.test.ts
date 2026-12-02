@@ -89,7 +89,7 @@ describe("borrower nurture and booking integration", async () => {
     assert.ok(delivered.every((item) => item.deliveryProvider === "demo"));
   });
 
-  it("books an available slot with a meeting link and surfaces it in the dashboard", async () => {
+  it("books an available slot as a phone call to the borrower and surfaces it in the dashboard", async () => {
     const slot = (await listSyncedAvailableSlots(lead.assignedLoId, 8))[0];
     assert.ok(slot);
 
@@ -101,7 +101,9 @@ describe("borrower nurture and booking integration", async () => {
     });
 
     assert.equal(appointment.provider, "local");
-    assert.match(appointment.meetingUrl ?? "", /^https:\/\/meet\.jit\.si\//);
+    assert.ok(lead.answers.phone, "this borrower gave a phone number");
+    assert.equal(appointment.callPhone, lead.answers.phone);
+    assert.equal(appointment.meetingUrl, undefined);
 
     const dashboard = buildNurtureDashboard(lead.assignedLoId);
     assert.equal(dashboard.totals.upcomingAppointments, 1);

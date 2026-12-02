@@ -237,6 +237,8 @@ export interface AppointmentRecord {
   externalEventId?: string;
   meetingUrl?: string;
   externalBookingUrl?: string;
+  /** Phone call booking: the borrower's number the officer calls at the booked time (no video link). */
+  callPhone?: string;
   /** Missing on records made before cancelling existed: treat as "booked". */
   status?: "booked" | "cancelled";
   cancelledAt?: string;

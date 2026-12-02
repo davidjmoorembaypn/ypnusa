@@ -41,6 +41,7 @@ interface ProviderEvent {
   externalEventId?: string;
   meetingUrl?: string;
   externalBookingUrl?: string;
+  callPhone?: string;
 }
 
 function utcDay(year: number, month: number, day: number): Date {
@@ -424,8 +425,13 @@ async function createProviderEvent(
     case "calendly":
       if (!connection.calendlyUrl) throw new Error("Calendly booking URL is not configured.");
       return { externalBookingUrl: connection.calendlyUrl };
-    case "local":
+    case "local": {
+      // No calendar connected: the simplest call for a borrower is a phone call, so when they
+      // gave a number the officer calls them. A video link only when there is no number.
+      const phone = lead.answers.phone?.trim();
+      if (phone) return { callPhone: phone };
       return { meetingUrl: `https://meet.jit.si/${generateId("ypn")}` };
+    }
     default:
       return connection.provider satisfies never;
   }
@@ -482,6 +488,7 @@ export async function bookAppointment(input: {
     externalEventId: providerEvent.externalEventId,
     meetingUrl: providerEvent.meetingUrl,
     externalBookingUrl: providerEvent.externalBookingUrl,
+    callPhone: providerEvent.callPhone,
     status: "booked",
     timeZone: officer.calendarTimeZone && officer.calendarTimeZone !== "UTC" ? officer.calendarTimeZone : DEFAULT_TIME_ZONE,
   };

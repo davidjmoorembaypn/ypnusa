@@ -1,5 +1,6 @@
 "use client";
 
+import { googleCalendarUrl, outlookCalendarUrl } from "@/lib/calendar-links";
 import type { BorrowerAnswers, LoanProgram } from "@/lib/types";
 import type { AssistantStep, IntakeTickResponse } from "@/lib/intake-contracts";
 import { PROGRAM_LIST, coerceLoanProgram } from "@/lib/programs";
@@ -16,8 +17,12 @@ type BookedAppointment = {
   id: string;
   start?: string;
   provider?: string;
+  end?: string;
   meetingUrl?: string;
   externalBookingUrl?: string;
+  callPhone?: string;
+  googleUrl?: string;
+  outlookUrl?: string;
 };
 
 function makeId(prefix: string) {
@@ -461,7 +466,19 @@ export function MortgageIntakeChat(props: {
         return;
       }
 
-      setBooked(body.appointment ?? null);
+      const appt: BookedAppointment | null = body.appointment ?? null;
+      if (appt?.start && appt.end) {
+        const event = {
+          title: `Mortgage call with ${crm.assignedOfficer.name}`,
+          startIso: appt.start,
+          endIso: appt.end,
+          details: appt.callPhone ? `${crm.assignedOfficer.name} will call you at ${appt.callPhone}.` : appt.meetingUrl ? `Join: ${appt.meetingUrl}` : undefined,
+          location: appt.callPhone ? `Phone call to ${appt.callPhone}` : appt.meetingUrl,
+        };
+        appt.googleUrl = googleCalendarUrl(event);
+        appt.outlookUrl = outlookCalendarUrl(event);
+      }
+      setBooked(appt);
       pushAssistant(
         body.appointment?.start
           ? `You're booked for ${slotPretty(body.appointment.start)}. ${crm.assignedOfficer.name} will call you then, and a confirmation is on its way.`
@@ -892,6 +909,19 @@ function InnerChrome(props: {
             {booked ? (
               <div className="space-y-1 text-xs text-emerald-700">
                 <p>Your call is booked. Check your email for the confirmation.</p>
+                {booked.callPhone ? <p>We&rsquo;ll call you at {booked.callPhone}. No app or link needed.</p> : null}
+                {booked.googleUrl ? (
+                  <p className="flex flex-wrap gap-x-3">
+                    <a className="font-semibold underline underline-offset-2" href={booked.googleUrl} target="_blank" rel="noreferrer">
+                      Add to Google Calendar
+                    </a>
+                    {booked.outlookUrl ? (
+                      <a className="font-semibold underline underline-offset-2" href={booked.outlookUrl} target="_blank" rel="noreferrer">
+                        Add to Outlook
+                      </a>
+                    ) : null}
+                  </p>
+                ) : null}
                 {booked.meetingUrl || booked.externalBookingUrl ? (
                   <a
                     className="font-semibold underline underline-offset-2"

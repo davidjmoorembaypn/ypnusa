@@ -72,5 +72,10 @@
   "/markets/charleston-sc": "/markets/metro/charleston-sc",
   "/markets/nashville-tn": "/markets/metro/nashville-tn",
   "/markets/orlando-fl": "/markets/metro/orlando-fl",
-  "/markets/jacksonville-fl": "/markets/metro/jacksonville-fl"
+  "/markets/jacksonville-fl": "/markets/metro/jacksonville-fl",
+  "/doublescale-booking": "/consultation",
+  "/doublescale-invoice": "/pricing",
+  "/doublescale-proposal": "/pricing",
+  "/doublescale-support-portal": "/contact",
+  "/client-portal": "/login"
 }

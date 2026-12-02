@@ -8,6 +8,12 @@ import { WpImportedPageView } from "@/components/wp-imported-page";
 type Params = { params: Promise<{ slug: string }> };
 
 /**
+ * Imported top-level pages that only make sense after a checkout (payment received,
+ * checkout cancelled). They stay reachable for buyers but out of search results.
+ */
+const NOINDEX_TOP_SLUGS: ReadonlySet<string> = new Set(["welcome", "thank-you", "checkout-cancel"]);
+
+/**
  * Factory for a [slug] route section backed by WordPress-migrated content
  * (see src/content/wp-import/index.ts). Each app/<section>/[slug]/page.tsx
  * is just:
@@ -27,13 +33,14 @@ export function makeWpSectionRoute(list: readonly WpImportedPage[], sectionPath:
     const page = getWpPage(list, slug);
     if (!page) return {};
     const origin = MARKETING_SITE_URL;
-    return marketingMetadata({
+    const metadata = marketingMetadata({
       title: page.seoTitle ?? page.title,
       absoluteTitle: Boolean(page.seoTitle && /YPN USA/.test(page.seoTitle)),
       description: page.description,
       path: `${sectionPath}/${slug}`,
       origin,
     });
+    return sectionPath === "" && NOINDEX_TOP_SLUGS.has(slug) ? { ...metadata, robots: { index: false, follow: true } } : metadata;
   }
 
   async function Page({ params }: Params) {

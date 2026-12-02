@@ -85,7 +85,7 @@ const PROSE = `space-y-6 text-[15px] leading-7 text-slate-700
   [&_figure]:my-8 [&_figure]:mx-0
   [&_img]:w-full [&_img]:h-auto [&_img]:rounded-2xl [&_img]:shadow-sm
   [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-slate-500
-  [&_table]:w-full [&_table]:my-8 [&_table]:border-collapse [&_table]:overflow-hidden [&_table]:rounded-xl [&_table]:border [&_table]:border-slate-200 [&_table]:text-sm
+  [&_table]:w-full [&_table]:my-8 [&_table]:border-collapse [&_table]:overflow-hidden [&_table]:rounded-xl [&_table]:border [&_table]:border-slate-200 [&_table]:text-sm max-sm:[&_table]:block max-sm:[&_table]:overflow-x-auto
   [&_thead]:bg-slate-50
   [&_th]:border [&_th]:border-slate-200 [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-slate-900
   [&_td]:border [&_td]:border-slate-200 [&_td]:px-4 [&_td]:py-2.5 [&_td]:align-top [&_td]:text-slate-700

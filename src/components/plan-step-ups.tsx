@@ -42,7 +42,10 @@ export function YourPlanCard({ tierId, statusLabel }: { tierId: PricingTierId; s
   // Starter is a legacy plan; it sits between Free and Pro, so it upgrades to Pro like Free does.
   const pathIndex = PUBLIC_UPGRADE_PATH.indexOf(tierId === "starter" ? "free" : (tierId as (typeof PUBLIC_UPGRADE_PATH)[number]));
   const current = getPricingTier(tierId);
-  const nextStep = pathIndex >= 0 ? planStepUps()[pathIndex] : undefined;
+  const step = pathIndex >= 0 ? planStepUps()[pathIndex] : undefined;
+  // Starter already holds a ZIP code, so moving up to Pro doesn't "add" one for them.
+  const nextStep =
+    step && tierId === "starter" ? { ...step, adds: step.adds.filter((line) => !line.startsWith("Exclusive ZIP code")) } : step;
 
   return (
     <section aria-labelledby="your-plan-title" className="mt-8 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">

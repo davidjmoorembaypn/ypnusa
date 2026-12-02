@@ -23,7 +23,9 @@ export function VisibilityScoreCard({ score, chatAnchorId }: { score: Visibility
     const scored = steps.filter((step) => !step.comingSoon);
     return { ...phase, steps, done: scored.filter((step) => step.done).length, total: scored.length };
   }).filter((phase) => phase.steps.length > 0);
-  const nextStep = phases.flatMap((phase) => phase.steps).find((step) => !step.done && !step.comingSoon);
+  const open = phases.flatMap((phase) => phase.steps).filter((step) => !step.done && !step.comingSoon);
+  // Prefer a step the officer can act on now; "receive your first lead" only happens to them.
+  const nextStep = open.find((step) => step.cerebroPrompt || step.href) ?? open[0];
   const currentPhaseId = nextStep?.phase;
 
   function action(step: VisibilityStep, prominent = false) {

@@ -68,9 +68,10 @@ export function DashboardNav({
         <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/"
-            className="hidden rounded-full px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:inline-flex"
+            className="inline-flex rounded-full px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
           >
-            ypnus.com
+            <span className="sm:hidden">Site</span>
+            <span className="hidden sm:inline">ypnus.com</span>
           </Link>
           <button
             type="button"

@@ -92,6 +92,9 @@ export function VisibilityScoreCard({ score, chatAnchorId }: { score: Visibility
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-700">Your next step</p>
             <p className="mt-1 text-sm font-semibold text-slate-900">{nextStep.label}</p>
+            {nextStep.cerebroPrompt || nextStep.href ? null : (
+              <p className="mt-1 text-xs text-slate-600">Nothing to do here: this one happens once borrowers find you.</p>
+            )}
           </div>
           {action(nextStep, true)}
         </div>

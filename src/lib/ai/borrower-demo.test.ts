@@ -52,11 +52,24 @@ describe("borrower demo", () => {
       "Good news, you're pre-approved!",
       "You qualify for FHA.",
       "That works out to $2,400 a month.",
+      "You may qualify for FHA.",
+      "You'd likely qualify.",
+      "You're eligible for a VA loan.",
+      "Your payment is $2,400/mo.",
     ]) {
       assert.equal(violatesDemoGuardrails(bad), true, bad);
       assert.doesNotMatch(parseDemoAnswer(JSON.stringify({ reply: bad, handoff: {} })).reply, /%|approved|qualify|a month/);
     }
     assert.equal(violatesDemoGuardrails("FHA loans allow as little as 3.5% down."), false);
+    assert.equal(violatesDemoGuardrails("Your loan officer will check your eligibility and what you qualify for."), false);
+  });
+
+  it("keeps rate, payment and contact details off the handoff card", () => {
+    const { handoff } = parseDemoAnswer(
+      JSON.stringify({ reply: "Thanks!", handoff: { goal: "Call (559) 555-0142", priceRange: "$2,400/mo", area: "Fresno, CA", timeline: "You'd qualify by June" } }),
+    );
+    assert.deepEqual(handoff, { area: "Fresno, CA" });
+    assert.deepEqual(parseDemoAnswer(JSON.stringify({ reply: "Hi", handoff: { priceRange: "About $380,000" } })).handoff, { priceRange: "About $380,000" });
   });
 
   it("keeps the reply of a cut-off answer and never shows raw JSON", () => {

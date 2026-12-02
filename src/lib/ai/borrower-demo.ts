@@ -54,10 +54,15 @@ const FALLBACK_REPLY =
 const FORBIDDEN: readonly RegExp[] = [
   /\b(apr|interest rate|rates? (?:are|is|of|around|near|at))\b[^.?!]*\d+(?:\.\d+)?\s?%/i,
   /\d+(?:\.\d+)?\s?%\s*(?:apr|interest|rate|fixed)/i,
-  /\byou(?:'re| are)? (?:pre-?)?approved\b/i,
-  /\byou (?:definitely |will |would )?qualify\b/i,
-  /\$\s?\d[\d,]*(?:\.\d+)?\s*(?:a|per|\/)\s*month\b/i,
+  /\byou(?:'re| are)? (?:likely |probably |already )?(?:pre-?)?approved\b/i,
+  // "You may qualify", but not "what you qualify for" or "see if you qualify".
+  /(?<!\b(?:what|whether|if|how much)\s)\byou(?:'d|'ll| would| will| should| could| may| might| definitely| likely| probably)?\s*(?:\w+ )?qualify\b/i,
+  /(?<!\b(?:whether|if)\s)\byou(?:'re| are|'d be|'ll be| would be| will be| should be| could be| may be| might be)\s+(?:likely |probably |definitely )?eligible\b/i,
+  /\$\s?\d[\d,]*(?:\.\d+)?\s*(?:a|per|\/)\s*(?:month|mo)\b/i,
 ];
+
+/** An email address or a 10-digit phone number in any common punctuation, e.g. (559) 555-0142. */
+const CONTACT_DETAIL = /@|\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/;
 
 export function violatesDemoGuardrails(text: string): boolean {
   return FORBIDDEN.some((pattern) => pattern.test(text));
@@ -67,7 +72,8 @@ function cleanField(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const trimmed = value.replace(/\s+/g, " ").trim().slice(0, 80);
   // Contact details never go on the demo card.
-  if (!trimmed || /@|\d{3}\D?\d{3}\D?\d{4}/.test(trimmed)) return undefined;
+  // Contact details and rate, payment or approval claims never go on the demo card.
+  if (!trimmed || CONTACT_DETAIL.test(trimmed) || violatesDemoGuardrails(trimmed)) return undefined;
   return trimmed;
 }
 
@@ -111,7 +117,7 @@ export function parseDemoAnswer(raw: string): { reply: string; handoff: DemoHand
 function cleanFollowUp(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const text = value.replace(/\s+/g, " ").trim();
-  if (!text || text.length > 320 || /@|\d{3}\D?\d{3}\D?\d{4}|%/.test(text) || violatesDemoGuardrails(text)) return undefined;
+  if (!text || text.length > 320 || CONTACT_DETAIL.test(text) || /%/.test(text) || violatesDemoGuardrails(text)) return undefined;
   return text;
 }
 

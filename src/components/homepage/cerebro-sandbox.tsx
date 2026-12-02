@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { track } from "@/lib/track";
 import { MobileCollapse } from "./mobile-collapse";
+import { CerebroLiveDemo } from "./cerebro-live-demo";
 
 interface Scenario {
   id: string;
@@ -345,8 +346,10 @@ export function CerebroSandbox() {
         </div>
       ))}
 
+      <CerebroLiveDemo />
+
       <p className="mt-4 text-center text-xs text-slate-600">
-        Illustration with made-up borrowers, not a real conversation and not a promise of leads or loans. Cerebro never quotes or locks
+        The sample conversations use made-up borrowers, and the live demo saves nothing. Not a promise of leads or loans. Cerebro never quotes or locks
         rates and never makes credit decisions; every borrower is handed to you, the licensed loan officer.
       </p>
     </div>

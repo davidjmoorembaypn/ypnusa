@@ -274,7 +274,7 @@ export default function Home() {
             <p className={EYEBROW}>Interactive Cerebro example</p>
             <h2 className={`mt-3 ${H2}`}>From a borrower&rsquo;s first question to your next call</h2>
             <p className="mt-4 text-slate-700">
-              Pick a sample borrower scenario to see the conversation, the summary you get in your dashboard, and a drafted follow-up.
+              Pick a sample borrower scenario to see the conversation, the summary you get in your dashboard, and a drafted follow-up. Then try Cerebro live yourself.
             </p>
           </div>
           <div className="mt-8">

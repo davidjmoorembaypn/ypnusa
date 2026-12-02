@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { cancelAppointment, formatWhen, isActive, officerForAppointment, officerTimeZone, verifyManageToken } from "@/lib/appointments";
+import { googleCalendarUrl, outlookCalendarUrl } from "@/lib/calendar-links";
 import { readDb } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -32,6 +33,13 @@ export default async function AppointmentPage({ searchParams }: Props) {
   const officer = appointment ? officerForAppointment(appointment.loId) : undefined;
   const when = appointment && officer ? formatWhen(appointment.start, appointment.timeZone ?? officerTimeZone(officer)) : "";
 
+  const calendarEvent = {
+    title: `Mortgage call with ${officer?.name ?? "your loan officer"}`,
+    startIso: appointment?.start ?? new Date().toISOString(),
+    endIso: appointment?.end ?? new Date().toISOString(),
+    details: appointment?.callPhone ? `${officer?.name ?? "Your loan officer"} will call you at ${appointment.callPhone}.` : appointment?.meetingUrl ? `Join: ${appointment.meetingUrl}` : undefined,
+    location: appointment?.callPhone ? `Phone call to ${appointment.callPhone}` : appointment?.meetingUrl,
+  };
   let body: React.ReactNode;
   if (done === "cancelled") {
     body = (
@@ -52,11 +60,20 @@ export default async function AppointmentPage({ searchParams }: Props) {
         <p className="text-white/85">
           You&rsquo;re booked with <strong>{officer.name}</strong> on <strong>{when}</strong>.
         </p>
+        {appointment.callPhone ? (
+          <p className="text-white/85">
+            {officer.name} will call you at <strong>{appointment.callPhone}</strong> at that time. No app or link needed.
+          </p>
+        ) : null}
         {appointment.meetingUrl ? (
           <p className="text-white/85">
             Join at that time: <a className="text-cyan-300 underline" href={appointment.meetingUrl}>{appointment.meetingUrl}</a>
           </p>
         ) : null}
+        <p className="flex flex-wrap gap-x-4 text-white/85">
+          <a className="text-cyan-300 underline" href={googleCalendarUrl(calendarEvent)} target="_blank" rel="noreferrer">Add to Google Calendar</a>
+          <a className="text-cyan-300 underline" href={outlookCalendarUrl(calendarEvent)} target="_blank" rel="noreferrer">Add to Outlook</a>
+        </p>
         <p className="text-white/70">Need another time? Cancel here, then chat with Cerebro to pick a new one.</p>
         <form action={cancel}>
           <input type="hidden" name="a" value={appointment.id} />

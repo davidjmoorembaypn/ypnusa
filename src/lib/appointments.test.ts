@@ -120,6 +120,41 @@ describe("appointments", () => {
     assert.equal(appointment.loId, HOUSE_OFFICER_ID);
   });
 
+  it("books a phone call when the borrower gave a number, with one-tap Google and Outlook links", async () => {
+    const officer = addOfficer();
+    const leadId = generateId("lead");
+    appendBorrowerLead({
+      id: leadId,
+      createdAt: new Date().toISOString(),
+      assignedLoId: officer.id,
+      qualification,
+      crmLeadId: "",
+      answers: { loanProgram: "CONVENTIONAL", name: "Pat Caller", email: "pat@borrowermail.com", phone: "(559) 555-0142", contactConsent: true },
+    });
+    const slot = listAvailableSlots(officer.id, 3)[0];
+    const appointment = await bookAppointment({ borrowerLeadId: leadId, loId: officer.id, startIso: slot.start });
+    assert.equal(appointment.callPhone, "(559) 555-0142");
+    assert.equal(appointment.meetingUrl, undefined, "no video link to figure out");
+
+    // bookAppointment already queued a confirmation in the background; wait for it, then check a fresh copy.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    writeDb((db) => {
+      const record = db.appointments.find((item) => item.id === appointment.id)!;
+      for (const key of ["confirmationSentAt", "borrowerConfirmedAt", "officerNotifiedAt"] as const) delete record[key];
+    });
+    const { sent, send } = recorder();
+    await sendBookingConfirmation(appointment.id, new Date(), send);
+    const [borrower, officerMail] = sent;
+    assert.match(borrower.html, /Dana Reyes will call you at <strong>\(559\) 555-0142<\/strong>/);
+    assert.match(borrower.html, /https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
+    assert.match(borrower.html, /https:\/\/outlook\.live\.com\/calendar\/0\/deeplink\/compose\?/);
+    assert.doesNotMatch(borrower.html, /meet\.jit\.si/);
+    assert.match(officerMail.html, /href="tel:5595550142"/);
+    assert.match(officerMail.html, /calendar\.google\.com/);
+    assert.match(borrower.attachments?.[0].content ?? "", /LOCATION:Phone call: Dana Reyes will call \(559\) 555-0142/);
+    assert.equal(listUpcoming({ sub: officer.id, role: "officer" }).find((item) => item.id === appointment.id)?.callPhone, "(559) 555-0142");
+  });
+
   it("emails the borrower and officer a confirmation with a calendar invite, once", async () => {
     const officer = addOfficer();
     const lead = addLead(officer.id);

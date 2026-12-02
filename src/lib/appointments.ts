@@ -1,3 +1,4 @@
+import { googleCalendarUrl, outlookCalendarUrl } from "@/lib/calendar-links";
 import { canContact } from "@/lib/consent";
 import { borrowerFacingOfficer, HOUSE_OFFICER_ID, houseOfficerRecord } from "@/lib/crm";
 import { readDb, writeDb } from "@/lib/db";
@@ -75,11 +76,52 @@ function icsTime(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
+/** Where the call happens, in plain words: a phone call, a video link, or nothing. */
+export function callLocation(appointment: AppointmentRecord, officer: LoanOfficerRecord): string | undefined {
+  if (appointment.callPhone) return `Phone call: ${officer.name} will call ${appointment.callPhone}`;
+  return appointment.meetingUrl;
+}
+
+/** The event as the borrower or the officer would save it to their own calendar. */
+function calendarEvent(appointment: AppointmentRecord, officer: LoanOfficerRecord, lead: BorrowerLeadRecord, forOfficer: boolean) {
+  const borrower = lead.answers.name?.trim() || "Borrower";
+  const location = callLocation(appointment, officer);
+  const details = forOfficer
+    ? [
+        `Mortgage call with ${borrower}, booked by Cerebro.`,
+        lead.answers.phone ? `Phone: ${lead.answers.phone}` : null,
+        lead.answers.email ? `Email: ${lead.answers.email}` : null,
+        appointment.meetingUrl ? `Join: ${appointment.meetingUrl}` : null,
+      ]
+    : [
+        `Mortgage call with ${officer.name}.`,
+        appointment.callPhone ? `${officer.name} will call you at ${appointment.callPhone}.` : null,
+        appointment.meetingUrl ? `Join: ${appointment.meetingUrl}` : null,
+        `Cancel or pick another time: ${manageUrl(appointment.id)}`,
+      ];
+  return {
+    title: forOfficer ? `Mortgage call: ${borrower}` : `Mortgage call with ${officer.name}`,
+    startIso: appointment.start,
+    endIso: appointment.end,
+    details: details.filter(Boolean).join("\n"),
+    location,
+  };
+}
+
+/** One-tap links to save the call in Google Calendar or Outlook, with Apple covered by the attached invite. */
+export function addToCalendarHtml(appointment: AppointmentRecord, officer: LoanOfficerRecord, lead: BorrowerLeadRecord, forOfficer = false): string {
+  const event = calendarEvent(appointment, officer, lead, forOfficer);
+  const link = (href: string, label: string) =>
+    `<a href="${escapeHtml(href)}" style="display:inline-block;margin:4px 8px 4px 0;padding:8px 14px;border-radius:999px;background:#13254a;color:#ffffff;text-decoration:none;font-weight:bold">${label}</a>`;
+  return `<p>Add it to your calendar in one tap:<br>${link(googleCalendarUrl(event), "Google Calendar")}${link(outlookCalendarUrl(event), "Outlook")}<br><span style="font-size:13px;color:#555">Apple Calendar: open the attached invite.</span></p>`;
+}
+
 /** One VEVENT as an iTIP request (or cancel), so mail apps offer "add to calendar". */
 export function buildIcs(appointment: AppointmentRecord, officer: LoanOfficerRecord, lead: BorrowerLeadRecord, cancel = false): string {
   const borrower = lead.answers.name?.trim() || "Borrower";
   const description = [
     `Mortgage consultation between ${officer.name} and ${borrower}.`,
+    appointment.callPhone ? `${officer.name} will call ${appointment.callPhone} at the booked time.` : null,
     appointment.meetingUrl ? `Join: ${appointment.meetingUrl}` : null,
     `Cancel or pick another time: ${manageUrl(appointment.id)}`,
     "Booked by Cerebro, the AI assistant for YPN USA loan officers.",
@@ -103,7 +145,7 @@ export function buildIcs(appointment: AppointmentRecord, officer: LoanOfficerRec
     `DTEND:${icsTime(appointment.end)}`,
     `SUMMARY:${icsText(`Mortgage consultation: ${officer.name} and ${borrower}`)}`,
     `DESCRIPTION:${icsText(description)}`,
-    ...(appointment.meetingUrl ? [`LOCATION:${icsText(appointment.meetingUrl)}`] : []),
+    ...(callLocation(appointment, officer) ? [`LOCATION:${icsText(callLocation(appointment, officer)!)}`] : []),
     "ORGANIZER;CN=YPN USA:mailto:support@ypnus.com",
     ...attendees,
     `STATUS:${cancel ? "CANCELLED" : "CONFIRMED"}`,
@@ -180,7 +222,14 @@ export async function sendBookingConfirmation(appointmentId: string, now = new D
     const invite = onProvider
       ? undefined
       : [{ filename: "invite.ics", content: buildIcs(appointment, officer, lead), contentType: "text/calendar" }];
-    const join = appointment.meetingUrl ? `<p>Join here at that time: <a href="${escapeHtml(appointment.meetingUrl)}">${escapeHtml(appointment.meetingUrl)}</a></p>` : "";
+    const join = appointment.callPhone
+      ? `<p>${escapeHtml(officer.name)} will call you at <strong>${escapeHtml(appointment.callPhone)}</strong> at that time. No app or link needed.</p>`
+      : appointment.meetingUrl
+        ? `<p>Join here at that time: <a href="${escapeHtml(appointment.meetingUrl)}">${escapeHtml(appointment.meetingUrl)}</a></p>`
+        : "";
+    const officerJoin = appointment.callPhone
+      ? `<p>It's a phone call: call them at <a href="tel:${escapeHtml(appointment.callPhone.replace(/[^\d+]/g, ""))}">${escapeHtml(appointment.callPhone)}</a> at that time.</p>`
+      : join;
     const first = escapeHtml(lead.answers.name?.split(/\s+/)[0] || "there");
     const stamp = now.toISOString();
     const patch: Partial<AppointmentRecord> = { confirmationAttempts: (appointment.confirmationAttempts ?? 0) + 1 };
@@ -197,7 +246,7 @@ export async function sendBookingConfirmation(appointmentId: string, now = new D
           fromName: `${officer.name} via YPN USA`,
           attachments: invite,
           html: wrap(
-            `<p>Hi ${first},</p><p>You're booked with ${escapeHtml(officer.name)} on <strong>${escapeHtml(when)}</strong> for about 30 minutes.</p>${join}<p>${onProvider ? "A calendar invite is on its way separately." : "The calendar invite is attached."} Need a different time? <a href="${escapeHtml(manageUrl(appointment.id))}">Cancel or pick another time</a>.</p><p style="font-size:12px;color:#666">Booked by Cerebro, the AI assistant for ${escapeHtml(officer.name)}. Reply to this email to reach them.<br>${disclosureLine(officer)}</p>`,
+            `<p>Hi ${first},</p><p>You're booked with ${escapeHtml(officer.name)} on <strong>${escapeHtml(when)}</strong> for about 30 minutes.</p>${join}${onProvider ? "<p>A calendar invite is on its way separately.</p>" : addToCalendarHtml(appointment, officer, lead)}<p>Need a different time? <a href="${escapeHtml(manageUrl(appointment.id))}">Cancel or pick another time</a>.</p><p style="font-size:12px;color:#666">Booked by Cerebro, the AI assistant for ${escapeHtml(officer.name)}. Reply to this email to reach them.<br>${disclosureLine(officer)}</p>`,
           ),
         });
         borrowerDone = result.sent;
@@ -214,7 +263,7 @@ export async function sendBookingConfirmation(appointmentId: string, now = new D
         fromName: "Cerebro at YPN USA",
         attachments: invite,
         html: wrap(
-          `<p>Cerebro booked ${escapeHtml(lead.answers.name ?? "a borrower")} with you on <strong>${escapeHtml(when)}</strong>.</p>${join}<p>${lead.answers.email ? `Email: ${escapeHtml(lead.answers.email)}<br>` : ""}${lead.answers.phone ? `Phone: ${escapeHtml(lead.answers.phone)}<br>` : ""}${appointment.borrowerNotes ? `Notes: ${escapeHtml(appointment.borrowerNotes)}` : ""}</p><p>${onProvider ? "It's on your calendar." : "The invite is attached."} To cancel, ask Cerebro or open your appointments in the dashboard.</p>`,
+          `<p>Cerebro booked ${escapeHtml(lead.answers.name ?? "a borrower")} with you on <strong>${escapeHtml(when)}</strong>.</p>${officerJoin}<p>${lead.answers.email ? `Email: ${escapeHtml(lead.answers.email)}<br>` : ""}${lead.answers.phone ? `Phone: ${escapeHtml(lead.answers.phone)}<br>` : ""}${appointment.borrowerNotes ? `Notes: ${escapeHtml(appointment.borrowerNotes)}` : ""}</p>${onProvider ? "<p>It's on your calendar.</p>" : addToCalendarHtml(appointment, officer, lead, true)}<p>To cancel, ask Cerebro or open your appointments in the dashboard.</p>`,
         ),
       });
       officerDone = result.sent;
@@ -292,7 +341,11 @@ export async function sendDueReminders(now = new Date(), send: Send = sendEmail)
     }
     const officer = officerForAppointment(appointment.loId);
     const when = formatWhen(appointment.start, appointment.timeZone ?? officerTimeZone(officer));
-    const join = appointment.meetingUrl ? `<p>Join here: <a href="${escapeHtml(appointment.meetingUrl)}">${escapeHtml(appointment.meetingUrl)}</a></p>` : "";
+    const join = appointment.callPhone
+      ? `<p>${escapeHtml(officer.name)} will call you at <strong>${escapeHtml(appointment.callPhone)}</strong>.</p>`
+      : appointment.meetingUrl
+        ? `<p>Join here: <a href="${escapeHtml(appointment.meetingUrl)}">${escapeHtml(appointment.meetingUrl)}</a></p>`
+        : "";
     const result = await send({
       to: lead.answers.email!.trim(),
       subject: `Reminder: your call with ${officer.name}, ${when}`,
@@ -381,6 +434,7 @@ export function listUpcoming(viewer: { sub: string; role: string }, now = new Da
         phone: lead?.answers.phone,
         officer: officer.name,
         meetingUrl: appointment.meetingUrl,
+        callPhone: appointment.callPhone,
         notes: appointment.borrowerNotes,
       };
     });

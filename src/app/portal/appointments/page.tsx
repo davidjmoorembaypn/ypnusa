@@ -106,6 +106,11 @@ export default async function AppointmentsPage({ searchParams }: Props) {
                       {session.role === "admin" ? ` · with ${item.officer}` : ""}
                     </p>
                     {item.notes ? <p className="text-white/60">Notes: {item.notes}</p> : null}
+                    {item.callPhone ? (
+                      <p className="text-white/80">
+                        Phone call: you call them at <a className="text-cyan-300 underline" href={`tel:${item.callPhone.replace(/[^\d+]/g, "")}`}>{item.callPhone}</a>
+                      </p>
+                    ) : null}
                     {item.meetingUrl ? (
                       <a className="text-cyan-300 underline" href={item.meetingUrl}>Meeting link</a>
                     ) : null}

@@ -203,9 +203,10 @@ async function executeScheduleMeeting(call: AiToolCall, session: ChatSessionReco
       booked: true,
       when: formatWhen(appointment.start, appointment.timeZone ?? zone),
       meetingUrl: appointment.meetingUrl ?? null,
-      note: lead.answers.email
+      phoneCallTo: appointment.callPhone ?? null,
+      note: (appointment.callPhone ? "It's a phone call: the loan officer will call them at that number, so no app or link is needed. " : "") + (lead.answers.email
         ? "Tell them it's booked and that a confirmation with a calendar invite and a link to cancel or change it is on its way to their email."
-        : "Tell them it's booked. They gave no email, so suggest they note the time.",
+        : "Tell them it's booked. They gave no email, so suggest they note the time."),
     });
   } catch (error) {
     return JSON.stringify({

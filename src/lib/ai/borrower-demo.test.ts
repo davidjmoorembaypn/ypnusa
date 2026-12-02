@@ -59,6 +59,13 @@ describe("borrower demo", () => {
     assert.equal(violatesDemoGuardrails("FHA loans allow as little as 3.5% down."), false);
   });
 
+  it("keeps the reply of a cut-off answer and never shows raw JSON", () => {
+    const cut = parseDemoAnswer('{"reply":"VA loans often need no down payment. What area are you looking in?","handoff":{"goal":"Purch');
+    assert.equal(cut.reply, "VA loans often need no down payment. What area are you looking in?");
+    const cutEarly = parseDemoAnswer('{"reply":"Welcome! As a veteran, you may be');
+    assert.doesNotMatch(cutEarly.reply, /^\{|"reply"/);
+  });
+
   it("keeps a clean follow-up draft and drops one with rates or contact details", () => {
     const ok = parseDemoAnswer(JSON.stringify({ reply: "Hi", handoff: {}, followUp: "Hi, this is [Your Name]. Can we talk about your Visalia search today?" }));
     assert.match(ok.followUp ?? "", /Visalia/);

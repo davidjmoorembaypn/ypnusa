@@ -9,6 +9,11 @@ import { utcDay } from "@/lib/free-tier";
  */
 export const DEMO_MAX_TURNS = 3;
 export const DEMO_MAX_MESSAGE_CHARS = 400;
+/**
+ * Output budget per reply. Gemini's "thinking" spends from the same budget, so a few hundred tokens
+ * cut the JSON answer off mid-sentence (seen live on Dec 2: a half reply and an empty handoff).
+ */
+const DEMO_MAX_OUTPUT_TOKENS = 2048;
 const DEFAULT_DAILY_CAP = 300;
 
 export interface DemoHandoff {
@@ -83,7 +88,18 @@ export function parseDemoAnswer(raw: string): { reply: string; handoff: DemoHand
         if (value) handoff[key] = value;
       }
     } catch {
-      // Fall through to plain text.
+      // Fall through: a cut-off answer is handled below.
+    }
+  }
+  if (!reply) {
+    // A cut-off answer (the model ran out of output budget): keep the reply if its string closed.
+    const partial = /"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(raw);
+    if (partial) {
+      try {
+        reply = (JSON.parse(`"${partial[1]}"`) as string).trim();
+      } catch {
+        // Leave it to the fallback below.
+      }
     }
   }
   if (!reply) reply = raw.replace(/```(?:json)?/g, "").trim();
@@ -144,7 +160,7 @@ export async function runBorrowerDemo(transcript: unknown): Promise<DemoResult> 
   if (!provider) return { ok: false, reason: "unavailable" };
   if (!takeDailySlot()) return { ok: false, reason: "daily_cap" };
   try {
-    const result = await provider.generate({ system: DEMO_SYSTEM_PROMPT, messages, maxTokens: 500, timeoutMs: 20_000, toolChoice: "none" });
+    const result = await provider.generate({ system: DEMO_SYSTEM_PROMPT, messages, maxTokens: DEMO_MAX_OUTPUT_TOKENS, timeoutMs: 20_000, toolChoice: "none" });
     const { reply, handoff, followUp } = parseDemoAnswer(result.text);
     return { ok: true, reply, handoff, ...(followUp ? { followUp } : {}), turnsLeft: DEMO_MAX_TURNS - borrowerTurns };
   } catch (error) {

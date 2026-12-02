@@ -62,6 +62,8 @@ export interface EmbedSnippetInput {
   title: string;
   /** Optional company / NMLS line, shown in the widget footer. Only passed for the calculator. */
   branding?: EmbedBranding;
+  /** Query key for the company / name line: "company" (default) or "name" (the calculator). */
+  brandingParam?: "company" | "name";
   /** Backlink under the widget. */
   creditPath: string;
   creditText: string;
@@ -70,7 +72,7 @@ export interface EmbedSnippetInput {
 export function buildEmbedSnippet(input: EmbedSnippetInput): string {
   const branding = sanitizeEmbedBranding(input.branding ?? {});
   const query = new URLSearchParams();
-  if (branding.company) query.set("company", branding.company);
+  if (branding.company) query.set(input.brandingParam ?? "company", branding.company);
   if (branding.nmls) query.set("nmls", branding.nmls);
   const qs = query.toString();
   const src = `${input.origin}${input.path}${qs ? `?${qs}` : ""}`;

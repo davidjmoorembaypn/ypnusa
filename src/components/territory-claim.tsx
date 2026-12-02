@@ -70,6 +70,9 @@ const LOCK_PLAN_PRICES = (["elite", "pro", "growth"] as const)
   .flatMap((tier) => (tier ? [`${tier.price} ${tier.name}`] : []))
   .join(" / ");
 
+/** Loan programs with their own Cerebro question flow (matches the homepage's programs list). */
+const LOAN_FLOWS = ["FHA", "VA", "Conventional", "DSCR", "HELOC"] as const;
+
 export function TerritoryClaim({ source = "territory_section" }: { source?: string }) {
   const zipInputId = useId();
   const zipHintId = `${zipInputId}-hint`;
@@ -313,8 +316,8 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
   const resultTitle =
     check.status === "result"
       ? check.available
-        ? `ZIP code ${check.zip} is AVAILABLE — Lock out all competing YPN USA MLOs in this ZIP code (${LOCK_PLAN_PRICES}).`
-        : `ZIP code ${check.zip} is LOCKED by another MLO — Join the priority waitlist or check adjacent ZIP codes.`
+        ? `ZIP code ${check.zip} is open. Lock out every other YPN USA loan officer here (${LOCK_PLAN_PRICES}).`
+        : `ZIP code ${check.zip} is locked by another loan officer. Join the priority waitlist or check a ZIP code nearby.`
       : "";
 
   const ready = isCompleteZip(zip);
@@ -385,19 +388,31 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
               check.available ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-amber-50"
             }`}
           >
-            <p className="flex items-start gap-2">
-              <span
-                aria-hidden
-                className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${check.available ? "bg-emerald-600" : "bg-amber-600"}`}
-              />
-              <span className={`font-semibold ${check.available ? "text-emerald-950" : "text-amber-950"}`}>{resultTitle}</span>
+            <p
+              className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] ${
+                check.available ? "bg-emerald-700 text-white" : "bg-amber-600 text-white"
+              }`}
+            >
+              {check.available ? "Available · 0 of 1 YPN USA territory seats claimed" : "Locked · 1 of 1 YPN USA territory seats claimed"}
             </p>
-            {check.available ? (
-              <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-800">
-                0 of 1 YPN USA territory seats claimed
+            {check.city && check.state ? (
+              <p className="mt-2 text-base font-bold text-slate-900">
+                {check.zip} · {check.city}, {check.state}
               </p>
             ) : null}
-            {check.city && check.state ? <p className="mt-1 text-[13px] text-slate-800">{check.message}</p> : null}
+            <p className={`mt-1 font-semibold ${check.available ? "text-emerald-950" : "text-amber-950"}`}>{resultTitle}</p>
+            {check.available ? (
+              <div className="mt-3">
+                <p className="text-[12px] font-semibold text-slate-800">Cerebro qualifies borrowers here for:</p>
+                <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Loan programs Cerebro handles">
+                  {LOAN_FLOWS.map((flow) => (
+                    <li key={flow} className="rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 text-[12px] font-semibold text-emerald-900">
+                      {flow}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
             {check.demandTotal ? (
               <p className="mt-2 text-[12px] text-slate-700">
@@ -416,21 +431,21 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
                   onClick={() => { track("begin_checkout", { plan: "growth", zip: check.zip, source, checkout: "pay_now" }); trackFunnel("checkout_started", { plan: "growth", checkout: "pay_now", source }); }}
                   className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-emerald-700 px-5 py-3 text-center text-sm font-bold text-white shadow-lg shadow-emerald-900/20 transition duration-200 hover:bg-emerald-800 sm:col-span-2"
                 >
-                  Lock ZIP code {check.zip} today (first payment now) →
+                  Lock ZIP code {check.zip} &amp; auto-build my site →
                 </a>
                 <a
                   href={checkoutUrlForTier("growth", check.zip)}
                   onClick={() => { track("begin_checkout", { plan: "growth", zip: check.zip, source, checkout: "trial" }); trackFunnel("checkout_started", { plan: "growth", checkout: "trial", source }); }}
                   className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-slate-400 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
                 >
-                  Start 15-day free trial (no ZIP lock)
+                  Start 15-day free trial (ZIP locks at first payment)
                 </a>
                 <a
                   href={signupHref}
                   onClick={() => track("sign_up_click", { plan: "free", source })}
                   className="inline-flex min-h-[48px] items-center justify-center rounded-full px-5 py-3 text-center text-sm font-semibold text-violet-800 underline underline-offset-2 hover:text-violet-950"
                 >
-                  Start on the Free plan
+                  Set up my site free first
                 </a>
               </div>
             ) : (
@@ -482,7 +497,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             )}
             <p className="mt-2 text-[12px] text-slate-700">
               {check.available
-                ? "Pro plan, $99/mo, cancel anytime. Claiming now pays the first month and locks your ZIP code today. The 15-day trial lets you try the tools first, but someone who pays sooner can take the ZIP code."
+                ? "Pro plan, $99/mo, cancel anytime. Locking pays the first month and locks your ZIP code today; your borrower page builds from your profile right after. The 15-day trial lets you try the tools first, but someone who pays sooner can take the ZIP code."
                 : "Join the waitlist below and we'll tell you if this ZIP code opens up."}
             </p>
             {activeNudges.length ? (

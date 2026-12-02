@@ -9,26 +9,20 @@ export const dynamic = "force-dynamic";
 const REASON_MESSAGE: Record<string, { status: number; message: string }> = {
   invalid: { status: 400, message: "That message couldn't be sent. Try a shorter question." },
   too_many_turns: { status: 400, message: "That's the end of the live demo." },
-  daily_cap: { status: 429, message: "The live demo is busy today. The sample conversations above show the same thing." },
-  unavailable: { status: 503, message: "The live demo isn't answering right now. The sample conversations above show the same thing." },
+  daily_cap: { status: 429, message: "The live demo is busy today. Tap one of the sample borrowers to see how it works." },
+  unavailable: { status: 503, message: "The live demo isn't answering right now. Tap one of the sample borrowers to see how it works." },
 };
 
 /** "Try Cerebro live" on the homepage (src/lib/ai/borrower-demo.ts). Stores nothing. */
 export async function POST(request: Request) {
-  const burst = enforceRateLimit(request, {
-    scope: "cerebro-demo-burst",
-    limit: 6,
-    windowMs: 10 * 60_000,
-    message: "That's a lot of demo messages. Try again in a few minutes.",
+  // One full demo (3 borrower messages) per visitor per hour.
+  const hourly = enforceRateLimit(request, {
+    scope: "cerebro-demo-hour",
+    limit: 3,
+    windowMs: 60 * 60_000,
+    message: "That's the live demo for this hour. Check your ZIP code above to see what Cerebro can do for you.",
   });
-  if (burst) return burst;
-  const daily = enforceRateLimit(request, {
-    scope: "cerebro-demo-day",
-    limit: 15,
-    windowMs: 24 * 60 * 60_000,
-    message: "You've reached today's live demo limit. Check your ZIP code to see what Cerebro can do for you.",
-  });
-  if (daily) return daily;
+  if (hourly) return hourly;
 
   try {
     const parsed = await parseJsonBody(request);

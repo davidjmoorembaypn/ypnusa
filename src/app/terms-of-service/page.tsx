@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPageLayout } from "@/components/legal-page-layout";
-import { PREPAID_5Y_REFUND_WINDOW_DAYS, PREPAID_5Y_YEARS, PUBLIC_PRICING_TIERS, TRIAL_DAYS } from "@/lib/pricing";
+import { MONEY_BACK_DAYS, PREPAID_5Y_YEARS, PUBLIC_PRICING_TIERS, TRIAL_DAYS } from "@/lib/pricing";
 import { CUSTOMER_PORTAL_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms-of-service" },
 };
 
-const LAST_UPDATED = "November 23, 2026";
+const LAST_UPDATED = "December 2, 2026";
 
 const PAID_PLAN_PRICES = PUBLIC_PRICING_TIERS.filter((tier) => tier.priceMonthlyCents > 0)
   .map((tier) => `${tier.name} ${tier.price}/month`)
@@ -103,12 +103,14 @@ export default function TermsOfServicePage() {
           payment date. It does not renew automatically.
         </li>
         <li>
-          <strong>Refunds.</strong> Monthly subscription fees already charged are non-refundable
-          except as required by law; you can cancel at any time and you will not be charged after
-          you cancel. A 5-year prepaid plan can be refunded in full if you ask within{" "}
-          {PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase; no refunds are given after{" "}
-          {PREPAID_5Y_REFUND_WINDOW_DAYS} days. A refund ends the plan and releases your ZIP code
-          lock.
+          <strong>Refunds and {MONEY_BACK_DAYS}-day money-back guarantee.</strong> If you ask within{" "}
+          {MONEY_BACK_DAYS} days of your first payment on any paid plan (monthly, yearly or 5-year
+          prepaid), we refund that first payment in full, for any reason and with no questions asked.
+          Email support@ypnus.com to ask. The refund goes back to the original
+          payment method and ends the plan, and your ZIP code lock is released. After{" "}
+          {MONEY_BACK_DAYS} days, fees already charged, including later monthly charges and the
+          5-year prepaid payment, are non-refundable except as required by law. You can cancel at
+          any time and you will not be charged after you cancel.
         </li>
       </ul>
 

@@ -161,6 +161,15 @@ export const PREPAID_5Y_YEARS = 5;
 /** Days after purchase in which a 5-year prepaid plan can be refunded in full (none after). */
 export const PREPAID_5Y_REFUND_WINDOW_DAYS = 30;
 
+/**
+ * Money-back guarantee on every paid plan: a full refund of the first payment, no questions asked,
+ * when asked within this many days of it. Same window as the 5-year plan's refund, so the two never
+ * disagree. Refunds are issued by hand; a refund ends the plan and releases the ZIP code lock.
+ */
+export const MONEY_BACK_DAYS = PREPAID_5Y_REFUND_WINDOW_DAYS;
+export const MONEY_BACK_HEADLINE = `${MONEY_BACK_DAYS}-day money-back guarantee`;
+export const MONEY_BACK_TERMS = `Not getting the results you want? Ask within ${MONEY_BACK_DAYS} days of your first payment on any paid plan and we'll refund that payment in full, no questions asked. A refund ends the plan and releases your ZIP code lock.`;
+
 export interface Prepaid5yPlan {
   tierId: CurrentPaidTierId;
   /** One-time price, in cents. */

@@ -22,7 +22,7 @@ import type {
   QualificationSummary,
 } from "@/lib/types";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
-import { isPricingTierId, PUBLIC_PRICING_TIERS, type PricingTierId } from "@/lib/pricing";
+import { isPricingTierId, PUBLIC_PRICING_TIERS, type PricingTierId, MONEY_BACK_TERMS } from "@/lib/pricing";
 import { checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { executeMloTool, MLO_TOOL_NAMES, MLO_TOOLS, type MloToolContext } from "./cerebro-tools";
 import { findExplainerVideo } from "./explainer-videos";
@@ -249,6 +249,7 @@ export const PRICING_POLICY = {
   prepaid5Year:
     "5-year prepaid, one-time payment: Pro $3,999, Growth $7,999, Exclusive $11,999 (about a third off paying monthly). The ZIP code is locked for 5 years from payment. Full refund within 30 days of purchase, no refunds after that; a refund releases the ZIP code.",
   trial: "15-day trial: try the tools first. The trial does not lock the ZIP code.",
+  moneyBack: MONEY_BACK_TERMS,
   value:
     "Illustration only, never a promise: one extra closed loan pays for YPN many times over. The payback calculator on the pricing page lets them run their own numbers.",
 } as const;

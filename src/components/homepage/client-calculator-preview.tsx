@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { track } from "@/lib/track";
 import { MobileCollapse } from "./mobile-collapse";
+import { EmbedCodeOffer } from "./embed-code-offer";
 import { formatUsd } from "@/lib/format";
 import {
   DEFAULT_ASSUMPTIONS,
@@ -128,7 +129,16 @@ function BreakdownTable({ b, termYears }: { b: PaymentBreakdown; termYears: numb
  * Preview of the white-label client calculator a loan officer gets on their own pages, branded
  * with their name and NMLS number. The preview uses placeholder branding and example numbers.
  */
-export function ClientCalculatorPreview({ claimHref = "#claim", source = "home" }: { claimHref?: string; source?: string }) {
+export function ClientCalculatorPreview({
+  claimHref = "#claim",
+  source = "home",
+  embed,
+}: {
+  claimHref?: string;
+  source?: string;
+  /** Set on /embed/calculator: fixed branding from the snippet, no preview fields, no YPN USA call to action. */
+  embed?: { name?: string; nmls?: string };
+}) {
   const [mode, setMode] = useState<Mode>("payment");
   const [homePrice, setHomePrice] = useState(450_000);
   const [downPayment, setDownPayment] = useState(45_000);
@@ -141,9 +151,9 @@ export function ClientCalculatorPreview({ claimHref = "#claim", source = "home" 
   const [previewNmls, setPreviewNmls] = useState("");
   const nameId = useId();
   const nmlsId = useId();
-  const badgeName = previewName.trim() || "Your Name";
-  const badgeNmls = previewNmls || "000000";
-  const personalized = Boolean(previewName.trim() || previewNmls);
+  const badgeName = embed ? embed.name ?? "" : previewName.trim() || "Your Name";
+  const badgeNmls = embed ? embed.nmls ?? "" : previewNmls || "000000";
+  const personalized = Boolean(embed || previewName.trim() || previewNmls);
   // Once per visit, and never the text itself: only that the preview was personalized.
   const personalizeTracked = useRef(false);
   const notePersonalized = (field: "name" | "nmls") => {
@@ -164,6 +174,7 @@ export function ClientCalculatorPreview({ claimHref = "#claim", source = "home" 
 
   return (
     <div>
+      {embed ? null : (
       <fieldset className="mb-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-5">
         <legend className="px-1 text-sm font-semibold text-slate-900">See it with your name on it (optional)</legend>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -205,21 +216,23 @@ export function ClientCalculatorPreview({ claimHref = "#claim", source = "home" 
             />
           </div>
         </div>
-        <p className="mt-2 text-xs text-slate-600">Updates the calculator header as you type. Nothing you enter here is saved or sent.</p>
+        <p className="mt-2 text-xs text-slate-600">Updates the calculator header as you type. Nothing is saved unless you ask for your embed code below.</p>
+        {previewName.trim() && previewNmls ? <EmbedCodeOffer name={previewName.trim()} nmls={previewNmls} source={source} /> : null}
       </fieldset>
+      )}
 
     <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white text-slate-900 shadow-xl">
       <div className="flex flex-col gap-1 border-b border-slate-200 bg-slate-100 px-5 py-4 text-slate-900 sm:flex-row sm:items-center sm:justify-between">
         <p className="min-w-0 break-words text-sm font-semibold" aria-live="polite" data-testid="calculator-brand-badge">
           <span className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded-full border border-slate-300 bg-white px-3 py-1">
-            {badgeName} &middot; NMLS #{badgeNmls}
+            {[badgeName, badgeNmls ? `NMLS #${badgeNmls}` : ""].filter(Boolean).join(" · ") || "Mortgage calculator"}
           </span>{" "}
           {personalized ? null : <span className="font-normal text-slate-600">(preview branding)</span>}
         </p>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-800">Client calculator preview</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-800">{embed ? "Payment calculator" : "Client calculator preview"}</p>
       </div>
 
-      <MobileCollapse label="Open the calculator" name="calculator_preview" className="p-4 sm:p-8">
+      <CalculatorBody embed={Boolean(embed)}>
         <div role="group" aria-label="Calculator type" className="flex flex-wrap gap-2">
           {MODES.map((m) => (
             <button
@@ -287,8 +300,9 @@ export function ClientCalculatorPreview({ claimHref = "#claim", source = "home" 
           exclude HOA dues and mortgage insurance premiums on FHA, VA or USDA loans.
         </p>
 
-      </MobileCollapse>
+      </CalculatorBody>
 
+        {embed ? null : (
         <div className="mx-4 mb-4 flex flex-col items-start gap-3 rounded-2xl bg-slate-50 p-4 sm:mx-8 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-slate-700">
             On your pages this calculator carries <span className="font-semibold">your name and NMLS #</span>. Claim your exclusive ZIP code to
@@ -302,7 +316,18 @@ export function ClientCalculatorPreview({ claimHref = "#claim", source = "home" 
             Check &amp; claim my ZIP code &rarr;
           </a>
         </div>
+        )}
     </div>
     </div>
+  );
+}
+
+/** Phones get the calculator one tap away on the homepage; the embedded calculator is always open. */
+function CalculatorBody({ embed, children }: { embed: boolean; children: ReactNode }) {
+  if (embed) return <div className="p-4 sm:p-6">{children}</div>;
+  return (
+    <MobileCollapse label="Open the calculator" name="calculator_preview" className="p-4 sm:p-8">
+      {children}
+    </MobileCollapse>
   );
 }

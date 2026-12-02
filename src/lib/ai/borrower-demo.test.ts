@@ -59,6 +59,14 @@ describe("borrower demo", () => {
     assert.equal(violatesDemoGuardrails("FHA loans allow as little as 3.5% down."), false);
   });
 
+  it("keeps a clean follow-up draft and drops one with rates or contact details", () => {
+    const ok = parseDemoAnswer(JSON.stringify({ reply: "Hi", handoff: {}, followUp: "Hi, this is [Your Name]. Can we talk about your Visalia search today?" }));
+    assert.match(ok.followUp ?? "", /Visalia/);
+    for (const bad of ["Rates are 6.5% today, [Your Name]", "Call me at 559-555-0142", "You're pre-approved!", "Email me at a@b.com"]) {
+      assert.equal(parseDemoAnswer(JSON.stringify({ reply: "Hi", handoff: {}, followUp: bad })).followUp, undefined, bad);
+    }
+  });
+
   it("refuses a fourth borrower message, bad transcripts and calls past the daily cap", async () => {
     setAiProviderForTests(fakeProvider('{"reply":"Thanks!","handoff":{}}'));
     const long = [

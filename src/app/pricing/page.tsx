@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MoneyBackGuarantee } from "@/components/money-back-guarantee";
 import { PlanStepUps } from "@/components/plan-step-ups";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -9,6 +10,7 @@ import {
   PREPAID_5Y,
   PUBLIC_MONTHLY_PRICE_CENTS,
   PREPAID_5Y_REFUND_WINDOW_DAYS,
+  MONEY_BACK_TERMS,
   PREPAID_5Y_YEARS,
   PLAN_ENTITLEMENTS,
   PUBLIC_PRICING_TIERS,
@@ -58,6 +60,10 @@ const PRICING_FAQ = [
   {
     q: "How does the 5-year plan work?",
     a: `You pay once: Pro ${formatUsd(PREPAID_5Y.growth.priceCents / 100)}, Growth ${formatUsd(PREPAID_5Y.pro.priceCents / 100)}, or Exclusive ${formatUsd(PREPAID_5Y.elite.priceCents / 100)}. Your ZIP code is locked to you, and your plan stays active, for ${PREPAID_5Y_YEARS} years from the payment date. Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase; no refunds after ${PREPAID_5Y_REFUND_WINDOW_DAYS} days. A refund releases your ZIP code.`,
+  },
+  {
+    q: "Is there a money-back guarantee?",
+    a: `Yes, on every paid plan. ${MONEY_BACK_TERMS} Later monthly charges are not refunded, and you can cancel anytime so you're never charged again.`,
   },
   {
     q: "What do I need to get started?",
@@ -127,6 +133,7 @@ export default function PricingPage() {
 
         <section id="paid-plans" className="scroll-mt-24 bg-white py-16 text-slate-900 sm:py-20">
           <div className="mx-auto w-full max-w-6xl px-6">
+            <MoneyBackGuarantee className="mx-auto mb-8 max-w-3xl" />
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
               {PUBLIC_PRICING_TIERS.map((tier) => (
                 <article

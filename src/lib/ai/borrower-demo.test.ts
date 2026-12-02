@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import type { AiGenerateRequest, AiProvider } from "./provider";
+import { setAiProviderForTests } from "./provider";
+import {
+  DEMO_MAX_TURNS,
+  parseDemoAnswer,
+  resetBorrowerDemoForTests,
+  runBorrowerDemo,
+  validDemoTranscript,
+  violatesDemoGuardrails,
+} from "./borrower-demo";
+
+function fakeProvider(text: string, seen: AiGenerateRequest[] = []): AiProvider {
+  return {
+    name: "fake",
+    async generate(request) {
+      seen.push(request);
+      return { text, toolCalls: [], stopReason: "end" };
+    },
+  };
+}
+
+describe("borrower demo", () => {
+  afterEach(() => {
+    setAiProviderForTests(undefined);
+    resetBorrowerDemoForTests();
+    delete process.env.BORROWER_DEMO_DAILY_CAP;
+  });
+
+  it("returns Cerebro's reply and the handoff fields, without contact details", async () => {
+    const seen: AiGenerateRequest[] = [];
+    setAiProviderForTests(
+      fakeProvider(
+        '```json\n{"reply":"FHA loans are designed for smaller down payments. What area are you looking in?","handoff":{"goal":"First home purchase","program":"FHA","priceRange":"About $380,000","area":"","timeline":"call 559-555-0142"}}\n```',
+        seen,
+      ),
+    );
+    const result = await runBorrowerDemo([{ role: "user", content: "First home, about $380k, FHA?" }]);
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.match(result.reply, /FHA loans/);
+    assert.deepEqual(result.handoff, { goal: "First home purchase", program: "FHA", priceRange: "About $380,000" });
+    assert.equal(result.turnsLeft, DEMO_MAX_TURNS - 1);
+    assert.equal(seen[0].tools, undefined, "the demo never gets tools");
+  });
+
+  it("replaces rate quotes and approval language with a safe reply", () => {
+    for (const bad of [
+      "Rates are around 6.5% right now.",
+      "You'd get 6.25% APR on that.",
+      "Good news, you're pre-approved!",
+      "You qualify for FHA.",
+      "That works out to $2,400 a month.",
+    ]) {
+      assert.equal(violatesDemoGuardrails(bad), true, bad);
+      assert.doesNotMatch(parseDemoAnswer(JSON.stringify({ reply: bad, handoff: {} })).reply, /%|approved|qualify|a month/);
+    }
+    assert.equal(violatesDemoGuardrails("FHA loans allow as little as 3.5% down."), false);
+  });
+
+  it("refuses a fourth borrower message, bad transcripts and calls past the daily cap", async () => {
+    setAiProviderForTests(fakeProvider('{"reply":"Thanks!","handoff":{}}'));
+    const long = [
+      { role: "user", content: "a" },
+      { role: "assistant", content: "b" },
+      { role: "user", content: "c" },
+      { role: "assistant", content: "d" },
+      { role: "user", content: "e" },
+      { role: "assistant", content: "f" },
+      { role: "user", content: "g" },
+    ];
+    assert.deepEqual(await runBorrowerDemo(long), { ok: false, reason: "invalid" });
+    assert.equal(validDemoTranscript([{ role: "assistant", content: "hi" }]), null);
+    assert.equal(validDemoTranscript([{ role: "user", content: "x".repeat(401) }]), null);
+
+    process.env.BORROWER_DEMO_DAILY_CAP = "1";
+    assert.equal((await runBorrowerDemo([{ role: "user", content: "hi" }])).ok, true);
+    assert.deepEqual(await runBorrowerDemo([{ role: "user", content: "hi" }]), { ok: false, reason: "daily_cap" });
+  });
+
+  it("says the demo is unavailable when no AI provider is set up", async () => {
+    setAiProviderForTests(null);
+    assert.deepEqual(await runBorrowerDemo([{ role: "user", content: "hi" }]), { ok: false, reason: "unavailable" });
+  });
+});

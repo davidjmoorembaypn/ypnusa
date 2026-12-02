@@ -1,8 +1,12 @@
 import { claimedZipsForEmail } from "@/lib/accounts";
+import type { VisibilityPhaseId } from "@/lib/visibility-phases";
 import { readDb } from "@/lib/db";
 import { GBP_POSTS_PER_MONTH, GBP_REVIEW_GOAL } from "@/lib/gbp-playbook";
 import { listingsProgress } from "@/lib/local-listings";
 import { isOfficerProfileComplete, publicOfficerPageFor } from "@/lib/officer-profile";
+
+/** A website SEO check at or above this score counts as tuned (the checker grades out of 100). */
+export const WEBSITE_SEO_GOOD_SCORE = 80;
 
 /**
  * Local Visibility Score: a setup checklist for a loan officer, computed only from
@@ -21,7 +25,11 @@ export interface VisibilityStep {
   comingSoon?: boolean;
   /** How much the step counts toward the score (default 1). Reviews count most, per the GBP research. */
   weight?: number;
+  /** Which stage of the Google local checklist the step belongs to (see VISIBILITY_PHASES). */
+  phase: VisibilityPhaseId;
 }
+
+export { VISIBILITY_PHASES, type VisibilityPhaseId } from "@/lib/visibility-phases";
 
 export interface VisibilityScore {
   percent: number;
@@ -65,10 +73,12 @@ export function computeVisibilityScore(input: { userId: string; email: string })
   const borrowerPage = publicOfficerPageFor(onboarding);
   const badgeHost = db.marketingKits.find((kit) => kit.userId === input.userId)?.badgeHost;
   const listings = listingsProgress(db.localListings.find((record) => record.userId === input.userId) ?? null);
+  const seoCheck = db.websiteSeoChecks.find((record) => record.userId === input.userId);
 
   const steps: VisibilityStep[] = [
     {
       id: "zip",
+      phase: "foundation",
       label: lockedZips.length ? `ZIP code ${lockedZips[0]} locked to you` : "Lock your exclusive ZIP code (paid plan)",
       done: lockedZips.length > 0,
       href: "/pricing",
@@ -76,6 +86,7 @@ export function computeVisibilityScore(input: { userId: string; email: string })
     },
     {
       id: "profile",
+      phase: "foundation",
       label: "Complete your profile: name, NMLS ID, phone and headshot",
       done: isOfficerProfileComplete(onboarding),
       href: "/onboarding?step=profile",
@@ -83,6 +94,7 @@ export function computeVisibilityScore(input: { userId: string; email: string })
     },
     {
       id: "onboarding",
+      phase: "foundation",
       label: "Set your goal and guardrails in Activate Cerebro",
       done: (onboarding?.completedStep ?? 0) >= 5 || onboarding?.status === "active",
       href: "/onboarding",
@@ -90,12 +102,14 @@ export function computeVisibilityScore(input: { userId: string; email: string })
     },
     {
       id: "cerebro",
+      phase: "foundation",
       label: "Ask Cerebro for your local visibility plan",
       done: usedCerebro,
       cerebroPrompt: PROMPTS.plan,
     },
     {
       id: "gbp-draft",
+      phase: "gbp",
       label: "Draft your Google Business Profile: real name (no keywords), categories, description, services, service area",
       done: asked("gbpDraft"),
       cerebroPrompt: PROMPTS.gbpDraft,
@@ -103,6 +117,7 @@ export function computeVisibilityScore(input: { userId: string; email: string })
     },
     {
       id: "reviews",
+      phase: "reviews",
       label: `Get to ${GBP_REVIEW_GOAL}+ Google reviews: ask every closed client with your direct review link, a few each week`,
       done: asked("reviews"),
       cerebroPrompt: PROMPTS.reviews,
@@ -110,18 +125,21 @@ export function computeVisibilityScore(input: { userId: string; email: string })
     },
     {
       id: "review-replies",
+      phase: "reviews",
       label: "Reply to every Google review, briefly and like a person",
       done: asked("reviewReplies"),
       cerebroPrompt: PROMPTS.reviewReplies,
     },
     {
       id: "gbp-post",
+      phase: "gbp",
       label: "Post on your Google Business Profile once a week",
       done: asked("gbpPost"),
       cerebroPrompt: PROMPTS.gbpPost,
     },
     {
       id: "free-listings",
+      phase: "listings",
       label:
         listings.done === listings.total
           ? `Listed on all ${listings.total} free sites`
@@ -132,18 +150,33 @@ export function computeVisibilityScore(input: { userId: string; email: string })
     },
     {
       id: "website-badge",
+      phase: "website",
       label: badgeHost ? `YPN USA badge is on ${badgeHost}` : "Add the YPN USA badge to your own website",
       done: Boolean(badgeHost),
       href: "/dashboard#marketing-kit",
       hrefLabel: "Get my badge code",
     },
     {
+      id: "website-seo",
+      phase: "website",
+      label: seoCheck
+        ? seoCheck.score >= WEBSITE_SEO_GOOD_SCORE
+          ? `Your website scores ${seoCheck.score}/100 for local search`
+          : `Raise your website's local search score to ${WEBSITE_SEO_GOOD_SCORE}+ (now ${seoCheck.score}/100)`
+        : "Check your own website for local search and fix what it finds",
+      done: Boolean(seoCheck && seoCheck.score >= WEBSITE_SEO_GOOD_SCORE),
+      href: "/dashboard/website-seo",
+      hrefLabel: seoCheck ? "Re-check my website" : "Check my website",
+    },
+    {
       id: "first-lead",
+      phase: "website",
       label: "Receive your first borrower lead",
       done: leads > 0,
     },
     {
       id: "borrower-page",
+      phase: "website",
       label: borrowerPage
         ? "Your borrower page is live"
         : "Publish your borrower page (needs your profile and a locked ZIP code)",
@@ -151,8 +184,8 @@ export function computeVisibilityScore(input: { userId: string; email: string })
       href: lockedZips.length ? "/onboarding?step=profile" : "/pricing",
       hrefLabel: lockedZips.length ? "Set up my page" : "Lock my ZIP code",
     },
-    { id: "zip-pages", label: "Local ZIP code pages published for your territory", done: false, comingSoon: true },
-    { id: "gbp-connect", label: "Connect Google Business Profile so Cerebro can post for you", done: false, comingSoon: true },
+    { id: "zip-pages", phase: "website", label: "Local ZIP code pages published for your territory", done: false, comingSoon: true },
+    { id: "gbp-connect", phase: "gbp", label: "Connect Google Business Profile so Cerebro can post for you", done: false, comingSoon: true },
   ];
 
   const scored = steps.filter((step) => !step.comingSoon);

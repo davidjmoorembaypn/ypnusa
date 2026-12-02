@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PlanStepUps } from "@/components/plan-step-ups";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { FounderTrustStrip } from "@/components/founder-trust-strip";
@@ -326,13 +327,18 @@ export default function PricingPage() {
         </section>
 
         {/* COMPARISON TABLE */}
-        <section className="bg-[#0d0b26] py-16 sm:py-20">
+        <section id="compare" className="scroll-mt-20 bg-[#0d0b26] py-16 sm:py-20">
           <div className="mx-auto w-full max-w-5xl px-6">
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-300">Compare plans</p>
-              <h2 className="mt-3 text-3xl font-semibold lg:text-4xl">What each plan includes</h2>
+              <h2 className="mt-3 text-3xl font-semibold lg:text-4xl">What each step up adds</h2>
+              <p className="mt-3 text-white/70">Each plan includes everything in the one before it, plus:</p>
             </div>
-            <div className="mt-10 overflow-x-auto rounded-3xl border border-white/10">
+            <div className="mt-10">
+              <PlanStepUps />
+            </div>
+            <h3 className="mt-14 text-center text-2xl font-semibold">Every feature, plan by plan</h3>
+            <div className="mt-8 overflow-x-auto rounded-3xl border border-white/10">
               <table className="w-full min-w-[640px] border-collapse text-sm">
                 <thead>
                   <tr className="bg-white/5 text-left text-xs font-semibold uppercase tracking-wide text-white/60">

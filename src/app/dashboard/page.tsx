@@ -8,7 +8,10 @@ import { FREE_DAILY_MESSAGE_LIMIT } from "@/lib/ai/chat-agent";
 import { FREE_DAILY_ACTIONS } from "@/lib/free-tier";
 import { upgradeOptions } from "@/lib/upgrade-options";
 import { defaultFeedZip, viewerHoldsZip } from "@/lib/lead-feed";
-import { SessionBar } from "@/components/session-bar";
+import { WelcomeAfterPayment } from "@/components/welcome-after-payment";
+import { CerebroBorrowerSample } from "@/components/cerebro-borrower-sample";
+import { YourPlanCard } from "@/components/plan-step-ups";
+import { newestLivePlanForEmail } from "@/lib/accounts";
 import { InstallAppCard } from "@/components/pwa/install-app-card";
 import { PhoneAlertsCard } from "@/components/pwa/phone-alerts-card";
 import { APP_THEME_COLOR } from "@/lib/pwa/theme";
@@ -194,6 +197,14 @@ const STATUS_LABEL: Record<string, string> = {
   none: "",
 };
 
+/** How long after a plan starts the dashboard greets the officer with next steps. */
+const WELCOME_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+
+function startedRecently(startedAt: string, now: Date = new Date()): boolean {
+  const started = Date.parse(startedAt);
+  return Number.isFinite(started) && now.getTime() - started < WELCOME_WINDOW_MS;
+}
+
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -233,6 +244,9 @@ export default async function DashboardHubPage({
   const queueOfficer = officerForEmail(session.email);
   const waitingOnYou = queueOfficer ? queueViewFor(queueOfficer).waiting.length : 0;
   const tracker = trackerViewFor({ userId: session.sub, email: session.email, isAdmin });
+  // Right after checkout: a plan that started in the last few days gets a welcome with next steps.
+  const newestPlan = session.email ? newestLivePlanForEmail(session.email) : null;
+  const welcomePlan = newestPlan && startedRecently(newestPlan.startedAt) ? newestPlan : null;
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-12">
@@ -247,8 +261,17 @@ export default async function DashboardHubPage({
               {isAdmin ? <span className="text-slate-500"> · Admin</span> : null}
             </p>
           </div>
-          <SessionBar />
         </header>
+
+        {welcomePlan ? (
+          <WelcomeAfterPayment
+            planId={welcomePlan.id}
+            planName={getPricingTier(welcomePlan.tier).name}
+            trialing={welcomePlan.trialing}
+            zip={welcomePlan.claimedZips[0]}
+            hasBorrowerPage={borrowerPage !== null}
+          />
+        ) : null}
 
         {waitingOnYou > 0 ? (
           <Link
@@ -287,6 +310,15 @@ export default async function DashboardHubPage({
             </span>
           </Link>
         ) : null}
+
+        <div id="local-checklist" className="scroll-mt-28">
+          <VisibilityScoreCard
+            score={computeVisibilityScore({ userId: session.sub, email: session.email })}
+            chatAnchorId="cerebro-chat"
+          />
+        </div>
+
+        <YourPlanCard tierId={entitlement.tier} statusLabel={paid ? statusLabel : undefined} />
 
         <InstallAppCard />
         <PhoneAlertsCard />
@@ -328,6 +360,7 @@ export default async function DashboardHubPage({
 
         {borrowerPage ? (
           <section
+            id="borrower-page"
             aria-label="Your borrower page"
             className="mt-8 flex flex-col gap-3 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
           >
@@ -366,14 +399,11 @@ export default async function DashboardHubPage({
           freeActions={FREE_DAILY_ACTIONS}
         />
 
-        <VisibilityScoreCard
-          score={computeVisibilityScore({ userId: session.sub, email: session.email })}
-          chatAnchorId="cerebro-chat"
-        />
-
         <GbpPlaybookCard />
 
         <MarketingKitCard userId={session.sub} entitlement={entitlement} isAdmin={isAdmin} />
+
+        {upsellPaid ? null : <CerebroBorrowerSample />}
 
         <DashboardUpsell
           part="cerebro"
@@ -385,7 +415,7 @@ export default async function DashboardHubPage({
           freeActions={FREE_DAILY_ACTIONS}
         />
 
-        <section id="cerebro-chat" aria-label="Cerebro" className="mt-8 scroll-mt-6">
+        <section id="cerebro-chat" aria-label="Cerebro" className="mt-8 scroll-mt-28">
           <AssistantChat
             mode="mlo_dashboard"
             title="Cerebro — your AI marketing assistant"
@@ -394,7 +424,9 @@ export default async function DashboardHubPage({
           />
         </section>
 
-        <h2 className="mt-12 text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">Tools</h2>
+        <h2 id="all-tools" className="mt-12 scroll-mt-28 text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">
+          All tools
+        </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {sections.map((section) => (
             <Link

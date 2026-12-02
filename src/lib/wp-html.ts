@@ -220,8 +220,17 @@ export function tidyAutoLinks(html: string): string {
 }
 
 /** Link and asset cleanup for imported WordPress HTML. Safe to run more than once. */
+/** WordPress's prev/next "Featured Resources" box, with or without the group's inner container. */
+const FEATURED_RESOURCES_RE =
+  /<div class="wp-block-group has-tertiary-background-color has-background"[^>]*>\s*(?:<div class="wp-block-group__inner-container[^"]*">\s*)?<p><strong>Featured Resources:<\/strong><\/p>\s*<ul>[\s\S]*?<\/ul>\s*(?:<\/div>\s*)?<\/div>/gi;
+
 export function normalizeWpHtml(html: string): string {
   let out = html;
+
+  // WordPress's auto-inserted "Featured Resources: Previous Page / Next Page" box links
+  // whichever page happened to sit next to this one (e.g. an old post titled "... rip seo").
+  // It reads as leftover theme chrome, and the page already lists curated related links.
+  out = out.replace(FEATURED_RESOURCES_RE, "");
 
   // A post pasted in as a whole HTML document: drop the document wrapper so its own
   // <title> doesn't become a second page title (and <meta>/<html>/<body> don't leak

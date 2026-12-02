@@ -84,7 +84,7 @@ export const PLATFORM_HELP: KnowledgeTopic[] = [
     title: "Billing, receipts and cancelling",
     keywords: ["billing", "invoice", "receipt", "card", "cancel", "refund", "payment method", "subscription"],
     answer:
-      `Manage your card, receipts or cancel any time in the billing portal (${CUSTOMER_PORTAL_URL}). The 5-year prepaid plan is fully refundable within 30 days of purchase and not after; a refund releases the ZIP code. For anything else, email ${BUSINESS_EMAIL}.`,
+      `Manage your card, receipts or cancel any time in the billing portal (${CUSTOMER_PORTAL_URL}). Every paid plan has a 30-day money-back guarantee: a full refund of the first payment, no questions asked, if asked within 30 days of it (this covers the 5-year prepaid plan too; no refunds after 30 days). A refund ends the plan and releases the ZIP code. For anything else, email ${BUSINESS_EMAIL}.`,
     link: "/billing",
   },
   {

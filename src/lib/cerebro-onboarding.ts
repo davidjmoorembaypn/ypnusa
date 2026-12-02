@@ -2,7 +2,7 @@ import { readDb } from "@/lib/db";
 import { isDemoOfficer } from "@/lib/crm";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { MARKETING_SITE_URL } from "@/lib/site";
-import { runCerebroWeeklyMarketing, isoWeek } from "@/lib/cerebro-weekly-run";
+import { runCerebroWeeklyMarketing } from "@/lib/cerebro-weekly-run";
 
 /**
  * Cerebro onboarding: fires once when a loan officer's first ZIP code is locked

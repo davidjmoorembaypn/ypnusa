@@ -156,6 +156,8 @@ const nextConfig: NextConfig = {
       // pages (same titles); consolidate on the long forms.
       { source: "/terms", destination: "/terms-of-service", permanent: true },
       { source: "/privacy", destination: "/privacy-policy", permanent: true },
+      // Marketing copy names the book "/the-book"; its canonical page is /book.
+      { source: "/the-book", destination: "/book", permanent: true },
       // Migrated from ypnus.com's WordPress (docs/AWS_MIGRATION.md item 1): duplicate
       // post URLs redirecting to their canonical post, plus the handful of page slugs
       // remapped or dropped in favor of an existing native page. See
@@ -227,6 +229,13 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
         ],
+      },
+      {
+        // The embeddable widgets (calculator, equity snapshot, intake) may be framed by any site:
+        // loan officers and their Realtor partners paste them into their own pages. Listed before
+        // the Cerebro rule so that rule still wins for /embed/cerebro.
+        source: "/embed/:path+",
+        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }],
       },
       {
         // Cerebro launcher: only the marketing site may frame it. The DENY rule

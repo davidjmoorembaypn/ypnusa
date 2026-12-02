@@ -52,11 +52,39 @@ describe("borrower demo", () => {
       "Good news, you're pre-approved!",
       "You qualify for FHA.",
       "That works out to $2,400 a month.",
+      "You may qualify for FHA.",
+      "You'd likely qualify.",
+      "You're eligible for a VA loan.",
+      "Your payment is $2,400/mo.",
     ]) {
       assert.equal(violatesDemoGuardrails(bad), true, bad);
       assert.doesNotMatch(parseDemoAnswer(JSON.stringify({ reply: bad, handoff: {} })).reply, /%|approved|qualify|a month/);
     }
     assert.equal(violatesDemoGuardrails("FHA loans allow as little as 3.5% down."), false);
+    assert.equal(violatesDemoGuardrails("Your loan officer will check your eligibility and what you qualify for."), false);
+  });
+
+  it("keeps rate, payment and contact details off the handoff card", () => {
+    const { handoff } = parseDemoAnswer(
+      JSON.stringify({ reply: "Thanks!", handoff: { goal: "Call (559) 555-0142", priceRange: "$2,400/mo", area: "Fresno, CA", timeline: "You'd qualify by June" } }),
+    );
+    assert.deepEqual(handoff, { area: "Fresno, CA" });
+    assert.deepEqual(parseDemoAnswer(JSON.stringify({ reply: "Hi", handoff: { priceRange: "About $380,000" } })).handoff, { priceRange: "About $380,000" });
+  });
+
+  it("keeps the reply of a cut-off answer and never shows raw JSON", () => {
+    const cut = parseDemoAnswer('{"reply":"VA loans often need no down payment. What area are you looking in?","handoff":{"goal":"Purch');
+    assert.equal(cut.reply, "VA loans often need no down payment. What area are you looking in?");
+    const cutEarly = parseDemoAnswer('{"reply":"Welcome! As a veteran, you may be');
+    assert.doesNotMatch(cutEarly.reply, /^\{|"reply"/);
+  });
+
+  it("keeps a clean follow-up draft and drops one with rates or contact details", () => {
+    const ok = parseDemoAnswer(JSON.stringify({ reply: "Hi", handoff: {}, followUp: "Hi, this is [Your Name]. Can we talk about your Visalia search today?" }));
+    assert.match(ok.followUp ?? "", /Visalia/);
+    for (const bad of ["Rates are 6.5% today, [Your Name]", "Call me at 559-555-0142", "You're pre-approved!", "Email me at a@b.com"]) {
+      assert.equal(parseDemoAnswer(JSON.stringify({ reply: "Hi", handoff: {}, followUp: bad })).followUp, undefined, bad);
+    }
   });
 
   it("refuses a fourth borrower message, bad transcripts and calls past the daily cap", async () => {

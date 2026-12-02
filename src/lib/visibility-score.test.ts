@@ -127,4 +127,25 @@ describe("Local Visibility Score", async () => {
     saveLocalListings("acct_list", { done: LISTING_SITES.map((site) => site.id) });
     assert.equal(step().done, true);
   });
+
+  it("puts every step in a checklist stage and counts a website SEO check at 80+", async () => {
+    const { VISIBILITY_PHASES, WEBSITE_SEO_GOOD_SCORE } = await import("./visibility-score");
+    const phaseIds = new Set(VISIBILITY_PHASES.map((phase) => phase.id));
+    const before = computeVisibilityScore({ userId: "acct_seo", email: "seo@example.com" });
+    for (const step of before.steps) assert.ok(phaseIds.has(step.phase), `${step.id} has a known stage`);
+    assert.equal(before.steps.find((step) => step.id === "website-seo")?.done, false);
+    const check = (score: number) =>
+      writeDb((db) => {
+        db.websiteSeoChecks = db.websiteSeoChecks.filter((record) => record.userId !== "acct_seo");
+        db.websiteSeoChecks.push({ userId: "acct_seo", url: "https://example.com", score, checkedAt: new Date().toISOString(), report: {} } as never);
+      });
+    check(WEBSITE_SEO_GOOD_SCORE - 10);
+    const low = computeVisibilityScore({ userId: "acct_seo", email: "seo@example.com" });
+    assert.equal(low.steps.find((step) => step.id === "website-seo")?.done, false);
+    assert.match(low.steps.find((step) => step.id === "website-seo")!.label, /now 70\/100/);
+    check(WEBSITE_SEO_GOOD_SCORE);
+    const good = computeVisibilityScore({ userId: "acct_seo", email: "seo@example.com" });
+    assert.equal(good.steps.find((step) => step.id === "website-seo")?.done, true);
+    assert.ok(good.percent > low.percent);
+  });
 });

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
 import { DevLoginForm } from "@/components/dev-login-form";
 import { EmailLoginForm } from "@/components/email-login-form";
 import { safeNextPath } from "@/lib/email-login";
@@ -29,6 +31,11 @@ export default async function LoginPage({
 
   const isSignup = next === "/onboarding" || next.startsWith("/onboarding?");
 
+  // Already signed in (for example coming back from Stripe checkout): go straight on, no second sign-in.
+  if (!errorKey && (await getSession())) redirect(next);
+  // Stripe sends every buyer here with next=/dashboard after checkout.
+  const afterCheckout = (Array.isArray(params.next) ? params.next[0] : params.next) === "/dashboard";
+
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-16 text-slate-900">
       <Link href="/" className="text-sm font-semibold text-[#13254a] hover:underline">&larr; YPN USA home</Link>
@@ -53,6 +60,12 @@ export default async function LoginPage({
             (from $99/mo). The 15-day trial lets you try the tools but does not lock it.
           </p>
         </div>
+      )}
+      {afterCheckout && (
+        <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-950">
+          <span className="font-semibold">Just paid?</span> Sign in with the same email you used at checkout, and your
+          plan and ZIP code will be waiting on your dashboard.
+        </p>
       )}
       {errorMessage && (
         <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">

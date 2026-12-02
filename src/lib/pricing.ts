@@ -272,3 +272,30 @@ export function resolveTierFromStripeIdentifier(
   }
   return null;
 }
+
+/** Public plans in upgrade order, by tier id (growth = Pro $99, pro = Growth $199, elite = Exclusive $299). */
+export const PUBLIC_UPGRADE_PATH: readonly ("free" | "growth" | "pro" | "elite")[] = ["free", "growth", "pro", "elite"];
+
+export interface PlanStepUp {
+  from: PricingTier;
+  to: PricingTier;
+  /** What the higher plan adds or improves, read straight from PLAN_ENTITLEMENTS. */
+  adds: string[];
+}
+
+/**
+ * What each step up the public plans adds over the one below it, from the same matrix the
+ * pricing table renders, so the "what you get by upgrading" copy can never drift from it.
+ */
+export function planStepUps(): PlanStepUp[] {
+  const steps: PlanStepUp[] = [];
+  for (let i = 1; i < PUBLIC_UPGRADE_PATH.length; i++) {
+    const fromId = PUBLIC_UPGRADE_PATH[i - 1];
+    const toId = PUBLIC_UPGRADE_PATH[i];
+    const adds = PLAN_ENTITLEMENTS.filter((row) => row[toId] !== "—" && row[toId] !== row[fromId]).map((row) =>
+      row[toId] === "✓" ? row.label : `${row.label}: ${row[toId]}`,
+    );
+    steps.push({ from: getPricingTier(fromId), to: getPricingTier(toId), adds });
+  }
+  return steps;
+}

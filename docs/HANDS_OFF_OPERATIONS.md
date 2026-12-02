@@ -2,6 +2,12 @@
 
 How Claude should operate on this repo day to day.
 
+> **Superseded in part (2026-12-02):** the "Any deployment or redeploy...
+> requires explicit user approval" line below predates the AWS migration and
+> the nightly autonomous-improvements run. For the narrow, denylisted scope
+> of that run, see `docs/AUTONOMOUS_IMPROVEMENTS.md` instead. Everything else
+> on this page still applies.
+
 ## Current state
 
 - PR #41 carries the app.ypnus.com AI Assistant foundation (three modes:

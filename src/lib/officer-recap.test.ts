@@ -97,6 +97,16 @@ describe("morning catch-up for a busy officer", async () => {
     assert.equal(recap.waitingForYou.length, 1);
   });
 
+  it("leaves out the officer booking themselves to try it", () => {
+    writeDb((db) => {
+      db.borrowerLeads.push(lead("lead_self", officer.id, "2026-12-01T04:00:00Z", "Dana Reyes"));
+      db.appointments.push({ id: "appt_self", borrowerLeadId: "lead_self", loId: officer.id, start: "2026-12-01T16:00:00Z", end: "2026-12-01T16:30:00Z", createdAt: "2026-12-01T04:00:00Z" } as never);
+    });
+    const recap = buildOfficerRecap(readDb().loanOfficers.find((o) => o.id === officer.id)!, now);
+    assert.deepEqual(recap.newBorrowers, ["Taylor"]);
+    assert.equal(recap.appointmentsToday.length, 1);
+  });
+
   it("does not record a recap the mail provider refused", async () => {
     writeDb((db) => {
       db.loanOfficers.find((o) => o.id === officer.id)!.lastRecapOn = undefined;

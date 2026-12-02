@@ -6,7 +6,7 @@ import { escapeHtml, sendEmail } from "./email";
 import { getPublicBusinessProfile } from "./local-seo";
 import { LOAN_STAGE_LABEL, loanStageOf } from "./loan-stage";
 import { MARKETING_SITE_URL } from "./site";
-import { isTestLead } from "./test-leads";
+import { isSelfLead, isTestLead } from "./test-leads";
 import type { LoanOfficerRecord } from "./types";
 
 /**
@@ -64,8 +64,11 @@ export function buildOfficerRecap(officer: LoanOfficerRecord, now: Date = new Da
   const sinceMs = now.getTime() - DAY_MS;
   const since = new Date(sinceMs).toISOString();
   const recent = (iso: string | undefined) => Boolean(iso) && Date.parse(iso!) >= sinceMs && Date.parse(iso!) <= now.getTime();
-  // Test leads (reserved test domains, "(claude test)" names) never count.
-  const mine = db.borrowerLeads.filter((lead) => lead.assignedLoId === officer.id && !isTestLead(lead));
+  // Test leads (reserved test domains, "(claude test)" or "Test" names) and the officer's own
+  // try-outs (their own name or email as the borrower) never count.
+  const mine = db.borrowerLeads.filter(
+    (lead) => lead.assignedLoId === officer.id && !isTestLead(lead) && !isSelfLead(lead, officer),
+  );
   const leadName = new Map(mine.map((lead) => [lead.id, firstName(lead.answers.name)]));
   const mineIds = new Set(leadName.keys());
 

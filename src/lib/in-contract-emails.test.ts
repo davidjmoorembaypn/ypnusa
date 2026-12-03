@@ -87,7 +87,7 @@ describe("in-contract emails", async () => {
   });
 
   it("lets the officer turn them off, and the partner line on", () => {
-    assert.deepEqual(trackerViewFor(viewer, now).settings, { canChange: true, inContractEmails: true, partnerOffers: false, dailyRecap: true });
+    assert.deepEqual(trackerViewFor(viewer, now).settings, { canChange: true, inContractEmails: true, partnerOffers: false, dailyRecap: true, reviewUrl: "" });
     const off = updateTrackerSettings(viewer, { inContractEmails: false });
     assert.equal(off.ok, true);
     updateTrackedBorrower(viewer, { leadId: "lead_far", stage: "application" }, now);
@@ -95,7 +95,7 @@ describe("in-contract emails", async () => {
 
     const on = updateTrackerSettings(viewer, { inContractEmails: true, partnerOffers: true });
     assert.equal(on.ok, true);
-    if (on.ok) assert.deepEqual(on.settings, { canChange: true, inContractEmails: true, partnerOffers: true, dailyRecap: true });
+    if (on.ok) assert.deepEqual(on.settings, { canChange: true, inContractEmails: true, partnerOffers: true, dailyRecap: true, reviewUrl: "" });
     const recapOff = updateTrackerSettings(viewer, { dailyRecap: false });
     if (recapOff.ok) assert.equal(recapOff.settings.dailyRecap, false);
     assert.equal(updateTrackerSettings(viewer, { dailyRecap: "no" }).ok, false);

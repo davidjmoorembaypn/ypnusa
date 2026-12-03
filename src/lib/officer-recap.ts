@@ -49,6 +49,7 @@ const WAITING_LABEL: Record<string, string> = {
   rate_alert_draft: "rate alert to approve",
   prequal_request: "asked for a prequal letter",
   prequal_letter_draft: "prequal letter to review",
+  review_request_draft: "review request to approve",
 };
 
 function localDay(date: Date, timeZone: string): string {

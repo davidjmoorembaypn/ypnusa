@@ -105,6 +105,8 @@ export interface LoanOfficerRecord {
   partnerOffers?: boolean;
   /** Cerebro's morning catch-up email (src/lib/officer-recap.ts). On unless set to false. */
   dailyRecap?: boolean;
+  /** The officer's own review page (Google, Zillow...). Cerebro drafts a review request to borrowers who close. */
+  reviewUrl?: string;
   /** The officer's local day (YYYY-MM-DD) the last catch-up email went out, so it goes once a day. */
   lastRecapOn?: string;
   /** ISO week string (YYYY-Www) the last weekly marketing run completed for this officer. */
@@ -720,7 +722,7 @@ export interface CerebroQueuedActionRecord {
   updatedAt: string;
   loId: string;
   borrowerLeadId: string;
-  kind: "callback_request" | "follow_up_draft" | "nudge_draft" | "rate_alert_draft" | "prequal_request" | "prequal_letter_draft";
+  kind: "callback_request" | "follow_up_draft" | "nudge_draft" | "rate_alert_draft" | "prequal_request" | "prequal_letter_draft" | "review_request_draft";
   /** sent: Cerebro emailed it. held: waiting on something (see holdReason), retried later. */
   status: "awaiting_approval" | "approved" | "dismissed" | "sent" | "held";
   sentAt?: string;
@@ -738,7 +740,7 @@ export interface CerebroQueuedActionRecord {
   preferredWindow?: string;
   subject?: string;
   body: string;
-  source: "public_chat" | "officer_chat" | "follow_up_run";
+  source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change";
 }
 
 /**

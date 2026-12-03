@@ -20,6 +20,8 @@ import { GbpPlaybookCard } from "@/components/gbp-playbook-card";
 import { MarketingKitCard } from "@/components/marketing-kit/marketing-kit-card";
 import { computeVisibilityScore } from "@/lib/visibility-score";
 import { requireSession } from "@/lib/auth";
+import { GettingStartedCard } from "@/components/getting-started-card";
+import { gettingStartedSteps } from "@/lib/getting-started";
 import { trackerViewFor } from "@/lib/borrower-tracker";
 import { LOAN_STAGE_LABEL, type LoanStage } from "@/lib/loan-stage";
 import { officerForEmail, queueViewFor } from "@/lib/cerebro-queue";
@@ -247,6 +249,7 @@ export default async function DashboardHubPage({
   // Right after checkout: a plan that started in the last few days gets a welcome with next steps.
   const newestPlan = session.email ? newestLivePlanForEmail(session.email) : null;
   const welcomePlan = newestPlan && startedRecently(newestPlan.startedAt) ? newestPlan : null;
+  const setupSteps = gettingStartedSteps({ ...session, status: entitlement.status });
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-12">
@@ -262,6 +265,8 @@ export default async function DashboardHubPage({
             </p>
           </div>
         </header>
+
+        <GettingStartedCard steps={setupSteps} />
 
         {welcomePlan ? (
           <WelcomeAfterPayment

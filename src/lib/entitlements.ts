@@ -37,7 +37,7 @@ export const FREE_ENTITLEMENT: Entitlement = { tier: "free", status: "none", has
 export function resolveEntitlement(session: SessionPayload | null | undefined): Entitlement {
   // The Stripe-fed subscription ledger is the live source of truth for email sessions:
   // a plan bought (or cancelled) after sign-in takes effect immediately instead of
-  // waiting up to 12 hours for the session cookie to be re-issued.
+  // waiting for the session cookie to be re-issued.
   if (session?.email && hasLedgerRecordForEmail(session.email)) {
     const live = entitlementForEmail(session.email);
     return {

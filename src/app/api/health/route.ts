@@ -1,3 +1,5 @@
+import { googleOAuthConfigured } from "@/lib/google-calendar";
+import { googleSignInConfigured } from "@/lib/google-signin";
 import { backupHealth } from "@/lib/backup-status";
 import { piiEncryptionStatus } from "@/lib/crypto/pii";
 import { storageMode } from "@/lib/db";
@@ -68,6 +70,8 @@ export async function GET() {
       events: eventPipelineStatus(),
       // Whether outgoing email (Cerebro's borrower follow-ups, lead alerts) can send. On/off only.
       email: process.env.RESEND_API_KEY?.trim() ? "on" : "off",
+      // Whether the Google login (Continue with Google, Connect Google Calendar) is set up. On/off only.
+      google: googleOAuthConfigured() ? "on" : googleSignInConfigured() ? "signin-only" : "off",
       build: { commit: process.env.APP_COMMIT, builtAt: process.env.APP_BUILT_AT },
       timestamp: new Date().toISOString(),
     });

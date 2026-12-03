@@ -7,7 +7,7 @@ import type { LoginTokenRecord } from "@/lib/types";
  * Emailed one-time sign-in links ("magic links"), the replacement for WordPress logins.
  *
  * - The raw token only ever exists in the email; the store keeps its SHA-256.
- * - Links expire after 15 minutes and work once.
+ * - Links expire after 15 minutes; once used they keep working only for 5 more minutes.
  * - At most 5 links per email per hour, so the form can't be used to flood an inbox.
  * - Clicking the link opens a confirmation page whose button POSTs the token. Email
  *   security scanners that pre-open links therefore can't burn the token.
@@ -15,6 +15,8 @@ import type { LoginTokenRecord } from "@/lib/types";
 
 export const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
 export const LOGIN_TOKENS_PER_HOUR = 5;
+/** How long after its first use a link still works (see consumeLoginToken). */
+export const LOGIN_TOKEN_REUSE_GRACE_MS = 5 * 60 * 1000;
 
 export const ALLOWED_NEXT_PREFIXES = ["/dashboard", "/portal", "/analytics", "/admin", "/onboarding", "/account", "/billing"];
 
@@ -81,15 +83,18 @@ export function consumeLoginToken(rawToken: unknown, now = Date.now()): ConsumeL
       return candidate.length === wanted.length && timingSafeEqual(candidate, wanted);
     });
     if (!match) return;
-    if (match.usedAt) {
+    if (Date.parse(match.expiresAt) <= now) {
+      result = { ok: false, code: match.usedAt ? "USED_TOKEN" : "EXPIRED_TOKEN" };
+      return;
+    }
+    // An email security scanner can open the link (and run the page) before the person does.
+    // A second use within a few minutes of the first, still inside the link's 15 minutes, is
+    // therefore allowed, so the scanner never leaves the loan officer with a dead link.
+    if (match.usedAt && now - Date.parse(match.usedAt) > LOGIN_TOKEN_REUSE_GRACE_MS) {
       result = { ok: false, code: "USED_TOKEN" };
       return;
     }
-    if (Date.parse(match.expiresAt) <= now) {
-      result = { ok: false, code: "EXPIRED_TOKEN" };
-      return;
-    }
-    match.usedAt = new Date(now).toISOString();
+    match.usedAt ??= new Date(now).toISOString();
     result = { ok: true, email: match.email, next: safeNextPath(match.next) };
   });
   return result;

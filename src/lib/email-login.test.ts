@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { consumeLoginToken, issueLoginToken, safeNextPath, LOGIN_TOKENS_PER_HOUR, LOGIN_TOKEN_TTL_MS } from "./email-login";
+import { consumeLoginToken, issueLoginToken, safeNextPath, LOGIN_TOKENS_PER_HOUR, LOGIN_TOKEN_REUSE_GRACE_MS, LOGIN_TOKEN_TTL_MS } from "./email-login";
 import { readDb } from "./db";
 import { describe, it, before } from "node:test";
 
@@ -15,7 +15,7 @@ describe("email sign-in links", () => {
     assert.equal(readDb().loginTokens.length, 0);
   });
 
-  it("issues a token, stores only its hash, and consumes it exactly once", () => {
+  it("issues a token, stores only its hash, and stops it working 5 minutes after first use", () => {
     const issued = issueLoginToken("  Jordan@Example.com ", "/portal/nurture");
     assert.ok(issued.ok);
     if (!issued.ok) return;
@@ -27,7 +27,9 @@ describe("email sign-in links", () => {
 
     const first = consumeLoginToken(issued.token);
     assert.deepEqual(first, { ok: true, email: "jordan@example.com", next: "/portal/nurture" });
-    assert.deepEqual(consumeLoginToken(issued.token), { ok: false, code: "USED_TOKEN" });
+    // A second open soon after (an email scanner got there first) still signs the person in.
+    assert.deepEqual(consumeLoginToken(issued.token, Date.now() + 60_000), first);
+    assert.deepEqual(consumeLoginToken(issued.token, Date.now() + LOGIN_TOKEN_REUSE_GRACE_MS + 60_000), { ok: false, code: "USED_TOKEN" });
   });
 
   it("rejects expired and unknown tokens", () => {

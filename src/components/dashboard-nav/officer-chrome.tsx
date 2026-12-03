@@ -5,6 +5,7 @@ import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { getPricingTier, PRICING_TIER_ORDER } from "@/lib/pricing";
 import { DashboardChromeProvider } from "./chrome-context";
 import { DashboardNav, type DashboardNavItem } from "./dashboard-nav";
+import { SessionWatch } from "./session-watch";
 
 /**
  * Wraps every signed-in loan officer page (dashboard, portal, billing, account) in the same
@@ -39,6 +40,7 @@ export async function OfficerChrome({ children }: { children: ReactNode }) {
 
   return (
     <DashboardChromeProvider>
+      <SessionWatch />
       <DashboardNav items={items} email={session.email ?? ""} planLabel={planLabel} showUpgrade={showUpgrade} />
       {children}
     </DashboardChromeProvider>

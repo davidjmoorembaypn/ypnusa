@@ -25,5 +25,15 @@ export async function postJson<T>(
   });
 
   const data = (await response.json().catch(() => null)) as T | null;
+  // Signed out mid-task on a signed-in page: go sign in, then come straight back here.
+  if (response.status === 401 && typeof window !== "undefined" && isSignedInArea(window.location.pathname)) {
+    window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+  }
   return { response, data };
+}
+
+const SIGNED_IN_PREFIXES = ["/dashboard", "/portal", "/analytics", "/admin", "/onboarding", "/account", "/billing"];
+
+function isSignedInArea(pathname: string): boolean {
+  return SIGNED_IN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }

@@ -104,7 +104,7 @@ async function sendLink(formData: FormData) {
     // The link itself is never shown here: it would let whoever sees this page sign in as them.
     back(id, "The email couldn't be sent just now, so no link went out. Try again shortly.");
   }
-  back(id, `Sign-in link emailed to ${account.email}. It works once, for 15 minutes.`);
+  back(id, `Sign-in link emailed to ${account.email}. It works for 15 minutes.`);
 }
 
 const card = "rounded-xl border border-slate-200 bg-white p-5";

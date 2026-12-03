@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { DevLoginForm } from "@/components/dev-login-form";
 import { EmailLoginForm } from "@/components/email-login-form";
+import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { googleSignInConfigured } from "@/lib/google-signin";
 import { safeNextPath } from "@/lib/email-login";
 
 export const metadata: Metadata = {
@@ -17,6 +19,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   suspended: "This account is paused. Email support@ypnus.com and we'll sort it out.",
   invalid: "That sign-in link isn't valid. Enter your email for a fresh one.",
   failed: "We couldn't sign you in just now. Please try again.",
+  google: "Google sign-in didn't work just now. Try again, or use your email below.",
+  google_expired: "That Google sign-in took too long. Tap Continue with Google again.",
 };
 
 export default async function LoginPage({
@@ -34,6 +38,7 @@ export default async function LoginPage({
   // Already signed in (for example coming back from Stripe checkout): go straight on, no second sign-in.
   if (!errorKey && (await getSession())) redirect(next);
   // Stripe sends every buyer here with next=/dashboard after checkout.
+  const showGoogle = googleSignInConfigured();
   const afterCheckout = (Array.isArray(params.next) ? params.next[0] : params.next) === "/dashboard";
 
   return (
@@ -46,8 +51,10 @@ export default async function LoginPage({
         {isSignup ? "Create your free account" : "Sign in to YPN USA"}
       </h1>
       <p className="mt-4 text-sm leading-6 text-slate-600">
-        Enter your email and we&apos;ll send you a one-time sign-in link. If you&apos;re new, the same link creates
-        your free account.
+        {showGoogle
+          ? "One tap with Google, or get a sign-in link by email. New here? Either way creates your free account."
+          : "Enter your email and we'll send you a sign-in link. If you're new, the same link creates your free account."}{" "}
+        You stay signed in on this device for 30 days.
       </p>
       {isSignup && (
         <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
@@ -71,6 +78,16 @@ export default async function LoginPage({
         <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           {errorMessage}
         </p>
+      )}
+      {showGoogle && (
+        <>
+          <GoogleSignInButton next={next} />
+          <div className="mt-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+            <span className="h-px flex-1 bg-slate-200" />
+            or use any email
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+        </>
       )}
       <EmailLoginForm next={next} />
       {isSignup && (

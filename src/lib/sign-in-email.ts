@@ -18,7 +18,7 @@ export async function sendSignInEmail(email: unknown, next: unknown, origin: str
   const sent = await sendEmail({
     to: issued.email,
     subject: "Your YPN USA sign-in link",
-    html: `<p>Here is your sign-in link for YPN USA. It works once and expires in 15 minutes.</p>
+    html: `<p>Here is your sign-in link for YPN USA. It expires in 15 minutes, and you'll stay signed in on this device for 30 days.</p>
 <p><a href="${escapeHtml(link)}">Sign in to YPN USA</a></p>
 <p>If you didn't ask for this, you can ignore this email.</p>`,
   });

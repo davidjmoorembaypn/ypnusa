@@ -27,6 +27,7 @@ import {
   OFFICER_FOLLOW_UP_TOOL_NAMES,
   OFFICER_FOLLOW_UP_TOOLS,
 } from "./follow-up-tools";
+import { executeLocalSeoTool, LOCAL_SEO_TOOL_NAMES, LOCAL_SEO_TOOLS } from "./local-seo-tools";
 import type { AiToolCall, AiToolDefinition } from "./provider";
 import {
   buildAutopilotRunRecord,
@@ -66,6 +67,7 @@ export const MLO_TOOL_NAMES = new Set([
   "cancel_appointment",
   "catch_up",
   ...OFFICER_FOLLOW_UP_TOOL_NAMES,
+  ...LOCAL_SEO_TOOL_NAMES,
 ]);
 
 export const GET_MY_PIPELINE_TOOL: AiToolDefinition = {
@@ -246,6 +248,7 @@ export const MLO_TOOLS: AiToolDefinition[] = [
   CANCEL_APPOINTMENT_TOOL,
   CATCH_UP_TOOL,
   ...OFFICER_FOLLOW_UP_TOOLS,
+  ...LOCAL_SEO_TOOLS,
 ];
 
 function str(value: unknown, max = 400): string | undefined {
@@ -719,6 +722,7 @@ function producedNoWork(result: string): boolean {
 }
 
 async function runMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string> {
+  if (LOCAL_SEO_TOOL_NAMES.has(call.toolName)) return executeLocalSeoTool(call, ctx);
   try {
     switch (call.toolName) {
       case "get_my_pipeline":

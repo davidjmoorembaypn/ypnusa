@@ -50,6 +50,8 @@ const WAITING_LABEL: Record<string, string> = {
   prequal_request: "asked for a prequal letter",
   prequal_letter_draft: "prequal letter to review",
   review_request_draft: "review request to approve",
+  social_post_draft: "weekly social post to review",
+  marketing_email_draft: "weekly email to review",
 };
 
 function localDay(date: Date, timeZone: string): string {

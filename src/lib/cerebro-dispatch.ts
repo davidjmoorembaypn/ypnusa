@@ -115,6 +115,8 @@ export function decideDispatch(
   now: Date,
 ): DispatchDecision {
   if (action.status === "dismissed" || action.status === "sent") return { action: "skip" };
+  // Weekly marketing copy is for the officer to post or send themselves; it has no borrower.
+  if (action.borrowerLeadId.startsWith("weekly-marketing-")) return { action: "skip" };
   if (APPROVAL_ONLY_KINDS.has(action.kind)) {
     if (!(action.status === "approved" || action.approvedAt)) return { action: "skip" };
   } else if (!AUTO_SEND_KINDS.has(action.kind)) return { action: "skip" };

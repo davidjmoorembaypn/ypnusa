@@ -20,7 +20,24 @@ export const QUEUE_KIND_LABEL: Record<CerebroQueuedActionRecord["kind"], string>
   prequal_request: "Prequalification request",
   prequal_letter_draft: "Prequalification letter",
   review_request_draft: "Review request",
+  social_post_draft: "Weekly social post",
+  marketing_email_draft: "Weekly email to past prospects",
 };
+
+/**
+ * Cerebro's weekly marketing drafts (src/lib/cerebro-weekly-run.ts) belong to no borrower: they are
+ * copy for the officer to post or send themselves. Older ones were queued as first replies with a
+ * placeholder lead id, so they are recognised by that id too.
+ */
+export const WEEKLY_MARKETING_LEAD_PREFIX = "weekly-marketing-";
+
+export function isMarketingDraft(action: Pick<CerebroQueuedActionRecord, "kind"> & { borrowerLeadId?: string }): boolean {
+  return (
+    action.kind === "social_post_draft" ||
+    action.kind === "marketing_email_draft" ||
+    Boolean(action.borrowerLeadId?.startsWith(WEEKLY_MARKETING_LEAD_PREFIX))
+  );
+}
 
 export interface QueueItem {
   id: string;
@@ -55,7 +72,8 @@ export interface QueueView {
 }
 
 /** Cerebro emails these itself once approved; every other kind is handed to the officer to send. */
-export function cerebroSendsIt(action: Pick<CerebroQueuedActionRecord, "kind" | "channel">): boolean {
+export function cerebroSendsIt(action: Pick<CerebroQueuedActionRecord, "kind" | "channel"> & { borrowerLeadId?: string }): boolean {
+  if (isMarketingDraft(action)) return false;
   return action.channel === "email" && (AUTO_SEND_KINDS.has(action.kind) || APPROVAL_ONLY_KINDS.has(action.kind));
 }
 
@@ -77,7 +95,7 @@ export function officerForEmail(email: string | undefined): LoanOfficerRecord | 
 
 export function queueViewFor(officer: LoanOfficerRecord, now = new Date()): QueueView {
   const leads = new Map(readDb().borrowerLeads.map((lead) => [lead.id, lead]));
-  const borrower = (id: string) => leads.get(id)?.answers.name ?? "Unnamed lead";
+  const borrower = (id: string) => (id.startsWith(WEEKLY_MARKETING_LEAD_PREFIX) ? "your marketing" : (leads.get(id)?.answers.name ?? "Unnamed lead"));
   const mine = listCerebroActions(officer.id);
   return {
     replyMode: officer.cerebroReplyMode === "approve" ? "approve" : "live",
@@ -87,7 +105,8 @@ export function queueViewFor(officer: LoanOfficerRecord, now = new Date()): Queu
       .slice(-20)
       .map((action) => ({
         id: action.id,
-        kind: action.kind,
+        // An older weekly post was queued as a first reply: show it as what it is.
+        kind: isMarketingDraft(action) && action.kind === "follow_up_draft" ? "social_post_draft" : action.kind,
         borrower: borrower(action.borrowerLeadId),
         channel: action.channel,
         preferredWindow: action.preferredWindow,

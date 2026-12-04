@@ -1,5 +1,6 @@
 import { generateId } from "@/lib/id";
 import { readDb, writeDb, saveCerebroAction } from "@/lib/db";
+import { WEEKLY_MARKETING_LEAD_PREFIX } from "@/lib/cerebro-queue";
 import { isDemoOfficer } from "@/lib/crm";
 import { isLiveSubscription } from "@/lib/subscription-live";
 import { generateSocialPost, generateEmail } from "@/lib/agents/marketingAgent";
@@ -125,10 +126,10 @@ export async function runCerebroWeeklyMarketing(
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
           loId: officer.id,
-          borrowerLeadId: `weekly-marketing-${week}`,
-          kind: "follow_up_draft",
+          borrowerLeadId: `${WEEKLY_MARKETING_LEAD_PREFIX}${week}`,
+          kind: draft.kind === "social" ? "social_post_draft" : "marketing_email_draft",
           status: "awaiting_approval",
-          channel: "email",
+          channel: draft.kind === "social" ? "social" : "email",
           source: "follow_up_run",
           subject,
           body,

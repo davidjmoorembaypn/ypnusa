@@ -722,7 +722,7 @@ export interface CerebroQueuedActionRecord {
   updatedAt: string;
   loId: string;
   borrowerLeadId: string;
-  kind: "callback_request" | "follow_up_draft" | "nudge_draft" | "rate_alert_draft" | "prequal_request" | "prequal_letter_draft" | "review_request_draft";
+  kind: "callback_request" | "follow_up_draft" | "nudge_draft" | "rate_alert_draft" | "prequal_request" | "prequal_letter_draft" | "review_request_draft" | "social_post_draft" | "marketing_email_draft";
   /** sent: Cerebro emailed it. held: waiting on something (see holdReason), retried later. */
   status: "awaiting_approval" | "approved" | "dismissed" | "sent" | "held";
   sentAt?: string;
@@ -735,7 +735,8 @@ export interface CerebroQueuedActionRecord {
   approvedAt?: string;
   /** Why it hasn't gone out yet. On an awaiting_approval item, what the officer needs to do. */
   holdReason?: string;
-  channel: "phone" | "text" | "email";
+  /** "social": a post for the officer to put on their own social pages (weekly marketing). */
+  channel: "phone" | "text" | "email" | "social";
   /** The borrower's own words for when to reach them, e.g. "weekday evenings after 6". */
   preferredWindow?: string;
   subject?: string;

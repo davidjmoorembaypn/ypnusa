@@ -5,6 +5,7 @@ import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { getPricingTier, PRICING_TIER_ORDER } from "@/lib/pricing";
 import { DashboardChromeProvider } from "./chrome-context";
 import { DashboardNav, type DashboardNavItem } from "./dashboard-nav";
+import { SessionWatch } from "./session-watch";
 
 /**
  * Wraps every signed-in loan officer page (dashboard, portal, billing, account) in the same
@@ -29,7 +30,8 @@ export async function OfficerChrome({ children }: { children: ReactNode }) {
     { href: "/dashboard", label: "Home", match: ["/dashboard"] },
     { href: "/dashboard/borrowers", label: "My borrowers", match: ["/dashboard/borrowers"] },
     { href: "/dashboard/approvals", label: "Waiting for OK", match: ["/dashboard/approvals"], badge: waiting || undefined },
-    { href: "/portal/live-chats", label: "Chats & appointments", match: ["/portal"] },
+    { href: "/portal/live-chats", label: "Chats", match: ["/portal"] },
+    { href: "/portal/appointments", label: "Appointments & calendar", match: ["/portal/appointments"] },
     { href: "/dashboard/listings", label: "Google & listings", match: ["/dashboard/listings", "/dashboard/local-seo", "/dashboard/website-seo"] },
     { href: "/dashboard#all-tools", label: "All tools", match: [] },
     { href: "/billing", label: "Plan & billing", match: ["/billing"] },
@@ -38,6 +40,7 @@ export async function OfficerChrome({ children }: { children: ReactNode }) {
 
   return (
     <DashboardChromeProvider>
+      <SessionWatch />
       <DashboardNav items={items} email={session.email ?? ""} planLabel={planLabel} showUpgrade={showUpgrade} />
       {children}
     </DashboardChromeProvider>

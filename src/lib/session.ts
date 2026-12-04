@@ -44,7 +44,8 @@ export function isEntitlementStatus(value: unknown): value is EntitlementStatus 
 export { isPricingTierId };
 
 export const SESSION_COOKIE_NAME = "ypnus_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12h
+/** Loan officers stay signed in on their own device for 30 days, so they rarely sign in again. */
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 /**
  * Fallback secret resolution when SESSION_SECRET isn't configured.

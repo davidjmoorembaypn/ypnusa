@@ -14,6 +14,8 @@ export const DEMO_MAX_MESSAGE_CHARS = 400;
  * cut the JSON answer off mid-sentence (seen live on Dec 2: a half reply and an empty handoff).
  */
 const DEMO_MAX_OUTPUT_TOKENS = 2048;
+/** How long one reply may take. At 20 seconds about half of live replies timed out on Dec 2-3; the visitor sees "Cerebro is typing" meanwhile. */
+const DEMO_TIMEOUT_MS = 40_000;
 const DEFAULT_DAILY_CAP = 300;
 
 export interface DemoHandoff {
@@ -166,7 +168,7 @@ export async function runBorrowerDemo(transcript: unknown): Promise<DemoResult> 
   if (!provider) return { ok: false, reason: "unavailable" };
   if (!takeDailySlot()) return { ok: false, reason: "daily_cap" };
   try {
-    const result = await provider.generate({ system: DEMO_SYSTEM_PROMPT, messages, maxTokens: DEMO_MAX_OUTPUT_TOKENS, timeoutMs: 20_000, toolChoice: "none" });
+    const result = await provider.generate({ system: DEMO_SYSTEM_PROMPT, messages, maxTokens: DEMO_MAX_OUTPUT_TOKENS, timeoutMs: DEMO_TIMEOUT_MS, toolChoice: "none" });
     const { reply, handoff, followUp } = parseDemoAnswer(result.text);
     return { ok: true, reply, handoff, ...(followUp ? { followUp } : {}), turnsLeft: DEMO_MAX_TURNS - borrowerTurns };
   } catch (error) {

@@ -57,6 +57,12 @@ export interface AiGenerateRequest {
    * any; the other providers simply get no tools.
    */
   toolChoice?: "auto" | "none";
+  /**
+   * "deep": a multi-step job (a loan officer asking Cerebro to do several things at once), so the
+   * model should think the steps through before acting. Gemini runs it at its highest thinking
+   * level; the other providers ignore it. Left out, the model's own default applies.
+   */
+  thinking?: "deep";
 }
 
 export interface AiGenerateResult {

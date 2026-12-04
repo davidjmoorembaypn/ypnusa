@@ -460,7 +460,7 @@ export async function runWithTools(
   session: ChatSessionRecord,
   mergeCapture: (call: AiToolCall) => void,
   ctx: MloToolContext = {},
-  options: { budgetMs?: number; maxTokens?: number } = {},
+  options: { budgetMs?: number; maxTokens?: number; thinking?: "deep" } = {},
 ): Promise<{ text: string; captureCalls: AiToolCall[]; actionCalls: AiToolCall[] }> {
   const messages = [...history];
   const captureCalls: AiToolCall[] = [];
@@ -486,6 +486,9 @@ export async function runWithTools(
       ...(textOnly ? { toolChoice: "none" as const } : {}),
       timeoutMs: Math.min(MAX_CALL_MS, remaining()),
       ...(options.maxTokens ? { maxTokens: options.maxTokens } : {}),
+      // The first round is where the model plans a multi-step job ("loan closed: draft the review,
+      // update the tracker"), so that is where it thinks hard. Later rounds only carry the plan on.
+      ...(options.thinking && round === 0 ? { thinking: options.thinking } : {}),
     });
     if (result.text.trim()) lastText = result.text.trim();
     // Every tool the model picked tells who the visitor is, captures included (a homebuyer wins).
@@ -1176,7 +1179,8 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       },
       { userId: input.userId, userEmail: input.userEmail, paidPlan: input.paidPlan === true },
       // The starter kit is written inside one tool call, so public chats get a larger output cap.
-      input.mode === "public_site" ? { maxTokens: 4096 } : {},
+      // A signed-in loan officer's Cerebro runs multi-step jobs, so it thinks them through first.
+      input.mode === "public_site" ? { maxTokens: 4096 } : input.mode === "mlo_dashboard" ? { thinking: "deep" } : {},
     );
 
     reply = text.trim() || fallbackReply(session);

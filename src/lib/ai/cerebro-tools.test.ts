@@ -330,3 +330,19 @@ describe("MLO tools are unreachable from a public session", () => {
     assert.match(outputs[0], /not_available/);
   });
 });
+
+describe("multi-step jobs think first", () => {
+  it("asks for deep thinking on the planning round only", async () => {
+    const seen: (string | undefined)[] = [];
+    const provider: AiProvider = {
+      name: "fake",
+      async generate(request): Promise<AiGenerateResult> {
+        seen.push(request.thinking);
+        if (seen.length === 1) return { text: "", stopReason: "tool_use", toolCalls: [{ toolName: "get_my_pipeline", input: {} }] };
+        return { text: "done", toolCalls: [], stopReason: "end_turn" };
+      },
+    };
+    await runWithTools(provider, "sys", [{ role: "user", content: "hi" }], [], session("mlo_dashboard", "u1"), () => {}, {}, { thinking: "deep" });
+    assert.deepEqual(seen, ["deep", undefined]);
+  });
+});

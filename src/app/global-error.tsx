@@ -4,10 +4,10 @@ import { useEffect } from "react";
 
 export default function GlobalError({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error("[global-error-boundary]", {
@@ -72,7 +72,7 @@ export default function GlobalError({
             ) : null}
             <button
               type="button"
-              onClick={() => unstable_retry()}
+              onClick={() => retry()}
               style={{
                 border: 0,
                 borderRadius: 999,

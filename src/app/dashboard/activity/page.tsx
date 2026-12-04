@@ -33,6 +33,7 @@ const ACTION_LABEL: Record<string, string> = {
   rate_alert_draft: "Rate alert",
   prequal_request: "Prequalification request",
   prequal_letter_draft: "Prequalification letter",
+  review_request_draft: "Review request",
 };
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {

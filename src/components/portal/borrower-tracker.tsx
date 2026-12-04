@@ -132,10 +132,11 @@ export function BorrowerTracker({ initial, stages }: BorrowerTrackerProps) {
 
 function EmailSettings({ initial }: { initial: TrackerSettings }) {
   const [settings, setSettings] = useState(initial);
+  const [reviewDraft, setReviewDraft] = useState(initial.reviewUrl);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  async function change(next: Partial<Pick<TrackerSettings, "inContractEmails" | "partnerOffers" | "dailyRecap">>) {
+  async function change(next: Partial<Pick<TrackerSettings, "inContractEmails" | "partnerOffers" | "dailyRecap" | "reviewUrl">>) {
     setSaving(true);
     setMessage(null);
     try {
@@ -145,6 +146,7 @@ function EmailSettings({ initial }: { initial: TrackerSettings }) {
         return;
       }
       setSettings(data.settings);
+      setReviewDraft(data.settings.reviewUrl);
       setMessage({ ok: true, text: "Saved." });
     } catch {
       setMessage({ ok: false, text: "No connection. Try again." });
@@ -210,6 +212,42 @@ function EmailSettings({ initial }: { initial: TrackerSettings }) {
           </span>
         </span>
       </label>
+      <form
+        className="mt-4 text-sm"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void change({ reviewUrl: reviewDraft });
+        }}
+      >
+        <label htmlFor="review-url" className="font-semibold">
+          Your review page
+        </label>
+        <span className="block text-slate-600">
+          Paste your Google, Zillow or other review link. When you move a borrower to Closed, Cerebro drafts a short
+          thank-you asking for a review and puts it in your approvals. It only goes out when you approve it. Leave it
+          empty to turn this off.
+        </span>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <input
+            id="review-url"
+            type="url"
+            inputMode="url"
+            placeholder="https://g.page/r/..."
+            value={reviewDraft}
+            maxLength={300}
+            disabled={saving || !settings.canChange}
+            onChange={(event) => setReviewDraft(event.target.value)}
+            className="min-h-11 flex-1 rounded-lg border border-slate-300 px-3"
+          />
+          <button
+            type="submit"
+            disabled={saving || !settings.canChange || reviewDraft.trim() === settings.reviewUrl}
+            className="min-h-11 rounded-full bg-violet-700 px-5 font-semibold text-white disabled:opacity-40"
+          >
+            Save link
+          </button>
+        </div>
+      </form>
       {message ? (
         <p role="status" className={`mt-2 text-sm ${message.ok ? "text-emerald-700" : "text-rose-700"}`}>
           {message.text}

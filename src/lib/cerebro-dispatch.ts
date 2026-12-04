@@ -41,6 +41,9 @@ export const AUTO_SEND_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = n
   "rate_alert_draft",
 ]);
 
+/** Sent by Cerebro only after the officer approves; never on their own. */
+export const APPROVAL_ONLY_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = new Set(["review_request_draft"]);
+
 /** Messages that push toward a first conversation, so a booking makes them stale. Rate alerts are not. */
 const BOOKING_SENSITIVE_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = new Set(["follow_up_draft", "nudge_draft"]);
 
@@ -111,7 +114,10 @@ export function decideDispatch(
   db: ReturnType<typeof readDb>,
   now: Date,
 ): DispatchDecision {
-  if (!AUTO_SEND_KINDS.has(action.kind) || action.status === "dismissed" || action.status === "sent") return { action: "skip" };
+  if (action.status === "dismissed" || action.status === "sent") return { action: "skip" };
+  if (APPROVAL_ONLY_KINDS.has(action.kind)) {
+    if (!(action.status === "approved" || action.approvedAt)) return { action: "skip" };
+  } else if (!AUTO_SEND_KINDS.has(action.kind)) return { action: "skip" };
   if (isBeingSent(action, now)) return { action: "skip" };
   const approved = action.status === "approved" || Boolean(action.approvedAt);
   // Cerebro cannot send a text or make a call. Once the officer has approved one it is theirs to

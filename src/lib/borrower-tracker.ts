@@ -4,6 +4,7 @@ import { readDb, writeDb } from "./db";
 import { generateId } from "./id";
 import { inContractEmailsOn, inContractJobsFor, partnerOffersOn, statusUpdateJobFor } from "./in-contract-emails";
 import { loanTypeLabel } from "./lead-feed";
+import { cleanReviewUrl, reviewRequestFor } from "./review-requests";
 import {
   followUpDue,
   isInContractStage,
@@ -58,6 +59,8 @@ export interface TrackerSettings {
   partnerOffers: boolean;
   /** Cerebro's morning catch-up email (src/lib/officer-recap.ts). */
   dailyRecap: boolean;
+  /** The officer's review page; "" when not set. Closing a loan drafts a review request with it. */
+  reviewUrl: string;
 }
 
 export interface TrackerView {
@@ -142,6 +145,7 @@ function settingsFor(officers: LoanOfficerRecord[], ids: Set<string>): TrackerSe
     inContractEmails: inContractEmailsOn(primary),
     partnerOffers: partnerOffersOn(primary),
     dailyRecap: primary?.dailyRecap !== false,
+    reviewUrl: primary?.reviewUrl ?? "",
   };
 }
 
@@ -150,13 +154,17 @@ export type TrackerSettingsResult = { ok: true; settings: TrackerSettings } | { 
 /** Turns the officer's in-contract emails, partner line or morning catch-up on or off, on every officer record they own. */
 export function updateTrackerSettings(
   viewer: TrackerViewer,
-  change: { inContractEmails?: unknown; partnerOffers?: unknown; dailyRecap?: unknown },
+  change: { inContractEmails?: unknown; partnerOffers?: unknown; dailyRecap?: unknown; reviewUrl?: unknown },
 ): TrackerSettingsResult {
   const { inContractEmails, partnerOffers, dailyRecap } = change;
+  const reviewUrl = change.reviewUrl === undefined ? undefined : cleanReviewUrl(change.reviewUrl);
+  if (change.reviewUrl !== undefined && reviewUrl === undefined) {
+    return { ok: false, code: "INVALID", error: "Paste the full link to your review page, starting with https://." };
+  }
   if (inContractEmails !== undefined && typeof inContractEmails !== "boolean") return { ok: false, code: "INVALID", error: "Pick on or off." };
   if (partnerOffers !== undefined && typeof partnerOffers !== "boolean") return { ok: false, code: "INVALID", error: "Pick on or off." };
   if (dailyRecap !== undefined && typeof dailyRecap !== "boolean") return { ok: false, code: "INVALID", error: "Pick on or off." };
-  if (inContractEmails === undefined && partnerOffers === undefined && dailyRecap === undefined) return { ok: false, code: "INVALID", error: "Nothing to change." };
+  if (inContractEmails === undefined && partnerOffers === undefined && dailyRecap === undefined && reviewUrl === undefined) return { ok: false, code: "INVALID", error: "Nothing to change." };
   const ids = trackerOfficerIds(viewer);
   let found = false;
   writeDb((db) => {
@@ -165,6 +173,8 @@ export function updateTrackerSettings(
       if (typeof inContractEmails === "boolean") officer.inContractEmails = inContractEmails;
       if (typeof partnerOffers === "boolean") officer.partnerOffers = partnerOffers;
       if (typeof dailyRecap === "boolean") officer.dailyRecap = dailyRecap;
+      if (reviewUrl === null) delete officer.reviewUrl;
+      else if (reviewUrl) officer.reviewUrl = reviewUrl;
     }
   });
   if (!found) return { ok: false, code: "NO_PROFILE", error: "Finish your loan officer profile first." };
@@ -255,6 +265,11 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
       }
       // Processing, Underwriting and Clear to close each send the borrower one status note.
       db.followUps.push(...statusUpdateJobFor(lead, officer, update.stage, db.followUps, now));
+      // Closing drafts a review request for the officer to approve (never sent on its own).
+      if (update.stage === "closed") {
+        const draft = reviewRequestFor(lead, officer, db.cerebroActions, now);
+        if (draft) db.cerebroActions.push(draft);
+      }
     }
     if (typeof update.note === "string") {
       const note = cleanNote(update.note);

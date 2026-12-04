@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/borrower-tracker/settings { inContractEmails?, partnerOffers?, dailyRecap? }
+ * POST /api/borrower-tracker/settings { inContractEmails?, partnerOffers?, dailyRecap?, reviewUrl? }
  *
  * The signed-in officer turns their in-contract emails, or the partner line in them, on or off.
  * The officer comes from the session, never from the request.
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     if (!parsed.ok || !isRecord(parsed.data)) return jsonError("Nothing to change.", 400, "INVALID_BODY");
     const result = updateTrackerSettings(
       { userId: session.sub, email: session.email, isAdmin: session.role === "admin" },
-      { inContractEmails: parsed.data.inContractEmails, partnerOffers: parsed.data.partnerOffers, dailyRecap: parsed.data.dailyRecap },
+      { inContractEmails: parsed.data.inContractEmails, partnerOffers: parsed.data.partnerOffers, dailyRecap: parsed.data.dailyRecap, reviewUrl: parsed.data.reviewUrl },
     );
     if (result.ok) return NextResponse.json({ ok: true, settings: result.settings }, { headers: { "Cache-Control": "no-store" } });
     if (result.code === "NO_PROFILE") return jsonError(result.error, 409, "NO_OFFICER_PROFILE");

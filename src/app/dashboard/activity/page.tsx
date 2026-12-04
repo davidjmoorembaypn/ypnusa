@@ -34,6 +34,8 @@ const ACTION_LABEL: Record<string, string> = {
   prequal_request: "Prequalification request",
   prequal_letter_draft: "Prequalification letter",
   review_request_draft: "Review request",
+  social_post_draft: "Weekly social post",
+  marketing_email_draft: "Weekly email",
 };
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {

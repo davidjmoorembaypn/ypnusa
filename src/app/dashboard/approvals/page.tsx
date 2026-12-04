@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const CHANNEL_LABEL = { email: "Email", text: "Text message", phone: "Phone call" } as const;
+const CHANNEL_LABEL = { email: "Email", text: "Text message", phone: "Phone call", social: "Social post" } as const;
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles", timeZoneName: "short" });
 

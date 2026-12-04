@@ -15,6 +15,8 @@ const DEFAULT_MAX_TOKENS = 4096;
 const DEFAULT_FALLBACK_MODEL = "gemini-3-flash-preview";
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
+/** Room for the model's thinking on a deep request: Gemini counts thinking tokens in maxOutputTokens. */
+const DEEP_MAX_TOKENS = 8192;
 
 /**
  * With tool calling switched off, Gemini still tries to follow a system prompt that says "call
@@ -31,6 +33,12 @@ function withToolsOff(body: Record<string, unknown>): Record<string, unknown> {
     systemInstruction: { parts: [{ text: `${system}${TOOLS_OFF_NOTE}` }] },
     toolConfig: { functionCallingConfig: { mode: "NONE" } },
   };
+}
+
+function withoutThinking(body: Record<string, unknown>): Record<string, unknown> {
+  const config = { ...(body.generationConfig as Record<string, unknown>) };
+  delete config.thinkingConfig;
+  return { ...body, generationConfig: config };
 }
 
 /** An answer with no text and no tool call: usually MALFORMED_FUNCTION_CALL (Gemini garbled a tool call). */
@@ -78,7 +86,11 @@ export class GeminiProvider implements AiProvider {
     const body: Record<string, unknown> = {
       systemInstruction: { parts: [{ text: request.system }] },
       contents,
-      generationConfig: { maxOutputTokens: request.maxTokens ?? DEFAULT_MAX_TOKENS },
+      generationConfig: {
+        maxOutputTokens: request.thinking === "deep" ? Math.max(request.maxTokens ?? 0, DEEP_MAX_TOKENS) : (request.maxTokens ?? DEFAULT_MAX_TOKENS),
+        // Multi-step jobs think at the highest level; quick chats keep the model's default.
+        ...(request.thinking === "deep" ? { thinkingConfig: { thinkingLevel: "high" } } : {}),
+      },
     };
     if (request.tools?.length) {
       body.tools = [
@@ -101,7 +113,19 @@ export class GeminiProvider implements AiProvider {
     const retryDelayMs = Number(process.env.GEMINI_RETRY_DELAY_MS ?? 600);
 
     const deadline = Date.now() + Math.min(request.timeoutMs ?? 45_000, 45_000);
-    const first = await this.call(apiKey, attempts, requestBody, deadline, retryDelayMs);
+    // A deep request may go to a separate thinking model (GEMINI_THINKING_MODEL); by default it
+    // stays on the same model, only with more thinking. If Google refuses the thinking setting
+    // (a model without it answers 400), the request is sent again without it.
+    const thinkingModel = request.thinking === "deep" ? process.env.GEMINI_THINKING_MODEL?.trim() : undefined;
+    const deepAttempts = thinkingModel ? [thinkingModel, ...attempts] : attempts;
+    const first =
+      request.thinking === "deep"
+        ? await this.call(apiKey, deepAttempts, requestBody, deadline, retryDelayMs).catch((error: unknown) => {
+            if (!(error instanceof Error && /\(400\)/.test(error.message))) throw error;
+            console.warn("[gemini] thinking setting refused; sending without it");
+            return this.call(apiKey, attempts, withoutThinking(requestBody), deadline, retryDelayMs);
+          })
+        : await this.call(apiKey, attempts, requestBody, deadline, retryDelayMs);
     if (!isMalformedEmpty(first) || !request.tools?.length) return first;
 
     // Gemini sometimes ends a turn with MALFORMED_FUNCTION_CALL: it tried to call a tool, garbled

@@ -55,17 +55,44 @@ function clock(minutes: number): string {
   return m ? `${h12}:${String(m).padStart(2, "0")} ${suffix}` : `${h12} ${suffix}`;
 }
 
+/** A window's start in the officer's own time zone: local weekday and minutes after midnight. */
+function toLocal(dow: number, utcMinutes: number, timeZone: string, now: Date): { dow: number; minutes: number } | null {
+  // The coming week's day with this weekday, at the window's UTC time, so daylight time is current.
+  const base = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  base.setUTCDate(base.getUTCDate() + ((dow - base.getUTCDay() + 7) % 7));
+  const at = new Date(base.getTime() + utcMinutes * 60_000);
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
+    const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+    const localDow = DAY_NAMES.indexOf(get("weekday"));
+    if (localDow < 0) return null;
+    return { dow: localDow, minutes: Number(get("hour")) * 60 + Number(get("minute")) };
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Business hours from the officer's booking availability, with days that share the same hours
- * grouped ("Mon-Fri 9 AM-5 PM"). With no availability set, "By appointment".
+ * Business hours from the officer's booking availability, in their own time zone, with days that
+ * share the same hours grouped ("Mon-Fri 9 AM-5 PM"). The availability is stored in UTC, so without
+ * the officer's time zone, or with nothing set, it says "By appointment" rather than guess.
  */
-export function hoursFromWindows(windows: ReadonlyArray<{ dow: number; startMin: number; endMin: number }> | undefined): string {
+export function hoursFromWindows(
+  windows: ReadonlyArray<{ dow: number; startMin: number; endMin: number }> | undefined,
+  timeZone?: string,
+  now = new Date(),
+): string {
+  if (!timeZone) return "By appointment";
   const byDay = new Map<number, { start: number; end: number }>();
   for (const window of windows ?? []) {
     if (!Number.isInteger(window.dow) || window.dow < 0 || window.dow > 6) continue;
     if (!(window.endMin > window.startMin)) continue;
-    const current = byDay.get(window.dow);
-    byDay.set(window.dow, current ? { start: Math.min(current.start, window.startMin), end: Math.max(current.end, window.endMin) } : { start: window.startMin, end: window.endMin });
+    const local = toLocal(window.dow, window.startMin, timeZone, now);
+    if (!local) return "By appointment";
+    const start = local.minutes;
+    const end = Math.min(24 * 60, start + (window.endMin - window.startMin));
+    const current = byDay.get(local.dow);
+    byDay.set(local.dow, current ? { start: Math.min(current.start, start), end: Math.max(current.end, end) } : { start, end });
   }
   if (!byDay.size) return "By appointment";
   // Monday first, Sunday last, the way listing forms show the week.
@@ -92,9 +119,8 @@ export function hoursFromWindows(windows: ReadonlyArray<{ dow: number; startMin:
 export function fitDescription(profile: OfficerProfileRecord, max: number): string {
   const full = listingDescription(profile);
   if (full.length <= max) return full;
-  const short = listingDescription({ ...profile, company: undefined });
-  if (short.length <= max) return short;
-  const disclosuresOnly = withMarketingDisclosures(
+  // The disclosures always come from the full profile, so the company name and its NMLS ID stay.
+  const disclosures = withMarketingDisclosures(
     "",
     {
       name: profile.fullName,
@@ -106,7 +132,13 @@ export function fitDescription(profile: OfficerProfileRecord, max: number): stri
     },
     "social_caption",
   ).text.trim();
-  return disclosuresOnly.slice(0, max);
+  const companyId = profile.companyNmlsId && !profile.company && !disclosures.includes(`#${profile.companyNmlsId}`) ? `\nCompany NMLS #${profile.companyNmlsId}` : "";
+  const tail = `${disclosures}${companyId}`;
+  for (const opener of ["Mortgage loan officer helping home buyers and homeowners with purchase and refinance loans.", "Mortgage loan officer."]) {
+    const text = `${opener}\n\n${tail}`;
+    if (text.length <= max) return text;
+  }
+  return tail.slice(0, max);
 }
 
 /** A bio for Facebook's 101-character limit: what they do, the NMLS ID and Equal Housing. */
@@ -344,6 +376,6 @@ export function packFactsForUser(userId: string, record: LocalListingsRecord | n
     address: record?.address,
     hideAddress: record?.hideAddress ?? false,
     website: page ? `${MARKETING_SITE_URL}${officerPagePath(page.slug)}` : undefined,
-    hours: hoursFromWindows(officer?.weeklyWindows),
+    hours: hoursFromWindows(officer?.weeklyWindows, officer?.calendarTimeZone),
   };
 }

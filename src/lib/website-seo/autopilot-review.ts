@@ -1,5 +1,6 @@
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
 import type { AiProvider } from "@/lib/ai/provider";
+import type { WebsiteSeoCheckRecord } from "@/lib/types";
 import type { CheckStatus, OfficerSiteContext, SeoCheck, SeoReport } from "./analyze";
 import { FIX_WHERE, ruleOptions } from "./fix-it";
 import type { FixKind } from "./fix-kinds";
@@ -177,8 +178,9 @@ export function ruleChanges(report: SeoReport, ctx: OfficerSiteContext): ReviewC
     const check = weakCheckFor(report, area);
     const kind = AREA_FIX_KIND[area];
     if (!check || !kind || !isGap(area, current[area])) continue;
-    const option = ruleOptions(kind, ctx, report.finalUrl)[0];
-    if (!option || option.code === current[area]) continue;
+    // Only offer wording that will pass the same checks as a save; profile details can push a template past them.
+    const option = ruleOptions(kind, ctx, report.finalUrl).find((item) => item.code !== current[area] && validRewrite(area, item.code, ctx.nmlsId));
+    if (!option) continue;
     changes.push({
       area,
       impact: impactOf(check),
@@ -315,6 +317,10 @@ export async function reviewSite(input: {
   context: OfficerSiteContext;
   leadGoal?: string;
   provider: AiProvider | null;
+  /** How long Cerebro may take. Chat passes less so the answer fits in its turn. */
+  timeoutMs?: number;
+  /** Chat turns skip the slower thinking pass to stay inside their time budget. */
+  quick?: boolean;
 }): Promise<SiteReview> {
   const { report, context } = input;
   const rules = ruleChanges(report, context);
@@ -333,9 +339,9 @@ export async function reviewSite(input: {
         system: aiSystemPrompt(report, context, input.leadGoal),
         messages: [{ role: "user", content: "Review the page now." }],
         maxTokens: 2500,
-        timeoutMs: 60_000,
+        timeoutMs: input.timeoutMs ?? 60_000,
         toolChoice: "none",
-        thinking: "deep",
+        ...(input.quick ? {} : { thinking: "deep" as const }),
       });
       const parsed = parseAiReview(result.text);
       if (parsed) {
@@ -427,4 +433,13 @@ export async function anotherVersion(input: {
   }
   const kind = AREA_FIX_KIND[area];
   return keep(kind ? ruleOptions(kind, context, report.finalUrl).map((option) => option.code) : CTA_RULE_OPTIONS);
+}
+
+/** The saved review on a website check record, when it is for the page that record checked. */
+export function storedReview(record: WebsiteSeoCheckRecord | null): SiteReview | null {
+  const review = record?.autopilotReview as SiteReview | undefined;
+  if (!review || typeof review !== "object" || !Array.isArray(review.changes) || typeof review.url !== "string" || !review.current) return null;
+  const report = record?.report as SeoReport | undefined;
+  const checked = report?.finalUrl || report?.url || record?.url;
+  return checked && review.url !== checked && review.url !== record?.url ? null : review;
 }

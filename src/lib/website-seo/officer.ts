@@ -137,7 +137,9 @@ export function saveWebsiteCheck(
 /** Changes one officer's saved check: the monthly email setting or the last competitor comparison. */
 export function updateWebsiteCheck(
   userId: string,
-  update: Partial<Pick<WebsiteSeoCheckRecord, "monthlyEmail" | "competitorUrls" | "competitors" | "competitorsCheckedAt">>,
+  update: Partial<
+    Pick<WebsiteSeoCheckRecord, "monthlyEmail" | "competitorUrls" | "competitors" | "competitorsCheckedAt" | "autopilotReview" | "autopilotReviewedAt">
+  >,
 ): WebsiteSeoCheckRecord | null {
   let saved: WebsiteSeoCheckRecord | null = null;
   writeDb((db) => {

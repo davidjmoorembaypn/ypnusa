@@ -5,7 +5,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { anotherVersion, type ReviewArea } from "@/lib/website-seo/autopilot-review";
 import { contextForUser, readLastWebsiteCheck, storedReport } from "@/lib/website-seo/officer";
 
-/** Other versions of one rewrite from the officer's last reviewed page. Body: { area, avoid? }. */
+/** Other versions of one rewrite from the officer's last reviewed page. Body: { area, url, avoid? }. */
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,6 +32,11 @@ export async function POST(request: Request) {
   const last = readLastWebsiteCheck(session.sub);
   const report = storedReport(last);
   if (!last || !report) return jsonError("Review your page first.", 400, "NO_REVIEW");
+  // Rewrites come from the page on screen: if another page was checked since, ask for a fresh review.
+  const url = typeof parsed.data.url === "string" ? parsed.data.url : "";
+  if (url && url !== report.finalUrl && url !== report.url && url !== last.url) {
+    return jsonError("You've checked another page since this review. Review this page again for new versions.", 409, "REVIEW_CHANGED");
+  }
   try {
     const versions = await anotherVersion({
       area,

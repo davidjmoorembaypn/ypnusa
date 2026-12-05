@@ -98,6 +98,12 @@ describe("Cerebro's done-for-you listing packs", () => {
     assert.equal(hoursFromWindows(weekdays, undefined, summer), "By appointment", "UTC hours are never pasted as local hours");
     // Monday 00:00-08:00 UTC is Sunday 5 PM to Monday 1 AM in Los Angeles in summer.
     assert.equal(hoursFromWindows([{ dow: 1, startMin: 0, endMin: 8 * 60 }], "America/Los_Angeles", summer), "Mon 12 AM-1 AM, Sun 5 PM-12 AM");
+    // Closed hours between a carried-over window and the next evening's window stay closed.
+    const late = [1, 2, 3, 4, 5].map((dow) => ({ dow, startMin: 0, endMin: 8 * 60 }));
+    assert.equal(
+      hoursFromWindows(late, "America/Los_Angeles", summer),
+      "Mon-Thu 12 AM-1 AM and 5 PM-12 AM, Fri 12 AM-1 AM, Sun 5 PM-12 AM",
+    );
     assert.equal(hoursFromWindows([], "America/New_York", summer), "By appointment");
     assert.equal(hoursFromWindows(weekdays, "Not/AZone", summer), "By appointment");
   });

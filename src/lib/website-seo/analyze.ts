@@ -101,7 +101,16 @@ export interface SeoReport {
   checks: SeoCheck[];
   counts: { pass: number; warn: number; fail: number; skip: number };
   /** What the page says today, so Cerebro can rewrite it. */
-  page?: { title: string; description: string; h1: string; words: number };
+  page?: {
+    title: string;
+    description: string;
+    h1: string;
+    words: number;
+    /** The first real paragraph on the page, for the before-and-after preview. */
+    intro?: string;
+    /** Button and call-to-action link wording found on the page, most prominent first. */
+    ctas?: string[];
+  };
 }
 
 const US_STATE_NAMES: Record<string, string> = {
@@ -800,8 +809,48 @@ export function analyzeWebsite(input: AnalyzeInput): SeoReport {
     grade: score >= 85 ? "Strong" : score >= 60 ? "Good start" : "Needs work",
     checks: sorted,
     counts,
-    page: { title: cut(title, 200), description: cut(description, 400), h1: cut(h1s[0] ?? "", 200), words },
+    page: {
+      title: cut(title, 200),
+      description: cut(description, 400),
+      h1: cut(h1s[0] ?? "", 200),
+      words,
+      intro: firstParagraph(bodyHtml),
+      ctas: callsToAction(bodyHtml),
+    },
   };
+}
+
+/** The first paragraph with a real sentence in it (12+ words), cut to 400 characters. Short eyebrow lines are skipped. */
+export function firstParagraph(bodyHtml: string): string | undefined {
+  const main = stripNonContent(bodyHtml);
+  for (const p of findElements(main, "p")) {
+    const text = textOf(p.inner);
+    if (text.split(/\s+/).length >= 12 && /[a-z]/i.test(text) && !/cookie|copyright|©|all rights reserved/i.test(text)) return cut(text, 400);
+  }
+  return undefined;
+}
+
+const CTA_WORDS = /\b(get|start|apply|call|book|schedule|contact|talk|see|check|find|request|claim|try|join|sign up|buy|refinance|pre-?qualif\w*|quote)\b/i;
+
+/** Up to 4 short button or call-to-action link texts, buttons first, in page order. */
+export function callsToAction(bodyHtml: string): string[] {
+  const main = stripNonContent(bodyHtml);
+  const found: string[] = [];
+  const push = (raw: string) => {
+    const text = cleanSpace(raw);
+    if (text.length < 3 || text.length > 40 || found.includes(text)) return;
+    found.push(text);
+  };
+  for (const button of findElements(main, "button")) {
+    const text = textOf(button.inner);
+    if (CTA_WORDS.test(text)) push(text);
+  }
+  for (const link of findElements(main, "a")) {
+    const text = textOf(link.inner);
+    const cls = link.attrs.class ?? "";
+    if (CTA_WORDS.test(text) && (/btn|button|cta/i.test(cls) || text.split(" ").length <= 5)) push(text);
+  }
+  return found.slice(0, 4);
 }
 
 /** Internal links worth testing for the broken-link check: same site, http(s), no files or anchors. */

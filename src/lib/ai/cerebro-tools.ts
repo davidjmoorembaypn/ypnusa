@@ -28,7 +28,11 @@ import {
   OFFICER_FOLLOW_UP_TOOLS,
 } from "./follow-up-tools";
 import { executeLocalSeoTool, LOCAL_SEO_TOOL_NAMES, LOCAL_SEO_TOOLS } from "./local-seo-tools";
-import type { AiToolCall, AiToolDefinition } from "./provider";
+import { getAiProvider, type AiToolCall, type AiToolDefinition } from "./provider";
+import { rateLimit } from "@/lib/rate-limit";
+import { reviewSite } from "@/lib/website-seo/autopilot-review";
+import { cleanPlace, contextForUser, readLastWebsiteCheck, saveWebsiteCheck, storedReport } from "@/lib/website-seo/officer";
+import { runWebsiteCheck, WebsiteCheckError } from "@/lib/website-seo/run";
 import {
   buildAutopilotRunRecord,
   generateWebsiteAutopilotPlan,
@@ -86,10 +90,11 @@ export const GET_MY_PIPELINE_TOOL: AiToolDefinition = {
 export const RUN_WEBSITE_AUTOPILOT_TOOL: AiToolDefinition = {
   name: "run_website_autopilot",
   description:
-    "Improve the loan officer's website/profile for them: generates headline, CTA, chatbot greeting, form helper text, SEO title/meta and local-market copy, applies what the officer's autonomy setting allows, and holds anything touching rates, approvals, NMLS/license or other regulated language for their review. Call this when the officer asks you to improve, fix, or build their site/profile.",
+    "Review and improve the loan officer's own website: reads the real page (pass url, or it uses their last checked site), says what already works, and returns Cerebro's rewrites for only the parts that hold it back (page title, Google description, main headline, opening paragraph, main button), most important first, each with the current wording and why. Tell them what to keep, then the top changes with before and after, and point them to Website Autopilot in the dashboard for the side-by-side preview and to save the ones they want. Nothing is published. Without url or a checked site, ask for their website address. pageType profile with no url improves their YPN USA profile page instead.",
   inputSchema: {
     type: "object",
     properties: {
+      url: { type: "string", description: "Their website address, when they gave one." },
       pageType: { type: "string", enum: ["profile", "landing_page", "seo", "chatbot", "lead_form"] },
       leadGoal: { type: "string", enum: ["buyer", "seller", "refinance", "all"] },
       marketCity: { type: "string" },
@@ -311,6 +316,53 @@ const LEAD_GOALS = new Set<LeadGoal>(["buyer", "seller", "refinance", "all"]);
  * Free plan: the same website check, saved nowhere and applied to nothing. Cerebro shows what
  * it would change; a paid plan applies and keeps the changes.
  */
+/** True when the call should review a real website rather than draft YPN USA profile copy. */
+function wantsSiteReview(call: AiToolCall, ctx: MloToolContext): boolean {
+  if (typeof call.input.url === "string" && call.input.url.trim()) return true;
+  if (call.input.pageType === "profile") return false;
+  return Boolean(ctx.userId && readLastWebsiteCheck(ctx.userId));
+}
+
+/** Reviews the officer's real website with Cerebro's site review (src/lib/website-seo/autopilot-review.ts). */
+async function reviewWebsiteForOfficer(call: AiToolCall, ctx: MloToolContext): Promise<string> {
+  if (!ctx.userId) return JSON.stringify({ error: "not_signed_in" });
+  const url = typeof call.input.url === "string" ? call.input.url.trim() : "";
+  const place = cleanPlace(call.input.marketCity, call.input.marketState);
+  const leadGoal = LEAD_GOALS.has(call.input.leadGoal as LeadGoal) ? (call.input.leadGoal as string) : undefined;
+  const context = contextForUser(ctx.userId, place);
+  let report = storedReport(readLastWebsiteCheck(ctx.userId));
+  if (url) {
+    const limited = ctx.paidPlan
+      ? rateLimit(`website-seo:${ctx.userId}`, 15, 60 * 60_000)
+      : rateLimit(`website-seo-free:${ctx.userId}`, 3, 24 * 60 * 60_000);
+    if (!limited.ok && !report) return JSON.stringify({ error: "check_limit", message: "Website check limit reached; try again later." });
+    if (limited.ok) {
+      try {
+        report = await runWebsiteCheck(url, { mode: "full", context });
+        saveWebsiteCheck(ctx.userId, { url: report.url, city: place.city, state: place.state, report, email: ctx.userEmail });
+      } catch (error) {
+        if (error instanceof WebsiteCheckError) return JSON.stringify({ error: "check_failed", message: error.message });
+        throw error;
+      }
+    }
+  }
+  if (!report) return JSON.stringify({ error: "no_site_yet", next: "Ask for their website address and call run_website_autopilot again with url." });
+  const review = await reviewSite({ report, context, leadGoal, provider: getAiProvider() });
+  return JSON.stringify({
+    site: review.url,
+    score: review.score,
+    grade: review.grade,
+    summary: review.summary,
+    keep: review.keep,
+    changes: review.changes.map((change) => ({ part: change.area, impact: change.impact, now: change.before || "(nothing)", rewrite: change.after, why: change.why })),
+    otherFixes: review.otherFixes.map((fix) => ({ fix: fix.label, impact: fix.impact, what: fix.fix })),
+    previewAndSave: "/dashboard/autopilot",
+    published: false,
+    howToReply:
+      "Lead with what to keep, then the top 2 or 3 changes as now -> rewrite, most important first. Offer another version of any of them, and say they can see the side-by-side preview and save the ones they want in Website Autopilot. Never say anything was changed or published.",
+  });
+}
+
 function previewAutopilot(call: AiToolCall, ctx: MloToolContext): string {
   const pageType = PAGE_TYPES.has(call.input.pageType as AutopilotPageType)
     ? (call.input.pageType as AutopilotPageType)
@@ -696,7 +748,9 @@ function decideQueued(call: AiToolCall, ctx: MloToolContext): string {
 export async function executeMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string> {
   if (ctx.paidPlan !== true) {
     if (PAID_ONLY_TOOLS.has(call.toolName)) return upgradeRequiredResult("paid_only");
-    if (call.toolName === "run_website_autopilot") return previewAutopilot(call, ctx);
+    if (call.toolName === "run_website_autopilot") {
+      return wantsSiteReview(call, ctx) ? reviewWebsiteForOfficer(call, ctx) : previewAutopilot(call, ctx);
+    }
     if (FREE_METERED_TOOLS.has(call.toolName)) {
       const day = utcDay();
       // Reserve first (atomic, so two calls at once can't both use the one daily action) ...
@@ -728,7 +782,7 @@ async function runMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string
       case "get_my_pipeline":
         return getMyPipeline(call, ctx);
       case "run_website_autopilot":
-        return runAutopilot(call, ctx);
+        return wantsSiteReview(call, ctx) ? reviewWebsiteForOfficer(call, ctx) : runAutopilot(call, ctx);
       case "list_pending_website_changes":
         return listPending(ctx);
       case "decide_website_change":

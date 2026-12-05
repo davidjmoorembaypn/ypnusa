@@ -45,7 +45,7 @@ export class FixUnavailableError extends Error {
   }
 }
 
-const WHERE: Record<FixKind, string> = {
+export const FIX_WHERE: Record<FixKind, string> = {
   title:
     "Pick one and paste it as your home page's title. In WordPress it's the “SEO title” box from Yoast or Rank Math; in Wix, Squarespace and GoDaddy it's under the page's SEO settings.",
   description:
@@ -115,7 +115,7 @@ function ruleIntro(ctx: OfficerSiteContext): string {
   return `${opener} Whether you're buying your first home, moving up or looking at a refinance, you'll get clear answers, a plan that fits your budget and updates at every step. Call or send a message to talk about your goals.`;
 }
 
-function ruleOptions(kind: FixKind, ctx: OfficerSiteContext, pageUrl: string): FixOption[] {
+export function ruleOptions(kind: FixKind, ctx: OfficerSiteContext, pageUrl: string): FixOption[] {
   switch (kind) {
     case "title": {
       const t = suggestedTitle(ctx);
@@ -255,7 +255,7 @@ export async function fixItForMe(input: {
   if (!kind) throw new FixUnavailableError("There's no ready-made fix for this one. Ask Cerebro below to walk you through it.");
   const ctx = input.context;
   const pageUrl = input.report.finalUrl;
-  const base = { checkId: input.checkId, kind, where: WHERE[kind] };
+  const base = { checkId: input.checkId, kind, where: FIX_WHERE[kind] };
 
   const provider = input.provider === undefined ? getAiProvider() : input.provider;
   if (AI_KINDS.has(kind) && provider) {

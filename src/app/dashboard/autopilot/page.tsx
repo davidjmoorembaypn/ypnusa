@@ -15,7 +15,7 @@ export default async function WebsiteAutopilotPage() {
     <DashboardShell
       eyebrow="Growth automation"
       title="Website Autopilot"
-      description="YPNUS can improve website/profile content for you. Safe improvements can be auto-applied later when enabled. Risky or compliance-sensitive changes require approval."
+      description="Cerebro reads your real website, tells you what already works, and rewrites only what holds it back, with a before-and-after preview. You choose what to use; nothing on your site changes on its own."
     >
       <AutopilotPanel />
     </DashboardShell>

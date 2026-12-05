@@ -87,21 +87,19 @@ describe("borrower demo", () => {
     }
   });
 
-  it("refuses a fourth borrower message, bad transcripts and calls past the daily cap", async () => {
+  it("carries a full conversation, then refuses one message past the limit, bad transcripts and calls past the daily cap", async () => {
     setAiProviderForTests(fakeProvider('{"reply":"Thanks!","handoff":{}}'));
-    const long = [
-      { role: "user", content: "a" },
-      { role: "assistant", content: "b" },
-      { role: "user", content: "c" },
-      { role: "assistant", content: "d" },
-      { role: "user", content: "e" },
-      { role: "assistant", content: "f" },
-      { role: "user", content: "g" },
-    ];
+    const conversation = (borrowerTurns: number) =>
+      Array.from({ length: borrowerTurns * 2 - 1 }, (_, i) => ({ role: i % 2 === 0 ? "user" : "assistant", content: `m${i}` }));
+    const last = await runBorrowerDemo(conversation(DEMO_MAX_TURNS));
+    assert.equal(last.ok, true, "the last allowed borrower message still gets a reply");
+    assert.ok(DEMO_MAX_TURNS >= 8, "long enough for a realistic first conversation");
+    const long = conversation(DEMO_MAX_TURNS + 1);
     assert.deepEqual(await runBorrowerDemo(long), { ok: false, reason: "invalid" });
     assert.equal(validDemoTranscript([{ role: "assistant", content: "hi" }]), null);
     assert.equal(validDemoTranscript([{ role: "user", content: "x".repeat(401) }]), null);
 
+    resetBorrowerDemoForTests();
     process.env.BORROWER_DEMO_DAILY_CAP = "1";
     assert.equal((await runBorrowerDemo([{ role: "user", content: "hi" }])).ok, true);
     assert.deepEqual(await runBorrowerDemo([{ role: "user", content: "hi" }]), { ok: false, reason: "daily_cap" });

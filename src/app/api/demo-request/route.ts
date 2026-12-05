@@ -2,7 +2,7 @@ import { addDemoRequestDetails, appendAnalytics, appendDemoRequest } from "@/lib
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
 import { generateId } from "@/lib/id";
 import { LEAD_MESSAGE_MAX_LENGTH } from "@/lib/lead-sources";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, rateLimit } from "@/lib/rate-limit";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { isValidZip, normalizeZip } from "@/lib/territory";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
@@ -126,6 +126,13 @@ async function handlePost(request: Request) {
       message: "Too many requests — please slow down and try again shortly.",
     });
     if (limited) return limited;
+    // One ceiling for all callers: each request stores a record and emails the owner.
+    const overall = rateLimit("demo:all", 120, 60 * 60_000);
+    if (!overall.ok) {
+      return jsonError("We're getting a lot of requests right now. Please try again in a little while.", 429, "RATE_LIMITED", {
+        headers: { "Retry-After": String(overall.retryAfter) },
+      });
+    }
 
     const parsed = await parseJsonBody(request);
     if (!parsed.ok) {
@@ -208,7 +215,11 @@ async function handlePost(request: Request) {
     // The requester's demo is self-serve: one automatic email with the demo and the free
     // sign-up link, straight away. Not awaited and never fails the request.
     const isDemo = isDemoRequestSource(record.source);
-    if (isDemo) void sendDemoEmail(record.id);
+    // One demo email per address a day: the form can't prove the sender owns the address, so a
+    // repeat submit must not mail the same person again.
+    if (isDemo && rateLimit(`demo-email:${record.workEmail.toLowerCase()}`, 1, 24 * 60 * 60_000).ok) {
+      void sendDemoEmail(record.id);
+    }
 
     // Not awaited: this replaces what WordPress's WP Mail SMTP plugin did for
     // WPForms submissions, and must never delay or fail the visitor's response —

@@ -25,6 +25,29 @@ not cross-checked.
 | Protected (session, admin, secret or provider signature) | 41 | 4 |
 | Public by design | 32 | 6 |
 
+## Fix status
+
+Twelve of the 13 findings below were fixed in the same pull request as this report. The finding text is kept
+as written at audit time, so it describes the code before the fix.
+
+| # | Endpoint | Status | What changed |
+|---|---|---|---|
+| 1 | `POST /api/auth/email-link` | Fixed | Per-caller limits (5 a minute, 20 an hour) and a shared ceiling of 300 links an hour. |
+| 2 | `POST /api/assistant/chat` (cost) | Fixed | Anonymous chats: 300 messages a day per visitor and a shared daily budget (`ASSISTANT_ANON_DAILY_CAP`, default 5,000). |
+| 3 | `POST /api/tools/marketing` | Fixed | 6 an hour per visitor, 30 an hour per signed-in account, 200 an hour for everyone together. |
+| 4 | `GET /api/admin/privacy/export` (admin role) | Fixed | `getSession` re-checks the admin role against `ADMIN_EMAILS` on every request in production. |
+| 5 | `GET /api/health` | Not changed | The uptime monitor in `docs/POSTGRES_PHASE1.md` reads the detailed fields without credentials. Gating them needs that monitor updated first. |
+| 6 | `POST /api/assistant/chat` (alerts) | Fixed | 5 new chats an hour per visitor per officer page; at most 6 new-chat alerts per officer in 10 minutes. |
+| 7 | `POST /api/autopilot/rewrite` | Fixed | Free accounts get 10 extra versions a day; paid plans keep 20 an hour. |
+| 8 | `GET /api/calendar/slots` | Fixed | `loId` is required. |
+| 9 | `GET /api/badge/[id]` | Partly fixed | A sighting only counts when it matches the website the officer checked themselves, and replaces an earlier one. With no known website the first sighting is still kept, at a bounded rate. |
+| 10 | `POST /api/reviews/request` | Fixed | Fails closed whenever the secret is unset. |
+| 11 | `POST /api/demo-request` | Fixed | One demo email per address a day and a shared ceiling of 120 requests an hour. No bot check added. |
+| 12 | `POST /api/webhooks/leads` | Fixed in code, needs a setting | `YPNUS_LEAD_WEBHOOK_SECRET` is wired in. Until it is set on the server the route still accepts `ADMIN_TOKEN`/`CRON_SECRET`. |
+| 13 | `POST /api/property/evaluate` | Fixed | Limit runs before the body is read; saved requests are 5 an hour per caller and 60 an hour overall. Stored records are not pruned. |
+
+All limits use the in-memory limiter in `src/lib/rate-limit.ts`: they are per process and reset on restart.
+
 ## Findings
 
 ### 1. POST `/api/auth/email-link` (medium)

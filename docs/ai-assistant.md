@@ -32,10 +32,10 @@ without touching prompts, routing, or persistence.
   gated by `requireSecret` — `ADMIN_TOKEN` or `CRON_SECRET`) — WordPress
   (via a Meow Apps webhook/function if supported, a form plugin like
   WPForms/Gravity Forms/Fluent Forms, Zapier, or Make) or a direct POST
-  can already send leads into app.ypnus.com through it. If you want the
-  webhook secret decoupled from the admin/cron token, introduce a
-  dedicated `YPNUS_LEAD_WEBHOOK_SECRET` and wire it into that route —
-  not yet done, and no such secret exists yet. Future: once tested, this
+  can already send leads into app.ypnus.com through it. Set
+  `YPNUS_LEAD_WEBHOOK_SECRET` to give senders a secret of their own: once
+  set it is the only one that route accepts, and it opens no admin route.
+  Until then the route accepts the admin/cron token. Future: once tested, this
   assistant's `public_site`/`lead_qualification` modes *may* replace
   Meow/OpenAI on ypnus.com — not yet, and not part of this foundation.
 - This repo does not add any public-facing chatbot widget to ypnus.com or
@@ -179,10 +179,10 @@ picks one with no code change required:
      e.g. `claude-sonnet-5` or `claude-haiku-4-5` for lower cost/latency once
      you've measured quality is acceptable.
    - `AI_PROVIDER` — optional, `openai` or `anthropic` to pin the choice.
-   - `YPNUS_LEAD_WEBHOOK_SECRET` — **not yet wired up.** Reserved for a
-     future dedicated secret on `/api/webhooks/leads`; that route currently
-     authenticates via the existing `ADMIN_TOKEN`/`CRON_SECRET` (see
-     `.env.example`) instead.
+   - `YPNUS_LEAD_WEBHOOK_SECRET` — optional, recommended. A dedicated secret
+     for `/api/webhooks/leads`. Once set it replaces `ADMIN_TOKEN`/`CRON_SECRET`
+     on that route only (see `.env.example`); while blank the route still
+     accepts those two.
 3. Restart the app so it reads them; no rebuild is needed. On the AWS host,
    `systemctl restart ypnusa` (via SSM); on Hostinger, re-run
    `scripts/hostinger-install-release.sh` (see `hostinger/README.md`);

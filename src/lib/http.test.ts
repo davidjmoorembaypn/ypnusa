@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { jsonError, jsonOk, parseJsonBody, requireInternalSecret, requireSecret } from "./http";
+import { jsonError, jsonOk, parseJsonBody, requireInternalSecret, requireLeadWebhookSecret, requireSecret } from "./http";
 
 function post(headers: Record<string, string> = {}): Request {
   return new Request("https://app.ypnus.com/api/test", { method: "POST", headers });
@@ -88,5 +88,36 @@ describe("http helpers", () => {
       error: "Request body must be JSON.",
       code: "INVALID_JSON",
     });
+  });
+});
+
+describe("requireLeadWebhookSecret", () => {
+  it("accepts only the lead secret once it is set, and the lead secret opens nothing else", () => {
+    process.env.ADMIN_TOKEN = "admin-secret";
+    process.env.YPNUS_LEAD_WEBHOOK_SECRET = "lead-secret";
+    try {
+      assert.equal(requireLeadWebhookSecret(post({ "x-lead-secret": "lead-secret" })), null);
+      assert.equal(requireLeadWebhookSecret(post({ "x-ypnus-secret": "lead-secret" })), null);
+      assert.equal(requireLeadWebhookSecret(post({ authorization: "Bearer lead-secret" })), null);
+      assert.equal(requireLeadWebhookSecret(post({ "x-admin-token": "admin-secret" }))?.status, 401);
+      assert.equal(requireLeadWebhookSecret(post())?.status, 401);
+      assert.equal(requireSecret(post({ "x-admin-token": "lead-secret" }))?.status, 401);
+    } finally {
+      delete process.env.ADMIN_TOKEN;
+      delete process.env.YPNUS_LEAD_WEBHOOK_SECRET;
+    }
+  });
+
+  it("falls back to the admin or cron secret while no lead secret is set, and still fails closed", () => {
+    delete process.env.YPNUS_LEAD_WEBHOOK_SECRET;
+    delete process.env.ADMIN_TOKEN;
+    delete process.env.CRON_SECRET;
+    assert.equal(requireLeadWebhookSecret(post())?.status, 401);
+    process.env.ADMIN_TOKEN = "admin-secret";
+    try {
+      assert.equal(requireLeadWebhookSecret(post({ "x-admin-token": "admin-secret" })), null);
+    } finally {
+      delete process.env.ADMIN_TOKEN;
+    }
   });
 });

@@ -15,7 +15,10 @@ export async function GET(request: Request) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const loId = searchParams.get("loId")?.trim() || undefined;
+    // Always one loan officer's calendar: without an id this would check every connected
+    // officer's calendar on each anonymous request.
+    const loId = searchParams.get("loId")?.trim().slice(0, 160);
+    if (!loId) return jsonError("loId is required.", 400, "MISSING_LO_ID");
     const horizon = Number(searchParams.get("horizon") ?? "12");
     const safeHorizon = Number.isFinite(horizon)
       ? Math.min(Math.max(Math.trunc(horizon), 1), 30)

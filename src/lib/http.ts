@@ -81,6 +81,24 @@ export function requireInternalSecret(request: Request): NextResponse<ApiErrorEn
   return jsonError("Unauthorized.", 401, "UNAUTHORIZED");
 }
 
+/**
+ * Gate for lead partners posting to /api/webhooks/leads. With YPNUS_LEAD_WEBHOOK_SECRET set, that is
+ * the only secret accepted here (as x-ypnus-secret, x-lead-secret or a Bearer token), and it opens nothing else,
+ * so a partner never holds ADMIN_TOKEN or CRON_SECRET. Until it is set, the route keeps
+ * accepting those two so existing senders don't break.
+ */
+export function requireLeadWebhookSecret(request: Request): NextResponse<ApiErrorEnvelope> | null {
+  const configured = process.env.YPNUS_LEAD_WEBHOOK_SECRET?.trim();
+  if (!configured) return requireSecret(request);
+  const authorization = request.headers.get("authorization")?.trim() ?? "";
+  const bearer = authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "";
+  const supplied = [request.headers.get("x-ypnus-secret")?.trim(), request.headers.get("x-lead-secret")?.trim(), bearer].filter(
+    (secret): secret is string => Boolean(secret),
+  );
+  if (supplied.some((secret) => safeEqual(secret, configured))) return null;
+  return jsonError("Unauthorized.", 401, "UNAUTHORIZED");
+}
+
 function matchSuppliedSecret(
   request: Request,
   required: string[],

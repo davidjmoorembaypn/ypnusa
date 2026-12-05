@@ -14,6 +14,36 @@ export const dynamic = "force-dynamic";
 const MODES = new Set<AssistantMode>(["public_site", "mlo_dashboard", "lead_qualification"]);
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_SESSION_ID_LENGTH = 160;
+const DAY_MS = 24 * 60 * 60_000;
+/** Anonymous chats (the site widget, a loan officer's page) are paid model calls with no sign-in. */
+const ANON_DAILY_MESSAGES_PER_VISITOR = 300;
+const DEFAULT_ANON_DAILY_MESSAGES = 5000;
+/** New chats one visitor can open on one loan officer's page in an hour: each one alerts the officer. */
+const NEW_OFFICER_CHATS_PER_HOUR = 5;
+
+function anonDailyCap(): number {
+  const configured = Number.parseInt(process.env.ASSISTANT_ANON_DAILY_CAP ?? "", 10);
+  return Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_ANON_DAILY_MESSAGES;
+}
+
+/** Daily budgets for chats with no sign-in: one per visitor, one shared by everyone. Null to continue. */
+function anonymousBudgetExceeded(request: Request, newOfficerChat: string | undefined) {
+  const caller = clientKey(request);
+  const TOO_MANY = "Too many assistant messages. Please try again later.";
+  if (newOfficerChat) {
+    const opened = rateLimit(`assistant-new-chat:${caller}:${newOfficerChat.toLowerCase()}`, NEW_OFFICER_CHATS_PER_HOUR, 60 * 60_000);
+    if (!opened.ok) return jsonError(TOO_MANY, 429, "RATE_LIMITED", { headers: { "Retry-After": String(opened.retryAfter) } });
+  }
+  const visitor = rateLimit(`assistant-anon-day:${caller}`, ANON_DAILY_MESSAGES_PER_VISITOR, DAY_MS);
+  if (!visitor.ok) return jsonError(TOO_MANY, 429, "RATE_LIMITED", { headers: { "Retry-After": String(visitor.retryAfter) } });
+  const overall = rateLimit("assistant-anon-day:all", anonDailyCap(), DAY_MS);
+  if (!overall.ok) {
+    return jsonError("The assistant is busy right now. Please try again later.", 429, "RATE_LIMITED", {
+      headers: { "Retry-After": String(overall.retryAfter) },
+    });
+  }
+  return null;
+}
 
 interface ChatRequestBody {
   mode: AssistantMode;
@@ -90,6 +120,9 @@ export async function POST(request: Request) {
       userEmail = session.email;
       paidPlan = session.role === "admin" || isPaidEntitlement(resolveEntitlement(session));
       emitCerebroPrompt(userId);
+    } else {
+      const overBudget = anonymousBudgetExceeded(request, sessionId ? undefined : officerSlug);
+      if (overBudget) return overBudget;
     }
 
     const result = await runAssistantTurn({

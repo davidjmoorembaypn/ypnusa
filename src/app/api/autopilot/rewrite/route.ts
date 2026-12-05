@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/auth";
 import { getAiProvider } from "@/lib/ai/provider";
+import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
 import { anotherVersion, type ReviewArea } from "@/lib/website-seo/autopilot-review";
@@ -10,14 +11,22 @@ import { contextForUser, readLastWebsiteCheck, storedReport } from "@/lib/websit
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const FREE_DAILY_REWRITES = 10;
 const AREAS = new Set<ReviewArea>(["title", "description", "h1", "intro", "cta"]);
 
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return jsonError("Authentication required.", 401, "UNAUTHORIZED");
-  const limited = rateLimit(`autopilot-rewrite:${session.sub}`, 20, 60 * 60_000);
+  // Paid plans get an hourly allowance; the Free plan a small daily one, in line with its 3 reviews a day.
+  const paid = session.role === "admin" || isPaidEntitlement(resolveEntitlement(session));
+  const limited = paid
+    ? rateLimit(`autopilot-rewrite:${session.sub}`, 20, 60 * 60_000)
+    : rateLimit(`autopilot-rewrite-free:${session.sub}`, FREE_DAILY_REWRITES, 24 * 60 * 60_000);
   if (!limited.ok) {
-    return jsonError("That's a lot of versions for one hour. Please try again shortly.", 429, "RATE_LIMITED", {
+    const message = paid
+      ? "That's a lot of versions for one hour. Please try again shortly."
+      : `The Free plan includes ${FREE_DAILY_REWRITES} extra versions a day. Try again tomorrow, or upgrade for more.`;
+    return jsonError(message, 429, "RATE_LIMITED", {
       headers: { "Retry-After": String(limited.retryAfter) },
     });
   }

@@ -1,100 +1,95 @@
 import { getSession } from "@/lib/auth";
-import { buildAutopilotRunRecord, generateWebsiteAutopilotPlan } from "@/lib/ai/website-autopilot";
+import { classifyRisk } from "@/lib/ai/website-autopilot";
+import { getAiProvider } from "@/lib/ai/provider";
 import { saveAutopilotRun } from "@/lib/db";
-import { getWordPressAutopilotStatus } from "@/lib/wordpress";
+import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
-import { clientKey, rateLimit } from "@/lib/rate-limit";
-import type { AutopilotPageType } from "@/lib/types";
-import type { LeadGoal, WebsiteAutopilotPlanInput } from "@/lib/ai/website-autopilot";
+import { generateId } from "@/lib/id";
+import { rateLimit } from "@/lib/rate-limit";
+import { AREA_CHANGE_TYPE, AREA_LABEL, reviewSite } from "@/lib/website-seo/autopilot-review";
+import { cleanPlace, contextForUser, saveWebsiteCheck } from "@/lib/website-seo/officer";
+import { runWebsiteCheck, WebsiteCheckError } from "@/lib/website-seo/run";
+import { getWordPressAutopilotStatus } from "@/lib/wordpress";
+import type { AutopilotRunRecord } from "@/lib/types";
 
 /**
- * Dry-run only: generates a Website Autopilot plan for the Command Center UI,
- * then logs a run-history entry (score/summary/counts + a compact top-changes
- * snapshot) via saveAutopilotRun so the MLO can see history later — it never
- * persists the full change records, and never touches WordPress.
- * getWordPressAutopilotStatus() is a local env-var read used only to show
- * the "dry-run/off" badge, never a live request.
+ * Website Autopilot review: checks the real page at the address the officer gives (the same free
+ * check as Website SEO, sharing its limits), then Cerebro reviews what the page says on the
+ * deeper-thinking model and rewrites only what holds it back, with before and after for a preview.
+ * Logs one run-history entry. Never changes the website.
  */
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
-const MAX_TEXT_LENGTH = 4000;
-const PAGE_TYPES = new Set<AutopilotPageType>(["profile", "landing_page", "seo", "chatbot", "lead_form"]);
-const LEAD_GOALS = new Set<LeadGoal>(["buyer", "seller", "refinance", "all"]);
-
-function optionalString(value: unknown, max = MAX_TEXT_LENGTH): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const trimmed = value.trim();
-  return trimmed ? trimmed.slice(0, max) : undefined;
-}
+/** Same limits as the website check (src/app/api/website-seo/route.ts), sharing its counters. */
+const FREE_DAILY_CHECKS = 3;
+const PAID_HOURLY_CHECKS = 15;
+const LEAD_GOALS = new Set(["buyer", "seller", "refinance", "all"]);
 
 export async function POST(request: Request) {
+  const session = await getSession();
+  if (!session) return jsonError("Sign in to use Website Autopilot.", 401, "UNAUTHENTICATED");
+  const paid = isPaidEntitlement(resolveEntitlement(session));
+
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok || !isRecord(parsed.data)) return jsonError("Enter your website address.", 400, "INVALID_BODY");
+  const body = parsed.data;
+  const url = typeof body.url === "string" && body.url.trim() ? body.url.trim() : typeof body.pageLabel === "string" ? body.pageLabel.trim() : "";
+  if (!url) return jsonError("Enter your website address, for example yourname.com.", 400, "INVALID_URL");
+
+  const limited = paid
+    ? rateLimit(`website-seo:${session.sub}`, PAID_HOURLY_CHECKS, 60 * 60_000)
+    : rateLimit(`website-seo-free:${session.sub}`, FREE_DAILY_CHECKS, 24 * 60 * 60_000);
+  if (!limited.ok) {
+    return jsonError(
+      paid
+        ? "You've reviewed a lot of pages this hour. Please try again in a little while."
+        : `The Free plan includes ${FREE_DAILY_CHECKS} website reviews a day. Try again tomorrow, or upgrade for more.`,
+      429,
+      "RATE_LIMITED",
+      { headers: { "Retry-After": String(limited.retryAfter) } },
+    );
+  }
+
+  const place = cleanPlace(body.city, body.state);
+  const leadGoal = typeof body.leadGoal === "string" && LEAD_GOALS.has(body.leadGoal) ? body.leadGoal : undefined;
+
   try {
-    const session = await getSession();
-    if (!session) return jsonError("Sign in to use the Website Autopilot Command Center.", 401, "UNAUTHENTICATED");
+    const context = contextForUser(session.sub, place);
+    const report = await runWebsiteCheck(url, { mode: "full", context });
+    saveWebsiteCheck(session.sub, { url: report.url, city: place.city, state: place.state, report, email: session.email });
+    const review = await reviewSite({ report, context, leadGoal, provider: getAiProvider() });
 
-    const limited = rateLimit(`autopilot-plan:${clientKey(request)}`, 20, 60_000);
-    if (!limited.ok) {
-      return jsonError("Too many plan requests — please slow down and try again shortly.", 429, "RATE_LIMITED", {
-        headers: { "Retry-After": String(limited.retryAfter) },
-      });
-    }
-
-    const parsed = await parseJsonBody(request);
-    if (!parsed.ok) return jsonError(parsed.error, 400, parsed.code);
-    const data = parsed.data;
-    if (!isRecord(data)) return jsonError("Request body must be a JSON object.", 400, "INVALID_BODY");
-
-    const pageType = typeof data.pageType === "string" ? (data.pageType as AutopilotPageType) : undefined;
-    if (!pageType || !PAGE_TYPES.has(pageType)) {
-      return jsonError(
-        "pageType must be one of profile, landing_page, seo, chatbot, lead_form.",
-        400,
-        "INVALID_PAGE_TYPE",
-      );
-    }
-
-    const leadGoalRaw = typeof data.leadGoal === "string" ? (data.leadGoal as LeadGoal) : undefined;
-    const leadGoal = leadGoalRaw && LEAD_GOALS.has(leadGoalRaw) ? leadGoalRaw : undefined;
-
-    const planInput: WebsiteAutopilotPlanInput = {
+    const now = new Date().toISOString();
+    const run: AutopilotRunRecord = {
+      id: generateId("autopilot_run"),
       userId: session.sub,
-      pageType,
-      targetAudience: optionalString(data.targetAudience, 200),
-      marketCity: optionalString(data.marketCity, 200),
-      marketState: optionalString(data.marketState, 100),
-      leadGoal,
-      currentCopy: optionalString(data.currentCopy),
-      currentChatbotIntro: optionalString(data.currentChatbotIntro),
-      existingSeoTitle: optionalString(data.existingSeoTitle, 200),
-      existingMetaDescription: optionalString(data.existingMetaDescription, 400),
-    };
-
-    const plan = generateWebsiteAutopilotPlan(planInput);
-    const pageLabel = optionalString(data.pageLabel, 300);
-    const wordpress = getWordPressAutopilotStatus();
-
-    const run = buildAutopilotRunRecord(plan, pageType, {
-      userId: session.sub,
-      pageLabel,
-      wordpressLive: wordpress.enabled,
-    });
-    saveAutopilotRun(run);
-
-    return jsonOk({
+      pageType: "landing_page",
+      pageLabel: review.url,
+      createdAt: now,
+      score: review.score,
+      summaryForMlo: review.summary,
+      autoAppliedCount: 0,
+      needsApprovalCount: 0,
+      changeCount: review.changes.length,
+      topChanges: review.changes.slice(0, 5).map((change) => ({
+        id: generateId("autopilot"),
+        title: AREA_LABEL[change.area],
+        changeType: AREA_CHANGE_TYPE[change.area],
+        riskLevel: classifyRisk(AREA_CHANGE_TYPE[change.area], change.after),
+        status: "proposed",
+        expectedBenefit: change.why,
+      })),
       dryRun: true,
-      pageLabel,
-      plan,
-      runId: run.id,
-      wordpress: {
-        enabled: wordpress.enabled,
-        autoApplyLowRisk: wordpress.autoApplyLowRisk,
-        configured: wordpress.configured,
-      },
-    });
+      wordpressLive: getWordPressAutopilotStatus().enabled,
+    };
+    saveAutopilotRun(run);
+    return jsonOk({ review, runId: run.id, paid });
   } catch (error) {
+    if (error instanceof WebsiteCheckError) return jsonError(error.message, 422, error.code);
     logApiError("/api/autopilot/plan", error);
-    return jsonError("Failed to generate the Website Autopilot plan.", 500, "AUTOPILOT_PLAN_FAILED");
+    return jsonError("Something went wrong reviewing that page. Please try again.", 500, "AUTOPILOT_REVIEW_FAILED");
   }
 }

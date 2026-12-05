@@ -10,9 +10,9 @@ const dashboardSource = fs.readFileSync(
 );
 
 describe("Website Autopilot Command Center — /api/autopilot/plan route", () => {
-  it("calls the pure plan generator and logs a run — never a WordPress write", () => {
-    assert.match(routeSource, /generateWebsiteAutopilotPlan/);
-    assert.match(routeSource, /buildAutopilotRunRecord/);
+  it("reviews the real page with Cerebro and logs a run — never a WordPress write", () => {
+    assert.match(routeSource, /runWebsiteCheck/);
+    assert.match(routeSource, /reviewSite/);
     assert.match(routeSource, /saveAutopilotRun/);
     // These would perform (or gate) a live WordPress network call, or persist
     // full change records — none of them may appear in this route: the UI

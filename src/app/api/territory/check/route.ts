@@ -4,6 +4,7 @@ import { jsonError, logApiError } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
 import { estimateZipDemand } from "@/lib/zip-demand";
+import { zipMarket } from "@/lib/zip-market";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +40,8 @@ export async function GET(request: Request) {
         // Informational monthly market estimate from Census survey data (see @/lib/zip-demand).
         // Never a lead count. null only when the ZIP code itself is malformed.
         demand: result.valid ? estimateZipDemand(result.zip) : null,
+        // Census survey medians for the area (see @/lib/zip-market). null when none was published.
+        market: result.valid ? zipMarket(result.zip) : null,
       },
       { headers: { "Cache-Control": "no-store" } },
     );

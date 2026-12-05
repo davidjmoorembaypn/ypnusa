@@ -20,7 +20,7 @@ import type { DemoRequestRecord } from "@/lib/types";
  */
 
 /** Sources whose submissions are not demo requests. */
-const NOT_DEMO_SOURCES = new Set(["contact_page", "mlo_hub_briefing", "embed_calculator"]);
+const NOT_DEMO_SOURCES = new Set(["contact_page", "mlo_hub_briefing", "embed_calculator", "lo_income_calculator"]);
 const MAX_ATTEMPTS = 4;
 const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
 

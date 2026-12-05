@@ -157,3 +157,21 @@ export function storedReport(record: WebsiteSeoCheckRecord | null): SeoReport | 
   if (!report || typeof report !== "object" || !Array.isArray(report.checks) || typeof report.score !== "number") return null;
   return report;
 }
+
+/**
+ * Saves a Website Autopilot review onto the officer's check, only while that check is still for the
+ * page the review is about, so a slower review of another page never lands on a newer check.
+ */
+export function saveAutopilotReview(userId: string, review: { url: string }): boolean {
+  let saved = false;
+  writeDb((db) => {
+    const record = db.websiteSeoChecks.find((item) => item.userId === userId);
+    if (!record) return;
+    const report = record.report as { url?: string; finalUrl?: string } | undefined;
+    if (review.url !== report?.finalUrl && review.url !== report?.url && review.url !== record.url) return;
+    record.autopilotReview = review;
+    record.autopilotReviewedAt = new Date().toISOString();
+    saved = true;
+  });
+  return saved;
+}

@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
-import { FREE_SIGNUP_HREF } from "@/lib/checkout";
+import { freeSignupHref } from "@/lib/checkout";
 import { faqJsonLd, jsonLdScript, marketingMetadata, softwareApplicationJsonLd } from "@/lib/seo";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
@@ -119,7 +119,7 @@ export default function CerebroPage() {
                 Chat with Cerebro
               </OpenAssistantButton>
               <a
-                href={FREE_SIGNUP_HREF}
+                href={freeSignupHref("product")}
                 className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/35 bg-white/10 px-6 py-3 transition hover:-translate-y-0.5 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
               >
                 Start free, no card

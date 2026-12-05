@@ -1,6 +1,4 @@
 /**
- * The first sentence of the homepage h1, as coded. The owner can replace it from /admin without a
- * release (a "headline" SiteOverrideRecord, read through liveHeadline); undoing that brings this back.
- * The violet Cerebro sentence after it is not editable there.
+ * The homepage h1. The owner can replace it from /admin without a release.
  */
-export const HOMEPAGE_HEADLINE = "Own your ZIP code instead of buying shared leads.";
+export const HOMEPAGE_HEADLINE = "Mortgage marketing software for loan officers";

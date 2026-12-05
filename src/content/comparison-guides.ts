@@ -1107,16 +1107,16 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
       name: "YPN USA with Cerebro",
       trademarkName: "YPN USA",
       website: "/cerebro",
-      category: "Not a CRM: the front door that brings borrowers to yours",
+      category: "AI lead capture and borrower tracking",
       summary:
-        "YPN USA is marketing software for licensed loan officers, published by the company behind this page, and it is not a CRM. It fills the gap a CRM leaves: Cerebro, its AI assistant, answers borrower questions on your own page or website day and night, qualifies them and hands ready borrowers to you with a summary. Paid plans pass those leads to the CRM you already use.",
+        "YPN USA is marketing software for licensed loan officers, published by the company behind this page. Cerebro answers and qualifies inquiries, and the borrower tracker stores stages, notes and follow-up dates for leads routed to you. Paid plans can send new leads to your CRM through a configured webhook.",
       bestFor: "Loan officers who are happy with their CRM, or don't have one yet, and need more new borrowers coming in under their own name.",
       notFor:
         "You need a full CRM for your pipeline and past clients. Keep or pick one of the CRMs above for that. YPN USA does not sell lead lists, so inquiries build over time from your own pages and profile.",
       highlights: YPN_HIGHLIGHTS,
       pricing: YPN_PRICING,
       table: {
-        what: "AI assistant and local visibility; not a CRM",
+        what: "AI intake, local marketing and borrower tracking",
         ai: "Cerebro answers and qualifies borrowers 24/7; emails follow-ups on its own or after your OK",
         price: "Free plan; paid from $99/mo, 15-day trial",
         bestFor: "LOs who need new borrowers feeding their CRM",
@@ -1147,7 +1147,7 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
     },
     {
       q: "Is YPN USA a CRM?",
-      a: "No. YPN USA brings in and qualifies new borrowers through Cerebro on your own page, then paid plans pass those leads to the CRM you use. Your CRM stays the home for your pipeline and past clients, and your LOS stays the system of record for the loan.",
+      a: "YPN USA includes a tracker for borrowers routed to you, with loan stages, notes and follow-up dates. Use your existing CRM for your broader contact database and past-client campaigns, and keep official loan files in your LOS.",
     },
     {
       q: "Do I need a CRM and an AI assistant?",

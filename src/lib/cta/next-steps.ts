@@ -28,8 +28,8 @@ const PRICING: NextStepAction = { label: "See plans and pricing", href: "/pricin
 const CEREBRO: NextStepAction = { label: "Try Cerebro free", href: "/cerebro" };
 
 export const ZIP_STEP: NextStep = {
-  heading: "Lock your ZIP code before another loan officer does",
-  body: "YPN USA gives each ZIP code to one loan officer. Once it's claimed, it's gone. Checking is free and takes seconds; the ZIP code locks when your first payment goes through.",
+  heading: "See if your ZIP code is open",
+  body: "Check availability for free. Each paid plan includes one exclusive ZIP code within YPN USA, locked at your first payment.",
   primary: CHECK_ZIP,
   secondary: PRICING,
   zipForm: true,
@@ -53,7 +53,7 @@ export const CLUSTER_NEXT_STEPS: Readonly<Record<string, NextStep>> = {
   },
   "realtor-referral-partnerships": {
     heading: "Give your referral partners a lender who always answers",
-    body: "Agents keep sending buyers to the loan officer who responds. Start free: Cerebro answers the buyers your partners send, any hour, and you get every conversation.",
+    body: "Start free to preview how Cerebro answers a buyer your Realtor partner sends. Live inquiry delivery starts on a paid plan.",
     primary: START_FREE,
     secondary: CHECK_ZIP,
   },
@@ -71,8 +71,8 @@ export const CLUSTER_NEXT_STEPS: Readonly<Record<string, NextStep>> = {
   },
   "loan-programs-and-niches": ZIP_STEP,
   "loan-officer-marketing": {
-    heading: "Start getting found in your market this week",
-    body: "Start free: local pages, Cerebro answering borrowers and drafts for your posts. Upgrade when you want a ZIP code no other YPN USA loan officer can claim.",
+    heading: "Build your Cerebro growth profile",
+    body: "Start free to see what Cerebro suggests for your market and preview borrower intake. Paid plans add live lead delivery and one exclusive ZIP code within YPN USA.",
     primary: START_FREE,
     secondary: { label: "Run the ROI calculator", href: "/roi" },
   },
@@ -94,6 +94,12 @@ const SECTION_NEXT_STEPS: Readonly<Record<string, NextStep>> = {
 const PATH_NEXT_STEPS: Readonly<Record<string, NextStep>> = {
   "/compare": PRICING_STEP,
   "/how-it-works": PRICING_STEP,
+  "/platform/loan-officer-crm": {
+    heading: "See what a new inquiry looks like",
+    body: "Start free to preview Cerebro borrower intake. Compare paid plans when you’re ready for live inquiries in your borrower tracker.",
+    primary: START_FREE,
+    secondary: PRICING,
+  },
   "/ypnus-vs-loanofficer-ai": PRICING_STEP,
   "/ypnus-vs-real-geeks": PRICING_STEP,
   "/predictive-lead-gen": CLUSTER_NEXT_STEPS["ai-lead-automation"],

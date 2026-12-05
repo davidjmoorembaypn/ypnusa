@@ -7,6 +7,7 @@ import { EmailLoginForm } from "@/components/email-login-form";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { googleSignInConfigured } from "@/lib/google-signin";
 import { safeNextPath } from "@/lib/email-login";
+import { parseSignupEntry } from "@/lib/funnel-events";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -34,6 +35,7 @@ export default async function LoginPage({
   const errorMessage = errorKey ? ERROR_MESSAGES[errorKey] : undefined;
 
   const isSignup = next === "/onboarding" || next.startsWith("/onboarding?");
+  const signupSource = isSignup ? parseSignupEntry(new URL(next, "https://ypnus.com").searchParams.get("signup_entry")) ?? "account" : undefined;
 
   // Already signed in (for example coming back from Stripe checkout): go straight on, no second sign-in.
   if (!errorKey && (await getSession())) redirect(next);
@@ -57,14 +59,14 @@ export default async function LoginPage({
         You stay signed in on this device for 30 days.
       </p>
       {isSignup && (
-        <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-          <p className="font-semibold">The Free plan does not lock your ZIP code.</p>
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-800">
+          <p className="font-semibold">Free account. No card required.</p>
           <p className="mt-1">
-            Another loan officer can claim it at any time. Your ZIP code locks to you at your first payment on a{" "}
+            Build your Cerebro growth profile and preview borrower intake. Live lead delivery and a ZIP code lock start with your first payment on a{" "}
             <Link href="/pricing" className="font-semibold underline">
               paid plan
             </Link>{" "}
-            (from $99/mo). The 15-day trial lets you try the tools but does not lock it.
+            (from $99/mo).
           </p>
         </div>
       )}
@@ -81,7 +83,7 @@ export default async function LoginPage({
       )}
       {showGoogle && (
         <>
-          <GoogleSignInButton next={next} />
+          <GoogleSignInButton next={next} signupSource={signupSource} />
           <div className="mt-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
             <span className="h-px flex-1 bg-slate-200" />
             or use any email
@@ -89,7 +91,7 @@ export default async function LoginPage({
           </div>
         </>
       )}
-      <EmailLoginForm next={next} />
+      <EmailLoginForm next={next} signupSource={signupSource} />
       {isSignup && (
         <p className="mt-3 text-xs leading-5 text-slate-500">
           After you sign up we may send a few short emails about getting started. Every one has an unsubscribe link.

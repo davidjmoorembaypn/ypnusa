@@ -7,7 +7,7 @@ import { ClientCalculatorPreview } from "@/components/homepage/client-calculator
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { FREE_SIGNUP_HREF } from "@/lib/checkout";
+import { freeSignupHref } from "@/lib/checkout";
 import { FaqAccordion } from "@/components/homepage/faq-accordion";
 import { StickyZipBar } from "@/components/homepage/sticky-zip-bar";
 import { MobileCollapse } from "@/components/homepage/mobile-collapse";
@@ -188,15 +188,12 @@ export default function Home() {
               For licensed mortgage loan officers nationwide
             </p>
             <h1 className="mt-4 text-balance text-[2rem] font-semibold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[3.5rem] lg:leading-[1.04]">
-              {liveHeadline("/") ?? HOMEPAGE_HEADLINE}{" "}
-              <span className="bg-gradient-to-r from-violet-200 via-fuchsia-100 to-amber-100 bg-clip-text text-transparent [text-shadow:none]">
-                Cerebro answers your borrowers 24/7.
-              </span>
+              {liveHeadline("/") ?? HOMEPAGE_HEADLINE}
             </h1>
 
             <p className="mt-5 max-w-lg text-base font-medium leading-7 text-white/95 sm:text-lg sm:leading-8">
-              Cerebro, your AI assistant, answers and qualifies borrowers day and night and hands the ready ones to you.
-              Leads stay yours, even if you switch brokerages.
+              <strong className="text-amber-100">Cerebro helps your customers while you close loans.</strong>{" "}
+              Your AI assistant answers borrower questions around the clock. Check your ZIP code to see where you can build an exclusive territory within YPN USA.
             </p>
           </div>
 
@@ -232,7 +229,7 @@ export default function Home() {
               ))}
             </ul>
             <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-              <TrackedAnchor href={FREE_SIGNUP_HREF} cta="hero_start_free" className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-amber-300 underline-offset-4 hover:text-amber-100">
+              <TrackedAnchor href={freeSignupHref("home")} cta="hero_start_free" className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-amber-300 underline-offset-4 hover:text-amber-100">
                 Start free, no card required
               </TrackedAnchor>
               <TrackedAnchor href="#cerebro" cta="hero_see_cerebro" className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-violet-300 underline-offset-4 hover:text-violet-200">
@@ -342,7 +339,7 @@ export default function Home() {
             <p className={SUBTLE_LINKS}>
               Related reading:{" "}
               <Link href="/topics/exclusive-mortgage-leads" className={LINK}>
-                exclusive vs. shared mortgage leads
+                mortgage lead generation and ZIP territory
               </Link>
               <span aria-hidden> &middot; </span>
               <Link href="/loan-officers" className={LINK}>

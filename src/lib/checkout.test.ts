@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { checkoutUrlForTier, hasDirectCheckoutLink, payNowUrlForTier, prepaid5yUrlForTier } from "./checkout";
+import { checkoutUrlForTier, freeSignupHref, hasDirectCheckoutLink, payNowUrlForTier, prepaid5yUrlForTier } from "./checkout";
 
 const ENV_KEY = "NEXT_PUBLIC_STRIPE_PAYMENT_LINK_PRO";
 const saved = process.env[ENV_KEY];
@@ -8,6 +8,12 @@ const saved = process.env[ENV_KEY];
 afterEach(() => {
   if (saved === undefined) delete process.env[ENV_KEY];
   else process.env[ENV_KEY] = saved;
+});
+
+it("preserves the signup entry and a complete ZIP code through the post-login destination", () => {
+  const nextFor = (href: string) => new URL(href, "https://ypnus.com").searchParams.get("next");
+  assert.equal(nextFor(freeSignupHref("zip", "00501")), "/onboarding?signup_entry=zip&zip=00501");
+  assert.equal(nextFor(freeSignupHref("home", "93618&bad=1")), "/onboarding?signup_entry=home");
 });
 
 describe("checkoutUrlForTier", () => {

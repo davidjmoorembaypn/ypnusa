@@ -98,6 +98,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   const origin = MARKETING_SITE_URL;
   const cluster = getPostCluster(post.slug);
+  const productLinks = cluster?.pillarLinks.filter(({ href }) => href.startsWith("/") && !href.startsWith("/blog/")).slice(0, 2) ?? [];
   const related = getRelatedPosts(post.slug, 5);
   const byFounder = post.author === AUTHOR_NAME;
   const photo = blogImageFor(post.slug);
@@ -214,6 +215,15 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </article>
         {cluster ? (
           <aside aria-labelledby="related-heading" className="mx-auto w-full max-w-3xl px-6 pb-10">
+            {productLinks.length ? (
+              <nav aria-label={`Tools for ${cluster.name}`} className="mb-7 flex flex-wrap gap-x-6 gap-y-3 border-y border-slate-200 py-4">
+                {productLinks.map(({ label, href }) => (
+                  <Link href={href} key={href} className="text-sm font-semibold text-violet-700 underline underline-offset-4 hover:text-violet-900">
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
             <h2 id="related-heading" className="text-xl font-semibold text-slate-900">
               More in{" "}
               <Link href={`/topics/${cluster.slug}`} className="text-violet-700 underline">

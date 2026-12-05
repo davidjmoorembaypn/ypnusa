@@ -1,6 +1,7 @@
 import { TrackedLink } from "@/components/tracked-link";
 import type { NextStep } from "@/lib/cta/next-steps";
 import { ZipQuickCheck } from "@/components/zip-quick-check";
+import { FREE_SIGNUP_HREF, freeSignupHref } from "@/lib/checkout";
 
 /**
  * The closing call to action on guides and landing pages: one primary button and one quiet
@@ -20,6 +21,8 @@ export function NextStepBlock({
   className?: string;
 }) {
   const dark = tone === "dark";
+  const entry = source.startsWith("blog_post:") ? "guide" : source.startsWith("topic:") ? "topic" : "product";
+  const actionHref = (href: string) => href === FREE_SIGNUP_HREF ? freeSignupHref(entry) : href;
   return (
     <aside
       aria-labelledby="next-step-heading"
@@ -34,7 +37,7 @@ export function NextStepBlock({
           <ZipQuickCheck source={source} tone={tone} />
           {step.secondary ? (
             <TrackedLink
-              href={step.secondary.href}
+              href={actionHref(step.secondary.href)}
               event="next_step_click"
               eventParams={{ source, cta: step.secondary.label, link_url: step.secondary.href }}
               className={`inline-block text-sm font-semibold underline underline-offset-2 ${dark ? "text-violet-200 hover:text-white" : "text-violet-700 hover:text-violet-900"}`}
@@ -46,7 +49,7 @@ export function NextStepBlock({
       ) : (
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
         <TrackedLink
-          href={step.primary.href}
+          href={actionHref(step.primary.href)}
           event="next_step_click"
           eventParams={{ source, cta: step.primary.label, link_url: step.primary.href }}
           className="inline-flex rounded-full bg-amber-400 px-6 py-3 text-sm font-semibold text-[#09081b] transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
@@ -55,7 +58,7 @@ export function NextStepBlock({
         </TrackedLink>
         {step.secondary ? (
           <TrackedLink
-            href={step.secondary.href}
+            href={actionHref(step.secondary.href)}
             event="next_step_click"
             eventParams={{ source, cta: step.secondary.label, link_url: step.secondary.href }}
             className={`text-sm font-semibold underline underline-offset-2 ${dark ? "text-violet-200 hover:text-white" : "text-violet-700 hover:text-violet-900"}`}

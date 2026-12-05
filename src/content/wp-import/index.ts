@@ -30,6 +30,7 @@ import pagesData from "./pages.json";
 import postsData from "./posts.json";
 import redirectsData from "./redirects.json";
 import consolidatedData from "@/content/consolidated-pages.json";
+import { LOAN_OFFICER_CRM_UPDATE } from "@/content/loan-officer-crm";
 import authorData from "./author.json";
 
 export interface WpImportedPage {
@@ -135,7 +136,9 @@ export const WP_TOP_PAGES: readonly WpImportedPage[] = (SECTIONS.top ?? []).filt
 export const WP_MARKET_PAGES: readonly WpImportedPage[] = SECTIONS.markets ?? [];
 export const WP_LOAN_TYPE_PAGES: readonly WpImportedPage[] = SECTIONS["loan-types"] ?? [];
 export const WP_VS_PAGES: readonly WpImportedPage[] = (SECTIONS.vs ?? []).filter((page) => !(`/vs/${page.slug}` in CONSOLIDATED_PAGES));
-export const WP_PLATFORM_PAGES: readonly WpImportedPage[] = SECTIONS.platform ?? [];
+export const WP_PLATFORM_PAGES: readonly WpImportedPage[] = (SECTIONS.platform ?? []).map((page) =>
+  page.slug === "loan-officer-crm" ? { ...page, ...LOAN_OFFICER_CRM_UPDATE } : page,
+);
 export const WP_FEATURES_SUBPAGES: readonly WpImportedPage[] = SECTIONS.features ?? [];
 export const WP_MLO_MARKETING_PAGES: readonly WpImportedPage[] = (SECTIONS["mlo-marketing"] ?? []).filter(
   (page) => !(`/mlo-marketing/${page.slug}` in CONSOLIDATED_PAGES),

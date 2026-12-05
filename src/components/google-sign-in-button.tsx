@@ -2,10 +2,13 @@
  * "Continue with Google": a plain link (no script needed), so it works the moment the page
  * paints. /api/auth/google sends the visitor to Google's account picker and back, signed in.
  */
-export function GoogleSignInButton({ next }: { next: string }) {
+export function GoogleSignInButton({ next, signupSource }: { next: string; signupSource?: string }) {
   return (
     <a
       href={`/api/auth/google?next=${encodeURIComponent(next)}`}
+      data-funnel-event={signupSource ? "signup_started" : undefined}
+      data-funnel-source={signupSource}
+      data-funnel-method={signupSource ? "google" : undefined}
       className="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#13254a]/30"
     >
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
 import { postJson } from "@/lib/client-api";
-import { FREE_SIGNUP_HREF, checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
+import { freeSignupHref, checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
 import { usePersonalization } from "@/lib/hooks/usePersonalization";
 import { useCTAEngine } from "@/lib/hooks/useCTAEngine";
@@ -309,10 +309,8 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
   const activeNudges = activeCta ? nudgesWithoutDemand(activeCta).slice(0, 2) : [];
   const showForm = check.status === "result";
   const claimed = check.status === "result" && !check.available;
-  // A free account doesn't lock a ZIP (only a paid plan does), so no ZIP rides along.
-  const signupHref = check.status === "result" && check.available
-    ? `/login?next=${encodeURIComponent(`/onboarding?zip=${check.zip}`)}`
-    : FREE_SIGNUP_HREF;
+  // An available ZIP prefills onboarding. The lock still requires the first payment.
+  const signupHref = freeSignupHref("zip", check.status === "result" && check.available ? check.zip : undefined);
   const resultTitle =
     check.status === "result"
       ? check.available
@@ -490,7 +488,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
                 >
                   {openNearby.length ? "Check a different ZIP code" : "Check an adjacent ZIP code →"}
                 </button>
-                <a href={FREE_SIGNUP_HREF} className="ml-3 inline-flex min-h-[48px] items-center text-sm font-semibold text-violet-800 underline">
+                <a href={signupHref} className="ml-3 inline-flex min-h-[48px] items-center text-sm font-semibold text-violet-800 underline">
                   Try Cerebro free
                 </a>
               </>

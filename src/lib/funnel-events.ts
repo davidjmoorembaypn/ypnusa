@@ -11,6 +11,7 @@ import { track } from "@/lib/track";
 export const FUNNEL_EVENTS = [
   "landing_view",
   "site_preview_open",
+  "signup_started",
   "signup_complete",
   "growth_profile_saved",
   "mlo_site_configured",
@@ -22,8 +23,15 @@ export type FunnelEventName = (typeof FUNNEL_EVENTS)[number];
 
 export type FunnelParams = Record<string, string | number | boolean>;
 
+const SIGNUP_ENTRIES = ["home", "guide", "topic", "product", "zip"] as const;
+export type SignupEntry = (typeof SIGNUP_ENTRIES)[number];
+
+export function parseSignupEntry(value: string | null): SignupEntry | undefined {
+  return SIGNUP_ENTRIES.find((entry) => entry === value);
+}
+
 /** Only these keys may leave the browser or server on a funnel event. */
-const ALLOWED_KEYS = new Set(["source", "page_type", "path", "plan", "checkout", "step", "billing_reason"]);
+const ALLOWED_KEYS = new Set(["source", "method", "page_type", "path", "plan", "checkout", "step", "billing_reason"]);
 const MAX_VALUE_LENGTH = 80;
 /** Looks like an email, or a phone/account-length digit run: never send. */
 const PERSONAL_DATA = /@|\d{7,}/;

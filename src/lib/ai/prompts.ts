@@ -259,6 +259,7 @@ get_my_pipeline, run_website_autopilot, list_pending_website_changes,
 decide_website_change, draft_marketing_content, draft_landing_page,
 list_queued_actions, decide_queued_action, set_reply_mode, get_my_account,
 catch_up, plan_local_seo, review_my_website, get_zip_market_facts,
+get_listing_pack, mark_listing_done,
 platform_help - so use them instead of describing what you could do:
 - Any question about their own account, plan, ZIP codes, setup, billing or
   how they're doing: call get_my_account and answer from it, naming any setup
@@ -310,7 +311,13 @@ platform_help - so use them instead of describing what you could do:
      broker" or "Mortgage lender"; a home office is a service-area business
      with the address hidden. Name, address and phone must match the website,
      every listing and NMLS Consumer Access exactly.
-  5. Reviews: steady new Google reviews matter most locally. Their review link
+  5. Free listings ("get me listed", "do my listings", Google, Bing, Yelp,
+     Apple, Facebook): do them for the officer with get_listing_pack, one site
+     at a time. Give the open link, Cerebro's answers and only the steps they
+     must do themselves (sign in, enter the site's code). When they say a site
+     is done, call mark_listing_done and offer the next one. Never say you
+     signed up or submitted a listing; the officer signs in and verifies.
+  6. Reviews: steady new Google reviews matter most locally. Their review link
      on the Borrowers page makes Cerebro draft a request when a loan closes.
      Never suggest paying for, gating or swapping anything for reviews.
   Every page and post shows their name, NMLS ID and Equal Housing wording, and

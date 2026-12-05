@@ -8,17 +8,24 @@ import {
   saveLocalListings,
   validateListingsAddress,
 } from "@/lib/local-listings";
+import { buildListingPacks, packFactsForUser } from "@/lib/listing-packs";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** Cerebro's filled-in answers for every site, or null until the profile has a name, NMLS ID and phone. */
+function packsFor(userId: string, listings: ReturnType<typeof readLocalListings>) {
+  const facts = packFactsForUser(userId, listings);
+  return facts ? buildListingPacks(facts, listings?.done ?? []) : null;
+}
 
 /** The signed-in loan officer's free listings checklist: their listing address and which sites are done. */
 export async function GET() {
   const session = await getSession();
   if (!session) return jsonError("Authentication required.", 401, "UNAUTHORIZED");
   const listings = readLocalListings(session.sub);
-  return jsonOk({ listings, details: listingDetailsForUser(session.sub, listings) });
+  return jsonOk({ listings, details: listingDetailsForUser(session.sub, listings), packs: packsFor(session.sub, listings) });
 }
 
 /**
@@ -66,7 +73,7 @@ export async function POST(request: Request) {
     }
 
     const listings = saveLocalListings(session.sub, update);
-    return jsonOk({ listings, details: listingDetailsForUser(session.sub, listings) });
+    return jsonOk({ listings, details: listingDetailsForUser(session.sub, listings), packs: packsFor(session.sub, listings) });
   } catch (error) {
     logApiError("local-listings", error);
     return jsonError("We couldn't save that. Please try again.", 500, "SAVE_FAILED");

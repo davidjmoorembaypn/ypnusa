@@ -1,6 +1,7 @@
 import { areaProfile } from "@/lib/area-data";
 import { readDb } from "@/lib/db";
-import { LISTING_SITES, readLocalListings } from "@/lib/local-listings";
+import { buildListingPacks, nextListingPack, packFactsForUser, type ListingPack } from "@/lib/listing-packs";
+import { LISTING_SITES, readLocalListings, saveLocalListings } from "@/lib/local-listings";
 import { rateLimit } from "@/lib/rate-limit";
 import { isLiveSubscription } from "@/lib/subscription-live";
 import { cleanPlace, contextForUser, presentReport, readLastWebsiteCheck, saveWebsiteCheck, storedReport } from "@/lib/website-seo/officer";
@@ -66,7 +67,41 @@ export const PLAN_LOCAL_SEO_TOOL: AiToolDefinition = {
   },
 };
 
-export const LOCAL_SEO_TOOLS: AiToolDefinition[] = [PLAN_LOCAL_SEO_TOOL, REVIEW_MY_WEBSITE_TOOL, GET_ZIP_MARKET_FACTS_TOOL];
+export const GET_LISTING_PACK_TOOL: AiToolDefinition = {
+  name: "get_listing_pack",
+  description:
+    "Do the loan officer's free business listings for them (Google Business Profile, Bing, Apple, Data Axle, Foursquare, Yelp, Facebook). Returns Cerebro's filled-in answers for one site, in the order its sign-up form asks, with NMLS and Equal Housing wording in, plus the only steps the officer must do themselves (sign in with their own account, enter the site's code). Without site, returns the next site to do and how many are left. Give them the answers and their steps, one site at a time; they also see every answer, with Copy buttons, on the Local listings page (/dashboard/listings). When they say they finished a site, call mark_listing_done.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      site: { type: "string", enum: LISTING_SITES.map((site) => site.id), description: "One site id. Leave out for the next site to do." },
+    },
+    additionalProperties: false,
+  },
+};
+
+export const MARK_LISTING_DONE_TOOL: AiToolDefinition = {
+  name: "mark_listing_done",
+  description:
+    "Tick a free listing site as done on the officer's Local listings checklist, only after they tell you they finished it (or set done false to untick it). Returns the next site to do.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      site: { type: "string", enum: LISTING_SITES.map((site) => site.id) },
+      done: { type: "boolean", description: "Defaults to true." },
+    },
+    required: ["site"],
+    additionalProperties: false,
+  },
+};
+
+export const LOCAL_SEO_TOOLS: AiToolDefinition[] = [
+  PLAN_LOCAL_SEO_TOOL,
+  REVIEW_MY_WEBSITE_TOOL,
+  GET_ZIP_MARKET_FACTS_TOOL,
+  GET_LISTING_PACK_TOOL,
+  MARK_LISTING_DONE_TOOL,
+];
 export const LOCAL_SEO_TOOL_NAMES: ReadonlySet<string> = new Set(LOCAL_SEO_TOOLS.map((tool) => tool.name));
 
 function officerFor(ctx: LocalSeoContext): LoanOfficerRecord | undefined {
@@ -201,7 +236,7 @@ function planLocalSeo(call: AiToolCall, ctx: LocalSeoContext): string {
     steps.push({ step: "Finish your profile: NMLS ID and the states you're licensed in", why: "Every page, listing and post must show your NMLS ID, and local pages only go to states you're licensed in.", doneBy: "officer (dashboard profile)" });
   }
   if (!done.has("google")) {
-    steps.push({ step: "Claim and verify your Google Business Profile", why: "It decides whether you show on Google Maps and the local results, the biggest local ranking factor.", doneBy: "officer (Local listings checklist has the paste-ready details); Cerebro drafts the description with draft_marketing_content kind gmb_description" });
+    steps.push({ step: "Claim and verify your Google Business Profile", why: "It decides whether you show on Google Maps and the local results, the biggest local ranking factor.", doneBy: "get_listing_pack site google (Cerebro fills in every answer; the officer signs in and enters Google's code)" });
   }
   if (!listings?.address) {
     steps.push({ step: "Add your business address, or mark yourself as a service-area business", why: "Your name, address and phone must match everywhere you're listed.", doneBy: "officer (Local listings page)" });
@@ -224,7 +259,7 @@ function planLocalSeo(call: AiToolCall, ctx: LocalSeoContext): string {
   }
   const otherListings = LISTING_SITES.filter((site) => site.id !== "google" && !done.has(site.id)).map((site) => site.name);
   if (otherListings.length) {
-    steps.push({ step: `List yourself on ${otherListings.join(", ")}`, why: "Matching listings on trusted directories back up your Google profile.", doneBy: "officer (Local listings checklist)" });
+    steps.push({ step: `List yourself on ${otherListings.join(", ")}`, why: "Matching listings on trusted directories back up your Google profile.", doneBy: "get_listing_pack, one site at a time (Cerebro fills in every answer; the officer signs in and verifies)" });
   }
   steps.push({ step: "Post on your Google Business Profile every week", why: "Fresh posts about your area keep the profile active.", doneBy: "draft_marketing_content kind gmb_post (the officer posts it)" });
 
@@ -239,6 +274,65 @@ function planLocalSeo(call: AiToolCall, ctx: LocalSeoContext): string {
   });
 }
 
+function packSummary(pack: ListingPack) {
+  return {
+    site: pack.siteId,
+    name: pack.siteName,
+    openUrl: pack.url,
+    minutes: pack.minutes,
+    answers: pack.fields,
+    officerDoesOnly: pack.yourPart,
+    ...(pack.cerebroNote ? { note: pack.cerebroNote } : {}),
+    ...(pack.optional ? { optional: true } : {}),
+    done: pack.done,
+  };
+}
+
+function listingProgress(packs: ListingPack[]) {
+  const next = nextListingPack(packs);
+  return {
+    done: packs.filter((pack) => pack.done).length,
+    total: packs.length,
+    next: next ? { site: next.siteId, name: next.siteName, minutes: next.minutes } : null,
+    page: "/dashboard/listings",
+  };
+}
+
+function getListingPack(call: AiToolCall, ctx: LocalSeoContext): string {
+  if (!ctx.userId) return JSON.stringify({ error: "not_signed_in" });
+  const record = readLocalListings(ctx.userId);
+  const facts = packFactsForUser(ctx.userId, record);
+  if (!facts) {
+    return JSON.stringify({ error: "profile_incomplete", next: "Ask them to add their name, NMLS ID and phone in their profile (/onboarding?step=profile); every listing uses them." });
+  }
+  const packs = buildListingPacks(facts, record?.done ?? []);
+  const wanted = (call.input as { site?: unknown }).site;
+  const pack = typeof wanted === "string" ? packs.find((item) => item.siteId === wanted) : nextListingPack(packs);
+  const progress = listingProgress(packs);
+  if (!pack) return JSON.stringify({ allDone: true, ...progress });
+  return JSON.stringify({
+    ...packSummary(pack),
+    progress,
+    ...(facts.address ? {} : { needsAddress: "Ask for their business address and whether they work from home, then have them save it at the top of the Local listings page." }),
+    rule: "Never say you signed up, submitted or published a listing: the officer signs in and verifies on each site.",
+  });
+}
+
+function markListingDone(call: AiToolCall, ctx: LocalSeoContext): string {
+  if (!ctx.userId) return JSON.stringify({ error: "not_signed_in" });
+  const input = call.input as { site?: unknown; done?: unknown };
+  const site = LISTING_SITES.find((item) => item.id === input.site);
+  if (!site) return JSON.stringify({ error: "unknown_site", sites: LISTING_SITES.map((item) => item.id) });
+  const record = readLocalListings(ctx.userId);
+  const current = new Set(record?.done ?? []);
+  if (input.done === false) current.delete(site.id);
+  else current.add(site.id);
+  const saved = saveLocalListings(ctx.userId, { done: [...current] });
+  const facts = packFactsForUser(ctx.userId, saved);
+  const packs = facts ? buildListingPacks(facts, saved.done) : [];
+  return JSON.stringify({ ok: true, site: site.id, done: saved.done.includes(site.id), ...(packs.length ? { progress: listingProgress(packs) } : {}) });
+}
+
 /** Runs one local SEO tool. Never throws; errors come back as { error }. */
 export async function executeLocalSeoTool(call: AiToolCall, ctx: LocalSeoContext): Promise<string> {
   try {
@@ -249,6 +343,10 @@ export async function executeLocalSeoTool(call: AiToolCall, ctx: LocalSeoContext
         return getZipMarketFacts(call);
       case "plan_local_seo":
         return planLocalSeo(call, ctx);
+      case "get_listing_pack":
+        return getListingPack(call, ctx);
+      case "mark_listing_done":
+        return markListingDone(call, ctx);
       default:
         return JSON.stringify({ error: "unknown_tool" });
     }

@@ -5,7 +5,7 @@ authentication and authorization. No code was changed by the audit.
 
 ## Result
 
-- No endpoint lets an unauthenticated caller read or change private data.
+- In production, no endpoint lets an unauthenticated caller read or change private data. Outside production, `/api/auth/dev-login` hands out sessions (including admin) by design, so a non-production instance must never be reachable from the internet or hold real data.
 - 13 lower-severity gaps: 3 medium, 10 low, 0 high or critical. Most are public endpoints that can be abused for cost or spam.
 - `src/proxy.ts` only handles CORS for `/api/*`; it performs no auth, so each handler authenticates itself.
 
@@ -33,11 +33,11 @@ as written at audit time, so it describes the code before the fix.
 | # | Endpoint | Status | What changed |
 |---|---|---|---|
 | 1 | `POST /api/auth/email-link` | Fixed | Per-caller limits (5 a minute, 20 an hour) and a shared ceiling of 300 links an hour. |
-| 2 | `POST /api/assistant/chat` (cost) | Fixed | Anonymous chats: 300 messages a day per visitor and a shared daily budget (`ASSISTANT_ANON_DAILY_CAP`, default 5,000). |
-| 3 | `POST /api/tools/marketing` | Fixed | 6 an hour per visitor, 30 an hour per signed-in account, 200 an hour for everyone together. |
+| 2 | `POST /api/assistant/chat` (cost) | Fixed | Anonymous chats: 300 messages a day per network address (visitors behind one address share it) and a shared daily budget (`ASSISTANT_ANON_DAILY_CAP`, default 5,000). |
+| 3 | `POST /api/tools/marketing` | Fixed | 6 an hour per network address for visitors, 30 an hour per signed-in account, 200 an hour for everyone together. |
 | 4 | `GET /api/admin/privacy/export` (admin role) | Fixed | `getSession` re-checks the admin role against `ADMIN_EMAILS` on every request in production. |
 | 5 | `GET /api/health` | Not changed | The uptime monitor in `docs/POSTGRES_PHASE1.md` reads the detailed fields without credentials. Gating them needs that monitor updated first. |
-| 6 | `POST /api/assistant/chat` (alerts) | Fixed | 5 new chats an hour per visitor per officer page; at most 6 new-chat alerts per officer in 10 minutes. |
+| 6 | `POST /api/assistant/chat` (alerts) | Fixed | 5 new chats an hour per network address per officer page (an unknown session id counts as a new chat); at most 6 new-chat alerts per officer in 10 minutes. |
 | 7 | `POST /api/autopilot/rewrite` | Fixed | Free accounts get 10 extra versions a day; paid plans keep 20 an hour. |
 | 8 | `GET /api/calendar/slots` | Fixed | `loId` is required. |
 | 9 | `GET /api/badge/[id]` | Partly fixed | A sighting only counts when it matches the website the officer checked themselves, and replaces an earlier one. With no known website the first sighting is still kept, at a bounded rate. |
@@ -173,6 +173,10 @@ All limits use the in-memory limiter in `src/lib/rate-limit.ts`: they are per pr
 4. Work through the remaining low findings.
 
 ## Every endpoint
+
+This table is the audit-time snapshot: it describes each handler before the fixes above. Where a row
+differs from the fix status table (for example `/api/webhooks/leads` and `/api/reviews/request`), the
+fix status table is current.
 
 | Endpoint | Methods | Auth enforced | Public by design | Verdict | Notes |
 |---|---|---|---|---|---|

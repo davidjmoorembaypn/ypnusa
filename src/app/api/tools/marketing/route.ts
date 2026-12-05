@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { clientKey, enforceRateLimit, rateLimit } from "@/lib/rate-limit";
+import { clientKey, enforceRateLimit, rateLimit, rateLimitHasRoom } from "@/lib/rate-limit";
 import { getSession } from "@/lib/auth";
 import { generateMarketingTool, marketingToolDisclosureSection, parseMarketingToolInput } from "@/lib/marketing-tools";
 
@@ -18,9 +18,11 @@ export async function POST(request: Request) {
   // own: a signed-in officer gets an hourly allowance on their account, a visitor a smaller one
   // on their network address, and everyone together shares one ceiling.
   const session = await getSession().catch(() => null);
-  const hourly = session
-    ? rateLimit(`marketing-tools-user:${session.sub}`, 30, 60 * 60_000)
-    : rateLimit(`marketing-tools-visitor:${clientKey(request)}`, 6, 60 * 60_000);
+  // Both are checked before either is counted, so a request the shared ceiling turns away
+  // doesn't use up the caller's own allowance (and the other way round).
+  const ownKey = session ? `marketing-tools-user:${session.sub}` : `marketing-tools-visitor:${clientKey(request)}`;
+  const ownLimit = session ? 30 : 6;
+  const hourly = rateLimitHasRoom(ownKey, ownLimit);
   if (!hourly.ok) {
     return NextResponse.json(
       {
@@ -32,13 +34,16 @@ export async function POST(request: Request) {
       { status: 429, headers: { "Retry-After": String(hourly.retryAfter) } },
     );
   }
-  const overall = rateLimit("marketing-tools:all", 200, 60 * 60_000);
+  const overall = rateLimitHasRoom("marketing-tools:all", 200);
   if (!overall.ok) {
     return NextResponse.json(
       { ok: false, error: "This tool is busy right now. Please try again in a little while." },
       { status: 429, headers: { "Retry-After": String(overall.retryAfter) } },
     );
   }
+
+  rateLimit(ownKey, ownLimit, 60 * 60_000);
+  rateLimit("marketing-tools:all", 200, 60 * 60_000);
 
   try {
     const input = parseMarketingToolInput(await request.json());

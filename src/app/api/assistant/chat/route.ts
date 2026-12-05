@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { chatHandledBy, chatHandlerName, runAssistantTurn, transcriptForSession } from "@/lib/ai/chat-agent";
 import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { emitCerebroPrompt } from "@/lib/events/app-events";
+import { readChatSession } from "@/lib/db";
 import { isRecord, jsonError, logApiError, parseJsonBody } from "@/lib/http";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { AssistantMode } from "@/lib/types";
@@ -121,7 +122,10 @@ export async function POST(request: Request) {
       paidPlan = session.role === "admin" || isPaidEntitlement(resolveEntitlement(session));
       emitCerebroPrompt(userId);
     } else {
-      const overBudget = anonymousBudgetExceeded(request, sessionId ? undefined : officerSlug);
+      // A session id only counts as a continuation when that chat exists: an unknown id starts a
+      // new chat (see loadOrCreateSession), so it is charged as one.
+      const continuing = sessionId ? readChatSession(sessionId)?.mode === mode : false;
+      const overBudget = anonymousBudgetExceeded(request, continuing ? undefined : officerSlug);
       if (overBudget) return overBudget;
     }
 

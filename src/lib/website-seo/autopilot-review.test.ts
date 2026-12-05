@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AiProvider } from "../ai/provider";
 import { analyzeWebsite, callsToAction, firstParagraph } from "./analyze";
-import { acceptAiChanges, anotherVersion, applyChanges, reviewSite, ruleChanges, validRewrite } from "./autopilot-review";
+import { acceptAiChanges, anotherVersion, applyChanges, reviewSite, ruleChanges, storedReview, validRewrite } from "./autopilot-review";
 
 const ctx = { fullName: "Dana Reyes", nmlsId: "123456", phone: "5595120372", city: "Visalia", state: "CA" };
 
@@ -124,5 +124,21 @@ describe("Website Autopilot site review", () => {
     assert.deepEqual(versions, ["Visalia Home Loans, Explained Clearly"]);
     const fallback = await anotherVersion({ area: "cta", report: report(WEAK_HTML), context: ctx, provider: null });
     assert.ok(fallback.length > 0 && !fallback.includes("Contact"));
+  });
+  it("never offers a rule rewrite that a save would refuse", () => {
+    const risky = { ...ctx, company: "Best Rates Mortgage" };
+    for (const change of ruleChanges(report(WEAK_HTML), risky)) {
+      assert.ok(validRewrite(change.area, change.after, risky.nmlsId), `${change.area}: ${change.after}`);
+    }
+  });
+
+  it("opens a saved review only for the page that was checked", async () => {
+    const r = report(WEAK_HTML);
+    const review = await reviewSite({ report: r, context: ctx, provider: null });
+    const record = { userId: "u", url: "https://dana.example/", score: r.score, checkedAt: "2026-12-05T00:00:00Z", report: r, autopilotReview: review };
+    assert.equal(storedReview(record)?.url, "https://dana.example/");
+    const other = analyzeWebsite({ requestedUrl: "https://other.example/", finalUrl: "https://other.example/", status: 200, headers: {}, html: WEAK_HTML, context: ctx, pageSpeed: null });
+    assert.equal(storedReview({ ...record, url: "https://other.example/", report: other }), null);
+    assert.equal(storedReview({ ...record, autopilotReview: undefined }), null);
   });
 });

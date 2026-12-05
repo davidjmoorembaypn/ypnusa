@@ -87,12 +87,34 @@ describe("Cerebro's done-for-you listing packs", () => {
     assert.match(packAsText(google), /Add your business address/);
   });
 
-  it("writes hours from booking availability, grouping days that match", () => {
-    const weekdays = [1, 2, 3, 4, 5].map((dow) => ({ dow, startMin: 540, endMin: 1020 }));
-    assert.equal(hoursFromWindows(weekdays), "Mon-Fri 9 AM-5 PM");
-    assert.equal(hoursFromWindows([...weekdays, { dow: 6, startMin: 600, endMin: 780 }]), "Mon-Fri 9 AM-5 PM, Sat 10 AM-1 PM");
-    assert.equal(hoursFromWindows([{ dow: 1, startMin: 540, endMin: 720 }, { dow: 1, startMin: 780, endMin: 1050 }]), "Mon 9 AM-5:30 PM");
-    assert.equal(hoursFromWindows([]), "By appointment");
-    assert.equal(hoursFromWindows(undefined), "By appointment");
+  it("writes hours in the officer's own time zone, and says By appointment without one", () => {
+    // Stored in UTC: 16:00-24:00 UTC is 9 AM-5 PM Pacific daylight time.
+    const summer = new Date("2026-07-01T12:00:00Z");
+    const weekdays = [1, 2, 3, 4, 5].map((dow) => ({ dow, startMin: 16 * 60, endMin: 24 * 60 }));
+    assert.equal(hoursFromWindows(weekdays, "America/Los_Angeles", summer), "Mon-Fri 9 AM-5 PM");
+    assert.equal(hoursFromWindows(weekdays, "America/Los_Angeles", new Date("2026-12-05T12:00:00Z")), "Mon-Fri 8 AM-4 PM");
+    const withSat = [...weekdays, { dow: 6, startMin: 17 * 60, endMin: 20 * 60 }];
+    assert.equal(hoursFromWindows(withSat, "America/Los_Angeles", summer), "Mon-Fri 9 AM-5 PM, Sat 10 AM-1 PM");
+    assert.equal(hoursFromWindows(weekdays, undefined, summer), "By appointment", "UTC hours are never pasted as local hours");
+    assert.equal(hoursFromWindows([], "America/New_York", summer), "By appointment");
+    assert.equal(hoursFromWindows(weekdays, "Not/AZone", summer), "By appointment");
+  });
+
+  it("keeps the company name and NMLS ID when a long description is shortened", () => {
+    const long = {
+      ...profile,
+      fullName: "Alexandria Catherine Montgomery-Vasquez de la Fuente",
+      company: "Valley Home Loans and Mortgage Services of the Greater Central San Joaquin Valley Region",
+      licenses: [
+        { state: "CA", type: "ca_dre" as const, number: "01852847" },
+        { state: "CA", type: "ca_dfpi_cfl" as const, number: "60DBO12345" },
+        { state: "TX", type: "mlo" as const },
+        { state: "FL", type: "mlo" as const },
+      ],
+    };
+    const text = fitDescription(long, 400);
+    assert.ok(text.length <= 400, `${text.length}`);
+    assert.match(text, /NMLS #222333/);
+    if (fitDescription(long, 2000).includes(long.company)) assert.match(text, /Valley Home Loans and Mortgage Services/);
   });
 });

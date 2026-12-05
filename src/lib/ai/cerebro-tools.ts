@@ -31,8 +31,8 @@ import { executeLocalSeoTool, LOCAL_SEO_TOOL_NAMES, LOCAL_SEO_TOOLS } from "./lo
 import { getAiProvider, type AiToolCall, type AiToolDefinition } from "./provider";
 import { rateLimit } from "@/lib/rate-limit";
 import { reviewSite } from "@/lib/website-seo/autopilot-review";
-import { cleanPlace, contextForUser, readLastWebsiteCheck, saveWebsiteCheck, storedReport } from "@/lib/website-seo/officer";
-import { runWebsiteCheck, WebsiteCheckError } from "@/lib/website-seo/run";
+import { cleanPlace, contextForUser, readLastWebsiteCheck, saveWebsiteCheck, storedReport, updateWebsiteCheck } from "@/lib/website-seo/officer";
+import { fetchPageSpeed, runWebsiteCheck, WebsiteCheckError } from "@/lib/website-seo/run";
 import {
   buildAutopilotRunRecord,
   generateWebsiteAutopilotPlan,
@@ -335,19 +335,20 @@ async function reviewWebsiteForOfficer(call: AiToolCall, ctx: MloToolContext): P
     const limited = ctx.paidPlan
       ? rateLimit(`website-seo:${ctx.userId}`, 15, 60 * 60_000)
       : rateLimit(`website-seo-free:${ctx.userId}`, 3, 24 * 60 * 60_000);
-    if (!limited.ok && !report) return JSON.stringify({ error: "check_limit", message: "Website check limit reached; try again later." });
-    if (limited.ok) {
-      try {
-        report = await runWebsiteCheck(url, { mode: "full", context });
-        saveWebsiteCheck(ctx.userId, { url: report.url, city: place.city, state: place.state, report, email: ctx.userEmail });
-      } catch (error) {
-        if (error instanceof WebsiteCheckError) return JSON.stringify({ error: "check_failed", message: error.message });
-        throw error;
-      }
+    // They asked about this address, so never answer from a different saved page.
+    if (!limited.ok) return JSON.stringify({ error: "check_limit", message: "Website check limit reached; try again later." });
+    try {
+      // The quick check gives Google's speed test less time so the review fits in one chat turn.
+      report = await runWebsiteCheck(url, { mode: "light", context }, { pageSpeed: (pageUrl) => fetchPageSpeed(pageUrl, 10_000) });
+      saveWebsiteCheck(ctx.userId, { url: report.url, city: place.city, state: place.state, report, email: ctx.userEmail });
+    } catch (error) {
+      if (error instanceof WebsiteCheckError) return JSON.stringify({ error: "check_failed", message: error.message });
+      throw error;
     }
   }
   if (!report) return JSON.stringify({ error: "no_site_yet", next: "Ask for their website address and call run_website_autopilot again with url." });
-  const review = await reviewSite({ report, context, leadGoal, provider: getAiProvider() });
+  const review = await reviewSite({ report, context, leadGoal, provider: getAiProvider(), quick: true, timeoutMs: 18_000 });
+  updateWebsiteCheck(ctx.userId, { autopilotReview: review, autopilotReviewedAt: new Date().toISOString() });
   return JSON.stringify({
     site: review.url,
     score: review.score,

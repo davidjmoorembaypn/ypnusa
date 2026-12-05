@@ -959,6 +959,9 @@ export interface WebsiteSeoCheckRecord {
   competitorUrls?: string[];
   competitors?: unknown;
   competitorsCheckedAt?: string;
+  /** The last Website Autopilot review of this page (SiteReview in @/lib/website-seo/autopilot-review), so chat can link to its preview. */
+  autopilotReview?: unknown;
+  autopilotReviewedAt?: string;
 }
 
 export interface MarketingKitRecord {

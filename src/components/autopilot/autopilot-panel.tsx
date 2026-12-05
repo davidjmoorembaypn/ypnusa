@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, ErrorNote, GenerateButton } from "@/components/intelligence/dashboard-shell";
 import { RunHistoryPanel } from "@/components/autopilot/run-history-panel";
 import { track } from "@/lib/track";
@@ -51,6 +51,23 @@ export function AutopilotPanel() {
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState<SiteReview | null>(null);
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+
+  // Open the last review, including one Cerebro ran in chat, so its preview is here without a new check.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/autopilot/plan")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { ok?: boolean; review?: SiteReview | null } | null) => {
+        if (!cancelled && data?.ok && data.review) {
+          setReview((current) => current ?? data.review!);
+          setUrl((current) => current || data.review!.url);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function runReview() {
     if (!url.trim()) {
@@ -180,9 +197,10 @@ function ReviewResult({ review }: { review: SiteReview }) {
       const res = await fetch("/api/autopilot/rewrite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ area: choice.area, avoid: choice.versions }),
+        body: JSON.stringify({ area: choice.area, url: review.url, avoid: choice.versions }),
       });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; versions?: string[] } | null;
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; versions?: string[]; error?: string } | null;
+      if (!res.ok && data?.error) setSaveState({ status: "error", message: data.error });
       const fresh = (data?.versions ?? []).filter((line) => !choice.versions.includes(line));
       if (fresh.length) update(choice.area, { versions: [...choice.versions, ...fresh], after: fresh[0] });
       else if (choice.versions.length > 1) update(choice.area, { after: choice.versions[0] });

@@ -6,8 +6,8 @@ import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
 import { generateId } from "@/lib/id";
 import { rateLimit } from "@/lib/rate-limit";
-import { AREA_CHANGE_TYPE, AREA_LABEL, reviewSite } from "@/lib/website-seo/autopilot-review";
-import { cleanPlace, contextForUser, saveWebsiteCheck } from "@/lib/website-seo/officer";
+import { AREA_CHANGE_TYPE, AREA_LABEL, reviewSite, storedReview } from "@/lib/website-seo/autopilot-review";
+import { cleanPlace, contextForUser, readLastWebsiteCheck, saveWebsiteCheck, updateWebsiteCheck } from "@/lib/website-seo/officer";
 import { runWebsiteCheck, WebsiteCheckError } from "@/lib/website-seo/run";
 import { getWordPressAutopilotStatus } from "@/lib/wordpress";
 import type { AutopilotRunRecord } from "@/lib/types";
@@ -27,6 +27,14 @@ export const maxDuration = 120;
 const FREE_DAILY_CHECKS = 3;
 const PAID_HOURLY_CHECKS = 15;
 const LEAD_GOALS = new Set(["buyer", "seller", "refinance", "all"]);
+
+/** The officer's last review, so a review Cerebro ran in chat opens here with its preview. */
+export async function GET() {
+  const session = await getSession();
+  if (!session) return jsonError("Sign in to use Website Autopilot.", 401, "UNAUTHENTICATED");
+  const last = readLastWebsiteCheck(session.sub);
+  return jsonOk({ review: storedReview(last), reviewedAt: last?.autopilotReviewedAt ?? null });
+}
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -61,6 +69,7 @@ export async function POST(request: Request) {
     const report = await runWebsiteCheck(url, { mode: "full", context });
     saveWebsiteCheck(session.sub, { url: report.url, city: place.city, state: place.state, report, email: session.email });
     const review = await reviewSite({ report, context, leadGoal, provider: getAiProvider() });
+    updateWebsiteCheck(session.sub, { autopilotReview: review, autopilotReviewedAt: new Date().toISOString() });
 
     const now = new Date().toISOString();
     const run: AutopilotRunRecord = {

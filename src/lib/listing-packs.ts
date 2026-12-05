@@ -83,7 +83,8 @@ export function hoursFromWindows(
   now = new Date(),
 ): string {
   if (!timeZone) return "By appointment";
-  const byDay = new Map<number, { start: number; end: number }>();
+  // Each day keeps its own open intervals, so closed hours between two windows stay closed.
+  const byDay = new Map<number, Array<{ start: number; end: number }>>();
   for (const window of windows ?? []) {
     if (!Number.isInteger(window.dow) || window.dow < 0 || window.dow > 6) continue;
     if (!(window.endMin > window.startMin)) continue;
@@ -95,8 +96,7 @@ export function hoursFromWindows(
     let remaining = window.endMin - window.startMin;
     while (remaining > 0) {
       const end = Math.min(24 * 60, start + remaining);
-      const current = byDay.get(day);
-      byDay.set(day, current ? { start: Math.min(current.start, start), end: Math.max(current.end, end) } : { start, end });
+      byDay.set(day, [...(byDay.get(day) ?? []), { start, end }]);
       remaining -= end - start;
       day = (day + 1) % 7;
       start = 0;
@@ -107,9 +107,15 @@ export function hoursFromWindows(
   const order = [1, 2, 3, 4, 5, 6, 0];
   const runs: Array<{ from: number; to: number; hours: string }> = [];
   for (const dow of order) {
-    const day = byDay.get(dow);
-    if (!day) continue;
-    const hours = `${clock(day.start)}-${clock(day.end)}`;
+    const intervals = byDay.get(dow);
+    if (!intervals) continue;
+    const merged: Array<{ start: number; end: number }> = [];
+    for (const interval of [...intervals].sort((a, b) => a.start - b.start)) {
+      const last = merged[merged.length - 1];
+      if (last && interval.start <= last.end) last.end = Math.max(last.end, interval.end);
+      else merged.push({ ...interval });
+    }
+    const hours = merged.map((interval) => `${clock(interval.start)}-${clock(interval.end)}`).join(" and ");
     const last = runs[runs.length - 1];
     const previousDow = last ? order[order.indexOf(dow) - 1] : undefined;
     if (last && last.hours === hours && last.to === previousDow) last.to = dow;

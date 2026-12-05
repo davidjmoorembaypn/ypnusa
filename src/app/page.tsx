@@ -311,6 +311,78 @@ export default function Home() {
 
       <HowItWorks />
 
+      {/* BUILT BY A LOAN OFFICER (+ explainer video) */}
+      <section id="how-it-works-video" className="bg-white py-12 md:py-16">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(explainerVideoJsonLd()) }} />
+        <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
+          <figure>
+            <YouTubeFacade videoId={EXPLAINER_VIDEO.id} title={EXPLAINER_VIDEO.title} tone="light" />
+            <figcaption className="mt-3 text-sm text-slate-700">
+              <span className="font-semibold text-slate-900">Watch: {EXPLAINER_VIDEO.title}.</span> David explains why holding a
+              ZIP code that is exclusive within YPN USA beats renting clicks and shared leads.
+            </figcaption>
+          </figure>
+          <div>
+            <p className={EYEBROW}>Built by a loan officer</p>
+            <h2 className="mt-2 text-2xl font-semibold text-slate-900 lg:text-3xl">Built by a 25-year loan officer</h2>
+            <div className="mt-5 rounded-3xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+              <p className="text-lg font-semibold text-slate-900">{AUTHOR_NAME}</p>
+              <p className="text-sm text-slate-700">Founder, YPN USA</p>
+              <dl className="mt-4 grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+                {FOUNDER_CREDENTIALS.map(([label, value]) => (
+                  <div key={label} className="contents">
+                    <dt className="text-slate-700">{label}</dt>
+                    <dd className="font-semibold text-slate-900">{value}</dd>
+                  </div>
+                ))}
+                <div className="contents">
+                  <dt className="text-slate-700">Licenses</dt>
+                  <dd className="font-semibold text-slate-900">
+                    NMLS #{NMLS_ID} &middot; California DRE #{CA_DRE_ID}
+                  </dd>
+                </div>
+              </dl>
+              <a
+                href={NMLS_CONSUMER_ACCESS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`mt-4 inline-flex min-h-[32px] items-center text-sm ${LINK}`}
+              >
+                Verify on NMLS Consumer Access
+              </a>
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href="/consultation" className={BTN_PRIMARY}>
+                Talk to the founder
+              </Link>
+              <Link href="/book" className={`inline-flex min-h-11 items-center ${LINK}`}>
+                Read David&rsquo;s book, free
+              </Link>
+            </div>
+            <p className={SUBTLE_LINKS}>
+              <Link href="/about" className={LINK}>
+                About David
+              </Link>
+              <span aria-hidden> &middot; </span>
+              Free guides:{" "}
+              <Link href="/blog/mortgage-lead-channels-ranked-for-2026" className={LINK}>
+                mortgage lead channels ranked
+              </Link>
+              ,{" "}
+              <Link href="/topics/loan-officer-marketing" className={LINK}>
+                loan officer marketing
+              </Link>{" "}
+              and{" "}
+              <Link href="/topics/local-seo-for-loan-officers" className={LINK}>
+                local SEO for loan officers
+              </Link>
+              .
+            </p>
+          </div>
+        </div>
+      </section>
+
+
       {/* YOUR ZIP CODE */}
       <section id="territories" className="border-y border-slate-200 bg-slate-50 py-12 md:py-16 lg:py-20">
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-12">
@@ -412,9 +484,9 @@ export default function Home() {
               partner&rsquo;s. On a paid plan it also carries your branding on your YPN USA pages.
             </p>
           </div>
-          <div className="mt-6 md:mt-10">
+          <MobileCollapse label="Preview my co-branded calculator" name="client_calculator" className="mt-6 md:mt-10">
             <ClientCalculatorPreview source="home" />
-          </div>
+          </MobileCollapse>
         </div>
       </section>
 
@@ -444,6 +516,10 @@ export default function Home() {
               Full ROI calculator
             </Link>
             <span aria-hidden> &middot; </span>
+            <TrackedAnchor href="/tools/loan-officer-income-calculator" cta="pricing_income_calculator" className={LINK}>
+              Not ready yet? Free income calculator
+            </TrackedAnchor>
+            <span aria-hidden> &middot; </span>
             <TrackedAnchor href="#claim" cta="pricing_check_zip" className={LINK}>
               Check your ZIP code first
             </TrackedAnchor>
@@ -465,77 +541,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-      {/* BUILT BY A LOAN OFFICER (+ explainer video) */}
-      <section id="how-it-works-video" className="border-t border-slate-200 bg-slate-50 py-16">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(explainerVideoJsonLd()) }} />
-        <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
-          <figure>
-            <YouTubeFacade videoId={EXPLAINER_VIDEO.id} title={EXPLAINER_VIDEO.title} tone="light" />
-            <figcaption className="mt-3 text-sm text-slate-700">
-              <span className="font-semibold text-slate-900">Watch: {EXPLAINER_VIDEO.title}.</span> David explains why holding a
-              ZIP code that is exclusive within YPN USA beats renting clicks and shared leads.
-            </figcaption>
-          </figure>
-          <div>
-            <p className={EYEBROW}>Built by a loan officer</p>
-            <h2 className="mt-2 text-2xl font-semibold text-slate-900 lg:text-3xl">Built by a 25-year loan officer</h2>
-            <div className="mt-5 rounded-3xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
-              <p className="text-lg font-semibold text-slate-900">{AUTHOR_NAME}</p>
-              <p className="text-sm text-slate-700">Founder, YPN USA</p>
-              <dl className="mt-4 grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-                {FOUNDER_CREDENTIALS.map(([label, value]) => (
-                  <div key={label} className="contents">
-                    <dt className="text-slate-700">{label}</dt>
-                    <dd className="font-semibold text-slate-900">{value}</dd>
-                  </div>
-                ))}
-                <div className="contents">
-                  <dt className="text-slate-700">Licenses</dt>
-                  <dd className="font-semibold text-slate-900">
-                    NMLS #{NMLS_ID} &middot; California DRE #{CA_DRE_ID}
-                  </dd>
-                </div>
-              </dl>
-              <a
-                href={NMLS_CONSUMER_ACCESS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`mt-4 inline-flex min-h-[32px] items-center text-sm ${LINK}`}
-              >
-                Verify on NMLS Consumer Access
-              </a>
-            </div>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link href="/consultation" className={BTN_PRIMARY}>
-                Talk to the founder
-              </Link>
-              <Link href="/book" className={`inline-flex min-h-11 items-center ${LINK}`}>
-                Read David&rsquo;s book, free
-              </Link>
-            </div>
-            <p className={SUBTLE_LINKS}>
-              <Link href="/about" className={LINK}>
-                About David
-              </Link>
-              <span aria-hidden> &middot; </span>
-              Free guides:{" "}
-              <Link href="/blog/mortgage-lead-channels-ranked-for-2026" className={LINK}>
-                mortgage lead channels ranked
-              </Link>
-              ,{" "}
-              <Link href="/topics/loan-officer-marketing" className={LINK}>
-                loan officer marketing
-              </Link>{" "}
-              and{" "}
-              <Link href="/topics/local-seo-for-loan-officers" className={LINK}>
-                local SEO for loan officers
-              </Link>
-              .
-            </p>
-          </div>
-        </div>
-      </section>
-
       </main>
 
       <SiteFooter tone="light" />

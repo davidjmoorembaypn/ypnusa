@@ -19,6 +19,7 @@ const PRODUCT: FooterLink[] = [
   { href: "/pricing", label: "Pricing" },
   { href: "/teams", label: "For Teams" },
   { href: "/roi", label: "ROI Calculator" },
+  { href: "/tools/loan-officer-income-calculator", label: "LO Income Calculator" },
   { href: "/claim-territory", label: "Claim ZIP" },
 ];
 

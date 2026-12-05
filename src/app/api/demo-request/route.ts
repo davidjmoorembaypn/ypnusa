@@ -106,6 +106,7 @@ const NO_ZIP_REPLIES: Readonly<Record<string, string>> = {
   contact_page: "Message sent. We'll be in touch within 1 business day.",
   mlo_hub_briefing: "Thanks, you're on the list.",
   embed_calculator: "Here's your embed code.",
+  lo_income_calculator: "Here's your lead plan.",
 };
 
 /** First line of the owner's email, so a contact message doesn't read as a demo request. */
@@ -113,6 +114,7 @@ function leadHeading(source: string | undefined): string {
   if (source === "contact_page") return "New contact form message";
   if (source === "mlo_hub_briefing") return "New MLO briefing sign-up";
   if (source === "embed_calculator") return "New calculator embed sign-up";
+  if (source === "lo_income_calculator") return "New income calculator sign-up";
   return "New demo request";
 }
 

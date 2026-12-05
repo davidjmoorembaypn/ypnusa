@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { ZipMarketSnapshot, toZipMarketView, type ZipMarketView } from "@/components/zip-market-snapshot";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
 import { postJson } from "@/lib/client-api";
@@ -34,6 +35,7 @@ type CheckState =
       state?: string | null;
       signupUrl?: string | null;
       demandTotal?: number | null;
+      market?: ZipMarketView | null;
       source?: string | null;
     }
   | { status: "error"; message: string };
@@ -166,6 +168,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
         state?: string | null;
         signupUrl?: string | null;
         demand?: { total?: number; buyers?: number } | null;
+        market?: unknown;
         source?: string | null;
       };
       if (!data.valid) {
@@ -182,6 +185,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
         state: data.state,
         signupUrl: data.signupUrl,
         demandTotal: data.demand?.total ?? null,
+        market: toZipMarketView(data.market),
         source: data.source,
       });
       // Never propagate an unavailable ZIP into the pricing CTAs — a visitor could
@@ -412,11 +416,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
               </div>
             ) : null}
 
-            {check.demandTotal ? (
-              <p className="mt-2 text-[12px] text-slate-700">
-                About {check.demandTotal} households buy, sell or move in over a typical 60 days (Census-based estimate, not a lead count)
-              </p>
-            ) : null}
+            <ZipMarketSnapshot market={check.market ?? null} demandTotal={check.demandTotal} className="mt-3" />
             {check.totalClaimed > 0 ? (
               <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-slate-600">
                 {check.totalClaimed} territories claimed nationwide

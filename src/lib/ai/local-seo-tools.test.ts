@@ -87,8 +87,36 @@ describe("Cerebro's local SEO tools", () => {
     assert.equal((await run("get_zip_market_facts", { zip: "abc" })).error, "invalid_zip");
   });
 
+  it("does the listings for the officer: filled-in answers, owner-only steps, and ticks a site done", async () => {
+    assert.equal((await run("get_listing_pack")).error, "profile_incomplete");
+    const { draftOnboardingRecord } = await import("../agent-onboarding");
+    const { saveAgentOnboarding } = await import("../db");
+    const { officerSlug } = await import("../officer-profile");
+    saveAgentOnboarding({
+      ...draftOnboardingRecord(officer.id, officer.email),
+      officerProfile: { fullName: "Dana Reyes", nmlsId: "123456", phone: "5595120372", slug: officerSlug("Dana Reyes", officer.id), updatedAt: "2026-12-05T00:00:00Z" },
+    });
+    // Google and Bing were marked done earlier in this file, so Apple is next.
+    const next = await run("get_listing_pack");
+    assert.equal(next.site, "apple");
+    assert.ok(next.answers.some((field: { value: string }) => /NMLS #123456/.test(field.value)));
+    assert.ok(next.officerDoesOnly.length > 0);
+    assert.match(next.rule, /Never say you signed up/);
+    const yelp = await run("get_listing_pack", { site: "yelp" });
+    assert.equal(yelp.site, "yelp");
+    const marked = await run("mark_listing_done", { site: "apple" });
+    assert.equal(marked.ok, true);
+    assert.equal(marked.progress.done, 3);
+    assert.equal(marked.progress.next.site, "data-axle");
+    assert.equal((await run("mark_listing_done", { site: "myspace" })).error, "unknown_site");
+    const undone = await run("mark_listing_done", { site: "apple", done: false });
+    assert.equal(undone.done, false);
+  });
+
   it("needs a signed-in officer", async () => {
     assert.equal((await run("plan_local_seo", {}, {})).error, "not_signed_in");
     assert.equal((await run("review_my_website", {}, {})).error, "not_signed_in");
+    assert.equal((await run("get_listing_pack", {}, {})).error, "not_signed_in");
+    assert.equal((await run("mark_listing_done", { site: "google" }, {})).error, "not_signed_in");
   });
 });

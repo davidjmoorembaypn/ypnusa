@@ -170,6 +170,8 @@ describe("toolsForMode", () => {
         "plan_local_seo",
         "review_my_website",
         "get_zip_market_facts",
+        "get_listing_pack",
+        "mark_listing_done",
         CHECK_TERRITORY_AVAILABILITY_TOOL.name,
         GET_PRICING_TOOL.name,
       ]),

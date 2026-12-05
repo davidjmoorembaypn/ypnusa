@@ -20,14 +20,14 @@ import { GbpPlaybookCard } from "@/components/gbp-playbook-card";
 import { MarketingKitCard } from "@/components/marketing-kit/marketing-kit-card";
 import { computeVisibilityScore } from "@/lib/visibility-score";
 import { requireSession } from "@/lib/auth";
-import { GettingStartedCard } from "@/components/getting-started-card";
-import { gettingStartedSteps } from "@/lib/getting-started";
+import { LeadPathCard } from "@/components/lead-path-card";
+import { leadPath } from "@/lib/lead-path";
 import { trackerViewFor } from "@/lib/borrower-tracker";
 import { LOAN_STAGE_LABEL, type LoanStage } from "@/lib/loan-stage";
 import { officerForEmail, queueViewFor } from "@/lib/cerebro-queue";
 import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { officerPagePath, publicOfficerPageForUser } from "@/lib/officer-profile";
-import { getPricingTier, isPricingTierId, TRIAL_DAYS } from "@/lib/pricing";
+import { getPricingTier, isPricingTierId } from "@/lib/pricing";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -43,133 +43,171 @@ interface Section {
   href: string;
   title: string;
   description: string;
+}
+
+interface SectionGroup {
+  id: string;
+  title: string;
+  sections: readonly Section[];
+  /** Folded away by default: tools most loan officers never need. */
+  folded?: boolean;
   /** Operator-only pages (revenue, results, telemetry): shown to admins only. */
   adminOnly?: boolean;
 }
 
-const SECTIONS: readonly Section[] = [
+/** "All tools", grouped by what the loan officer is trying to do, most-used first. */
+const SECTION_GROUPS: readonly SectionGroup[] = [
   {
-    href: "/onboarding",
-    title: "Activate Cerebro",
-    description: "Set the mission, permissions, guardrails, and run a safe agent test.",
+    id: "found",
+    title: "Get found by borrowers",
+    sections: [
+      {
+        href: "/dashboard/listings",
+        title: "Free business listings",
+        description: "Get on Google, Bing, Apple Maps, Yelp and 3 more for free, with your details ready to copy.",
+      },
+      {
+        href: "/dashboard/local-seo",
+        title: "Google profile & reviews",
+        description: "Your ZIP code pages and verified Google review connections.",
+      },
+      {
+        href: "/dashboard/website-seo",
+        title: "Website SEO check",
+        description: "Score your own website for local search and get plain-words fixes you can paste in.",
+      },
+      {
+        href: "/dashboard/autopilot",
+        title: "Website Autopilot",
+        description: "Draft website/profile improvements for your approval — nothing goes live without you.",
+      },
+      {
+        href: "/dashboard/territories",
+        title: "ZIP code availability",
+        description: "Which ZIP codes are open and what each one means for you.",
+      },
+    ],
   },
   {
-    href: "/dashboard/borrowers",
-    title: "My borrowers",
-    description: "Every borrower's loan stage, your notes and who to follow up with today.",
+    id: "work",
+    title: "Work your leads",
+    sections: [
+      {
+        href: "/dashboard/borrowers",
+        title: "My borrowers",
+        description: "Every borrower's loan stage, your notes and who to follow up with today.",
+      },
+      {
+        href: "/dashboard/approvals",
+        title: "Waiting for your OK",
+        description: "Messages Cerebro drafted for your borrowers. Edit, approve or dismiss each one.",
+      },
+      {
+        href: "/portal/live-chats",
+        title: "Live chats",
+        description: "Borrowers chatting with Cerebro on your page. Take over to reply yourself.",
+      },
+      {
+        href: "/portal/appointments",
+        title: "Appointments",
+        description: "Calls Cerebro booked for you. Cancel one, or connect your Google Calendar.",
+      },
+      {
+        href: "/portal/nurture",
+        title: "Lead follow-up",
+        description: "Borrowers Cerebro qualified, how follow-up is going, and which ones booked a call.",
+      },
+      {
+        href: "/portal/crm",
+        title: "Send leads to your CRM",
+        description: "Send new leads to your CRM through Zapier, and bring status changes back.",
+      },
+      {
+        href: "/dashboard/activity",
+        title: "Cerebro activity",
+        description: "Everything Cerebro drafted, sent, held, or changed on your behalf — the full log.",
+      },
+      {
+        href: "/onboarding",
+        title: "Cerebro settings",
+        description: "Your goal, what Cerebro may do for you, its guardrails, and a safe test run.",
+      },
+    ],
   },
   {
-    href: "/dashboard/approvals",
-    title: "Waiting for your OK",
-    description: "Messages Cerebro drafted for your borrowers. Edit, approve or dismiss each one.",
+    id: "marketing",
+    title: "Marketing help",
+    sections: [
+      {
+        href: "/dashboard/growth",
+        title: "This week's best moves",
+        description: "Your three best actions this week, plus a compliance check for your posts and emails.",
+      },
+      {
+        href: "/dashboard/intelligence",
+        title: "Write posts and emails",
+        description: "Marketing copy, Google Business Profile posts, and website page outlines.",
+      },
+      {
+        href: "/dashboard/life-events",
+        title: "ZIP code area stats",
+        description: "Public county and state statistics for a ZIP code, and a simple area score.",
+      },
+    ],
   },
   {
-    href: "/dashboard/activity",
-    title: "Cerebro activity",
-    description: "Everything Cerebro drafted, sent, held, or changed on your behalf — the full log.",
+    id: "advanced",
+    title: "Advanced tools (most loan officers can skip these)",
+    folded: true,
+    sections: [
+      {
+        href: "/dashboard/funnels",
+        title: "Funnel Builder",
+        description: "Landing page, email sequence, and social posts from one pattern.",
+      },
+      {
+        href: "/dashboard/conversion",
+        title: "Conversion Insights",
+        description: "ZIP code demand, life-event likelihood, and call-to-action performance.",
+      },
+      {
+        href: "/dashboard/borrower-intelligence",
+        title: "Borrower Intelligence",
+        description: "Borrower persona, confidence, and signup/conversion outcome predictions.",
+      },
+      {
+        href: "/dashboard/content",
+        title: "Import website content",
+        description: "Turn website pages (HTML or Markdown) into reusable content patterns.",
+      },
+      {
+        href: "/dashboard/silos",
+        title: "Content Silos",
+        description: "Content patterns grouped by topic, with funnel recommendations.",
+      },
+    ],
   },
   {
-    href: "/portal/nurture",
-    title: "Lead Nurture & Appointments",
-    description: "AI-qualified borrowers, outreach health, and calendar conversions.",
-  },
-  {
-    href: "/portal/appointments",
-    title: "Appointments",
-    description: "Calls Cerebro booked for you. Cancel one, or connect your Google Calendar.",
-  },
-  {
-    href: "/portal/live-chats",
-    title: "Live chats",
-    description: "Borrowers chatting with Cerebro on your page. Take over to reply yourself.",
-  },
-  {
-    href: "/portal/crm",
-    title: "CRM link",
-    description: "Send new leads to your CRM through Zapier, and bring status changes back.",
-  },
-  {
-    href: "/dashboard/listings",
-    title: "Free business listings",
-    description: "Get on Google, Bing, Apple Maps, Yelp and 3 more for free, with your details ready to copy.",
-  },
-  {
-    href: "/dashboard/website-seo",
-    title: "Website SEO check",
-    description: "Score your own website for local search and get plain-words fixes you can paste in.",
-  },
-  {
-    href: "/dashboard/local-seo",
-    title: "Local SEO & GBP",
-    description: "Territory pages and verified Google review connections.",
-  },
-  {
-    href: "/dashboard/territories",
-    title: "Territory Intelligence",
-    description: "ZIP code availability and what each territory means for you.",
-  },
-  {
-    href: "/dashboard/growth",
-    title: "Growth Copilot",
-    description: "Your three best actions this week, plus a compliance check for your posts and emails.",
-  },
-  {
-    href: "/dashboard/intelligence",
-    title: "Content Generators",
-    description: "Marketing copy, GMB posts, and website page specs.",
-  },
-  {
-    href: "/dashboard/life-events",
-    title: "Life-Event Intelligence",
-    description: "Public county and state statistics for a ZIP code, and a rule-based area score.",
-  },
-  {
-    href: "/dashboard/autopilot",
-    title: "Website Autopilot",
-    description: "Draft website/profile improvements for your approval — nothing goes live without you.",
-  },
-  {
-    href: "/dashboard/content",
-    title: "Content Ingestion",
-    description: "Turn WordPress HTML/Markdown into normalized patterns.",
-  },
-  {
-    href: "/dashboard/silos",
-    title: "Content Silos",
-    description: "Patterns classified by silo with funnel recommendations.",
-  },
-  {
-    href: "/dashboard/funnels",
-    title: "Funnel Builder",
-    description: "Landing page, email sequence, and social posts from one pattern.",
-  },
-  {
-    href: "/dashboard/conversion",
-    title: "Conversion Insights",
-    description: "ZIP code demand, life-event likelihood, and CTA performance sets.",
-  },
-  {
-    href: "/dashboard/borrower-intelligence",
-    title: "Borrower Intelligence",
-    description: "Borrower persona, confidence, and signup/conversion outcome predictions.",
-  },
-  {
-    href: "/analytics",
-    title: "Intake Telemetry",
-    description: "Completion rates, qualification mix, and follow-up pulses.",
+    id: "admin",
+    title: "Admin",
     adminOnly: true,
-  },
-  {
-    href: "/admin/revenue",
-    title: "Revenue Breakdown",
-    description: "Subscription tiers and territory claims.",
-    adminOnly: true,
-  },
-  {
-    href: "/dashboard/results",
-    title: "Results",
-    description: "Requests, trials and verified payments toward the goal.",
-    adminOnly: true,
+    sections: [
+      {
+        href: "/analytics",
+        title: "Intake Telemetry",
+        description: "Completion rates, qualification mix, and follow-up pulses.",
+      },
+      {
+        href: "/admin/revenue",
+        title: "Revenue Breakdown",
+        description: "Subscription tiers and territory claims.",
+      },
+      {
+        href: "/dashboard/results",
+        title: "Results",
+        description: "Requests, trials and verified payments toward the goal.",
+      },
+    ],
   },
 ];
 
@@ -225,12 +263,10 @@ export default async function DashboardHubPage({
   // requireTier (src/lib/entitlements.ts) and onboarding send people here as ?upgrade=<tier>.
   const upgradeParam = firstParam(params.upgrade);
   const upgradeTier = isPricingTierId(upgradeParam) && upgradeParam !== "free" ? getPricingTier(upgradeParam) : null;
-  const showUpgradeBanner = !paid || upgradeTier !== null;
-  const lowestPaid = getPricingTier("growth");
 
   const plan = getPricingTier(entitlement.tier);
   const statusLabel = STATUS_LABEL[entitlement.status] ?? "";
-  const sections = SECTIONS.filter((section) => !section.adminOnly || isAdmin);
+  const groups = SECTION_GROUPS.filter((group) => !group.adminOnly || isAdmin);
   const borrowerPage = publicOfficerPageForUser(session.sub);
   const upsellOptions = upgradeOptions();
   // Admins see the paid experience (they're not a sales target).
@@ -249,7 +285,7 @@ export default async function DashboardHubPage({
   // Right after checkout: a plan that started in the last few days gets a welcome with next steps.
   const newestPlan = session.email ? newestLivePlanForEmail(session.email) : null;
   const welcomePlan = newestPlan && startedRecently(newestPlan.startedAt) ? newestPlan : null;
-  const setupSteps = gettingStartedSteps({ ...session, status: entitlement.status });
+  const path = leadPath({ ...session, status: entitlement.status });
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-12">
@@ -263,10 +299,43 @@ export default async function DashboardHubPage({
               {paid && statusLabel ? <span className="text-slate-500"> · {statusLabel}</span> : null}
               {isAdmin ? <span className="text-slate-500"> · Admin</span> : null}
             </p>
+            {path.next ? (
+              <p className="mt-1 text-sm text-slate-600">Start with the step below. Each one brings borrowers to you sooner.</p>
+            ) : null}
           </div>
         </header>
 
-        <GettingStartedCard steps={setupSteps} />
+        {planNeedingZip ? (
+          <div id="pick-zip" className="scroll-mt-28">
+            <ZipConflictBanner
+              takenZip={zipConflict?.zip}
+              nearby={zipConflict ? nearbyOpenZips(zipConflict.zip) : []}
+              supportEmail={upsellOptions.supportEmail}
+            />
+          </div>
+        ) : null}
+
+        {upgradeTier && paid ? (
+          <section
+            aria-label="Upgrade"
+            className="mt-6 flex flex-col gap-4 rounded-3xl border border-amber-300 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+          >
+            <div>
+              <h2 className="text-lg font-semibold text-amber-950">That page is part of the {upgradeTier.name} plan</h2>
+              <p className="mt-1 text-sm text-amber-900">
+                You&rsquo;re on {plan.name}. Upgrade to {upgradeTier.name} to open it.
+              </p>
+            </div>
+            <Link
+              href="/pricing"
+              className="inline-flex shrink-0 items-center justify-center rounded-full bg-violet-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-800"
+            >
+              See {upgradeTier.name}
+            </Link>
+          </section>
+        ) : null}
+
+        <LeadPathCard path={path} chatAnchorId="cerebro-chat" />
 
         {welcomePlan ? (
           <WelcomeAfterPayment
@@ -316,58 +385,11 @@ export default async function DashboardHubPage({
           </Link>
         ) : null}
 
-        <div id="local-checklist" className="scroll-mt-28">
-          <VisibilityScoreCard
-            score={computeVisibilityScore({ userId: session.sub, email: session.email })}
-            chatAnchorId="cerebro-chat"
-          />
-        </div>
-
-        <YourPlanCard tierId={entitlement.tier} statusLabel={paid ? statusLabel : undefined} />
-
-        <InstallAppCard />
-        <PhoneAlertsCard />
-
-        {showUpgradeBanner ? (
-          <section
-            aria-label="Upgrade"
-            className="mt-8 flex flex-col gap-4 rounded-3xl border border-amber-300 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
-          >
-            <div>
-              {upgradeTier && paid ? (
-                <>
-                  <h2 className="text-lg font-semibold text-amber-950">
-                    That page is part of the {upgradeTier.name} plan
-                  </h2>
-                  <p className="mt-1 text-sm text-amber-900">
-                    You&rsquo;re on {plan.name}. Upgrade to {upgradeTier.name} to open it.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <h2 className="text-lg font-semibold text-amber-950">Your ZIP code isn&rsquo;t locked</h2>
-                  <p className="mt-1 text-sm text-amber-900">
-                    On the Free plan, another loan officer can claim it at any time. Your ZIP code locks to you when
-                    your first payment goes through — pay now from {lowestPaid.price}/mo to lock it today, or start
-                    the {TRIAL_DAYS}-day trial to try the tools first (the trial doesn&rsquo;t lock it).
-                  </p>
-                </>
-              )}
-            </div>
-            <Link
-              href="/pricing"
-              className="inline-flex shrink-0 items-center justify-center rounded-full bg-violet-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-800"
-            >
-              {upgradeTier && paid ? `See ${upgradeTier.name}` : "Lock my ZIP code today"}
-            </Link>
-          </section>
-        ) : null}
-
         {borrowerPage ? (
           <section
             id="borrower-page"
             aria-label="Your borrower page"
-            className="mt-8 flex flex-col gap-3 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+            className="mt-6 flex flex-col gap-3 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
           >
             <div className="min-w-0">
               <h2 className="text-lg font-semibold text-emerald-950">Your borrower page</h2>
@@ -386,27 +408,6 @@ export default async function DashboardHubPage({
             </a>
           </section>
         ) : null}
-
-        {planNeedingZip ? (
-          <ZipConflictBanner
-            takenZip={zipConflict?.zip}
-            nearby={zipConflict ? nearbyOpenZips(zipConflict.zip) : []}
-            supportEmail={upsellOptions.supportEmail}
-          />
-        ) : null}
-        <DashboardUpsell
-          part="feed"
-          paid={upsellPaid}
-          mode={upsellMode}
-          defaultZip={upsellZip}
-          options={upsellOptions}
-          freeMessages={FREE_DAILY_MESSAGE_LIMIT}
-          freeActions={FREE_DAILY_ACTIONS}
-        />
-
-        <GbpPlaybookCard />
-
-        <MarketingKitCard userId={session.sub} entitlement={entitlement} isAdmin={isAdmin} />
 
         {upsellPaid ? null : <CerebroBorrowerSample />}
 
@@ -429,21 +430,68 @@ export default async function DashboardHubPage({
           />
         </section>
 
+        <DashboardUpsell
+          part="feed"
+          paid={upsellPaid}
+          mode={upsellMode}
+          defaultZip={upsellZip}
+          options={upsellOptions}
+          freeMessages={FREE_DAILY_MESSAGE_LIMIT}
+          freeActions={FREE_DAILY_ACTIONS}
+        />
+
+        <h2 id="grow" className="mt-12 scroll-mt-28 text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">
+          Grow your visibility on Google
+        </h2>
+        <div id="local-checklist" className="scroll-mt-28">
+          <VisibilityScoreCard
+            score={computeVisibilityScore({ userId: session.sub, email: session.email })}
+            chatAnchorId="cerebro-chat"
+          />
+        </div>
+
+        <GbpPlaybookCard />
+
+        <MarketingKitCard userId={session.sub} entitlement={entitlement} isAdmin={isAdmin} />
+
+        <h2 className="mt-12 text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">Your plan and phone app</h2>
+        <YourPlanCard tierId={entitlement.tier} statusLabel={paid ? statusLabel : undefined} />
+
+        <InstallAppCard />
+        <PhoneAlertsCard />
+
         <h2 id="all-tools" className="mt-12 scroll-mt-28 text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">
           All tools
         </h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {sections.map((section) => (
-            <Link
-              key={section.href}
-              href={section.href}
-              className="rounded-3xl border border-slate-200 bg-white p-6 transition hover:border-violet-300 hover:shadow-lg"
-            >
-              <h3 className="text-lg font-semibold">{section.title}</h3>
-              <p className="mt-2 text-sm text-slate-600">{section.description}</p>
-            </Link>
-          ))}
-        </div>
+        {groups.map((group) => {
+          const grid = (
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              {group.sections.map((section) => (
+                <Link
+                  key={section.href}
+                  href={section.href}
+                  className="rounded-3xl border border-slate-200 bg-white p-6 transition hover:border-violet-300 hover:shadow-lg"
+                >
+                  <h4 className="text-lg font-semibold">{section.title}</h4>
+                  <p className="mt-2 text-sm text-slate-600">{section.description}</p>
+                </Link>
+              ))}
+            </div>
+          );
+          return group.folded ? (
+            <details key={group.id} className="mt-6">
+              <summary className="cursor-pointer text-base font-semibold text-slate-700">{group.title}</summary>
+              {grid}
+            </details>
+          ) : (
+            <section key={group.id} aria-labelledby={`tools-${group.id}`} className="mt-6">
+              <h3 id={`tools-${group.id}`} className="text-base font-semibold text-slate-800">
+                {group.title}
+              </h3>
+              {grid}
+            </section>
+          );
+        })}
       </div>
     </main>
   );

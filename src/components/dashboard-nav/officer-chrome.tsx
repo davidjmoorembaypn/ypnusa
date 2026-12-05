@@ -30,7 +30,7 @@ export async function OfficerChrome({ children }: { children: ReactNode }) {
     { href: "/dashboard", label: "Home", match: ["/dashboard"] },
     { href: "/dashboard/borrowers", label: "My borrowers", match: ["/dashboard/borrowers"] },
     { href: "/dashboard/approvals", label: "Waiting for OK", match: ["/dashboard/approvals"], badge: waiting || undefined },
-    { href: "/portal/live-chats", label: "Chats", match: ["/portal"] },
+    { href: "/portal/live-chats", label: "Live chats", match: ["/portal"] },
     { href: "/portal/appointments", label: "Appointments & calendar", match: ["/portal/appointments"] },
     { href: "/dashboard/listings", label: "Google & listings", match: ["/dashboard/listings", "/dashboard/local-seo", "/dashboard/website-seo"] },
     { href: "/dashboard#all-tools", label: "All tools", match: [] },

@@ -1,5 +1,6 @@
 import { marketingUrl } from "@/lib/site";
 import type { CurrentPaidTierId, PricingTierId } from "@/lib/pricing";
+import type { SignupEntry } from "@/lib/funnel-events";
 
 /**
  * Resolves where a pricing CTA should actually send someone.
@@ -63,6 +64,13 @@ function configuredPaymentLink(tier: PricingTierId): string | null {
  * This replaced WordPress's lo-signup.html form, which can't create app logins.
  */
 export const FREE_SIGNUP_HREF = "/login?next=%2Fonboarding";
+
+/** Keep the marketing entry point in the existing post-login destination. */
+export function freeSignupHref(entry: SignupEntry, zip?: string): string {
+  const query = new URLSearchParams({ signup_entry: entry });
+  if (zip && /^\d{5}$/.test(zip)) query.set("zip", zip);
+  return `/login?next=${encodeURIComponent(`/onboarding?${query}`)}`;
+}
 
 /** Adds the checked ZIP code as `client_reference_id` (see the note above) when one is given. */
 function withZip(link: string, zip?: string): string {

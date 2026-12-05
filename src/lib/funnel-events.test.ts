@@ -1,12 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { FUNNEL_EVENTS, isFunnelEvent, landingPageType, sanitizeFunnelParams } from "./funnel-events";
+import { FUNNEL_EVENTS, isFunnelEvent, landingPageType, parseSignupEntry, sanitizeFunnelParams } from "./funnel-events";
 
 describe("funnel events", () => {
   it("lists the funnel in order", () => {
     assert.deepEqual([...FUNNEL_EVENTS], [
       "landing_view",
       "site_preview_open",
+      "signup_started",
       "signup_complete",
       "growth_profile_saved",
       "mlo_site_configured",
@@ -15,6 +16,12 @@ describe("funnel events", () => {
     ]);
     assert.equal(isFunnelEvent("checkout_started"), true);
     assert.equal(isFunnelEvent("generate_lead"), false);
+  });
+
+  it("accepts only predefined signup entry points", () => {
+    assert.equal(parseSignupEntry("guide"), "guide");
+    assert.equal(parseSignupEntry("jane@example.com"), undefined);
+    assert.equal(parseSignupEntry(null), undefined);
   });
 
   it("keeps only allowed, non-personal params", () => {

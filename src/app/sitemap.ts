@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
 import { INDEXABLE_POSTS, TOPIC_CLUSTERS } from "@/lib/seo/clusters";
 import { PROGRAM_LIST } from "@/lib/programs";
-import { LOCAL_SEO_PROFILES, getLocalSeoPath } from "@/lib/local-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { MLO_MARKETS } from "@/content/mlo-markets";
 import { REPORT_COUNTIES } from "@/content/market-report";
@@ -68,6 +67,7 @@ const SITEMAP_EXCLUDED_TOP_SLUGS = new Set([
 const MARKETING_LAST_MODIFIED = new Date("2026-10-15T00:00:00.000Z");
 /** Pages added or rewritten for the Nov 2026 SEO plan (home, /cerebro, /teams, /roi, /loan-officers, pillars, /book). */
 const SEO_PLAN_LAST_MODIFIED = new Date("2026-11-08T00:00:00.000Z");
+const ACQUISITION_PAGES_LAST_MODIFIED = new Date("2026-12-04T00:00:00.000Z");
 /** Loan Officer Market Report (HMDA county data), first published Nov 2026. */
 const MARKET_REPORT_LAST_MODIFIED = new Date("2026-11-16T00:00:00.000Z");
 const LEGAL_PAGES_LAST_MODIFIED = new Date("2026-09-13T00:00:00.000Z");
@@ -86,11 +86,11 @@ function wpPageEntries(origin: string, sectionPath: string, pages: readonly WpIm
 export default function sitemap(): MetadataRoute.Sitemap {
   const origin = MARKETING_SITE_URL;
   return [
-    { url: `${origin}/`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "weekly", priority: 1 },
+    { url: `${origin}/`, lastModified: ACQUISITION_PAGES_LAST_MODIFIED, changeFrequency: "weekly", priority: 1 },
     { url: `${origin}/cerebro`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/teams`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/roi`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${origin}/features`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${origin}/features`, lastModified: ACQUISITION_PAGES_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/pricing`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/loan-officers`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     ...MLO_MARKETS.map((market) => ({
@@ -109,7 +109,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // "Best X" / "X alternatives" comparison guides (src/content/comparison-guides.ts).
     ...COMPARISON_GUIDES.map((guide) => ({
       url: `${origin}${guide.path}`,
-      lastModified: new Date(`${COMPARISON_GUIDES_LAST_MODIFIED}T00:00:00.000Z`),
+      lastModified: guide.path === "/best-crm-for-loan-officers"
+        ? ACQUISITION_PAGES_LAST_MODIFIED
+        : new Date(`${COMPARISON_GUIDES_LAST_MODIFIED}T00:00:00.000Z`),
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),
@@ -118,6 +120,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/book/ai-real-estate-advantage`, lastModified: new Date("2026-11-24"), priority: 0.7 },
     { url: `${origin}/book/ai-lead-follow-up`, lastModified: new Date("2026-11-24"), priority: 0.7 },
     { url: `${origin}/claim-territory`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${origin}/check-zip`, lastModified: ACQUISITION_PAGES_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/consultation`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/blog`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "weekly", priority: 0.7 },
     { url: `${origin}/mortgage-loans`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
@@ -157,7 +160,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.7,
     })),
-    // City pages (a handful, hand-written), then ZIP pages that pass the indexation gate in
+    // City pages live in local-seo-sitemap.xml. ZIP pages here pass the indexation gate in
     // src/lib/zip-index.ts: 15 flagship ZIP codes, hand-written profiles and ZIP codes a paying loan
     // officer holds. Every other ZIP page is noindex and stays out, per the warning above.
     ...indexableZips().map((zip) => ({
@@ -167,16 +170,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.5,
     })),
-    ...LOCAL_SEO_PROFILES.filter((profile) => profile.kind === "city").map((profile) => ({
-      url: `${origin}${getLocalSeoPath(profile)}`,
-      lastModified: MARKETING_LAST_MODIFIED,
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    })),
     { url: `${origin}/topics`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "weekly", priority: 0.8 },
     ...TOPIC_CLUSTERS.map((cluster) => ({
       url: `${origin}/topics/${cluster.slug}`,
-      lastModified: MARKETING_LAST_MODIFIED,
+      lastModified: ["exclusive-mortgage-leads", "ai-lead-automation"].includes(cluster.slug)
+        ? ACQUISITION_PAGES_LAST_MODIFIED
+        : MARKETING_LAST_MODIFIED,
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),

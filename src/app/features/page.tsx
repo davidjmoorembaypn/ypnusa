@@ -10,6 +10,7 @@ import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
+import { LOAN_OFFICER_CRM_PATH } from "@/content/loan-officer-crm";
 
 export async function generateMetadata(): Promise<Metadata> {
   const origin = MARKETING_SITE_URL;
@@ -64,6 +65,7 @@ const DEEP_DIVES = [
       "Portable MLO website on Growth and Exclusive",
       "No lead sharing, no reselling, no competing against yourself",
     ],
+    link: { href: LOAN_OFFICER_CRM_PATH, label: "See how borrower tracking and follow-up work" },
   },
   {
     // Describes only what is built: area statistics in /dashboard/life-events (src/lib/area-data.ts).
@@ -145,6 +147,11 @@ export default function FeaturesPage() {
                   </li>
                 ))}
               </ul>
+              {feature.link ? (
+                <Link href={feature.link.href} className="mt-5 inline-flex font-semibold underline underline-offset-4">
+                  {feature.link.label}
+                </Link>
+              ) : null}
             </div>
           </section>
         ))}

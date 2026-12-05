@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import robots, { AI_SEARCH_AGENTS, DISALLOWED_PATHS } from "./robots";
+import sitemap from "./sitemap";
+import { GET as localSitemap } from "./local-seo-sitemap.xml/route";
 
 describe("robots.txt", () => {
   const result = robots();
@@ -27,5 +29,15 @@ describe("robots.txt", () => {
 
   it("lists both sitemaps on the canonical origin", () => {
     assert.deepEqual(result.sitemap, ["https://ypnus.com/sitemap.xml", "https://ypnus.com/local-seo-sitemap.xml"]);
+  });
+
+  it("lists public tools and cities exactly once across the sitemaps", async () => {
+    const main = sitemap().map(({ url }) => url);
+    const cities = [...(await localSitemap().text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+    const all = [...main, ...cities];
+    assert.equal(new Set(all).size, all.length);
+    assert.ok(main.includes("https://ypnus.com/check-zip"));
+    assert.ok(cities.includes("https://ypnus.com/mortgage-broker/fresno-ca"));
+    assert.ok(cities.includes("https://ypnus.com/mortgage-broker/clovis-ca"));
   });
 });

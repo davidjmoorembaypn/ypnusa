@@ -1,0 +1,52 @@
+name: ZIP code market data
+
+# Downloads three U.S. Census Bureau ACS 2019-2023 5-year tables (median home value, median
+# household income, housing tenure) and builds src/lib/geo/zip-market-data.generated.ts with
+# scripts/build-zip-market-data.mjs, then commits it to the same branch. Runs on branches only,
+# never main: the data lands in a pull request first. A commit made with GITHUB_TOKEN does not
+# trigger workflows, so this cannot loop.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - scripts/build-zip-market-data.mjs
+      - .github/workflows/zip-market-data.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zip-market-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download ACS tables
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/acs
+          base=https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/5YRData
+          for t in b25077 b19013 b25003; do
+            curl -fsSL --retry 4 --retry-delay 10 -o "/tmp/acs/acsdt5y2023-$t.dat" "$base/acsdt5y2023-$t.dat"
+            ls -la "/tmp/acs/acsdt5y2023-$t.dat"
+          done
+      - run: node scripts/build-zip-market-data.mjs /tmp/acs
+      - name: Commit the data
+        run: |
+          set -euo pipefail
+          git add src/lib/geo/zip-market-data.generated.ts
+          if git diff --cached --quiet; then
+            echo "No data changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Build ZIP code market data from Census ACS 2019-2023"
+          git push

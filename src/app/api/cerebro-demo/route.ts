@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { runBorrowerDemo } from "@/lib/ai/borrower-demo";
+import { DEMO_MAX_TURNS, runBorrowerDemo } from "@/lib/ai/borrower-demo";
 import { isRecord, jsonError, logApiError, parseJsonBody } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
@@ -8,17 +8,17 @@ export const dynamic = "force-dynamic";
 
 const REASON_MESSAGE: Record<string, { status: number; message: string }> = {
   invalid: { status: 400, message: "That message couldn't be sent. Try a shorter question." },
-  too_many_turns: { status: 400, message: "That's the end of the live demo." },
+  too_many_turns: { status: 400, message: "That's the end of this conversation. Start a new one to try another borrower." },
   daily_cap: { status: 429, message: "The live demo is busy today. Tap one of the sample borrowers to see how it works." },
   unavailable: { status: 503, message: "The live demo isn't answering right now. Tap one of the sample borrowers to see how it works." },
 };
 
 /** "Try Cerebro live" on the homepage (src/lib/ai/borrower-demo.ts). Stores nothing. */
 export async function POST(request: Request) {
-  // One full demo (3 borrower messages) per visitor per hour.
+  // About three full demos (DEMO_MAX_TURNS borrower messages each) per visitor per hour.
   const hourly = enforceRateLimit(request, {
     scope: "cerebro-demo-hour",
-    limit: 3,
+    limit: DEMO_MAX_TURNS * 3,
     windowMs: 60 * 60_000,
     message: "That's the live demo for this hour. Check your ZIP code above to see what Cerebro can do for you.",
   });

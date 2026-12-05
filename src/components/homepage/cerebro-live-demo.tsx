@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { track } from "@/lib/track";
 
 /** Mirrors DEMO_MAX_TURNS in src/lib/ai/borrower-demo.ts (the server enforces it too). */
-const MAX_TURNS = 3;
+const MAX_TURNS = 10;
 const MAX_CHARS = 400;
 
 interface Turn {
@@ -93,6 +93,16 @@ export function CerebroLiveDemo() {
   const asked = turns.filter((turn) => turn.role === "user").length;
   const finished = (asked >= MAX_TURNS && !sending) || sample;
   const score = readinessScore(handoff);
+
+  function startOver() {
+    setTurns([]);
+    setHandoff({});
+    setFollowUp("");
+    setDraft("");
+    setError("");
+    setSample(false);
+    track("cerebro_live_demo_restart", { sample });
+  }
 
   function showSample(scenario: Scenario) {
     setTurns([
@@ -208,6 +218,13 @@ export function CerebroLiveDemo() {
               >
                 Want Cerebro qualifying borrowers like this 24/7 in your ZIP code? Check your ZIP above →
               </a>
+              <button
+                type="button"
+                onClick={startOver}
+                className="mt-3 block min-h-11 rounded-full border border-emerald-400 bg-white px-4 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-100"
+              >
+                {sample ? "Try the live demo again" : "Start a new conversation"}
+              </button>
             </div>
           ) : (
             <form
@@ -225,7 +242,7 @@ export function CerebroLiveDemo() {
                 value={draft}
                 maxLength={MAX_CHARS}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder="Type a borrower question…"
+                placeholder={asked ? "Reply as the borrower…" : "Type a borrower question…"}
                 disabled={sending}
                 className="min-h-11 min-w-0 flex-1 rounded-full border border-slate-300 px-4 text-sm text-slate-900 focus:border-violet-500 focus:outline-none"
               />

@@ -31,7 +31,7 @@ import { executeLocalSeoTool, LOCAL_SEO_TOOL_NAMES, LOCAL_SEO_TOOLS } from "./lo
 import { getAiProvider, type AiToolCall, type AiToolDefinition } from "./provider";
 import { rateLimit } from "@/lib/rate-limit";
 import { reviewSite } from "@/lib/website-seo/autopilot-review";
-import { cleanPlace, contextForUser, readLastWebsiteCheck, saveWebsiteCheck, storedReport, updateWebsiteCheck } from "@/lib/website-seo/officer";
+import { cleanPlace, contextForUser, readLastWebsiteCheck, saveAutopilotReview, saveWebsiteCheck, storedReport } from "@/lib/website-seo/officer";
 import { fetchPageSpeed, runWebsiteCheck, WebsiteCheckError } from "@/lib/website-seo/run";
 import {
   buildAutopilotRunRecord,
@@ -348,7 +348,7 @@ async function reviewWebsiteForOfficer(call: AiToolCall, ctx: MloToolContext): P
   }
   if (!report) return JSON.stringify({ error: "no_site_yet", next: "Ask for their website address and call run_website_autopilot again with url." });
   const review = await reviewSite({ report, context, leadGoal, provider: getAiProvider(), quick: true, timeoutMs: 18_000 });
-  updateWebsiteCheck(ctx.userId, { autopilotReview: review, autopilotReviewedAt: new Date().toISOString() });
+  saveAutopilotReview(ctx.userId, review);
   return JSON.stringify({
     site: review.url,
     score: review.score,

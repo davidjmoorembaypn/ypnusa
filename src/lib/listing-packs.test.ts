@@ -96,6 +96,8 @@ describe("Cerebro's done-for-you listing packs", () => {
     const withSat = [...weekdays, { dow: 6, startMin: 17 * 60, endMin: 20 * 60 }];
     assert.equal(hoursFromWindows(withSat, "America/Los_Angeles", summer), "Mon-Fri 9 AM-5 PM, Sat 10 AM-1 PM");
     assert.equal(hoursFromWindows(weekdays, undefined, summer), "By appointment", "UTC hours are never pasted as local hours");
+    // Monday 00:00-08:00 UTC is Sunday 5 PM to Monday 1 AM in Los Angeles in summer.
+    assert.equal(hoursFromWindows([{ dow: 1, startMin: 0, endMin: 8 * 60 }], "America/Los_Angeles", summer), "Mon 12 AM-1 AM, Sun 5 PM-12 AM");
     assert.equal(hoursFromWindows([], "America/New_York", summer), "By appointment");
     assert.equal(hoursFromWindows(weekdays, "Not/AZone", summer), "By appointment");
   });

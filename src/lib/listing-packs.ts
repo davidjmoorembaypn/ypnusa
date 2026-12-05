@@ -89,10 +89,18 @@ export function hoursFromWindows(
     if (!(window.endMin > window.startMin)) continue;
     const local = toLocal(window.dow, window.startMin, timeZone, now);
     if (!local) return "By appointment";
-    const start = local.minutes;
-    const end = Math.min(24 * 60, start + (window.endMin - window.startMin));
-    const current = byDay.get(local.dow);
-    byDay.set(local.dow, current ? { start: Math.min(current.start, start), end: Math.max(current.end, end) } : { start, end });
+    // A window that runs past local midnight continues on the next day.
+    let day = local.dow;
+    let start = local.minutes;
+    let remaining = window.endMin - window.startMin;
+    while (remaining > 0) {
+      const end = Math.min(24 * 60, start + remaining);
+      const current = byDay.get(day);
+      byDay.set(day, current ? { start: Math.min(current.start, start), end: Math.max(current.end, end) } : { start, end });
+      remaining -= end - start;
+      day = (day + 1) % 7;
+      start = 0;
+    }
   }
   if (!byDay.size) return "By appointment";
   // Monday first, Sunday last, the way listing forms show the week.

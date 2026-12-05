@@ -7,7 +7,7 @@ import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/h
 import { generateId } from "@/lib/id";
 import { rateLimit } from "@/lib/rate-limit";
 import { AREA_CHANGE_TYPE, AREA_LABEL, reviewSite, storedReview } from "@/lib/website-seo/autopilot-review";
-import { cleanPlace, contextForUser, readLastWebsiteCheck, saveWebsiteCheck, updateWebsiteCheck } from "@/lib/website-seo/officer";
+import { cleanPlace, contextForUser, readLastWebsiteCheck, saveAutopilotReview, saveWebsiteCheck } from "@/lib/website-seo/officer";
 import { runWebsiteCheck, WebsiteCheckError } from "@/lib/website-seo/run";
 import { getWordPressAutopilotStatus } from "@/lib/wordpress";
 import type { AutopilotRunRecord } from "@/lib/types";
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     const report = await runWebsiteCheck(url, { mode: "full", context });
     saveWebsiteCheck(session.sub, { url: report.url, city: place.city, state: place.state, report, email: session.email });
     const review = await reviewSite({ report, context, leadGoal, provider: getAiProvider() });
-    updateWebsiteCheck(session.sub, { autopilotReview: review, autopilotReviewedAt: new Date().toISOString() });
+    saveAutopilotReview(session.sub, review);
 
     const now = new Date().toISOString();
     const run: AutopilotRunRecord = {

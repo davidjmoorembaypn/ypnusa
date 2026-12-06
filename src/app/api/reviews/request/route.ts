@@ -8,7 +8,8 @@ import {
 
 function isAuthorized(request: Request): boolean {
   const secret = process.env.REVIEW_REQUEST_API_SECRET?.trim();
-  if (!secret) return process.env.NODE_ENV !== "production";
+  // No secret configured means no caller is trusted, in every environment.
+  if (!secret) return false;
   const provided = request.headers.get("authorization") ?? "";
   return safeEqual(provided, `Bearer ${secret}`);
 }

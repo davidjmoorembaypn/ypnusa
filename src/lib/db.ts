@@ -1325,10 +1325,12 @@ const BADGE_TOUCH_INTERVAL_MS = 24 * 60 * 60 * 1000;
  * per officer (the first sighting, a new host, or a day-old last-seen time), so a busy
  * website showing the badge doesn't turn every image request into a disk write.
  */
-export function recordBadgeSeen(userId: string, host: string, now = new Date()): void {
+export function recordBadgeSeen(userId: string, host: string, now = new Date(), options: { replace?: boolean } = {}): void {
+  const bare = (value: string | undefined) => value?.toLowerCase().replace(/^www\./, "");
   const existing = readMarketingKit(userId);
   if (
-    existing?.badgeHost === host &&
+    existing?.badgeHost !== undefined &&
+    bare(existing.badgeHost) === bare(host) &&
     existing.badgeLastSeenAt &&
     now.getTime() - Date.parse(existing.badgeLastSeenAt) < BADGE_TOUCH_INTERVAL_MS
   ) {
@@ -1341,7 +1343,10 @@ export function recordBadgeSeen(userId: string, host: string, now = new Date()):
       db.marketingKits.push(kit);
     }
     const iso = now.toISOString();
-    if (!kit.badgeHost) {
+    // `replace`: the caller knows this host is the officer's own website, so it wins over an
+    // earlier sighting that was only ever taken from a Referer header.
+    // example.com and www.example.com are one website: neither replaces the other.
+    if (!kit.badgeHost || (options.replace && bare(kit.badgeHost) !== bare(host))) {
       kit.badgeHost = host;
       kit.badgeFirstSeenAt = iso;
     }

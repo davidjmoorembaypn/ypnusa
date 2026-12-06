@@ -45,6 +45,16 @@ export function rateLimit(
   return { ok: true, retryAfter: 0 };
 }
 
+/** Whether `key` still has room in its window, without counting a request against it. */
+export function rateLimitHasRoom(key: string, limit: number): { ok: boolean; retryAfter: number } {
+  const now = Date.now();
+  const existing = buckets.get(key.trim() || "unknown");
+  if (!existing || existing.resetAt <= now) return { ok: true, retryAfter: 0 };
+  const safeLimit = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 1;
+  if (existing.count >= safeLimit) return { ok: false, retryAfter: Math.ceil((existing.resetAt - now) / 1000) };
+  return { ok: true, retryAfter: 0 };
+}
+
 /**
  * Fixed-window guard for a route: returns a 429 envelope when the caller is
  * over budget, or `null` to continue.

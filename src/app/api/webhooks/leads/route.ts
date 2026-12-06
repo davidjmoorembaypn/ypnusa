@@ -4,7 +4,7 @@ import {
   jsonError,
   jsonOk,
   parseJsonBody,
-  requireSecret,
+  requireLeadWebhookSecret,
 } from "@/lib/http";
 import { partnerConsentTime } from "@/lib/consent";
 import { generateId } from "@/lib/id";
@@ -39,7 +39,7 @@ interface InboundLeadPayload {
 }
 
 export async function POST(request: Request) {
-  const unauthorized = requireSecret(request);
+  const unauthorized = requireLeadWebhookSecret(request);
   if (unauthorized) return unauthorized;
 
   const limited = enforceRateLimit(request, {

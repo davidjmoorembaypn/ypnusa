@@ -2,7 +2,7 @@ import { appendAnalytics, appendPropertyEvaluation } from "@/lib/db";
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
 import { generateId } from "@/lib/id";
 import { calculatePropertyEquity } from "@/lib/property-equity";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, rateLimit } from "@/lib/rate-limit";
 import { isValidZip } from "@/lib/territory";
 import type { PropertyEvaluationRecord } from "@/lib/types";
 import { isValidEmail, optionalText, roundedAmount } from "@/lib/validation";
@@ -12,6 +12,10 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
+    const TOO_MANY = "Too many requests — please wait before trying again.";
+    const early = enforceRateLimit(request, { scope: "property", limit: 30, message: TOO_MANY });
+    if (early) return early;
+
     const parsed = await parseJsonBody(request);
     if (!parsed.ok) return jsonError(parsed.error, 400, parsed.code);
     if (!isRecord(parsed.data)) {
@@ -20,12 +24,18 @@ export async function POST(request: Request) {
 
     const body = parsed.data;
     const wantsContact = body.contactConsent === true;
-    const limited = enforceRateLimit(request, {
-      scope: `property:${wantsContact ? "lead" : "estimate"}`,
-      limit: wantsContact ? 5 : 20,
-      message: "Too many requests — please wait before trying again.",
-    });
+    // A saved request is a stored lead, so it gets an hourly allowance per caller and one
+    // ceiling for all callers; a plain estimate stores nothing and keeps the per-minute limit.
+    const limited = wantsContact
+      ? enforceRateLimit(request, { scope: "property:lead", limit: 5, windowMs: 60 * 60_000, message: TOO_MANY })
+      : enforceRateLimit(request, { scope: "property:estimate", limit: 20, message: TOO_MANY });
     if (limited) return limited;
+    if (wantsContact) {
+      const overall = rateLimit("property:lead:all", 60, 60 * 60_000);
+      if (!overall.ok) {
+        return jsonError(TOO_MANY, 429, "RATE_LIMITED", { headers: { "Retry-After": String(overall.retryAfter) } });
+      }
+    }
 
     const zip = optionalText(body.zip, 5);
     const estimatedHomeValueUsd = roundedAmount(body.estimatedHomeValueUsd);

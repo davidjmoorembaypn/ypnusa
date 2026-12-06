@@ -2,7 +2,7 @@ import { addDemoRequestDetails, appendAnalytics, appendDemoRequest } from "@/lib
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
 import { generateId } from "@/lib/id";
 import { LEAD_MESSAGE_MAX_LENGTH } from "@/lib/lead-sources";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, rateLimit } from "@/lib/rate-limit";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { isValidZip, normalizeZip } from "@/lib/territory";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
@@ -126,6 +126,13 @@ async function handlePost(request: Request) {
       message: "Too many requests — please slow down and try again shortly.",
     });
     if (limited) return limited;
+    // One ceiling for all callers: each request stores a record and emails the owner.
+    const overall = rateLimit("demo:all", 120, 60 * 60_000);
+    if (!overall.ok) {
+      return jsonError("We're getting a lot of requests right now. Please try again in a little while.", 429, "RATE_LIMITED", {
+        headers: { "Retry-After": String(overall.retryAfter) },
+      });
+    }
 
     const parsed = await parseJsonBody(request);
     if (!parsed.ok) {
@@ -208,7 +215,13 @@ async function handlePost(request: Request) {
     // The requester's demo is self-serve: one automatic email with the demo and the free
     // sign-up link, straight away. Not awaited and never fails the request.
     const isDemo = isDemoRequestSource(record.source);
-    if (isDemo) void sendDemoEmail(record.id);
+    // One demo email per address a day: the form can't prove the sender owns the address, so a
+    // repeat submit must not mail the same person again.
+    const demoEmailed = isDemo && rateLimit(`demo-email:${record.workEmail.toLowerCase()}`, 1, 24 * 60 * 60_000).ok;
+    if (demoEmailed) void sendDemoEmail(record.id);
+    const demoNote = demoEmailed
+      ? "Your self-serve demo is on its way to your inbox."
+      : "We already emailed your self-serve demo today; you can also open it from this page.";
 
     // Not awaited: this replaces what WordPress's WP Mail SMTP plugin did for
     // WPForms submissions, and must never delay or fail the visitor's response —
@@ -227,7 +240,7 @@ async function handlePost(request: Request) {
         ${record.monthlyLeadVolume ? `<p>Team size: ${escapeHtml(record.monthlyLeadVolume)}</p>` : ""}
         ${record.message ? `<p>Message:</p><p style="white-space:pre-wrap">${escapeHtml(record.message)}</p>` : ""}
         <p>Source: ${escapeHtml(record.source ?? "marketing_site")}</p>
-        ${isDemo ? "<p>They were emailed the self-serve demo and free sign-up link automatically. Nothing to do unless they reply.</p>" : ""}
+        ${demoEmailed ? "<p>They were emailed the self-serve demo and free sign-up link automatically. Nothing to do unless they reply.</p>" : isDemo ? "<p>This address already got the demo email today, so it was not sent again.</p>" : ""}
       `,
     });
 
@@ -240,10 +253,10 @@ async function handlePost(request: Request) {
       message:
         territory && !territory.available
           ? isDemo
-            ? "You're on the waitlist for that ZIP code. Your self-serve demo is on its way to your inbox."
+            ? `You're on the waitlist for that ZIP code. ${demoNote}`
             : "We've logged your request and added you to the waitlist for that territory."
           : isDemo
-            ? "Your self-serve demo is on its way to your inbox. This does not reserve a ZIP code; it locks only when you start a paid plan."
+            ? `${demoNote} This does not reserve a ZIP code; it locks only when you start a paid plan.`
           : !zip && record.source && Object.hasOwn(NO_ZIP_REPLIES, record.source)
             ? NO_ZIP_REPLIES[record.source]
             : "Your inquiry is saved. This does not reserve a ZIP code. Availability and paid-plan activation must be confirmed before exclusivity begins.",

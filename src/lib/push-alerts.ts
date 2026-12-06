@@ -1,6 +1,7 @@
 import { HOUSE_OFFICER_ID } from "./crm";
 import { readDb } from "./db";
 import { queuePushToUser, type PushAlert } from "./push";
+import { rateLimit } from "./rate-limit";
 import { scoreLead } from "./scoring/lead-score";
 
 /**
@@ -49,6 +50,9 @@ export function alertOfficerOfLead(input: { loId: string; borrowerLeadId: string
 
 /** A borrower started chatting on the officer's own page. */
 export function alertOfficerOfNewChat(officerUserId: string, sessionId: string): void {
+  // Anyone can open a chat on an officer's public page, so new-chat alerts are bounded per
+  // officer: a burst of chats still shows in Live chats, it just doesn't buzz the phone each time.
+  if (!rateLimit(`new-chat-alert:${officerUserId}`, 6, 10 * 60_000).ok) return;
   alert(officerUserId, {
     title: "New chat on your page",
     body: "A borrower is chatting with Cerebro. Open Live chats to read or take over.",

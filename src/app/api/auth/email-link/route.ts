@@ -1,4 +1,5 @@
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
+import { enforceRateLimit, rateLimit } from "@/lib/rate-limit";
 import { getSiteOrigin } from "@/lib/request-host";
 import { sendSignInEmail } from "@/lib/sign-in-email";
 
@@ -11,6 +12,18 @@ export const dynamic = "force-dynamic";
  * way so the form can't be used to find out who has an account.
  */
 export async function POST(request: Request) {
+  // The per-email cap in issueLoginToken stops one inbox being flooded; these stop one caller
+  // (or many) from using the form to mail a long list of other people's addresses.
+  const TOO_MANY = "Too many sign-in requests. Please wait a little and try again.";
+  const limited =
+    enforceRateLimit(request, { scope: "auth-email-link", limit: 5, message: TOO_MANY }) ??
+    enforceRateLimit(request, { scope: "auth-email-link-hour", limit: 20, windowMs: 60 * 60_000, message: TOO_MANY });
+  if (limited) return limited;
+  const overall = rateLimit("auth-email-link:all", 300, 60 * 60_000);
+  if (!overall.ok) {
+    return jsonError(TOO_MANY, 429, "RATE_LIMITED", { headers: { "Retry-After": String(overall.retryAfter) } });
+  }
+
   try {
     const parsed = await parseJsonBody(request);
     if (!parsed.ok) return jsonError(parsed.error, 400, parsed.code);

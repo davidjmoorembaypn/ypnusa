@@ -225,7 +225,15 @@ export function AssistantChat(props: {
         return;
       }
       if (res.status === 429) {
-        pushBubble("system", "You're sending messages a little fast — give it a few seconds, then tap Retry.");
+        // A long Retry-After is a daily or hourly allowance, not a burst limit: say what the server said.
+        const retryAfter = Number(res.headers.get("retry-after"));
+        const longWait = Number.isFinite(retryAfter) && retryAfter > 120;
+        pushBubble(
+          "system",
+          longWait && body && !body.ok && body.error
+            ? body.error
+            : "You're sending messages a little fast — give it a few seconds, then tap Retry.",
+        );
         setLastFailed(message);
         return;
       }

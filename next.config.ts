@@ -12,6 +12,7 @@ import wpPages from "./src/content/wp-import/pages.json";
 import wpPosts from "./src/content/wp-import/posts.json";
 import augustBatchJson from "./src/content/august-batch-redirects.json";
 import duplicatePostRedirects from "./src/content/duplicate-post-redirects.json";
+import bookLinks from "./src/content/book-links.json";
 // Posts folded into a stronger post: the 2026-08-07 batch plus later duplicates.
 const augustBatchRedirects: Record<string, string> = { ...augustBatchJson, ...duplicatePostRedirects };
 
@@ -158,6 +159,37 @@ function toFinalDestination(redirect: Redirect): Redirect {
 }
 
 /**
+ * Short links printed in "The AI Real Estate Advantage" (ypnus.com/book-ch1, /book-bonus, ...).
+ * Each goes to the page its chapter talks about, tagged so Google Analytics shows which
+ * chapter sent the reader (source "book", medium "print", content = the chapter). Temporary
+ * (307) on purpose: the book is in print for years, and a browser caches a 308 forever, so a
+ * 307 lets a destination change later. Destinations live in src/content/book-links.json; any
+ * other /book-<something> lands on the reader tools list on /book instead of a 404.
+ */
+function bookLinkDestination(target: string, content: string): string {
+  const [path, hash] = target.split("#");
+  const query = new URLSearchParams({
+    utm_source: "book",
+    utm_medium: "print",
+    utm_campaign: bookLinks.campaign,
+  }).toString();
+  // utm_content is appended by hand: for the catch-all it is the ":slug" placeholder, which
+  // URLSearchParams would percent-encode.
+  return `${path}?${query}&utm_content=${content}${hash ? `#${hash}` : ""}`;
+}
+
+function bookLinkRedirects(): Redirect[] {
+  return [
+    ...Object.entries(bookLinks.links as Record<string, string>).map(([slug, target]) => ({
+      source: `/book-${slug}`,
+      destination: bookLinkDestination(target, slug),
+      permanent: false,
+    })),
+    { source: "/book-:slug([a-z0-9-]+)", destination: bookLinkDestination(bookLinks.hub, ":slug"), permanent: false },
+  ];
+}
+
+/**
  * WordPress also served every post at the site root ("/<slug>/"), and Google picked
  * those root addresses as the canonical copy of many posts. They now 404, so send each
  * one to its /blog page in one hop. Skips slugs that are already a page, a route folder
@@ -225,6 +257,7 @@ const nextConfig: NextConfig = {
       { source: "/privacy", destination: "/privacy-policy", permanent: true },
       // Marketing copy names the book "/the-book"; its canonical page is /book.
       { source: "/the-book", destination: "/book", permanent: true },
+      ...bookLinkRedirects(),
       // Migrated from ypnus.com's WordPress (docs/AWS_MIGRATION.md item 1): duplicate
       // post URLs redirecting to their canonical post, plus the handful of page slugs
       // remapped or dropped in favor of an existing native page. See

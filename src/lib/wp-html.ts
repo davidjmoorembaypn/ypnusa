@@ -14,6 +14,8 @@ import mediaManifest from "@/content/wp-import/media-manifest.json";
 import postsData from "@/content/wp-import/posts.json";
 import redirectsData from "@/content/wp-import/redirects.json";
 import consolidatedData from "@/content/consolidated-pages.json";
+import augustBatchData from "@/content/august-batch-redirects.json";
+import duplicatePostData from "@/content/duplicate-post-redirects.json";
 
 /** Hosts that are this site. app.ypnus.com now 301s to ypnus.com. */
 const SAME_SITE_HOSTS = new Set(["ypnus.com", "www.ypnus.com", "app.ypnus.com"]);
@@ -40,6 +42,12 @@ const POST_SLUGS: ReadonlySet<string> = new Set((postsData as { slug: string }[]
 /** WordPress-era redirects (old slug -> current path), applied to links so they skip the 308 hop. */
 const LINK_REDIRECTS = redirectsData as Readonly<Record<string, string>>;
 
+/**
+ * Posts folded into a stronger post (old slug -> the post that replaced it). /blog/<old slug> is
+ * a redirect in next.config.ts, which reads these same two files.
+ */
+const MERGED_POSTS: Readonly<Record<string, string>> = { ...augustBatchData, ...duplicatePostData };
+
 /** Resolve an internal path to where it really lives now: no .html, no redirect hop, posts under /blog. */
 function resolveInternalPath(input: string): string {
   let path = (PATH_REWRITES[input] ?? input).replace(/\.html?$/i, "") || "/";
@@ -49,8 +57,10 @@ function resolveInternalPath(input: string): string {
     path = next.length > 1 ? next.replace(/\/+$/, "") : next;
   }
   const single = /^\/([a-z0-9-]+)$/i.exec(path);
-  if (single && POST_SLUGS.has(single[1])) return `/blog/${single[1]}`;
-  return path;
+  if (single && POST_SLUGS.has(single[1])) path = `/blog/${single[1]}`;
+  const post = /^\/blog\/([a-z0-9-]+)$/i.exec(path);
+  const merged = post ? MERGED_POSTS[post[1]] : undefined;
+  return merged ? `/blog/${merged}` : path;
 }
 
 /** The WordPress banner that was never migrated (404 on every page that used it). */

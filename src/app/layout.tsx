@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Script from "next/script";
+import { preconnect } from "react-dom";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { businessEntityJsonLd } from "@/lib/business-profile";
 import { FOUNDER_ID } from "@/lib/seo";
@@ -90,6 +91,15 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Resource hints only for origins this page actually loads (same gate as the scripts
+  // below), so a build with GA4/Clarity off doesn't open connections to nothing.
+  // React/Next hoist these into <head> wherever they're called during render.
+  if (GA_ID) {
+    preconnect("https://www.googletagmanager.com");
+    preconnect("https://www.google-analytics.com");
+  }
+  if (CLARITY_ID) preconnect("https://www.clarity.ms");
+
   return (
     <html
       lang="en"

@@ -81,8 +81,11 @@ const securityHeaders = [
     value: "strict-origin-when-cross-origin",
   },
   {
+    // payment/usb/interest-cohort/browsing-topics: confirmed unused anywhere in this app
+    // (no Payment Request API, no WebUSB, and explicit opt-out of the Topics API, which
+    // matters for a regulated mortgage marketing site).
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()",
   },
   {
     // Belt-and-suspenders: hPanel/LiteSpeed should also force HTTPS + HSTS at
@@ -90,6 +93,32 @@ const securityHeaders = [
     // silently serves plain HTTP if that toggle is ever missed or reset.
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
+  },
+  {
+    // same-origin is safe here: Google Calendar OAuth is a full-page redirect
+    // (src/lib/google-signin.ts), not a popup+window.opener flow, and the one
+    // window.open() in the app (src/components/marketing-kit/linkedin-articles.tsx)
+    // already passes "noopener", so nothing relies on window.opener.
+    key: "Cross-Origin-Opener-Policy",
+    value: "same-origin",
+  },
+  {
+    // same-origin is safe here: the /embed/* widgets are embedded as <iframe src="...">
+    // (src/lib/embed-branding.ts), never loaded cross-origin as a <script>, <img> or
+    // <link> subresource, which is the only thing this header restricts — it does not
+    // affect who can frame this origin (that's frame-ancestors, set per-route above).
+    key: "Cross-Origin-Resource-Policy",
+    value: "same-origin",
+  },
+  {
+    // Legacy Flash/PDF cross-domain policy file hardening; this app serves neither, so
+    // this just closes a path that would otherwise fall back to a permissive default.
+    key: "X-Permitted-Cross-Domain-Policies",
+    value: "none",
+  },
+  {
+    key: "X-DNS-Prefetch-Control",
+    value: "on",
   },
 ];
 

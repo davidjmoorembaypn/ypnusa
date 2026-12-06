@@ -1,4 +1,5 @@
 import { track } from "@/lib/track";
+import { websiteCheckPartnerCode } from "@/lib/website-check-campaign";
 
 /**
  * The MLO acquisition funnel, in order. These are the only funnel event names
@@ -23,7 +24,7 @@ export type FunnelEventName = (typeof FUNNEL_EVENTS)[number];
 
 export type FunnelParams = Record<string, string | number | boolean>;
 
-const SIGNUP_ENTRIES = ["home", "guide", "topic", "product", "zip"] as const;
+const SIGNUP_ENTRIES = ["home", "guide", "topic", "product", "zip", "website_check"] as const;
 export type SignupEntry = (typeof SIGNUP_ENTRIES)[number];
 
 export function parseSignupEntry(value: string | null): SignupEntry | undefined {
@@ -31,7 +32,7 @@ export function parseSignupEntry(value: string | null): SignupEntry | undefined 
 }
 
 /** Only these keys may leave the browser or server on a funnel event. */
-const ALLOWED_KEYS = new Set(["source", "method", "page_type", "path", "plan", "checkout", "step", "billing_reason"]);
+const ALLOWED_KEYS = new Set(["source", "method", "page_type", "path", "plan", "checkout", "step", "billing_reason", "partner"]);
 const MAX_VALUE_LENGTH = 80;
 /** Looks like an email, or a phone/account-length digit run: never send. */
 const PERSONAL_DATA = /@|\d{7,}/;
@@ -46,6 +47,11 @@ export function sanitizeFunnelParams(params?: Record<string, unknown>): FunnelPa
   if (!params) return clean;
   for (const [key, raw] of Object.entries(params)) {
     if (!ALLOWED_KEYS.has(key)) continue;
+    if (key === "partner") {
+      const code = websiteCheckPartnerCode(raw);
+      if (code) clean.partner = code;
+      continue;
+    }
     if (typeof raw === "boolean" || (typeof raw === "number" && Number.isFinite(raw))) {
       clean[key] = raw;
       continue;

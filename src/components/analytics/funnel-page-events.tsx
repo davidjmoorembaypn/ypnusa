@@ -3,6 +3,12 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { isFunnelEvent, landingPageType, parseSignupEntry, trackFunnel } from "@/lib/funnel-events";
+import {
+  WEBSITE_CHECK_PATH,
+  WEBSITE_CHECK_SIGNUP_PARTNER,
+  websiteCheckPartnerFromCampaign,
+  websiteCheckPartnerFromSignup,
+} from "@/lib/website-check-campaign";
 
 /**
  * Site-wide funnel events, mounted once in the root layout:
@@ -17,16 +23,27 @@ export function FunnelPageEvents() {
 
   useEffect(() => {
     if (!pathname) return;
-    const pageType = landingPageType(pathname);
-    if (pageType) trackFunnel("landing_view", { page_type: pageType, path: pathname });
-
     const url = new URL(window.location.href);
+    const pageType = landingPageType(pathname);
+    if (pageType) {
+      trackFunnel("landing_view", {
+        page_type: pageType,
+        path: pathname,
+        partner: pathname === WEBSITE_CHECK_PATH ? websiteCheckPartnerFromCampaign(url.searchParams) : undefined,
+      });
+    }
+
     if (url.searchParams.get("signup") === "1" || (pathname === "/onboarding" && url.searchParams.has("signup_entry"))) {
       if (url.searchParams.get("signup") === "1") {
-        trackFunnel("signup_complete", { source: parseSignupEntry(url.searchParams.get("signup_entry")) ?? "account", path: pathname });
+        trackFunnel("signup_complete", {
+          source: parseSignupEntry(url.searchParams.get("signup_entry")) ?? "account",
+          path: pathname,
+          partner: websiteCheckPartnerFromSignup(url.searchParams),
+        });
       }
       url.searchParams.delete("signup");
       url.searchParams.delete("signup_entry");
+      url.searchParams.delete(WEBSITE_CHECK_SIGNUP_PARTNER);
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
     }
   }, [pathname]);
@@ -40,6 +57,7 @@ export function FunnelPageEvents() {
       trackFunnel(name, {
         source: target.getAttribute("data-funnel-source") ?? "link",
         method: target.getAttribute("data-funnel-method"),
+        partner: target.getAttribute("data-funnel-partner"),
         path: window.location.pathname,
       });
     }

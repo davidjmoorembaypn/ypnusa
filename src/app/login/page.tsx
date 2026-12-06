@@ -8,6 +8,8 @@ import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { googleSignInConfigured } from "@/lib/google-signin";
 import { safeNextPath } from "@/lib/email-login";
 import { parseSignupEntry } from "@/lib/funnel-events";
+import { MARKETING_SITE_URL } from "@/lib/site";
+import { websiteCheckPartnerFromSignup } from "@/lib/website-check-campaign";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -35,7 +37,9 @@ export default async function LoginPage({
   const errorMessage = errorKey ? ERROR_MESSAGES[errorKey] : undefined;
 
   const isSignup = next === "/onboarding" || next.startsWith("/onboarding?");
-  const signupSource = isSignup ? parseSignupEntry(new URL(next, "https://ypnus.com").searchParams.get("signup_entry")) ?? "account" : undefined;
+  const signupParams = isSignup ? new URL(next, MARKETING_SITE_URL).searchParams : null;
+  const signupSource = signupParams ? parseSignupEntry(signupParams.get("signup_entry")) ?? "account" : undefined;
+  const signupPartner = signupParams ? websiteCheckPartnerFromSignup(signupParams) : undefined;
 
   // Already signed in (for example coming back from Stripe checkout): go straight on, no second sign-in.
   if (!errorKey && (await getSession())) redirect(next);
@@ -83,7 +87,7 @@ export default async function LoginPage({
       )}
       {showGoogle && (
         <>
-          <GoogleSignInButton next={next} signupSource={signupSource} />
+          <GoogleSignInButton next={next} signupSource={signupSource} signupPartner={signupPartner} />
           <div className="mt-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
             <span className="h-px flex-1 bg-slate-200" />
             or use any email
@@ -91,7 +95,7 @@ export default async function LoginPage({
           </div>
         </>
       )}
-      <EmailLoginForm next={next} signupSource={signupSource} />
+      <EmailLoginForm next={next} signupSource={signupSource} signupPartner={signupPartner} />
       {isSignup && (
         <p className="mt-3 text-xs leading-5 text-slate-500">
           After you sign up we may send a few short emails about getting started. Every one has an unsubscribe link.

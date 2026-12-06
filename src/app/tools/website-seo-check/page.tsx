@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiloNav } from "@/components/silo-nav";
-import { WebsiteSeoCheck } from "@/components/website-seo/website-seo-check";
+import { PublicWebsiteSeoCheck } from "@/components/website-seo/public-website-seo-check";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
-import { FREE_SIGNUP_HREF } from "@/lib/checkout";
 import { serializeJsonLd } from "@/lib/local-seo";
 import { faqJsonLd } from "@/lib/seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
-
-const PATH = "/tools/website-seo-check";
+import { WEBSITE_CHECK_PATH as PATH } from "@/lib/website-check-campaign";
 
 export async function generateMetadata(): Promise<Metadata> {
   const url = `${MARKETING_SITE_URL}${PATH}`;
@@ -86,29 +84,7 @@ export default function WebsiteSeoCheckToolPage() {
           <p className="mt-3 text-sm text-white/60">No login needed. We only read your public page.</p>
         </header>
 
-        <WebsiteSeoCheck
-          endpoint="/api/tools/website-seo-check"
-          source="public"
-          askPlace
-          unlockHref={FREE_SIGNUP_HREF}
-          unlockLabel="Create a free account to get it"
-        />
-
-        <section className="mx-auto mt-12 max-w-3xl rounded-3xl border border-white/15 bg-white/5 p-6 text-center">
-          <h2 className="text-2xl font-semibold">Get the full check, free</h2>
-          <p className="mt-3 text-white/80">
-            A free YPN USA account adds broken-link, sitemap and robots.txt checks, matches your site against your own
-            name, NMLS ID and phone, saves your results, and writes the paste-in fixes with your details.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-            <Link href={FREE_SIGNUP_HREF} className="inline-flex rounded-full bg-white px-6 py-3 font-bold text-[#17152f]">
-              Create my free account
-            </Link>
-            <Link href="/pricing" className="inline-flex rounded-full border border-white/25 px-6 py-3 font-semibold text-white/85 hover:bg-white/10">
-              See plans →
-            </Link>
-          </div>
-        </section>
+        <PublicWebsiteSeoCheck />
 
         <section className="mx-auto mt-12 max-w-3xl">
           <h2 className="text-2xl font-semibold">Questions</h2>

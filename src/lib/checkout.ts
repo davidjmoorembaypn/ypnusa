@@ -1,6 +1,7 @@
 import { marketingUrl } from "@/lib/site";
 import type { CurrentPaidTierId, PricingTierId } from "@/lib/pricing";
 import type { SignupEntry } from "@/lib/funnel-events";
+import { WEBSITE_CHECK_SIGNUP_PARTNER, websiteCheckPartnerCode } from "@/lib/website-check-campaign";
 
 /**
  * Resolves where a pricing CTA should actually send someone.
@@ -66,9 +67,11 @@ function configuredPaymentLink(tier: PricingTierId): string | null {
 export const FREE_SIGNUP_HREF = "/login?next=%2Fonboarding";
 
 /** Keep the marketing entry point in the existing post-login destination. */
-export function freeSignupHref(entry: SignupEntry, zip?: string): string {
+export function freeSignupHref(entry: SignupEntry, zip?: string, partner?: string): string {
   const query = new URLSearchParams({ signup_entry: entry });
   if (zip && /^\d{5}$/.test(zip)) query.set("zip", zip);
+  const code = entry === "website_check" ? websiteCheckPartnerCode(partner) : undefined;
+  if (code) query.set(WEBSITE_CHECK_SIGNUP_PARTNER, code);
   return `/login?next=${encodeURIComponent(`/onboarding?${query}`)}`;
 }
 

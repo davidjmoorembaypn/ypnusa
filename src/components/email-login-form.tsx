@@ -5,7 +5,11 @@ import { postJson } from "@/lib/client-api";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
 
-export function EmailLoginForm({ next, signupSource }: { next: string; signupSource?: string }) {
+export function EmailLoginForm({ next, signupSource, signupPartner }: {
+  next: string;
+  signupSource?: string;
+  signupPartner?: string;
+}) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +29,7 @@ export function EmailLoginForm({ next, signupSource }: { next: string; signupSou
       setDevLink(data?.devLink ?? null);
       setState("sent");
       track("login_link_requested", { method: "email_link", next: next.split(/[?#]/)[0] });
-      if (signupSource) trackFunnel("signup_started", { source: signupSource, method: "email_link", path: "/login" });
+      if (signupSource) trackFunnel("signup_started", { source: signupSource, method: "email_link", path: "/login", partner: signupPartner });
     } catch {
       setError("Network error. Check your connection and try again.");
       setState("idle");

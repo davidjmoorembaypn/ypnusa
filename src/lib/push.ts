@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import webpush from "web-push";
+import { generateVAPIDKeys, sendNotification } from "web-push";
 import { generateId } from "./id";
 import { readDb, secretsDir, writeDb } from "./db";
 import { checkOutboundUrlResolves } from "./integrations/crm/url-safety";
@@ -66,7 +66,7 @@ export function vapidKeys(): VapidKeys {
   // Two processes may get here at once. Each writes its own temp file, and only the first
   // hard link to the real name succeeds (it is atomic and refuses to overwrite), so every
   // process ends up with the same key pair: the one that won.
-  const generated = webpush.generateVAPIDKeys();
+  const generated = generateVAPIDKeys();
   fs.mkdirSync(/*turbopackIgnore: true*/ path.dirname(file), { recursive: true, mode: 0o700 });
   const temp = `${file}.${process.pid}.${Date.now()}.tmp`;
   fs.writeFileSync(/*turbopackIgnore: true*/ temp, JSON.stringify(generated), { mode: 0o600 });
@@ -177,7 +177,7 @@ const defaultSender: Sender = async (subscription, payload) => {
     throw Object.assign(new Error("push endpoint not reachable"), { statusCode: check.reason === "unresolved" ? undefined : 410 });
   }
   const keys = vapidKeys();
-  return webpush.sendNotification(
+  return sendNotification(
     { endpoint: subscription.endpoint, keys: subscription.keys },
     payload,
     {

@@ -33,6 +33,44 @@ const buildInfo = {
 
 const immutableCache = "public, max-age=31536000, immutable";
 const publicAssetCache = "public, max-age=86400, stale-while-revalidate=604800";
+
+/**
+ * Real CSP (script-src/style-src/connect-src/img-src/...), not just frame-ancestors.
+ * Origins enumerated from what the app actually loads: GA4 (src/app/layout.tsx),
+ * Microsoft Clarity (src/components/analytics/clarity-tag.tsx, src/lib/clarity.ts),
+ * the YouTube-nocookie and Google Maps embeds (src/components/youtube-facade.tsx,
+ * src/components/local-seo/location-page.tsx, src/app/onboarding/wizard.tsx), and the
+ * service worker (public/sw.js, same-origin only). Stripe is a plain top-level
+ * navigation to a Stripe-hosted Payment Link (src/lib/checkout.ts) — not embedded —
+ * so it needs no entry here; the destination's own CSP governs that page.
+ *
+ * script-src and style-src keep 'unsafe-inline': some WordPress-imported blog posts
+ * (src/content/wp-import/*.json) carry real inline <script> blocks (e.g. the ZIP
+ * checker on the territory-exclusivity post, the ?zip= poller on claim-territory),
+ * rendered via dangerouslySetInnerHTML. A nonce-based strict CSP would drop those and
+ * would also force every one of this site's ~250 statically-generated SEO pages into
+ * per-request dynamic rendering (Next's nonce support requires it) — not an acceptable
+ * trade for an SEO-driven marketing site. 'unsafe-eval' is intentionally left out
+ * (neither React nor Next.js need it in production).
+ */
+function contentSecurityPolicy(frameAncestors: string): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com",
+    "font-src 'self' data:",
+    "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms",
+    "frame-src 'self' https://www.youtube-nocookie.com https://www.google.com",
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    `frame-ancestors ${frameAncestors}`,
+    "upgrade-insecure-requests",
+  ].join("; ");
+}
+
 const securityHeaders = [
   {
     key: "X-Content-Type-Options",
@@ -227,7 +265,7 @@ const nextConfig: NextConfig = {
         source: "/((?!embed/).*)",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'") },
         ],
       },
       {
@@ -235,7 +273,7 @@ const nextConfig: NextConfig = {
         // loan officers and their Realtor partners paste them into their own pages. Listed before
         // the Cerebro rule so that rule still wins for /embed/cerebro.
         source: "/embed/:path+",
-        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }],
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy("*") }],
       },
       {
         // Cerebro launcher: only the marketing site may frame it. The DENY rule
@@ -245,7 +283,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors https://ypnus.com https://www.ypnus.com",
+            value: contentSecurityPolicy("https://ypnus.com https://www.ypnus.com"),
           },
         ],
       },

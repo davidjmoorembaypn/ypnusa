@@ -20,6 +20,8 @@ lazy-loaded), Microsoft Clarity (`src/components/analytics/clarity-tag.tsx`), fi
 | Topic clusters, internal linking, indexable post list | `src/lib/seo/clusters.ts` |
 | robots.txt | `src/app/robots.ts` |
 | Sitemaps | `src/app/sitemap.ts`, `src/app/local-seo-sitemap.xml/` |
+| Short links printed in the book (`/book-ch1`, `/book-bonus`, ...) | `src/content/book-links.json`, redirect rules in `next.config.ts` (`bookLinkRedirects`) |
+| Backlinks: disavow file, prospect queue, data pitches, link checks | `docs/BACKLINK_STRATEGY.md`, `src/lib/backlinks.ts`, `scripts/backlinks.ts`, `ops/backlinks/` |
 | Imported WordPress pages and posts (titles via `seoTitle` / `metaTitle`) | `src/content/wp-import/pages.json`, `posts.json`, route builder `src/lib/wp-page-route.tsx` |
 | 404 | `src/app/not-found.tsx` |
 

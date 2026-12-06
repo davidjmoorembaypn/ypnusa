@@ -12,6 +12,7 @@
     "lint": "eslint",
     "test": "tsx --test $(find src -name '*.test.ts' | sort)",
     "autopilot:run": "tsx scripts/run-website-autopilot.ts",
+    "backlinks": "tsx scripts/backlinks.ts",
     "deploy:hostinger:list": "node scripts/deploy-hostinger.mjs list",
     "deploy:hostinger:status": "node scripts/deploy-hostinger.mjs status",
     "deploy:hostinger:fix-htaccess": "node scripts/deploy-hostinger.mjs fix-htaccess",

@@ -4,6 +4,8 @@
 
 Why this exists: as of November 2026 ypnus.com has a thin backlink profile, and most of the links it does have are spam. A small number of relevant, earned links will help more than many low-quality ones. Quality and relevance come first; quantity does not matter.
 
+Which sites to approach, in what order, and the commands that build the lists are in `docs/BACKLINK_STRATEGY.md`. This file holds the rules, the business details and the templates.
+
 All business facts below come from `src/lib/business-profile.ts` and `docs/gbp-ready-to-paste.md`, the same source as the site's schema and footer. If either changes, change this file too.
 
 ## Rules before you send anything

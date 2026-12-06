@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CEREBRO_ASK_EVENT } from "@/components/assistant/assistant-chat";
 import { track } from "@/lib/track";
+import { websiteCheckCampaignUrl } from "@/lib/website-check-campaign";
 import type { CheckStatus } from "@/lib/website-seo/analyze";
 import type { FixResult } from "@/lib/website-seo/fix-it";
 import { FIX_FOR_CHECK, FREE_FIX_KINDS } from "@/lib/website-seo/fix-kinds";
@@ -65,6 +66,43 @@ function ScoreBadge({ score, grade }: { score: number; grade: string }) {
         <p className={`text-lg font-semibold ${color}`}>{grade}</p>
         <p className="text-sm text-slate-500">Website SEO score out of 100</p>
       </div>
+    </div>
+  );
+}
+
+function ShareChecker({ partner }: { partner?: string }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
+  const shareUrl = websiteCheckCampaignUrl(partner, "partner_share");
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setStatus("copied");
+      track("website_seo_check_link_copied", { source: "public", partner });
+    } catch {
+      setStatus("manual");
+    }
+  }
+
+  return (
+    <div className="mt-5 rounded-2xl bg-violet-50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-slate-900">Share the free checker with another loan officer</p>
+        <button
+          type="button"
+          onClick={copyLink}
+          className="min-h-11 rounded-full border border-violet-300 bg-white px-4 text-sm font-semibold text-violet-800 hover:bg-violet-100"
+        >
+          Copy checker link
+        </button>
+      </div>
+      {status === "copied" ? <p role="status" className="mt-2 text-sm text-slate-700">Link copied.</p> : null}
+      {status === "manual" ? (
+        <label className="mt-3 block text-sm text-slate-700">
+          Select and copy this link
+          <input readOnly value={shareUrl} onFocus={(event) => event.currentTarget.select()} className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1" />
+        </label>
+      ) : null}
     </div>
   );
 }
@@ -232,6 +270,7 @@ export function WebsiteSeoCheck(props: {
   unlockLabel?: string;
   canAskCerebro?: boolean;
   source: "dashboard" | "public";
+  campaignPartner?: string;
   /** Dashboard: "Fix it for me" buttons, and whether the officer is on a paid plan. */
   fixEnabled?: boolean;
   paid?: boolean;
@@ -281,7 +320,7 @@ export function WebsiteSeoCheck(props: {
     }
     setBusy(true);
     setError(null);
-    track("website_seo_check_started", { source: props.source });
+    track("website_seo_check_started", { source: props.source, partner: props.campaignPartner });
     try {
       const res = await fetch(props.endpoint, {
         method: "POST",
@@ -296,7 +335,7 @@ export function WebsiteSeoCheck(props: {
       setReport(data.report);
       props.onReport?.(data.report);
       setShowPassed(false);
-      track("website_seo_check_done", { source: props.source, score: data.report.score });
+      track("website_seo_check_done", { source: props.source, score: data.report.score, partner: props.campaignPartner });
     } catch {
       setError("We couldn't reach YPN USA just now. Check your connection and try again.");
     } finally {
@@ -471,6 +510,8 @@ export function WebsiteSeoCheck(props: {
               {monthlyNote ? <p className="mt-2 text-rose-700">{monthlyNote}</p> : null}
             </div>
           ) : null}
+
+          {props.source === "public" ? <ShareChecker partner={props.campaignPartner} /> : null}
 
           <p className="mt-5 text-xs leading-5 text-slate-500">
             This score covers the basics search engines look for on one page. A higher score makes your site easier for

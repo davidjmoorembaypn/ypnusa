@@ -138,7 +138,31 @@ const SECTIONS: PageSections = (() => {
  */
 export const CONSOLIDATED_PAGES: Readonly<Record<string, string>> = consolidatedData as Record<string, string>;
 
-export const WP_TOP_PAGES: readonly WpImportedPage[] = (SECTIONS.top ?? []).filter((page) => !(`/${page.slug}` in CONSOLIDATED_PAGES));
+export const WP_TOP_PAGES: readonly WpImportedPage[] = (SECTIONS.top ?? [])
+  .filter((page) => !(`/${page.slug}` in CONSOLIDATED_PAGES))
+  .map((page) => page.slug === "markets" ? {
+    ...page,
+    description: "Browse local mortgage markets for loan officers and check ZIP code availability for free with YPN USA.",
+    // The directory now supplies direct routes. Update the legacy guide's product copy here
+    // without changing the rest of the migrated export.
+    html: page.html
+      .replace(/<p>Browse city pages under .*?<\/p>\n/, "")
+      .replace("Then check ZIP capacity free and publish under your brand.", "Then check availability and review how YPN USA supports your local marketing.")
+      .replace("Define your primary three ZIPs and product mix.", "Choose a primary ZIP code and define your product mix.")
+      .replaceAll(
+        "YPN USA helps MLOs claim exclusive ZIP territory, publish borrower pages under your name, and answer with AI intake—starting free. NMLS #787257.",
+        "Check your ZIP code and preview Cerebro free. Live lead delivery starts with a paid subscription. NMLS #787257.",
+      )
+      .replace(
+        "Most loan officers can check a ZIP free and stand up a free account the same day, then activate intake during onboarding. See /onboarding.html after signup.",
+        "Check availability free, then create a free account to preview Cerebro’s borrower intake during onboarding.",
+      )
+      .replace(
+        "Free plan available with no credit card. Paid plans: Pro $99/mo, Growth $199/mo, Exclusive $299/mo for greater exclusive territory and growth capacity.",
+        'The Free plan lets you preview Cerebro with no credit card. The 15-day trial lets you try the paid tools. An available ZIP code locks at your first payment. Each paid plan includes one ZIP code exclusive within YPN USA, with additional ZIP codes available as paid add-ons. <a href="/pricing">Compare plans</a>.',
+      )
+      .replace("Free ZIP check, free signup, brand basics on your borrower page, AI intake on.", "Check a ZIP code, create a free account, and preview Cerebro’s borrower intake."),
+  } : page);
 export const WP_MARKET_PAGES: readonly WpImportedPage[] = SECTIONS.markets ?? [];
 export const WP_LOAN_TYPE_PAGES: readonly WpImportedPage[] = SECTIONS["loan-types"] ?? [];
 export const WP_VS_PAGES: readonly WpImportedPage[] = (SECTIONS.vs ?? []).filter((page) => !(`/vs/${page.slug}` in CONSOLIDATED_PAGES));

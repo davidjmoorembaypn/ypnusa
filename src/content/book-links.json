@@ -1,0 +1,15 @@
+{
+  "campaign": "ai-real-estate-advantage",
+  "hub": "/book#reader-tools",
+  "links": {
+    "intro": "/book#reader-tools",
+    "quickstart": "/check-zip",
+    "ch1": "/check-zip",
+    "ch3": "/check-zip",
+    "ch4": "/#calculator-preview",
+    "ch5": "/demo",
+    "bonus": "/check-zip",
+    "conclusion": "/check-zip",
+    "readerbonus": "/book#reader-tools"
+  }
+}

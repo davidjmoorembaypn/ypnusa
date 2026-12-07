@@ -1,0 +1,94 @@
+# Disavow file for ypnus.com
+# Built 2026-12-06 by "npm run backlinks -- disavow" from ops/backlinks/snapshots.
+# 79 domains: pages that advertise paid links, or gambling and pill spam, that link to ypnus.com.
+# YPN USA did not buy or ask for these links.
+# Upload at https://search.google.com/search-console/disavow-links (property: ypnus.com).
+# Uploading replaces any earlier file, so always upload this whole file.
+
+domain:888ph.online
+domain:archive-hu.com
+domain:bestenglishonlinecasino.online
+domain:bestnz-poker-casinoslot.com
+domain:bestonlinecasinogamescanada.online
+domain:bestseoquill.site
+domain:betulcrime.com
+domain:betwinnermirror.com
+domain:bitproperty.online
+domain:bomcaminho.com
+domain:brilko.shop
+domain:bunto.shop
+domain:bureatag.com
+domain:bymaya.shop
+domain:cartermanageus.com
+domain:casinogamingsites.online
+domain:clifflisting.com
+domain:clinto.shop
+domain:clonidine01mg.store
+domain:colonrejuvenatorsite.com
+domain:connectedcannabis.shop
+domain:cvillico.com
+domain:dapoxetine.cyou
+domain:dbike-us.com
+domain:dupurgeniefr.com
+domain:fashionclothingnews.com
+domain:film-japan.com
+domain:forvi.shop
+domain:gameeffect.xyz
+domain:ggmap.us.com
+domain:growyoursitetraffic.shop
+domain:gumushaneescorton.shop
+domain:homesforsaleoldgreenwichct.com
+domain:kernelpanicpodcast.com
+domain:ku3933net22.click
+domain:lemvi.shop
+domain:leonlinks.agency
+domain:lompa.shop
+domain:lorentius.com
+domain:matrivo.shop
+domain:mediaboooster.com
+domain:merrigoldfinance.com
+domain:newsrapt.com
+domain:newsvalley.net
+domain:onlinecasinogamesforrealmoneyusa.online
+domain:onlinecasinouknew.online
+domain:onlinegamblingbonus.online
+domain:onvaxs.com
+domain:orplio.shop
+domain:otorented.com
+domain:pamto.shop
+domain:pecah77gacor.site
+domain:peska.shop
+domain:pixelsi.shop
+domain:plendo.shop
+domain:polva.shop
+domain:prepaidgiftbalance.online
+domain:quantumquasarquint.online
+domain:quiblo.shop
+domain:quotesblom.com
+domain:rank-seo-now.shop
+domain:realwinningonlinecasino.online
+domain:recipefoodrevolution.com
+domain:russellcommission.org
+domain:sahammurah.com
+domain:seonix.agency
+domain:sidarma88gacor.shop
+domain:slots-online-machine.online
+domain:stromectol-europe.site
+domain:sylexsoftware.xyz
+domain:ta88vn.one
+domain:teaserspublichouse.com
+domain:techbumppy.com
+domain:thcradar.com
+domain:thedocmag.com
+domain:theforbestimes.com
+domain:uncledspizza.com
+domain:websquemolan.com
+domain:wioutlet.com
+
+# Not disavowed, for a person to look at:
+# anchorurl.cloud (spam score 50, no spam wording: look at the page before deciding)
+# drjack.world (spam score 50, no spam wording: look at the page before deciding)
+# quero.party (spam score 50, no spam wording: look at the page before deciding)
+# screenshots.wiki (spam score 50, no spam wording: look at the page before deciding)
+# shortenurls.eu (spam score 50, no spam wording: look at the page before deciding)
+# urls-shortener.eu (spam score 50, no spam wording: look at the page before deciding)

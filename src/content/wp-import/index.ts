@@ -25,6 +25,7 @@
  */
 import type { BlogPost } from "@/content/blog";
 import { zipCodeCopy } from "@/lib/zip-copy";
+import { normalizeWpHref } from "@/lib/wp-html";
 import { clampDescription, uniqueDescriptions } from "@/lib/seo/meta-description";
 import pagesData from "./pages.json";
 import postsData from "./posts.json";
@@ -106,7 +107,12 @@ function withZipCodeCopy(page: WpImportedPage, description: string): WpImportedP
     description: clampDescription(zipCodeCopy(description)),
     ...(page.seoTitle ? { seoTitle: zipCodeCopy(page.seoTitle) } : {}),
     ...(page.faq ? { faq: page.faq.map((item) => ({ q: zipCodeCopy(item.q), a: zipCodeCopy(item.a) })) } : {}),
-    ...(page.related ? { related: page.related.map((link) => ({ ...link, label: zipCodeCopy(link.label) })) } : {}),
+    // Same link clean-up as the body HTML (wp-html.ts): a "keep exploring" link to a page that has
+    // since been folded into another goes straight there instead of through a redirect.
+    ...(page.related
+      ? { related: page.related.map((link) => ({ ...link, href: normalizeWpHref(link.href), label: zipCodeCopy(link.label) })) }
+      : {}),
+    ...(page.itemList ? { itemList: page.itemList.map((item) => ({ ...item, href: normalizeWpHref(item.href) })) } : {}),
   };
 }
 

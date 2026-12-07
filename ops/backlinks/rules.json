@@ -1,0 +1,497 @@
+{
+ "about.me": {
+  "action": "Founder profile page for David J. Moore, MBA, linking to the about page and the book.",
+  "target": "https://ypnus.com/about",
+  "template": "Founder bio",
+  "tier": "profile"
+ },
+ "activeprospect.com": {
+  "action": "List an integration only after one exists. Until then, skip.",
+  "target": "https://ypnus.com/features",
+  "tier": "integration"
+ },
+ "activerain.com": {
+  "action": "Founder profile and occasional original posts in the real estate community (no copied blog posts).",
+  "target": "https://ypnus.com/about",
+  "template": "Founder bio",
+  "tier": "profile"
+ },
+ "aeroleads.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "agcstudio.ai": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "aibusinesssites.com": {
+  "action": "Submit Cerebro to the AI tools directory if the listing is free. Skip if it charges for a followed link.",
+  "target": "https://ypnus.com/cerebro",
+  "template": "Directory: short description",
+  "tier": "profile"
+ },
+ "aicostadvisory.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "ailternative.com": {
+  "action": "Submit Cerebro to the AI tools directory if the listing is free. Skip if it charges for a followed link.",
+  "target": "https://ypnus.com/cerebro",
+  "template": "Directory: short description",
+  "tier": "profile"
+ },
+ "alternative.to": {
+  "action": "Add YPN USA as an alternative on the competitor pages it fits (free listing, as on SaaSHub).",
+  "target": "https://ypnus.com/compare",
+  "template": "Directory: short description",
+  "tier": "profile"
+ },
+ "appsruntheworld.com": {
+  "action": "Claim or create the free company profile. Use the NAP block and the medium description.",
+  "target": "https://ypnus.com/",
+  "template": "Directory: medium description",
+  "tier": "profile"
+ },
+ "bazerdaily.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "berlin-immobilien-verkaufen.de": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "bluerate.ai": {
+  "action": "Suggest the free ZIP code check or the loan officer income calculator for a tools or resources page, if the site keeps one.",
+  "target": "https://ypnus.com/check-zip",
+  "template": "2. Resource page suggestion",
+  "tier": "niche"
+ },
+ "booksreadr.org": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "builtin.com": {
+  "action": "Claim or create the free company profile. Use the NAP block and the medium description.",
+  "target": "https://ypnus.com/",
+  "template": "Directory: medium description",
+  "tier": "profile"
+ },
+ "buntya.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "buzzshrink.website": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "bye.fyi": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "c212.net": {
+  "action": "Optional: a press release for the book launch. Links in releases are nofollow; do it for reach, not for links.",
+  "target": "https://ypnus.com/book",
+  "tier": "press"
+ },
+ "c99.nl": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "cbinsights.com": {
+  "action": "Claim or create the free company profile. Use the NAP block and the medium description.",
+  "target": "https://ypnus.com/",
+  "template": "Directory: medium description",
+  "tier": "profile"
+ },
+ "chrismancommentary.com": {
+  "action": "Offer an expert quote or a data story (HMDA county numbers, ZIP demand report). No product pitch.",
+  "target": "https://ypnus.com/research",
+  "template": "3. Expert quote offer",
+  "tier": "press"
+ },
+ "cience.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "clientsbee.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "contactout.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "crunchbase.com": {
+  "action": "Claim or create the free company profile. Use the NAP block and the medium description.",
+  "target": "https://ypnus.com/",
+  "template": "Directory: medium description",
+  "tier": "profile"
+ },
+ "cubbie.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "dataforseo.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "ebool.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "experience.com": {
+  "action": "Create the free professional profile (reviews platform used by loan officers). Keep NMLS #787257 exact.",
+  "target": "https://ypnus.com/about",
+  "template": "Founder bio",
+  "tier": "profile"
+ },
+ "ezloandocs.com": {
+  "action": "Suggest the free ZIP code check or the loan officer income calculator for a tools or resources page, if the site keeps one.",
+  "target": "https://ypnus.com/check-zip",
+  "template": "2. Resource page suggestion",
+  "tier": "niche"
+ },
+ "fittyfoody.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "fliarbi.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "freedom251.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "g2.com": {
+  "action": "List Cerebro / YPN USA as a product (free listing). Category: mortgage marketing or lead generation. Do not ask for reviews in exchange for anything.",
+  "target": "https://ypnus.com/cerebro",
+  "template": "Directory: short or medium description",
+  "tier": "profile"
+ },
+ "gaugius.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "gcaforums.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "getwebsiteworth.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "gitnux.org": {
+  "action": "Send the data pitch: these sites compile statistics and credit the source. Offer the mortgage demand report and the HMDA county pages.",
+  "target": "https://ypnus.com/reports/quarterly-mortgage-demand",
+  "template": "Data pitch (npm run backlinks -- pitches)",
+  "tier": "data"
+ },
+ "globalecommerce.org": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "gloopla.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "grokipedia.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "growjo.com": {
+  "action": "Claim or create the free company profile. Use the NAP block and the medium description.",
+  "target": "https://ypnus.com/",
+  "template": "Directory: medium description",
+  "tier": "profile"
+ },
+ "guideflow.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "hifivestar.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "housingwire.com": {
+  "action": "Offer an expert quote or a data story (HMDA county numbers, ZIP demand report). No product pitch.",
+  "target": "https://ypnus.com/research",
+  "template": "3. Expert quote offer",
+  "tier": "press"
+ },
+ "hubspot.com": {
+  "action": "List an integration only after one exists. Until then, skip.",
+  "target": "https://ypnus.com/features",
+  "tier": "integration"
+ },
+ "inman.com": {
+  "action": "Offer an expert quote or a data story (HMDA county numbers, ZIP demand report). No product pitch.",
+  "target": "https://ypnus.com/research",
+  "template": "3. Expert quote offer",
+  "tier": "press"
+ },
+ "itechguides.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "jake.eu": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "leadiq.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "loansites.com": {
+  "action": "Suggest the free ZIP code check or the loan officer income calculator for a tools or resources page, if the site keeps one.",
+  "target": "https://ypnus.com/check-zip",
+  "template": "2. Resource page suggestion",
+  "tier": "niche"
+ },
+ "loginslink.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "megaleads.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "mobilestalk.net": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "mortgageadvisortools.com": {
+  "action": "Suggest the free ZIP code check or the loan officer income calculator for a tools or resources page, if the site keeps one.",
+  "target": "https://ypnus.com/check-zip",
+  "template": "2. Resource page suggestion",
+  "tier": "niche"
+ },
+ "mortgagecollaborative.com": {
+  "action": "Ask about vendor or member listing terms. Skip if it is pay-to-list.",
+  "target": "https://ypnus.com/",
+  "template": "2. Resource page suggestion",
+  "tier": "press"
+ },
+ "mspcost.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "mydeepin.ru": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "nationalmortgageprofessional.com": {
+  "action": "Offer an expert quote or a data story (HMDA county numbers, ZIP demand report). No product pitch.",
+  "target": "https://ypnus.com/research",
+  "template": "3. Expert quote offer",
+  "tier": "press"
+ },
+ "neverbounce.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "nucamp.co": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "nutshell.com": {
+  "action": "Pitch a guest article on loan officer follow-up or CRM hygiene (they publish sales and CRM content).",
+  "target": "https://ypnus.com/topics/ai-lead-automation",
+  "template": "1. Guest article pitch",
+  "tier": "niche"
+ },
+ "oppalerts.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "optifinow.com": {
+  "action": "Suggest the free ZIP code check or the loan officer income calculator for a tools or resources page, if the site keeps one.",
+  "target": "https://ypnus.com/check-zip",
+  "template": "2. Resource page suggestion",
+  "tier": "niche"
+ },
+ "osum.com": {
+  "action": "Suggest the free ZIP code check or the loan officer income calculator for a tools or resources page, if the site keeps one.",
+  "target": "https://ypnus.com/check-zip",
+  "template": "2. Resource page suggestion",
+  "tier": "niche"
+ },
+ "ownwell.ca": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "partnerbase.com": {
+  "action": "Claim or create the free company profile. Use the NAP block and the medium description.",
+  "target": "https://ypnus.com/",
+  "template": "Directory: medium description",
+  "tier": "profile"
+ },
+ "pubrio.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "remoteok.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "revenuebase.ai": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "salesflare.com": {
+  "action": "Pitch a guest article on loan officer follow-up or CRM hygiene (they publish sales and CRM content).",
+  "target": "https://ypnus.com/topics/ai-lead-automation",
+  "template": "1. Guest article pitch",
+  "tier": "niche"
+ },
+ "samsungmobileuspress.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "sendible.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "seomuda.id": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "sergechel.info": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "shoplogist.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "sisgroup.lk": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "softwareadviser.ai": {
+  "action": "List Cerebro / YPN USA as a product (free listing). Category: mortgage marketing or lead generation. Do not ask for reviews in exchange for anything.",
+  "target": "https://ypnus.com/cerebro",
+  "template": "Directory: short or medium description",
+  "tier": "profile"
+ },
+ "softwareworld.co": {
+  "action": "List Cerebro / YPN USA as a product (free listing). Category: mortgage marketing or lead generation. Do not ask for reviews in exchange for anything.",
+  "target": "https://ypnus.com/cerebro",
+  "template": "Directory: short or medium description",
+  "tier": "profile"
+ },
+ "statpit.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "storeboard.com": {
+  "action": "Create the free business listing with the exact NAP (247 N L St, Dinuba, CA 93618).",
+  "target": "https://ypnus.com/",
+  "template": "Directory: short description with NAP",
+  "tier": "profile"
+ },
+ "technologycounter.com": {
+  "action": "List Cerebro / YPN USA as a product (free listing). Category: mortgage marketing or lead generation. Do not ask for reviews in exchange for anything.",
+  "target": "https://ypnus.com/cerebro",
+  "template": "Directory: short or medium description",
+  "tier": "profile"
+ },
+ "techyorker.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "thebigbot.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "thegeeksclub.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "titleman.ai": {
+  "action": "Suggest the free ZIP code check or the loan officer income calculator for a tools or resources page, if the site keeps one.",
+  "target": "https://ypnus.com/check-zip",
+  "template": "2. Resource page suggestion",
+  "tier": "niche"
+ },
+ "toolsinfo.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "usabusinesssearch.com": {
+  "action": "Create the free business listing with the exact NAP (247 N L St, Dinuba, CA 93618).",
+  "target": "https://ypnus.com/",
+  "template": "Directory: short description with NAP",
+  "tier": "profile"
+ },
+ "viasocket.com": {
+  "action": "List an integration only after one exists. Until then, skip.",
+  "target": "https://ypnus.com/features",
+  "tier": "integration"
+ },
+ "voce.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "wannable.ai": {
+  "action": "Submit Cerebro to the AI tools directory if the listing is free. Skip if it charges for a followed link.",
+  "target": "https://ypnus.com/cerebro",
+  "template": "Directory: short description",
+  "tier": "profile"
+ },
+ "whatarethebest.com": {
+  "action": "List Cerebro / YPN USA as a product (free listing). Category: mortgage marketing or lead generation. Do not ask for reviews in exchange for anything.",
+  "target": "https://ypnus.com/cerebro",
+  "template": "Directory: short or medium description",
+  "tier": "profile"
+ },
+ "wifitalents.com": {
+  "action": "Send the data pitch: these sites compile statistics and credit the source. Offer the mortgage demand report and the HMDA county pages.",
+  "target": "https://ypnus.com/reports/quarterly-mortgage-demand",
+  "template": "Data pitch (npm run backlinks -- pitches)",
+  "tier": "data"
+ },
+ "worldmetrics.org": {
+  "action": "Send the data pitch: these sites compile statistics and credit the source. Offer the mortgage demand report and the HMDA county pages.",
+  "target": "https://ypnus.com/reports/quarterly-mortgage-demand",
+  "template": "Data pitch (npm run backlinks -- pitches)",
+  "tier": "data"
+ },
+ "wploanmortgage.com": {
+  "action": "Suggest the free ZIP code check or the loan officer income calculator for a tools or resources page, if the site keeps one.",
+  "target": "https://ypnus.com/check-zip",
+  "template": "2. Resource page suggestion",
+  "tier": "niche"
+ },
+ "xedulichdaklak.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "yellowpages.com": {
+  "action": "Create the free business listing with the exact NAP (247 N L St, Dinuba, CA 93618).",
+  "target": "https://ypnus.com/",
+  "template": "Directory: short description with NAP",
+  "tier": "profile"
+ },
+ "zapier.com": {
+  "action": "Publish a public Zapier app for the lead webhook (the app already posts leads to a webhook URL). A listed app gets a page in Zapier's directory.",
+  "target": "https://ypnus.com/features",
+  "tier": "integration"
+ },
+ "zendesk.com": {
+  "action": "Auto-generated company-data, statistics, scraper or off-topic site: no action.",
+  "tier": "skip"
+ },
+ "zipdo.co": {
+  "action": "Send the data pitch: these sites compile statistics and credit the source. Offer the mortgage demand report and the HMDA county pages.",
+  "target": "https://ypnus.com/reports/quarterly-mortgage-demand",
+  "template": "Data pitch (npm run backlinks -- pitches)",
+  "tier": "data"
+ },
+ "zoominfo.com": {
+  "action": "Claim or create the free company profile. Use the NAP block and the medium description.",
+  "target": "https://ypnus.com/",
+  "template": "Directory: medium description",
+  "tier": "profile"
+ }
+}

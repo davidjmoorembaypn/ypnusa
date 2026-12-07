@@ -1,0 +1,5 @@
+# Referring domains that are never disavowed, one per line. "#" starts a comment.
+# Add a domain here when a link from it is real, even if the index gives it a high spam score.
+saashub.com
+realtorlookup.org
+tellows.com

@@ -272,3 +272,24 @@ describe("anchor text and auto-link cleanup (Nov 24 audit)", () => {
     assert.match(normalizeWpHtml('<img src="data:image/png;base64,AAAA" alt="a">'), /<img/);
   });
 });
+
+describe("links to posts that were folded into another post", () => {
+  it("go straight to the post that replaced them, with or without /blog and the old host", async () => {
+    const merged: Record<string, string> = {
+      ...(await import("@/content/august-batch-redirects.json")).default,
+      ...(await import("@/content/duplicate-post-redirects.json")).default,
+    };
+    assert.ok(Object.keys(merged).length >= 76);
+    for (const [slug, target] of Object.entries(merged)) {
+      assert.equal(normalizeWpHref(`/blog/${slug}`), `/blog/${target}`, slug);
+      assert.equal(normalizeWpHref(`https://ypnus.com/blog/${slug}/#top`), `/blog/${target}#top`, slug);
+    }
+  });
+
+  it("leave a post that still exists alone", () => {
+    assert.equal(
+      normalizeWpHref("/blog/mortgage-marketing-strategies-mlo-growth-and-leads"),
+      "/blog/mortgage-marketing-strategies-mlo-growth-and-leads",
+    );
+  });
+});

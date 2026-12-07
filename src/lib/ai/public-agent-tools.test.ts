@@ -241,7 +241,32 @@ describe("fallbackReply", () => {
     assert.match(fallbackReply(session({ capturedFields: { leadType: "buyer", zip: "93291", name: "A", phone: "5595550100" } })), /contact you/);
   });
 
-  it("keeps the tools declared but sets toolChoice none on the nudge round", async () => {
+  it("lets the assistant use the guide after capturing intake", async () => {
+    const { runWithTools } = await import("./chat-agent");
+    const tools = toolsForMode("public_site");
+    let round = 0;
+    const provider: Parameters<typeof runWithTools>[0] = {
+      name: "fake",
+      async generate(request) {
+        if (++round === 1) {
+          return { text: "", toolCalls: [{ toolName: "capture_lead_qualification", input: { leadType: "buyer" } }], stopReason: "tool_use" };
+        }
+        assert.ok(!request.tools?.some((tool) => tool.name === "capture_lead_qualification"));
+        if (round === 2) {
+          assert.ok(request.tools?.some((tool) => tool.name === "mortgage_guide"));
+          return { text: "", toolCalls: [{ toolName: "mortgage_guide", input: { question: "How do I verify wire instructions?" } }], stopReason: "tool_use" };
+        }
+        assert.match(request.messages.at(-1)?.content ?? "", /independently verified/);
+        return { text: "Call your settlement agent using a verified number.", toolCalls: [], stopReason: "end_turn" };
+      },
+    };
+    const result = await runWithTools(provider, "sys", [], tools, session(), () => {});
+    assert.equal(result.captureCalls.length, 1);
+    assert.deepEqual(result.actionCalls.map((call) => call.toolName), ["mortgage_guide"]);
+    assert.match(result.text, /settlement agent/);
+  });
+
+  it("forces a text answer when the model repeats the removed capture tool", async () => {
     const { runWithTools } = await import("./chat-agent");
     const seen: Array<string | undefined> = [];
     const provider = {
@@ -255,6 +280,7 @@ describe("fallbackReply", () => {
     };
     const result = await runWithTools(provider, "sys", [{ role: "user", content: "hi" }], toolsForMode("public_site"), session(), () => {});
     assert.equal(result.text, "What's the ZIP code?");
-    assert.deepEqual(seen, [undefined, "none"]);
+    assert.deepEqual(seen, [undefined, undefined, "none"]);
+    assert.equal(result.captureCalls.length, 1);
   });
 });

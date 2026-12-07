@@ -43,7 +43,10 @@ import {
   SAVE_OFFICER_PROSPECT_TOOL,
 } from "./public-agent-tools";
 import { cancelAppointment, formatWhen, officerForAppointment, officerTimeZone } from "@/lib/appointments";
-import { executeKnowledgeTool, MORTGAGE_GUIDE_TOOL, PLATFORM_HELP_TOOL } from "./knowledge";
+import { executeKnowledgeTool, mortgagePreparationAnswer, MORTGAGE_GUIDE_TOOL, PLATFORM_HELP_TOOL } from "./knowledge";
+import { HOUSING_MARKET, housingMarketTrend } from "./housing-market";
+import { ORIGINATIONS, originationTrend } from "./originations";
+import { MORTGAGE_SCENARIO, PROPERTY_SCENARIO, calculateScenario } from "./property-scenarios";
 import { type AiMessage, type AiProvider, type AiToolCall, type AiToolDefinition, getAiProvider } from "./provider";
 import {
   buildSystemPrompt,
@@ -71,6 +74,8 @@ import {
 
 /** Modes where the assistant talks to a prospective customer, not an MLO about their own pipeline. */
 const CUSTOMER_FACING_MODES: AssistantMode[] = ["public_site", "lead_qualification"];
+const OFFICER_RESEARCH_TOOLS = [HOUSING_MARKET, ORIGINATIONS, MORTGAGE_SCENARIO, PROPERTY_SCENARIO];
+const OFFICER_RESEARCH_NAMES = new Set(OFFICER_RESEARCH_TOOLS.map(({ name }) => name));
 
 export function toolsForMode(mode: AssistantMode): AiToolDefinition[] {
   const tools: AiToolDefinition[] = [FIND_EXPLAINER_VIDEO_TOOL];
@@ -100,11 +105,11 @@ export function toolsForMode(mode: AssistantMode): AiToolDefinition[] {
     );
   }
   // Signed-in officers can check ZIP codes (their own is recognised as theirs) and plans too.
-  if (mode === "mlo_dashboard") tools.push(...MLO_TOOLS, CHECK_TERRITORY_AVAILABILITY_TOOL, GET_PRICING_TOOL);
+  if (mode === "mlo_dashboard") tools.push(...MLO_TOOLS, ...OFFICER_RESEARCH_TOOLS, CHECK_TERRITORY_AVAILABILITY_TOOL, GET_PRICING_TOOL);
   if (CUSTOMER_FACING_MODES.includes(mode)) tools.push(CHECK_TERRITORY_AVAILABILITY_TOOL);
   // Answer books: how YPN USA works (officers, and officers shopping on the site); home-loan basics (borrowers).
   if (mode === "mlo_dashboard" || mode === "public_site") tools.push(PLATFORM_HELP_TOOL);
-  if (CUSTOMER_FACING_MODES.includes(mode)) tools.push(MORTGAGE_GUIDE_TOOL);
+  tools.push(MORTGAGE_GUIDE_TOOL);
   return tools;
 }
 
@@ -340,6 +345,16 @@ async function executeActionTool(
       const zip = typeof call.input.zip === "string" ? call.input.zip : "";
       return await executeTerritoryCheck(zip, session.mode === "mlo_dashboard" ? ctx.userEmail : undefined);
     }
+    if (OFFICER_RESEARCH_NAMES.has(call.toolName)) {
+      if (session.mode !== "mlo_dashboard") return JSON.stringify({ error: "not_available" });
+      if (call.toolName === HOUSING_MARKET.name) return JSON.stringify(await housingMarketTrend(call.input));
+      if (call.toolName === ORIGINATIONS.name) return JSON.stringify(originationTrend(call.input));
+      try {
+        return JSON.stringify(calculateScenario(call.toolName, call.input));
+      } catch (error) {
+        return JSON.stringify({ error: error instanceof Error ? error.message : "Check the scenario inputs." });
+      }
+    }
     if (call.toolName === "platform_help" || call.toolName === "mortgage_guide") {
       return executeKnowledgeTool(call.toolName, call.input.question);
     }
@@ -431,6 +446,7 @@ const ACTION_TOOL_NAMES = new Set([
   ...PUBLIC_ACTION_TOOL_NAMES,
   ...BORROWER_FOLLOW_UP_TOOL_NAMES,
   ...MLO_TOOL_NAMES,
+  ...OFFICER_RESEARCH_NAMES,
   "platform_help",
   "mortgage_guide",
 ]);
@@ -471,6 +487,7 @@ export async function runWithTools(
   let lastText = "";
   /** Set after a tool-only round: the next call goes out without tools so the model must write text. */
   let textOnly = false;
+  let availableTools = tools;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     if (remaining() < MIN_ROUND_MS) {
@@ -479,7 +496,7 @@ export async function runWithTools(
     const result = await provider.generate({
       system,
       messages,
-      tools,
+      tools: availableTools,
       // Gemini tends to answer a "now write your reply" nudge with the same tool call again (or an
       // empty reply when the tool is missing), which left visitors with "Got it — one moment."
       // toolChoice none keeps the tools declared but makes it write text.
@@ -491,10 +508,13 @@ export async function runWithTools(
       ...(options.thinking && round === 0 ? { thinking: options.thinking } : {}),
     });
     if (result.text.trim()) lastText = result.text.trim();
+    // Providers can still return a tool call when asked for text. Do not run it.
+    if (textOnly) return { text: result.text, captureCalls, actionCalls: allActionCalls };
+
     // Every tool the model picked tells who the visitor is, captures included (a homebuyer wins).
     if (session.mode === "public_site") for (const call of result.toolCalls) noteAudience(session, call.toolName);
     for (const call of result.toolCalls) {
-      if (call.toolName === "capture_lead_qualification") {
+      if (call.toolName === "capture_lead_qualification" && availableTools === tools) {
         captureCalls.push(call);
         mergeCapture(call);
       }
@@ -502,14 +522,17 @@ export async function runWithTools(
 
     const actionCalls = result.toolCalls.filter((call) => ACTION_TOOL_NAMES.has(call.toolName));
     if (actionCalls.length === 0) {
-      // A tool-only turn (typically capture_lead_qualification with no text) would show the
-      // visitor nothing. Ask once for the reply in plain text instead of returning "".
       if (!result.text.trim() && result.toolCalls.length > 0 && round < MAX_TOOL_ROUNDS - 1) {
+        const afterCapture = availableTools.filter((tool) => tool.name !== "capture_lead_qualification");
+        const continueAfterCapture = captureCalls.length > 0 && afterCapture.length > 0 && afterCapture.length < availableTools.length;
+        availableTools = afterCapture;
+        textOnly = !continueAfterCapture;
         messages.push({
           role: "user",
-          content: "[note] Your tool call was recorded. Now write your reply to the visitor in plain text.",
+          content: continueAfterCapture
+            ? "[note] Intake details were recorded. Complete the visitor's original request using the remaining tools as needed."
+            : "[note] Answer the visitor's original request in plain text using completed tool results.",
         });
-        textOnly = true;
         continue;
       }
       return { text: result.text, captureCalls, actionCalls: allActionCalls };
@@ -853,7 +876,7 @@ export function linkQualifiedLead(session: ChatSessionRecord): void {
     urgency: f.urgency ?? "standard",
     recommendedNextStep:
       session.recommendedAction ?? "Follow up with the lead captured via the AI assistant.",
-    rationale: [session.summary ?? "Captured via the app.ypnus.com lead-qualification assistant."],
+    rationale: [session.summary ?? "Captured via the ypnus.com lead-qualification assistant."],
   };
 
   // Routes to the paying loan officer who holds the borrower's ZIP code, or the house book.
@@ -1153,7 +1176,10 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
     };
   }
 
-  const system = systemPromptFor(session);
+  const preparation = CUSTOMER_FACING_MODES.includes(session.mode) ? mortgagePreparationAnswer(userMessage) : undefined;
+  const system = preparation
+    ? systemPromptFor(session) + "\nAnswer the visitor's preparation question first. Use this guidance: " + preparation
+    : systemPromptFor(session);
   const history = trimHistoryForModel(session.messages);
   if (input.mode === "mlo_dashboard" || input.mode === "public_site") recordModelUsage(session);
 
@@ -1183,7 +1209,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       input.mode === "public_site" ? { maxTokens: 4096 } : input.mode === "mlo_dashboard" ? { thinking: "deep" } : {},
     );
 
-    reply = text.trim() || fallbackReply(session);
+    reply = preparation && (!text.trim() || text === OUT_OF_TIME_REPLY) ? preparation : text.trim() || fallbackReply(session);
     if (actionCalls.some((call) => call.toolName === "request_human_handoff")) {
       handoffPhone = resolveHandoffPhone();
     }

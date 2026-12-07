@@ -52,6 +52,46 @@ export const MLO_MARKETS: readonly MloMarket[] = [
     latitude: 36.3302,
     longitude: -119.2921,
   },
+  {
+    slug: "bakersfield-ca",
+    city: "Bakersfield",
+    stateCode: "CA",
+    stateName: "California",
+    county: "Kern County",
+    zipCodes: ["93301", "93304", "93305", "93306", "93307", "93308", "93309", "93311", "93312", "93313", "93314"],
+    nearby: ["Oildale", "Shafter", "Lamont", "Arvin", "Delano", "Tehachapi"],
+    title: "Bakersfield Loan Officers: Local Leads & AI | YPN USA",
+    description:
+      "For Bakersfield and Kern County loan officers: claim a ZIP code, get a local page, and let Cerebro answer borrowers 24/7. Check yours free.",
+    cardBlurb: "Bakersfield and Kern County, with Shafter, Delano and Tehachapi nearby.",
+    h1: "Mortgage marketing for loan officers in Bakersfield, CA",
+    intro:
+      "In Bakersfield, YPN USA gives one loan officer per ZIP code a local page for their market and an AI assistant that answers borrower questions at any hour and hands the ready ones to you. Checking a ZIP code is free.",
+    whyHere:
+      "Kern County lending leans on purchase loans, and FHA and VA loans are a real share of it alongside conventional (the Kern County loan data report has the public figures). Cerebro asks each borrower about their goal, timeline and price range first, so you know which program conversation to have before you call.",
+    latitude: 35.373,
+    longitude: -119.019,
+  },
+  {
+    slug: "san-luis-obispo-ca",
+    city: "San Luis Obispo",
+    stateCode: "CA",
+    stateName: "California",
+    county: "San Luis Obispo County",
+    zipCodes: ["93401", "93405"],
+    nearby: ["Morro Bay", "Pismo Beach", "Arroyo Grande", "Atascadero", "Paso Robles"],
+    title: "San Luis Obispo Loan Officers: Local Leads & AI | YPN USA",
+    description:
+      "For San Luis Obispo County loan officers: claim a ZIP code, get a local page, and let Cerebro answer borrowers 24/7. Check yours free.",
+    cardBlurb: "San Luis Obispo, with Morro Bay, Pismo Beach, Atascadero and Paso Robles nearby.",
+    h1: "Mortgage marketing for loan officers in San Luis Obispo, CA",
+    intro:
+      "In San Luis Obispo, YPN USA gives one loan officer per ZIP code a local page for their market and an AI assistant that answers borrower questions at any hour and hands the ready ones to you. Checking a ZIP code is free.",
+    whyHere:
+      "San Luis Obispo is a college town on the Central Coast, and buyers here often weigh the city against the beach towns to the south and Atascadero and Paso Robles over the grade. Cerebro captures where each borrower is looking, their timeline and their price range up front, so your first call starts from their actual plan.",
+    latitude: 35.283,
+    longitude: -120.66,
+  },
 ];
 
 export function getMloMarket(slug: string): MloMarket | undefined {

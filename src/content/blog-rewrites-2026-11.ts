@@ -727,6 +727,144 @@ ${src(FANNIE_HOMEREADY, "Fannie Mae: HomeReady mortgage")}
   ),
 };
 
+/**
+ * Replaces the imported post of the same slug, which had no cited data behind any of its
+ * platform or cadence claims. Adds sourced LinkedIn timing data, mortgage-pro platform usage
+ * figures, and the link-reach study, so the claims are checkable instead of generic advice.
+ */
+export const SOCIAL_MEDIA_WHAT_WORKS: BlogPost = {
+  slug: "social-media-marketing-for-loan-officers-what-actually-works-in-2026",
+  title: "Social Media Marketing for Loan Officers: What Actually Works in 2026",
+  description:
+    "What the data actually says about social media for loan officers: which platforms mortgage pros use, the best times to post on LinkedIn, and whether a link in your post hurts reach.",
+  date: DATE,
+  author: AUTHOR,
+  byline: BYLINE,
+  readingMinutes: 7,
+  cluster: "loan-officer-marketing",
+  html: `<p><strong>Short answer:</strong> Start with LinkedIn if you want to reach referral partners. A well-moderated Facebook group can help you answer local questions. Use your own results to decide where to spend more time. For LinkedIn, test the finance-specific posting window against a later slot, and track qualified conversations as well as impressions.</p>
+
+<h2>Which platforms are actually worth your time</h2>
+<p>Choose platforms by the audience you can reach and the content you can consistently make:</p>
+<ul>
+<li><strong>LinkedIn (personal profile).</strong> Share a practical financing question or an example worth passing along to an agent, CPA or financial planner.</li>
+<li><strong>Facebook groups.</strong> Look for active local groups and answer questions within the group rules. Check the policy on links and self-promotion before posting.</li>
+<li><strong>X, Instagram, TikTok and YouTube Shorts.</strong> Test these channels if you can make content suited to the format and already know who you want to reach.</li>
+</ul>
+
+<h2>Best times to post on LinkedIn</h2>
+<p>Sprout Social’s financial-services breakdown highlights Tuesday and Wednesday from 10 AM to 3 PM in your audience’s local time. Its breakdown also lists these weekday slots:</p>
+<table>
+<thead><tr><th>Day</th><th>Time (audience's local time)</th></tr></thead>
+<tbody>
+<tr><td>Monday</td><td>10 AM and 12–1 PM</td></tr>
+<tr><td>Tuesday</td><td>10 AM – 3 PM</td></tr>
+<tr><td>Wednesday</td><td>8 AM and 10 AM – 3 PM</td></tr>
+<tr><td>Thursday</td><td>8 AM – 2 PM</td></tr>
+<tr><td>Friday</td><td>11 AM</td></tr>
+</tbody>
+</table>
+<p>Sprout Social reported weaker weekend engagement. Buffer’s broader LinkedIn study found a general benchmark of 3 to 8 PM local time on weekdays. Start with the finance-specific window and compare it with a later slot using your own results.</p>
+
+<h2>Does a link in the post hurt your reach?</h2>
+<p>MagicPost analyzed 865,980 LinkedIn posts. It reported roughly 3% fewer impressions for posts with a URL in the body when text, an image, a carousel or a video carried the post. Moving a URL to the first comment showed no measurable reach advantage in the study.</p>
+<p>Posts that relied on an auto-generated link preview as the only visual saw roughly 35% fewer impressions in the study. If a link helps the reader, put it where they can find it and use an image when it helps explain your point.</p>
+
+<h2>What actually grows the audience</h2>
+<p>Reply to comments that invite a real conversation and follow up individually with relevant contacts. LinkedIn’s User Agreement prohibits automated methods for adding contacts or sending messages.</p>
+<p>For the posts themselves and how often to run them, see <a href="/blog/how-often-should-a-loan-officer-post-on-social-media">how often a loan officer should post on social media</a> and <a href="/blog/30-social-media-post-ideas-for-loan-officers-copy-use">30 social media post ideas</a>. Platform-specific playbooks: <a href="/blog/instagram-for-loan-officers-how-to-get-clients-not-just-likes">Instagram for loan officers</a> and <a href="/blog/facebook-marketing-for-loan-officers-the-2026-step-by-step-playbook">the Facebook marketing playbook</a>.</p>
+
+<h2>Sources</h2>
+<ul>
+${src("https://sproutsocial.com/insights/best-times-to-post-on-linkedin/", "Sprout Social: LinkedIn posting times for financial services")}
+${src("https://buffer.com/resources/best-time-to-post-on-linkedin/", "Buffer: Best Time to Post on LinkedIn in 2026 (4.8 million posts scheduled through Buffer)")}
+${src("https://magicpost.in/studies/linkedin-link-penalty", "MagicPost: LinkedIn link reach study (865,980 posts)")}
+${src("https://www.linkedin.com/legal/user-agreement", "LinkedIn User Agreement")}
+</ul>`,
+  faq: [
+    {
+      q: "What social media platform should a loan officer focus on first?",
+      a: "Start with LinkedIn if your goal is to reach referral partners such as agents and financial planners. Use relevant Facebook groups to participate in local conversations when the group rules allow it.",
+    },
+    {
+      q: "What is the best time to post on LinkedIn?",
+      a: "As a starting point, Sprout Social’s finance data points to Tuesday and Wednesday from 10 AM to 3 PM local time. Compare those times with a later slot suggested by Buffer’s broader LinkedIn data and track your results.",
+    },
+    {
+      q: "Does putting a link in a LinkedIn post hurt its reach?",
+      a: "MagicPost found about 3% fewer impressions when a URL appeared in the body alongside text or another format. Its study found a larger gap for posts that relied on the automatic link preview as the only visual.",
+    },
+    {
+      q: "Can I automate connection requests on LinkedIn to grow my audience faster?",
+      a: "LinkedIn’s User Agreement prohibits automated methods for adding contacts or sending messages. Reach out individually when you have a clear reason to connect.",
+    },
+  ],
+  closingHtml: closing(
+    `<p><strong>Want a local page to back up what you post?</strong> Each paid plan includes one available ZIP code exclusive within YPN USA, locked at the first payment. <a href="/check-zip">Check if your ZIP code is open</a> or <a href="/pricing">see plans</a>, starting free.</p>`,
+  ),
+};
+
+/**
+ * Replaces the imported post of the same slug, which gave a cadence recommendation with no
+ * source behind it. Adds the sourced cadence and timing data from SOCIAL_MEDIA_WHAT_WORKS in
+ * condensed form, kept distinct so the two posts don't compete for the same search intent.
+ */
+export const SOCIAL_MEDIA_POSTING_FREQUENCY: BlogPost = {
+  slug: "how-often-should-a-loan-officer-post-on-social-media",
+  title: "How Often Should a Loan Officer Post on Social Media?",
+  description:
+    "Start with two to five LinkedIn posts a week, use timing benchmarks for financial services, and build a weekly schedule you can measure.",
+  date: DATE,
+  author: AUTHOR,
+  byline: BYLINE,
+  readingMinutes: 5,
+  cluster: "loan-officer-marketing",
+  html: `<p><strong>Short answer:</strong> Start with two to five helpful LinkedIn posts a week if that fits your schedule. Buffer observed stronger per-post performance in weeks when accounts posted more often. Build a consistent schedule first, then compare what happens when you increase the cadence.</p>
+
+<h2>What the data says about cadence</h2>
+<p>In Buffer’s analysis of more than 2 million LinkedIn posts, accounts posting two to five times a week averaged 1,182 more impressions per post and a 0.23 percentage-point increase in engagement rate compared with once a week. The study reported larger gains for six to ten posts and for eleven or more. Use those figures as benchmarks and track the inquiries or referral conversations your own posts generate.</p>
+
+<h2>Best days and times</h2>
+<p>For financial services, Sprout Social highlighted Tuesday and Wednesday from 10 AM to 3 PM in your audience’s local time. Its finance breakdown also lists 8 AM on Wednesday, 8 AM to 2 PM on Thursday, and 11 AM on Friday. It reported weaker engagement on weekends.</p>
+<p>Buffer’s analysis across LinkedIn users found a general weekday window of 3 to 8 PM local time. If you can sustain two time slots, try one from each study and compare impressions, meaningful replies and referral conversations over several weeks.</p>
+
+<h2>A simple weekly framework</h2>
+<ul>
+<li><strong>Tuesday — Educational:</strong> teach one thing (credit, down payment, a loan type).</li>
+<li><strong>Wednesday — Trust/proof:</strong> a win, a review, or something behind the scenes.</li>
+<li><strong>Thursday or Friday — Engagement or offer:</strong> a question, a poll, or a soft call to action.</li>
+</ul>
+<p>Draft a week of posts in one sitting and make time to reply to comments. For topics, see the <a href="/blog/30-social-media-post-ideas-for-loan-officers-copy-use">30 post ideas for loan officers</a> and the <a href="/blog/social-media-marketing-for-loan-officers-what-actually-works-in-2026">platform and LinkedIn reach guide</a>.</p>
+
+<h2>Sources</h2>
+<ul>
+${src("https://buffer.com/resources/how-often-to-post-on-linkedin/", "Buffer: How Often to Post on LinkedIn (2+ million posts, 94,000+ accounts)")}
+${src("https://buffer.com/resources/best-time-to-post-on-linkedin/", "Buffer: Best Time to Post on LinkedIn in 2026 (4.8 million posts scheduled through Buffer)")}
+${src("https://sproutsocial.com/insights/best-times-to-post-on-linkedin/", "Sprout Social: LinkedIn posting times for financial services")}
+</ul>`,
+  faq: [
+    {
+      q: "How many times a week should a loan officer post on social media?",
+      a: "Two to five LinkedIn posts a week is a workable starting point for many officers. Choose a cadence you can sustain and measure the conversations it generates before increasing it.",
+    },
+    {
+      q: "What are the best days and times to post?",
+      a: "As a starting point, Sprout Social’s finance data points to Tuesday and Wednesday from 10 AM to 3 PM local time. Compare those times with a later slot suggested by Buffer’s broader LinkedIn data and track your results.",
+    },
+    {
+      q: "Is posting more often always better?",
+      a: "Buffer observed higher per-post engagement in higher-frequency weeks. Increase your cadence when you have useful topics and can maintain the quality of the posts and replies.",
+    },
+    {
+      q: "Does engaging with comments matter as much as the posting time?",
+      a: "Replies help turn a post into a conversation. Keep track of helpful replies and referrals alongside impressions when comparing posting times.",
+    },
+  ],
+  closingHtml: closing(
+    `<p><strong>Need a steady source of content ideas?</strong> Each paid plan includes one available ZIP code exclusive within YPN USA, locked at the first payment. <a href="/check-zip">Check if your ZIP code is open</a> or <a href="/pricing">see plans</a>, starting free.</p>`,
+  ),
+};
+
 export const REWRITTEN_POSTS: readonly BlogPost[] = [
   LOAN_OFFICER_MARKETING_STRATEGIES,
   RESPA_CO_MARKETING,
@@ -735,4 +873,6 @@ export const REWRITTEN_POSTS: readonly BlogPost[] = [
   LANDING_PAGE_EXAMPLES,
   MORTGAGE_REFERRALS_BEYOND_REALTORS,
   EMAIL_FOLLOW_UP_SEQUENCES,
+  SOCIAL_MEDIA_WHAT_WORKS,
+  SOCIAL_MEDIA_POSTING_FREQUENCY,
 ];

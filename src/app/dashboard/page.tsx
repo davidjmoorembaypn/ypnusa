@@ -472,7 +472,7 @@ export default async function DashboardHubPage({
                   href={section.href}
                   className="rounded-3xl border border-slate-200 bg-white p-6 transition hover:border-violet-300 hover:shadow-lg"
                 >
-                  <h4 className="text-lg font-semibold">{section.title}</h4>
+                  <h3 className="text-lg font-semibold">{section.title}</h3>
                   <p className="mt-2 text-sm text-slate-600">{section.description}</p>
                 </Link>
               ))}

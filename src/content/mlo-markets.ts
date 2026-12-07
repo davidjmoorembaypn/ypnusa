@@ -58,7 +58,7 @@ export const MLO_MARKETS: readonly MloMarket[] = [
     stateCode: "CA",
     stateName: "California",
     county: "Kern County",
-    zipCodes: ["93301", "93304", "93306", "93308", "93309", "93311", "93312", "93313", "93314"],
+    zipCodes: ["93301", "93304", "93305", "93306", "93307", "93308", "93309", "93311", "93312", "93313", "93314"],
     nearby: ["Oildale", "Shafter", "Lamont", "Arvin", "Delano", "Tehachapi"],
     title: "Bakersfield Loan Officers: Local Leads & AI | YPN USA",
     description:

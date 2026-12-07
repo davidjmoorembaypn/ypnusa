@@ -39,9 +39,8 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     tagline: "Run Cerebro and prove demand before you pay anything",
     features: [
       "Cerebro AI growth diagnostic",
-      "AI borrower intake assistant",
-      "Qualification + scoring",
-      "Explore the borrower intake experience",
+      "Preview AI borrower intake, qualification and scoring",
+      "Live lead delivery begins with a paid subscription",
       "Does NOT lock a ZIP code: anyone can take yours until you make a first payment on a paid plan",
     ],
     cta: "Start free",
@@ -63,7 +62,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       "1 included exclusive ZIP code",
       "AI intake + follow-up",
       "Territory demand reports",
-      "15-day free trial to try the tools",
+      "15-day free trial to try the tools (your ZIP code is not held during the trial)",
     ],
     cta: "Start 15-day trial",
     highlight: false,
@@ -85,7 +84,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       "Higher automation run limits",
       "Cerebro emails opted-in borrowers for you and drafts your texts",
       "Calendar booking + CRM mirroring",
-      "15-day free trial to try the tools",
+      "15-day free trial to try the tools (your ZIP code is not held during the trial)",
     ],
     cta: "Start 15-day trial",
     highlight: true,
@@ -106,8 +105,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       "1 included exclusive ZIP code",
       "Portable MLO website",
       "Priority lead delivery",
-      "Advanced life-event signals",
-      "15-day free trial to try the tools",
+      "15-day free trial to try the tools (your ZIP code is not held during the trial)",
     ],
     cta: "Start 15-day trial",
     highlight: false,
@@ -129,7 +127,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       "Priority territory add-on access",
       "Unlimited automation runs",
       "White-glove onboarding",
-      "15-day free trial to try the tools",
+      "15-day free trial to try the tools (your ZIP code is not held during the trial)",
     ],
     cta: "Start 15-day trial",
     highlight: false,
@@ -162,6 +160,15 @@ export const PREPAID_5Y_YEARS = 5;
 
 /** Days after purchase in which a 5-year prepaid plan can be refunded in full (none after). */
 export const PREPAID_5Y_REFUND_WINDOW_DAYS = 30;
+
+/**
+ * Money-back guarantee on every paid plan: a full refund of the first payment, no questions asked,
+ * when asked within this many days of it. Same window as the 5-year plan's refund, so the two never
+ * disagree. Refunds are issued by hand; a refund ends the plan and releases the ZIP code lock.
+ */
+export const MONEY_BACK_DAYS = PREPAID_5Y_REFUND_WINDOW_DAYS;
+export const MONEY_BACK_HEADLINE = `${MONEY_BACK_DAYS}-day money-back guarantee`;
+export const MONEY_BACK_TERMS = `Not getting the results you want? Ask within ${MONEY_BACK_DAYS} days of your first payment on any paid plan and we'll refund that payment in full, no questions asked. A refund ends the plan and releases your ZIP code lock.`;
 
 export interface Prepaid5yPlan {
   tierId: CurrentPaidTierId;
@@ -209,7 +216,7 @@ export interface PlanEntitlementRow {
 
 export const PLAN_ENTITLEMENTS: readonly PlanEntitlementRow[] = [
   { label: "Cerebro AI growth diagnostic", free: "✓", growth: "✓", pro: "✓", elite: "✓" },
-  { label: "AI borrower intake assistant", free: "✓", growth: "✓", pro: "✓", elite: "✓" },
+  { label: "AI borrower intake assistant", free: "Preview", growth: "✓", pro: "✓", elite: "✓" },
   { label: "Exclusive ZIP code (locks at first payment)", free: "—", growth: "1 included", pro: "1 included", elite: "1 included" },
   { label: "Live lead delivery", free: "—", growth: "✓", pro: "✓", elite: "✓" },
   { label: "Cerebro emails opted-in borrowers for you and drafts your texts", free: "—", growth: "✓", pro: "✓", elite: "✓" },
@@ -218,7 +225,6 @@ export const PLAN_ENTITLEMENTS: readonly PlanEntitlementRow[] = [
   { label: "Portable MLO website", free: "—", growth: "—", pro: "✓", elite: "✓" },
   { label: "Local city pages for your market (on your website)", free: "—", growth: "—", pro: "✓", elite: "✓" },
   { label: "Priority lead delivery", free: "—", growth: "—", pro: "✓", elite: "✓" },
-  { label: "Advanced life-event signals", free: "—", growth: "—", pro: "✓", elite: "✓" },
   { label: "Priority ZIP code add-on access", free: "—", growth: "—", pro: "—", elite: "✓" },
   { label: "Unlimited automation runs", free: "—", growth: "—", pro: "—", elite: "✓" },
   { label: "White-glove onboarding", free: "—", growth: "—", pro: "—", elite: "✓" },
@@ -274,4 +280,31 @@ export function resolveTierFromStripeIdentifier(
     if (match) return match.id;
   }
   return null;
+}
+
+/** Public plans in upgrade order, by tier id (growth = Pro $99, pro = Growth $199, elite = Exclusive $299). */
+export const PUBLIC_UPGRADE_PATH: readonly ("free" | "growth" | "pro" | "elite")[] = ["free", "growth", "pro", "elite"];
+
+export interface PlanStepUp {
+  from: PricingTier;
+  to: PricingTier;
+  /** What the higher plan adds or improves, read straight from PLAN_ENTITLEMENTS. */
+  adds: string[];
+}
+
+/**
+ * What each step up the public plans adds over the one below it, from the same matrix the
+ * pricing table renders, so the "what you get by upgrading" copy can never drift from it.
+ */
+export function planStepUps(): PlanStepUp[] {
+  const steps: PlanStepUp[] = [];
+  for (let i = 1; i < PUBLIC_UPGRADE_PATH.length; i++) {
+    const fromId = PUBLIC_UPGRADE_PATH[i - 1];
+    const toId = PUBLIC_UPGRADE_PATH[i];
+    const adds = PLAN_ENTITLEMENTS.filter((row) => row[toId] !== "—" && row[toId] !== row[fromId]).map((row) =>
+      row[toId] === "✓" ? row.label : `${row.label}: ${row[toId]}`,
+    );
+    steps.push({ from: getPricingTier(fromId), to: getPricingTier(toId), adds });
+  }
+  return steps;
 }

@@ -4,18 +4,23 @@ import { openSnapshot, sealSnapshot } from "@/lib/crypto/pii-snapshot";
 import type { Stats } from "fs";
 import path from "path";
 import type {
+  MloDripEnrollmentRecord,
+  AdminAuditRecord,
   AccountRecord,
   LoginTokenRecord,
   StarterKitRecord,
   OfficerProspectRecord,
   CerebroQueuedActionRecord,
   ConsentRecord,
+  SmsOptInRecord,
   ProcessedKeyRecord,
   PushSubscriptionRecord,
   CrmConnectionRecord,
   CrmDeliveryRecord,
   FreeUsageRecord,
   LinkedInArticleRecord,
+  LocalListingsRecord,
+  WebsiteSeoCheckRecord,
   MarketingKitRecord,
   SiteOverrideRecord,
   SiteOptimizerState,
@@ -73,6 +78,48 @@ function dataDir(): string {
 }
 function dbPath(): string {
   return path.join(dataDir(), "store.json");
+}
+
+/**
+ * Which store decided paid plans last, as noted beside the data file ("json" or "postgres").
+ * Read when the database cannot be, so a switch back to the data file during a database outage
+ * knows it still owes a hand-over (see src/lib/repositories/persistence.ts, AuthorityMarker).
+ * No file: the data file has always decided. An unreadable file is read as "postgres", the
+ * answer that makes a switch back wait for the database rather than risk overwriting a write.
+ */
+function persistenceAuthorityPath(): string {
+  return path.join(dataDir(), "persistence-authority.json");
+}
+
+export function readPersistenceAuthorityNote(): "json" | "postgres" {
+  let raw: string;
+  try {
+    raw = fs.readFileSync(/*turbopackIgnore: true*/ persistenceAuthorityPath(), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return "json";
+    return "postgres";
+  }
+  try {
+    const parsed = JSON.parse(raw) as { authority?: unknown };
+    return parsed.authority === "json" ? "json" : "postgres";
+  } catch {
+    return "postgres";
+  }
+}
+
+/** Writes the note durably (temp file, fsync, rename). Throws when it cannot. */
+export function writePersistenceAuthorityNote(value: "json" | "postgres"): void {
+  if (!ensureDataDir()) throw new StoreNotDurableError("the data folder is not available");
+  const target = persistenceAuthorityPath();
+  const tmp = `${target}.${process.pid}.tmp`;
+  const fd = fs.openSync(/*turbopackIgnore: true*/ tmp, "w");
+  try {
+    fs.writeSync(fd, JSON.stringify({ authority: value, updatedAt: new Date().toISOString() }));
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  fs.renameSync(/*turbopackIgnore: true*/ tmp, target);
 }
 
 /** Private files the app keeps beside the store (not in backups or the web root), e.g. the Search Console key. */
@@ -198,7 +245,9 @@ const emptyDb = (): DbShape => ({
   cerebroActions: [],
   siteOverrides: [],
   siteOptimizer: {},
+  mloDrip: { enrollments: [] },
   consents: [],
+  smsOptIns: [],
   processedKeys: [],
   pushSubscriptions: [],
   crmConnections: [],
@@ -206,6 +255,9 @@ const emptyDb = (): DbShape => ({
   freeUsage: [],
   marketingKits: [],
   zipScarcityEvents: [],
+  localListings: [],
+  websiteSeoChecks: [],
+  adminAudit: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -265,7 +317,16 @@ function normalize(snapshot: unknown): DbShape {
     cerebroActions: arrayOrEmpty<CerebroQueuedActionRecord>(parsed.cerebroActions),
     siteOverrides: arrayOrEmpty<SiteOverrideRecord>(parsed.siteOverrides),
     siteOptimizer: isPlainRecord(parsed.siteOptimizer) ? (parsed.siteOptimizer as SiteOptimizerState) : {},
+    mloDrip: {
+      ...(isPlainRecord(parsed.mloDrip) && typeof parsed.mloDrip.enabledAt === "string" ? { enabledAt: parsed.mloDrip.enabledAt } : {}),
+      enrollments: arrayOrEmpty<MloDripEnrollmentRecord>(isPlainRecord(parsed.mloDrip) ? parsed.mloDrip.enrollments : undefined).map((item) => ({
+        ...item,
+        sent: arrayOrEmpty<MloDripEnrollmentRecord["sent"][number]>(item.sent),
+        skipped: arrayOrEmpty<MloDripEnrollmentRecord["skipped"][number]>(item.skipped),
+      })),
+    },
     consents: arrayOrEmpty<ConsentRecord>(parsed.consents),
+    smsOptIns: arrayOrEmpty<SmsOptInRecord>(parsed.smsOptIns),
     processedKeys: arrayOrEmpty<ProcessedKeyRecord>(parsed.processedKeys),
     pushSubscriptions: arrayOrEmpty<PushSubscriptionRecord>(parsed.pushSubscriptions),
     crmConnections: arrayOrEmpty<CrmConnectionRecord>(parsed.crmConnections),
@@ -276,6 +337,15 @@ function normalize(snapshot: unknown): DbShape {
       ...kit,
       linkedinArticles: arrayOrEmpty<LinkedInArticleRecord>(kit.linkedinArticles),
     })),
+    localListings: arrayOrEmpty<LocalListingsRecord>(parsed.localListings).map((record) => ({
+      ...record,
+      hideAddress: record.hideAddress === true,
+      done: arrayOrEmpty<string>(record.done).filter((id) => typeof id === "string"),
+    })),
+    websiteSeoChecks: arrayOrEmpty<WebsiteSeoCheckRecord>(parsed.websiteSeoChecks).filter(
+      (record) => typeof record?.userId === "string" && typeof record.url === "string",
+    ),
+    adminAudit: arrayOrEmpty<AdminAuditRecord>(parsed.adminAudit),
   };
 }
 
@@ -387,35 +457,41 @@ function rotateLastGoodSnapshot(target: string): void {
   }
 }
 
+/**
+ * Writes the whole snapshot to disk: a temp file, fsync, then rename, so a crash or power loss
+ * mid-write can't truncate or lose the snapshot (rename is atomic on the same filesystem; fsync
+ * makes the new bytes durable before the swap). Throws when any step fails.
+ */
+function writeSnapshotFile(db: DbShape, target: string, tmp: string): void {
+  const fd = fs.openSync(/*turbopackIgnore: true*/ tmp, "w");
+  try {
+    // Personal fields are encrypted on the way to disk when PII_ENCRYPTION_KEY is set
+    // (see src/lib/crypto/pii-snapshot.ts); memory always holds plain values.
+    // Compact JSON: the file is rewritten whole on every change, so indentation only
+    // made each write bigger and slower. `jq . store.json` pretty-prints it for a person.
+    const serialized = JSON.stringify(sealSnapshot(db));
+    lastSnapshotBytes = Buffer.byteLength(serialized);
+    fs.writeSync(fd, serialized);
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  rotateLastGoodSnapshot(target);
+  fs.renameSync(/*turbopackIgnore: true*/ tmp, target);
+  lastStorageError = undefined;
+  lastKnownStat = statOrNull(target);
+}
+
 function flushToDisk(db: DbShape): void {
   if (!diskWritable) return;
   if (!ensureDataDir()) {
     diskWritable = false;
     return;
   }
-  // Write to a temp file, fsync it, then rename so a crash or power loss
-  // mid-write can't truncate or lose the snapshot (rename is atomic on the
-  // same filesystem; fsync makes the new bytes durable before the swap).
   const target = dbPath();
   const tmp = `${target}.${process.pid}.tmp`;
   try {
-    const fd = fs.openSync(/*turbopackIgnore: true*/ tmp, "w");
-    try {
-      // Personal fields are encrypted on the way to disk when PII_ENCRYPTION_KEY is set
-      // (see src/lib/crypto/pii-snapshot.ts); memory always holds plain values.
-      // Compact JSON: the file is rewritten whole on every change, so indentation only
-      // made each write bigger and slower. `jq . store.json` pretty-prints it for a person.
-      const serialized = JSON.stringify(sealSnapshot(db));
-      lastSnapshotBytes = Buffer.byteLength(serialized);
-      fs.writeSync(fd, serialized);
-      fs.fsyncSync(fd);
-    } finally {
-      fs.closeSync(fd);
-    }
-    rotateLastGoodSnapshot(target);
-    fs.renameSync(/*turbopackIgnore: true*/ tmp, target);
-    lastStorageError = undefined;
-    lastKnownStat = statOrNull(target);
+    writeSnapshotFile(db, target, tmp);
   } catch (error) {
     // Disk unavailable or read-only: keep serving from memory. Stop retrying
     // so we don't throw on every request.
@@ -668,6 +744,50 @@ export function writeDb(mutator: (db: DbShape) => void): DbShape {
   }
 }
 
+/** Thrown by writeDbDurably() when the snapshot did not reach the disk. Memory already holds the change. */
+export class StoreNotDurableError extends Error {
+  readonly code = "STORE_NOT_DURABLE";
+  constructor(detail: string, options?: { cause?: unknown }) {
+    super(`The data file was not written to disk: ${detail}`, options);
+    this.name = "StoreNotDurableError";
+  }
+}
+
+/**
+ * writeDb() for callers that must know the change is on disk: the copy of a payment that
+ * PostgreSQL already decided, and a hand-over back to the data file. Unlike writeDb() it never
+ * reports success for a write that stayed in memory: it tries the disk even after an earlier
+ * failure, and throws StoreNotDurableError when the snapshot could not be written.
+ *
+ * It does not change what writeDb() does: a failure here leaves writeDb()'s own state alone.
+ */
+export function writeDbDurably(mutator: (db: DbShape) => void): DbShape {
+  const dirReady = ensureDataDir();
+  const release = writeDbDepth === 0 && dirReady ? acquireLock() : null;
+  writeDbDepth += 1;
+  try {
+    const db = hydrate();
+    mutator(db);
+    if (!dirReady) throw new StoreNotDurableError("the data folder is not available");
+    const target = dbPath();
+    const tmp = `${target}.${process.pid}.tmp`;
+    try {
+      writeSnapshotFile(db, target, tmp);
+    } catch (error) {
+      try {
+        fs.rmSync(/*turbopackIgnore: true*/ tmp, { force: true });
+      } catch {
+        // Best effort only.
+      }
+      throw new StoreNotDurableError(describeFsError(error), { cause: error });
+    }
+    return lazySnapshot(db);
+  } finally {
+    writeDbDepth -= 1;
+    release?.();
+  }
+}
+
 export function persistSession(session: IntakeSessionRecord): void {
   writeDb((db) => {
     const idx = db.sessions.findIndex((s) => s.id === session.id);
@@ -763,6 +883,20 @@ export function saveRevenueSubscription(subscription: RevenueSubscriptionRecord)
     if (idx >= 0) db.revenueSubscriptions[idx] = subscription;
     else db.revenueSubscriptions.push(subscription);
   });
+}
+
+/** saveRevenueSubscription() through writeDbDurably(): throws StoreNotDurableError when the disk did not take it. */
+export function saveRevenueSubscriptionDurably(subscription: RevenueSubscriptionRecord): void {
+  writeDbDurably((db) => {
+    const idx = db.revenueSubscriptions.findIndex((s) => s.id === subscription.id);
+    if (idx >= 0) db.revenueSubscriptions[idx] = subscription;
+    else db.revenueSubscriptions.push(subscription);
+  });
+}
+
+/** Writes the current store to disk now. Throws StoreNotDurableError when it cannot. */
+export function flushDbDurably(): void {
+  writeDbDurably(() => undefined);
 }
 
 /**
@@ -1089,6 +1223,30 @@ export function saveCerebroAction(action: CerebroQueuedActionRecord): void {
   });
 }
 
+/**
+ * Claims one queued action for sending, in one locked write: only when the stored record is still
+ * the version the sender decided on (same updatedAt and status). Returns the claimed record, or
+ * null when it changed meanwhile (dismissed, edited, rewritten) and must not be sent.
+ */
+export function claimCerebroActionForSend(
+  id: string,
+  expected: Pick<CerebroQueuedActionRecord, "updatedAt" | "status">,
+  stamp: string,
+  /** A claim younger than this belongs to a send still in progress. */
+  claimMs = 10 * 60 * 1000,
+): CerebroQueuedActionRecord | null {
+  let claimed: CerebroQueuedActionRecord | null = null;
+  writeDb((db) => {
+    const record = db.cerebroActions.find((item) => item.id === id);
+    if (!record || record.updatedAt !== expected.updatedAt || record.status !== expected.status) return;
+    if (record.sendingAt && Date.parse(stamp) - Date.parse(record.sendingAt) < claimMs) return;
+    record.sendingAt = stamp;
+    record.updatedAt = stamp;
+    claimed = { ...record };
+  });
+  return claimed;
+}
+
 export function listCerebroActions(loId: string): CerebroQueuedActionRecord[] {
   return readDb().cerebroActions.filter((action) => action.loId === loId);
 }
@@ -1167,10 +1325,12 @@ const BADGE_TOUCH_INTERVAL_MS = 24 * 60 * 60 * 1000;
  * per officer (the first sighting, a new host, or a day-old last-seen time), so a busy
  * website showing the badge doesn't turn every image request into a disk write.
  */
-export function recordBadgeSeen(userId: string, host: string, now = new Date()): void {
+export function recordBadgeSeen(userId: string, host: string, now = new Date(), options: { replace?: boolean } = {}): void {
+  const bare = (value: string | undefined) => value?.toLowerCase().replace(/^www\./, "");
   const existing = readMarketingKit(userId);
   if (
-    existing?.badgeHost === host &&
+    existing?.badgeHost !== undefined &&
+    bare(existing.badgeHost) === bare(host) &&
     existing.badgeLastSeenAt &&
     now.getTime() - Date.parse(existing.badgeLastSeenAt) < BADGE_TOUCH_INTERVAL_MS
   ) {
@@ -1183,7 +1343,10 @@ export function recordBadgeSeen(userId: string, host: string, now = new Date()):
       db.marketingKits.push(kit);
     }
     const iso = now.toISOString();
-    if (!kit.badgeHost) {
+    // `replace`: the caller knows this host is the officer's own website, so it wins over an
+    // earlier sighting that was only ever taken from a Referer header.
+    // example.com and www.example.com are one website: neither replaces the other.
+    if (!kit.badgeHost || (options.replace && bare(kit.badgeHost) !== bare(host))) {
       kit.badgeHost = host;
       kit.badgeFirstSeenAt = iso;
     }

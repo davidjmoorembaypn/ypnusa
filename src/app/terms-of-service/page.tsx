@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPageLayout } from "@/components/legal-page-layout";
-import { PREPAID_5Y_REFUND_WINDOW_DAYS, PREPAID_5Y_YEARS, PUBLIC_PRICING_TIERS, TRIAL_DAYS } from "@/lib/pricing";
+import { MONEY_BACK_DAYS, PREPAID_5Y_YEARS, PUBLIC_PRICING_TIERS, TRIAL_DAYS } from "@/lib/pricing";
 import { CUSTOMER_PORTAL_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: "The terms that govern use of app.ypnus.com and the YPN USA platform.",
+  description: "The terms of service for ypnus.com and the YPN USA platform: accounts, subscriptions and free trials, cancellation, acceptable use, AI and SMS terms.",
   alternates: { canonical: "/terms-of-service" },
 };
 
-const LAST_UPDATED = "November 7, 2026";
+const LAST_UPDATED = "December 2, 2026";
 
 const PAID_PLAN_PRICES = PUBLIC_PRICING_TIERS.filter((tier) => tier.priceMonthlyCents > 0)
   .map((tier) => `${tier.name} ${tier.price}/month`)
@@ -103,12 +103,14 @@ export default function TermsOfServicePage() {
           payment date. It does not renew automatically.
         </li>
         <li>
-          <strong>Refunds.</strong> Monthly subscription fees already charged are non-refundable
-          except as required by law; you can cancel at any time and you will not be charged after
-          you cancel. A 5-year prepaid plan can be refunded in full if you ask within{" "}
-          {PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase; no refunds are given after{" "}
-          {PREPAID_5Y_REFUND_WINDOW_DAYS} days. A refund ends the plan and releases your ZIP code
-          lock.
+          <strong>Refunds and {MONEY_BACK_DAYS}-day money-back guarantee.</strong> If you ask within{" "}
+          {MONEY_BACK_DAYS} days of your first payment on any paid plan (monthly, yearly or 5-year
+          prepaid), we refund that first payment in full, for any reason and with no questions asked.
+          Email support@ypnus.com to ask. The refund goes back to the original
+          payment method and ends the plan, and your ZIP code lock is released. After{" "}
+          {MONEY_BACK_DAYS} days, fees already charged, including later monthly charges and the
+          5-year prepaid payment, are non-refundable except as required by law. You can cancel at
+          any time and you will not be charged after you cancel.
         </li>
       </ul>
 
@@ -209,6 +211,55 @@ export default function TermsOfServicePage() {
         <br />
         Phone: <a href="tel:+15595120372">(559) 512-0372</a>
       </p>
+
+      <h2 id="text-messages">15. Text message program (SMS terms)</h2>
+      <ul>
+        <li>
+          <strong>Program.</strong> YPN USA, operated by YPN Inc., sends text messages to people
+          who ask for mortgage help on ypnus.com and agree to receive texts, and to loan officers
+          who opt in (see &ldquo;Loan officer texts&rdquo; below). Borrower texts are about your own
+          request: confirming we received it, scheduling and reminding you of calls with your
+          assigned loan officer, and follow-ups on that request.
+        </li>
+        <li>
+          <strong>How you opt in.</strong> In the ypnus.com intake chat we ask whether YPN USA and
+          your assigned loan officer&rsquo;s team may text and email you about your request. You
+          opt in only by answering yes. Texting is optional: you can answer no and still get help
+          or book a call. We send a confirmation text when you opt in.
+        </li>
+        <li>
+          <strong>Loan officer texts.</strong> Licensed loan officers and loan originators can also
+          opt in to texts from YPN USA about their own YPN USA account: account notifications,
+          borrower lead alerts, ZIP code territory lock updates, subscription alerts, and Cerebro AI
+          assistant messages. They opt in only by checking the unchecked consent box on{" "}
+          <Link href="/sms-opt-in">ypnus.com/sms-opt-in</Link> and submitting the form. Consent is
+          not a condition of purchase or registration.
+        </li>
+        <li>
+          <strong>Frequency and cost.</strong> Message frequency varies with your request or account activity. Message
+          and data rates may apply, according to your mobile plan.
+        </li>
+        <li>
+          <strong>Opting out.</strong> Reply <strong>STOP</strong> (or END, CANCEL, QUIT,
+          UNSUBSCRIBE) at any time to stop texts. You will get one message confirming you have
+          been unsubscribed, and no more texts after that. Reply <strong>START</strong> to opt back
+          in.
+        </li>
+        <li>
+          <strong>Help.</strong> Reply <strong>HELP</strong> for help, or contact{" "}
+          <a href="mailto:support@ypnus.com">support@ypnus.com</a> or{" "}
+          <a href="tel:+15595120372">(559) 512-0372</a>.
+        </li>
+        <li>
+          <strong>Carriers.</strong> Mobile carriers are not liable for delayed or undelivered
+          messages.
+        </li>
+        <li>
+          <strong>Privacy.</strong> Your mobile number and text consent are handled as described
+          in our <Link href="/privacy-policy#text-messages">Privacy Policy</Link>. We do not sell
+          or share them with third parties or affiliates for marketing or promotional purposes.
+        </li>
+      </ul>
     </LegalPageLayout>
   );
 }

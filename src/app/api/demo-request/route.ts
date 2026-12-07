@@ -2,13 +2,14 @@ import { addDemoRequestDetails, appendAnalytics, appendDemoRequest } from "@/lib
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
 import { generateId } from "@/lib/id";
 import { LEAD_MESSAGE_MAX_LENGTH } from "@/lib/lead-sources";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, rateLimit } from "@/lib/rate-limit";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { isValidZip, normalizeZip } from "@/lib/territory";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
 import type { DemoRequestRecord } from "@/lib/types";
 import { isValidEmail, optionalText } from "@/lib/validation";
 import { escapeHtml, notifyOwnerOfLead } from "@/lib/email";
+import { isDemoRequestSource, selfServeDemoUrl, sendDemoEmail } from "@/lib/demo-autoreply";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -104,12 +105,16 @@ async function handlePatch(request: Request) {
 const NO_ZIP_REPLIES: Readonly<Record<string, string>> = {
   contact_page: "Message sent. We'll be in touch within 1 business day.",
   mlo_hub_briefing: "Thanks, you're on the list.",
+  embed_calculator: "Here's your embed code.",
+  lo_income_calculator: "Here's your lead plan.",
 };
 
 /** First line of the owner's email, so a contact message doesn't read as a demo request. */
 function leadHeading(source: string | undefined): string {
   if (source === "contact_page") return "New contact form message";
   if (source === "mlo_hub_briefing") return "New MLO briefing sign-up";
+  if (source === "embed_calculator") return "New calculator embed sign-up";
+  if (source === "lo_income_calculator") return "New income calculator sign-up";
   return "New demo request";
 }
 
@@ -121,6 +126,13 @@ async function handlePost(request: Request) {
       message: "Too many requests — please slow down and try again shortly.",
     });
     if (limited) return limited;
+    // One ceiling for all callers: each request stores a record and emails the owner.
+    const overall = rateLimit("demo:all", 120, 60 * 60_000);
+    if (!overall.ok) {
+      return jsonError("We're getting a lot of requests right now. Please try again in a little while.", 429, "RATE_LIMITED", {
+        headers: { "Retry-After": String(overall.retryAfter) },
+      });
+    }
 
     const parsed = await parseJsonBody(request);
     if (!parsed.ok) {
@@ -200,6 +212,17 @@ async function handlePost(request: Request) {
       },
     });
 
+    // The requester's demo is self-serve: one automatic email with the demo and the free
+    // sign-up link, straight away. Not awaited and never fails the request.
+    const isDemo = isDemoRequestSource(record.source);
+    // One demo email per address a day: the form can't prove the sender owns the address, so a
+    // repeat submit must not mail the same person again.
+    const demoEmailed = isDemo && rateLimit(`demo-email:${record.workEmail.toLowerCase()}`, 1, 24 * 60 * 60_000).ok;
+    if (demoEmailed) void sendDemoEmail(record.id);
+    const demoNote = demoEmailed
+      ? "Your self-serve demo is on its way to your inbox."
+      : "We already emailed your self-serve demo today; you can also open it from this page.";
+
     // Not awaited: this replaces what WordPress's WP Mail SMTP plugin did for
     // WPForms submissions, and must never delay or fail the visitor's response —
     // notifyOwnerOfLead() already degrades to a logged no-op without
@@ -217,6 +240,7 @@ async function handlePost(request: Request) {
         ${record.monthlyLeadVolume ? `<p>Team size: ${escapeHtml(record.monthlyLeadVolume)}</p>` : ""}
         ${record.message ? `<p>Message:</p><p style="white-space:pre-wrap">${escapeHtml(record.message)}</p>` : ""}
         <p>Source: ${escapeHtml(record.source ?? "marketing_site")}</p>
+        ${demoEmailed ? "<p>They were emailed the self-serve demo and free sign-up link automatically. Nothing to do unless they reply.</p>" : isDemo ? "<p>This address already got the demo email today, so it was not sent again.</p>" : ""}
       `,
     });
 
@@ -225,9 +249,14 @@ async function handlePost(request: Request) {
       territory: territory
         ? { zip: territory.zip, available: territory.available }
         : null,
+      demoUrl: isDemo ? selfServeDemoUrl(record.zip) : undefined,
       message:
         territory && !territory.available
-          ? "We've logged your request and added you to the waitlist for that territory."
+          ? isDemo
+            ? `You're on the waitlist for that ZIP code. ${demoNote}`
+            : "We've logged your request and added you to the waitlist for that territory."
+          : isDemo
+            ? `${demoNote} This does not reserve a ZIP code; it locks only when you start a paid plan.`
           : !zip && record.source && Object.hasOwn(NO_ZIP_REPLIES, record.source)
             ? NO_ZIP_REPLIES[record.source]
             : "Your inquiry is saved. This does not reserve a ZIP code. Availability and paid-plan activation must be confirmed before exclusivity begins.",

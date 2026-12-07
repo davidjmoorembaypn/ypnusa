@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useInDashboardChrome } from "@/components/dashboard-nav/chrome-context";
 
 interface SessionInfo {
   email: string;
@@ -10,9 +11,12 @@ interface SessionInfo {
 
 export function SessionBar({ tone = "light" }: { tone?: "light" | "dark" }) {
   const router = useRouter();
+  // Inside the loan officer area the top menu already shows the plan and Sign out.
+  const inChrome = useInDashboardChrome();
   const [session, setSession] = useState<SessionInfo | null | undefined>(undefined);
 
   useEffect(() => {
+    if (inChrome) return;
     let cancelled = false;
     fetch("/api/auth/session")
       .then(async (response) => {
@@ -31,7 +35,7 @@ export function SessionBar({ tone = "light" }: { tone?: "light" | "dark" }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [inChrome]);
 
   async function handleLogout() {
     try {
@@ -48,7 +52,7 @@ export function SessionBar({ tone = "light" }: { tone?: "light" | "dark" }) {
     router.refresh();
   }
 
-  if (!session) return null;
+  if (inChrome || !session) return null;
 
   const isDark = tone === "dark";
 

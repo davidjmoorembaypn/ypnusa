@@ -128,6 +128,13 @@ export default function TeamsPage() {
                 Check open ZIP codes
               </Link>
             </div>
+            <p className="mt-5 text-sm text-white/80">
+              Running a branch?{" "}
+              <Link href="/teams/territory-audit" className="font-semibold text-white underline underline-offset-4">
+                Audit every ZIP code your team covers
+              </Link>
+              .
+            </p>
           </div>
         </section>
 

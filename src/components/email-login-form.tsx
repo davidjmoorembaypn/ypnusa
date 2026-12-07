@@ -3,8 +3,13 @@
 import { useState } from "react";
 import { postJson } from "@/lib/client-api";
 import { track } from "@/lib/track";
+import { trackFunnel } from "@/lib/funnel-events";
 
-export function EmailLoginForm({ next }: { next: string }) {
+export function EmailLoginForm({ next, signupSource, signupPartner }: {
+  next: string;
+  signupSource?: string;
+  signupPartner?: string;
+}) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +28,8 @@ export function EmailLoginForm({ next }: { next: string }) {
       }
       setDevLink(data?.devLink ?? null);
       setState("sent");
-      track("login_link_requested", { method: "email_link", next });
+      track("login_link_requested", { method: "email_link", next: next.split(/[?#]/)[0] });
+      if (signupSource) trackFunnel("signup_started", { source: signupSource, method: "email_link", path: "/login", partner: signupPartner });
     } catch {
       setError("Network error. Check your connection and try again.");
       setState("idle");
@@ -34,7 +40,7 @@ export function EmailLoginForm({ next }: { next: string }) {
     return (
       <div role="status" className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
         <p className="font-semibold">Check your email.</p>
-        <p className="mt-1">We sent a sign-in link to {email}. It works once and expires in 15 minutes.</p>
+        <p className="mt-1">We sent a sign-in link to {email}. It expires in 15 minutes.</p>
         <p className="mt-2 text-xs text-emerald-800">
           Not seeing it? Check spam, or{" "}
           <button type="button" className="font-semibold underline" onClick={() => setState("idle")}>
@@ -63,7 +69,7 @@ export function EmailLoginForm({ next }: { next: string }) {
         autoComplete="email"
         value={email}
         onChange={(event) => setEmail(event.target.value)}
-        className="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:border-[#13254a] focus:outline-none focus:ring-2 focus:ring-[#13254a]/20"
+        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-[#13254a] focus:outline-none focus:ring-2 focus:ring-[#13254a]/20"
         placeholder="you@yourcompany.com"
       />
       {error && (

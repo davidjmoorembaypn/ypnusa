@@ -19,18 +19,18 @@ const STEPS: ReadonlyArray<{ title: string; body: string }> = [
 /** Three-step summary shown directly under the hero. Written for licensed mortgage loan officers only. */
 export function HowItWorks() {
   return (
-    <section id="how-it-works" aria-labelledby="how-it-works-heading" className="border-y border-slate-200 bg-slate-50 py-10 text-slate-900 md:py-14">
+    <section id="how-it-works" aria-labelledby="how-it-works-heading" className="border-b border-slate-200 bg-slate-50 py-12 text-slate-900 md:py-20">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-800">How it works for loan officers</p>
-          <h2 id="how-it-works-heading" className="mt-3 text-3xl font-semibold text-slate-900 lg:text-4xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-800">How it works for loan officers</p>
+          <h2 id="how-it-works-heading" className="mt-3 text-balance text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
             Lock a ZIP code. Capture leads. Convert faster.
           </h2>
         </div>
         <ol className="mt-6 grid gap-3 md:mt-10 md:grid-cols-3 md:gap-5">
           {STEPS.map((step, i) => (
-            <li key={step.title} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm md:block md:p-6">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-emerald-700 text-base font-bold text-white" aria-hidden>
+            <li key={step.title} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_18px_40px_-24px_rgb(15_23_42/0.18)] md:block md:p-7">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-base font-bold text-white shadow-md shadow-emerald-900/20" aria-hidden>
                 {i + 1}
               </span>
               <h3 className="self-center text-base font-semibold text-slate-900 md:mt-4 md:text-lg">

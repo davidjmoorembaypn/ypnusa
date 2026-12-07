@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { runAssistantTurn } from "@/lib/ai/chat-agent";
 import { logApiError } from "@/lib/http";
-import { APP_SITE_URL } from "@/lib/site";
-import { dialTwiml, gatherSpeechTwiml, REJECT_TWIML, validateTwilioSignature } from "@/lib/voice/twilio";
+import { dialTwiml, gatherSpeechTwiml, REJECT_TWIML, isSignedVoiceRequest, voiceUrl } from "@/lib/voice/twilio";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,10 +32,9 @@ export async function POST(request: Request) {
     }
 
     const incoming = new URL(request.url);
-    const fullUrl = `${APP_SITE_URL}${incoming.pathname}${incoming.search}`;
     const signature = request.headers.get("x-twilio-signature");
 
-    if (!validateTwilioSignature(fullUrl, params, signature, authToken)) {
+    if (!isSignedVoiceRequest(request.url, params, signature, authToken)) {
       return new NextResponse(REJECT_TWIML, { status: authToken ? 403 : 503, headers: TWIML_HEADERS });
     }
 
@@ -48,8 +46,8 @@ export async function POST(request: Request) {
       // all) but Twilio's own speech-to-text came back empty — re-prompt on
       // the same session rather than treating it as a real (blank) message.
       const actionUrl = sessionId
-        ? `${APP_SITE_URL}/api/voice/respond?sid=${encodeURIComponent(sessionId)}`
-        : `${APP_SITE_URL}/api/voice/respond`;
+        ? voiceUrl(`/api/voice/respond?sid=${encodeURIComponent(sessionId)}`)
+        : voiceUrl(`/api/voice/respond`);
       return new NextResponse(gatherSpeechTwiml(NO_SPEECH_REPROMPT, actionUrl), { headers: TWIML_HEADERS });
     }
 
@@ -61,11 +59,11 @@ export async function POST(request: Request) {
     });
 
     if (result.handoffRequested && result.handoffPhone) {
-      const dialActionUrl = `${APP_SITE_URL}/api/voice/dial-status`;
+      const dialActionUrl = voiceUrl(`/api/voice/dial-status`);
       return new NextResponse(dialTwiml(result.reply, result.handoffPhone, dialActionUrl), { headers: TWIML_HEADERS });
     }
 
-    const actionUrl = `${APP_SITE_URL}/api/voice/respond?sid=${encodeURIComponent(result.sessionId)}`;
+    const actionUrl = voiceUrl(`/api/voice/respond?sid=${encodeURIComponent(result.sessionId)}`);
     return new NextResponse(gatherSpeechTwiml(result.reply, actionUrl), { headers: TWIML_HEADERS });
   } catch (error) {
     logApiError("/api/voice/respond", error);

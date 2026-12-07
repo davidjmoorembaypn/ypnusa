@@ -1,5 +1,6 @@
 "use client";
 
+import { googleCalendarUrl, outlookCalendarUrl } from "@/lib/calendar-links";
 import type { BorrowerAnswers, LoanProgram } from "@/lib/types";
 import type { AssistantStep, IntakeTickResponse } from "@/lib/intake-contracts";
 import { PROGRAM_LIST, coerceLoanProgram } from "@/lib/programs";
@@ -7,15 +8,21 @@ import { useStageTracking } from "@/lib/hooks/useStageTracking";
 import { postJson } from "@/lib/client-api";
 import { formatDateTime } from "@/lib/format";
 import { marketingUrl } from "@/lib/site";
+import { track } from "@/lib/track";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 type Bubble = { id: string; role: "assistant" | "user" | "system"; body: string };
 type IncomingPayload = { field: keyof BorrowerAnswers; rawValue: string };
 type BookedAppointment = {
   id: string;
+  start?: string;
   provider?: string;
+  end?: string;
   meetingUrl?: string;
   externalBookingUrl?: string;
+  callPhone?: string;
+  googleUrl?: string;
+  outlookUrl?: string;
 };
 
 function makeId(prefix: string) {
@@ -55,6 +62,8 @@ export function MortgageIntakeChat(props: {
   prefillZip?: string;
   /** ?lo= from a loan officer's /lo/[slug] page, so the lead routes to that officer. */
   officerSlug?: string;
+  /** ?program= from a loan program page: the lane a new session starts on (default FHA). A resumed session keeps its own. */
+  initialProgram?: LoanProgram;
 }) {
   const brand = props.brand ?? "loanpilot";
   const variant = props.variant ?? "fab";
@@ -70,7 +79,7 @@ export function MortgageIntakeChat(props: {
   }`;
   const LANE_STORAGE_KEY = `${STORAGE_KEY}_lane`;
 
-  const [loanProgram, setLoanProgram] = useState<LoanProgram>("FHA");
+  const [loanProgram, setLoanProgram] = useState<LoanProgram>(props.initialProgram ?? "FHA");
   /** The lane locks on the first borrower answer, not on session creation. */
   const [laneLocked, setLaneLocked] = useState(false);
   const [open, setOpen] = useState(variant !== "fab");
@@ -80,7 +89,7 @@ export function MortgageIntakeChat(props: {
   );
   const sessionIdRef = useRef<string | null>(null);
   /** Ticks read the lane from a ref so a resumed session never posts a stale program. */
-  const loanProgramRef = useRef<LoanProgram>("FHA");
+  const loanProgramRef = useRef<LoanProgram>(props.initialProgram ?? "FHA");
 
   const hasHydratedFsRef = useRef(false);
   const embedBootedRef = useRef(false);
@@ -244,6 +253,8 @@ export function MortgageIntakeChat(props: {
       if (snapshot.ok && !completedTrackedRef.current) {
         completedTrackedRef.current = true;
         void trackStage("completed_signup");
+        // GA4 key event: a borrower finished the intake (lead created and routed).
+        track("generate_lead", { method: "borrower_intake", source: funnel, zip: prefillZip, brand });
       }
     } else {
       setSlots([]);
@@ -292,7 +303,7 @@ export function MortgageIntakeChat(props: {
       const message =
         brand === "ypn"
           ? "Connection glitch — retry when you’re back online."
-          : "Network turbulence—LoanPilot LOS bridge unavailable.";
+          : "We couldn't reach the server. Please check your connection and try again.";
       if (!opts?.silent) {
         setLastError(error instanceof Error && error.message ? `${message} ${error.message}` : message);
         pushSys(message);
@@ -433,7 +444,7 @@ export function MortgageIntakeChat(props: {
 
   async function handleBook(startIso: string, loId: string) {
     if (!crm?.borrowerLeadId || !crm?.assignedOfficer?.id) {
-      pushSys("Complete intake routing before booking LOS consultations.");
+      pushSys("Please finish the questions above before booking a call.");
       return;
     }
 
@@ -451,15 +462,31 @@ export function MortgageIntakeChat(props: {
       });
 
       if (!body?.ok) {
-        pushSys(body?.error ?? "Booking blocked—double-check slot availability.");
+        pushSys("That time was just taken or is no longer open. Please pick another time.");
         return;
       }
 
-      setBooked(body.appointment ?? null);
-      pushSys(`Consultation locked (${body.appointment?.id ?? "reference pending"}).`);
+      const appt: BookedAppointment | null = body.appointment ?? null;
+      if (appt?.start && appt.end) {
+        const event = {
+          title: `Mortgage call with ${crm.assignedOfficer.name}`,
+          startIso: appt.start,
+          endIso: appt.end,
+          details: appt.callPhone ? `${crm.assignedOfficer.name} will call you at ${appt.callPhone}.` : appt.meetingUrl ? `Join: ${appt.meetingUrl}` : undefined,
+          location: appt.callPhone ? `Phone call to ${appt.callPhone}` : appt.meetingUrl,
+        };
+        appt.googleUrl = googleCalendarUrl(event);
+        appt.outlookUrl = outlookCalendarUrl(event);
+      }
+      setBooked(appt);
+      pushAssistant(
+        body.appointment?.start
+          ? `You're booked for ${slotPretty(body.appointment.start)}. ${crm.assignedOfficer.name} will call you then, and a confirmation is on its way.`
+          : `You're booked. ${crm.assignedOfficer.name} will reach out, and a confirmation is on its way.`,
+      );
     } catch (error) {
       console.error("[loanpilot-assistant] Booking request failed.", error);
-      pushSys("Booking transport failed.");
+      pushSys("We couldn't book that time just now. Please try again in a moment.");
     } finally {
       setBusy(false);
     }
@@ -520,16 +547,16 @@ export function MortgageIntakeChat(props: {
   const progressNote =
     phase === "crm_synced"
       ? brand === "ypn"
-        ? "Profile synced — team follow-up engaged"
-        : "CRM + nurture automations engaged"
+        ? "All set — your loan officer will follow up"
+        : "Your loan officer will follow up"
       : brand === "ypn"
         ? "Quick conversational intake"
         : "Quick conversational intake";
 
   const closedFooter =
     brand === "ypn"
-      ? "Profile captured. Your loan team can continue by SMS or email when those channels are connected."
-      : "LOS + CRM payloads mirrored. Wire Twilio/SendGrid webhooks atop the automation ledger for prod.";
+      ? "Thanks! Your loan officer will follow up by phone or email."
+      : "Thanks! Your loan officer will follow up by phone or email.";
 
   return (
     <div ref={rootRef} className="relative">
@@ -811,7 +838,7 @@ function InnerChrome(props: {
         </div>
 
         <label className={`mt-4 block ${labelTone}`}>
-          Program lane
+          Loan type
           <select
             className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-inner disabled:opacity-55"
             value={loanProgram}
@@ -825,7 +852,7 @@ function InnerChrome(props: {
             ))}
           </select>
         </label>
-        <p className="mt-2 text-[11px] text-slate-500">Program locks once the LOS handshake begins.</p>
+        <p className="mt-2 text-[11px] text-slate-500">You can change this until you start answering.</p>
       </header>
 
       <div ref={scrollerRef} className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
@@ -865,7 +892,7 @@ function InnerChrome(props: {
       <footer className="space-y-3 border-t border-slate-100 px-5 py-4">
         {phase === "crm_synced" ? (
           <div className="space-y-2">
-            <p className={labelTone}>Appointment rail</p>
+            <p className={labelTone}>Book a call</p>
             <div className="flex flex-wrap gap-2">
               {(slots ?? []).map((slot) => (
                 <button
@@ -881,7 +908,20 @@ function InnerChrome(props: {
             </div>
             {booked ? (
               <div className="space-y-1 text-xs text-emerald-700">
-                <p>Consultation confirmed through {booked.provider ?? "YPN USA"}.</p>
+                <p>Your call is booked. Check your email for the confirmation.</p>
+                {booked.callPhone ? <p>We&rsquo;ll call you at {booked.callPhone}. No app or link needed.</p> : null}
+                {booked.googleUrl ? (
+                  <p className="flex flex-wrap gap-x-3">
+                    <a className="font-semibold underline underline-offset-2" href={booked.googleUrl} target="_blank" rel="noreferrer">
+                      Add to Google Calendar
+                    </a>
+                    {booked.outlookUrl ? (
+                      <a className="font-semibold underline underline-offset-2" href={booked.outlookUrl} target="_blank" rel="noreferrer">
+                        Add to Outlook
+                      </a>
+                    ) : null}
+                  </p>
+                ) : null}
                 {booked.meetingUrl || booked.externalBookingUrl ? (
                   <a
                     className="font-semibold underline underline-offset-2"
@@ -956,8 +996,8 @@ function InnerChrome(props: {
                 required
                 className="mt-0.5 accent-violet-600"
               />
-              YPN USA and an assigned loan officer may contact me by email, text, or phone about
-              this request. Message and data rates may apply; reply STOP to opt out.
+              YPN USA and an assigned loan officer may contact me by email or phone about this
+              request. Texts are asked about separately on the next step.
             </label>
             {contactGroupError ? (
               <p className="text-xs font-medium text-amber-700">{contactGroupError}</p>
@@ -1037,7 +1077,7 @@ export function LoanPilotFloatingIntake(props: { funnelSource?: string }) {
   return <MortgageIntakeChat brand="loanpilot" variant="fab" funnelSource={props.funnelSource} />;
 }
 
-export function YpnEmbedIntake(props: { funnelSource?: string; prefillZip?: string; officerSlug?: string }) {
+export function YpnEmbedIntake(props: { funnelSource?: string; prefillZip?: string; officerSlug?: string; initialProgram?: LoanProgram }) {
   return (
     <MortgageIntakeChat
       brand="ypn"
@@ -1045,6 +1085,7 @@ export function YpnEmbedIntake(props: { funnelSource?: string; prefillZip?: stri
       funnelSource={props.funnelSource}
       prefillZip={props.prefillZip}
       officerSlug={props.officerSlug}
+      initialProgram={props.initialProgram}
     />
   );
 }

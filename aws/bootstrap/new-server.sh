@@ -97,6 +97,8 @@ EnvironmentFile=/etc/ypnusa/app.env
 ExecStart=/opt/node/bin/node server.js
 Restart=always
 RestartSec=3
+# Node exits with 143 on a normal SIGTERM stop; count that as a clean stop.
+SuccessExitStatus=143
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

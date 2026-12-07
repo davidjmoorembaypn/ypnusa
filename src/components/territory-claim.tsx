@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { ZipMarketSnapshot, toZipMarketView, type ZipMarketView } from "@/components/zip-market-snapshot";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
 import { postJson } from "@/lib/client-api";
-import { FREE_SIGNUP_HREF, checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
+import { freeSignupHref, checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
 import { usePersonalization } from "@/lib/hooks/usePersonalization";
 import { useCTAEngine } from "@/lib/hooks/useCTAEngine";
@@ -34,6 +35,7 @@ type CheckState =
       state?: string | null;
       signupUrl?: string | null;
       demandTotal?: number | null;
+      market?: ZipMarketView | null;
       source?: string | null;
     }
   | { status: "error"; message: string };
@@ -49,7 +51,7 @@ interface OpenNeighbor {
 type SubmitState =
   | { status: "idle" }
   | { status: "submitting" }
-  | { status: "done"; message: string; id?: string }
+  | { status: "done"; message: string; id?: string; demoUrl?: string }
   | { status: "error"; message: string };
 
 /** Optional step 2 after the short form (progressive profiling). */
@@ -69,6 +71,9 @@ const LOCK_PLAN_PRICES = (["elite", "pro", "growth"] as const)
   .map((id) => PUBLIC_PRICING_TIERS.find((tier) => tier.id === id))
   .flatMap((tier) => (tier ? [`${tier.price} ${tier.name}`] : []))
   .join(" / ");
+
+/** Loan programs with their own Cerebro question flow (matches the homepage's programs list). */
+const LOAN_FLOWS = ["FHA", "VA", "Conventional", "DSCR", "HELOC"] as const;
 
 export function TerritoryClaim({ source = "territory_section" }: { source?: string }) {
   const zipInputId = useId();
@@ -163,6 +168,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
         state?: string | null;
         signupUrl?: string | null;
         demand?: { total?: number; buyers?: number } | null;
+        market?: unknown;
         source?: string | null;
       };
       if (!data.valid) {
@@ -179,6 +185,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
         state: data.state,
         signupUrl: data.signupUrl,
         demandTotal: data.demand?.total ?? null,
+        market: toZipMarketView(data.market),
         source: data.source,
       });
       // Never propagate an unavailable ZIP into the pricing CTAs — a visitor could
@@ -247,7 +254,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
     }
     setSubmit({ status: "submitting" });
     try {
-      const { data } = await postJson<{ ok?: boolean; error?: string; message?: string; id?: string }>(
+      const { data } = await postJson<{ ok?: boolean; error?: string; message?: string; id?: string; demoUrl?: string }>(
         "/api/demo-request",
         {
           ...form,
@@ -262,7 +269,12 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
         return;
       }
       track("generate_lead", { source, method: "territory_reservation" });
-      setSubmit({ status: "done", message: data.message ?? "You're in — we'll be in touch shortly.", id: data.id });
+      setSubmit({
+        status: "done",
+        message: data.message ?? "Your self-serve demo is on its way to your inbox.",
+        id: data.id,
+        demoUrl: data.demoUrl ? new URL(data.demoUrl).pathname + new URL(data.demoUrl).search : undefined,
+      });
       setDetailsState("idle");
     } catch {
       setSubmit({ status: "error", message: "Network error — try again in a moment." });
@@ -301,13 +313,13 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
   const activeNudges = activeCta ? nudgesWithoutDemand(activeCta).slice(0, 2) : [];
   const showForm = check.status === "result";
   const claimed = check.status === "result" && !check.available;
-  // A free account doesn't lock a ZIP (only a paid plan does), so no ZIP rides along.
-  const signupHref = FREE_SIGNUP_HREF;
+  // An available ZIP prefills onboarding. The lock still requires the first payment.
+  const signupHref = freeSignupHref("zip", check.status === "result" && check.available ? check.zip : undefined);
   const resultTitle =
     check.status === "result"
       ? check.available
-        ? `ZIP code ${check.zip} is AVAILABLE — Lock out all competing YPN USA MLOs in this ZIP code (${LOCK_PLAN_PRICES}).`
-        : `ZIP code ${check.zip} is LOCKED by another MLO — Join the priority waitlist or check adjacent ZIP codes.`
+        ? `ZIP code ${check.zip} is open. Lock out every other YPN USA loan officer here (${LOCK_PLAN_PRICES}).`
+        : `ZIP code ${check.zip} is locked by another loan officer. Join the priority waitlist or check a ZIP code nearby.`
       : "";
 
   const ready = isCompleteZip(zip);
@@ -378,20 +390,33 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
               check.available ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-amber-50"
             }`}
           >
-            <p className="flex items-start gap-2">
-              <span
-                aria-hidden
-                className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${check.available ? "bg-emerald-600" : "bg-amber-600"}`}
-              />
-              <span className={`font-semibold ${check.available ? "text-emerald-950" : "text-amber-950"}`}>{resultTitle}</span>
+            <p
+              className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] ${
+                check.available ? "bg-emerald-700 text-white" : "bg-amber-600 text-white"
+              }`}
+            >
+              {check.available ? "Available · 0 of 1 YPN USA territory seats claimed" : "Locked · 1 of 1 YPN USA territory seats claimed"}
             </p>
-            {check.city && check.state ? <p className="mt-1 text-[13px] text-slate-800">{check.message}</p> : null}
-
-            {check.demandTotal ? (
-              <p className="mt-2 text-[12px] text-slate-700">
-                About {check.demandTotal} households buy, sell or move in over a typical 60 days (Census-based estimate, not a lead count)
+            {check.city && check.state ? (
+              <p className="mt-2 text-base font-bold text-slate-900">
+                {check.zip} · {check.city}, {check.state}
               </p>
             ) : null}
+            <p className={`mt-1 font-semibold ${check.available ? "text-emerald-950" : "text-amber-950"}`}>{resultTitle}</p>
+            {check.available ? (
+              <div className="mt-3">
+                <p className="text-[12px] font-semibold text-slate-800">Cerebro qualifies borrowers here for:</p>
+                <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Loan programs Cerebro handles">
+                  {LOAN_FLOWS.map((flow) => (
+                    <li key={flow} className="rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 text-[12px] font-semibold text-emerald-900">
+                      {flow}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            <ZipMarketSnapshot market={check.market ?? null} demandTotal={check.demandTotal} className="mt-3" />
             {check.totalClaimed > 0 ? (
               <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-slate-600">
                 {check.totalClaimed} territories claimed nationwide
@@ -404,21 +429,21 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
                   onClick={() => { track("begin_checkout", { plan: "growth", zip: check.zip, source, checkout: "pay_now" }); trackFunnel("checkout_started", { plan: "growth", checkout: "pay_now", source }); }}
                   className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-emerald-700 px-5 py-3 text-center text-sm font-bold text-white shadow-lg shadow-emerald-900/20 transition duration-200 hover:bg-emerald-800 sm:col-span-2"
                 >
-                  Lock ZIP code {check.zip} today (first payment now) →
+                  Lock ZIP code {check.zip} &amp; auto-build my site →
                 </a>
                 <a
                   href={checkoutUrlForTier("growth", check.zip)}
                   onClick={() => { track("begin_checkout", { plan: "growth", zip: check.zip, source, checkout: "trial" }); trackFunnel("checkout_started", { plan: "growth", checkout: "trial", source }); }}
                   className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-slate-400 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
                 >
-                  Start 15-day free trial (no ZIP lock)
+                  Start 15-day free trial (ZIP locks at first payment)
                 </a>
                 <a
                   href={signupHref}
                   onClick={() => track("sign_up_click", { plan: "free", source })}
                   className="inline-flex min-h-[48px] items-center justify-center rounded-full px-5 py-3 text-center text-sm font-semibold text-violet-800 underline underline-offset-2 hover:text-violet-950"
                 >
-                  Start on the Free plan
+                  Set up my site free first
                 </a>
               </div>
             ) : (
@@ -463,11 +488,14 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
                 >
                   {openNearby.length ? "Check a different ZIP code" : "Check an adjacent ZIP code →"}
                 </button>
+                <a href={signupHref} className="ml-3 inline-flex min-h-[48px] items-center text-sm font-semibold text-violet-800 underline">
+                  Try Cerebro free
+                </a>
               </>
             )}
             <p className="mt-2 text-[12px] text-slate-700">
               {check.available
-                ? "Pro plan, $99/mo, cancel anytime. Claiming now pays the first month and locks your ZIP code today. The 15-day trial lets you try the tools first, but someone who pays sooner can take the ZIP code."
+                ? "Pro plan, $99/mo, cancel anytime. Locking pays the first month and locks your ZIP code today; your borrower page builds from your profile right after. The 15-day trial lets you try the tools first, but someone who pays sooner can take the ZIP code."
                 : "Join the waitlist below and we'll tell you if this ZIP code opens up."}
             </p>
             {activeNudges.length ? (
@@ -520,8 +548,8 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
               required
               className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700"
             />
-            YPN USA and an assigned loan officer may contact me by email and, if provided, text or
-            phone about this request. Message and data rates may apply; reply STOP to opt out.
+            YPN USA may contact me by email and, if provided, phone about this request. We do not
+            send text messages from this form.
           </label>
 
           {submit.status === "error" ? (
@@ -549,6 +577,16 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             {claimed ? "Waitlist request received" : "Request received"}
           </p>
           <p className="mt-2 text-center text-sm font-semibold text-emerald-950">{submit.message}</p>
+          {submit.demoUrl ? (
+            <p className="mt-4 text-center">
+              <a
+                href={submit.demoUrl}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-800 px-6 py-2 text-sm font-semibold text-white transition hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                Start your demo now
+              </a>
+            </p>
+          ) : null}
 
           {submit.id && (detailsState === "idle" || detailsState === "saving") ? (
             <form onSubmit={saveDetails} className="mt-5 border-t border-emerald-200 pt-4">

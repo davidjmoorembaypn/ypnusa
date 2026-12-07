@@ -9,6 +9,7 @@ import {
   HERO_POSTER_SRCSET,
   HERO_POSTER_URL,
   HERO_WIDE_MEDIA,
+  isConstrainedConnection,
   pickHeroVideoSource,
 } from "@/lib/hero-video";
 
@@ -18,10 +19,11 @@ import {
  *
  * The poster is a real, high-priority responsive image so it is the page's fast
  * Largest Contentful Paint; the video fades in over it only once it is actually
- * playing. Phones never load the video (see hero-video.ts). On larger screens
- * nothing is downloaded until the page has loaded and the browser is idle, and it
- * is skipped for visitors who prefer reduced motion or have Data Saver on. The
- * poster always stays underneath, so there is no layout shift.
+ * playing. Phones get a ~0.5 MB portrait loop, tablets and desktops the 720p/1080p
+ * files (see hero-video.ts). Nothing is downloaded until the page has loaded and the
+ * browser is idle, and the video is skipped for visitors who prefer reduced motion,
+ * have Data Saver on or are on a slow connection. The poster always stays
+ * underneath, so there is no layout shift.
  *
  * Phones get a light portrait crop of the poster through <picture>. React does not
  * preload an <img> inside <picture>, so both renditions are preloaded here with media
@@ -44,11 +46,10 @@ export function HeroVideo() {
     const video = ref.current;
     if (!video) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (reducedMotion || saveData) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (reducedMotion || isConstrainedConnection(connection)) return;
 
     const source = pickHeroVideoSource(window.innerWidth);
-    if (!source) return;
 
     let cancelled = false;
     let idleHandle: number | undefined;
@@ -96,7 +97,7 @@ export function HeroVideo() {
           src={HERO_POSTER_URL}
           srcSet={HERO_POSTER_SRCSET}
           sizes="100vw"
-          alt=""
+          alt="Aerial view of a suburban neighborhood, the kind of local ZIP code territory a loan officer can own with YPN USA"
           aria-hidden="true"
           width={1600}
           height={900}

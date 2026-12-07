@@ -2,6 +2,7 @@ import type { BlogPost } from "@/content/blog";
 import { ALL_BLOG_POSTS } from "@/content/blog-all";
 import { CONSOLIDATED_POST_SLUGS } from "@/content/august-batch-consolidation";
 import { TOPIC_SEO } from "@/lib/seo/page-seo";
+import { LOAN_OFFICER_CRM_PATH } from "@/content/loan-officer-crm";
 
 /**
  * SEO topic clusters (hub-and-spoke).
@@ -42,10 +43,10 @@ export const TOPIC_CLUSTERS: readonly TopicCluster[] = [
     slug: "exclusive-mortgage-leads",
     name: "Exclusive Mortgage Leads",
     title: TOPIC_SEO["exclusive-mortgage-leads"].title,
-    h1: "Mortgage leads for loan officers: exclusive vs shared, cost and ZIP ownership",
+    h1: "Mortgage lead generation for loan officers",
     description: TOPIC_SEO["exclusive-mortgage-leads"].description,
     intro: [
-      "Shared lead vendors sell the same borrower to several loan officers, so speed and price decide who wins, not service. This guide answers the questions loan officers ask most about exclusive mortgage leads: how they differ from shared leads, what they cost, how to judge a lead company, and how owning a ZIP code changes the math.",
+      "Start by comparing referrals, local search, and purchased leads by cost per closed loan. This guide shows how to choose your first channel, run the numbers on exclusive and shared mortgage leads, and check local demand before paying for a ZIP code.",
     ],
     keywords: [
       "exclusive",
@@ -131,6 +132,7 @@ export const TOPIC_CLUSTERS: readonly TopicCluster[] = [
     ],
     pillarLinks: [
       { label: "Meet Cerebro", href: "/cerebro" },
+      { label: "Mortgage CRM tools in YPN USA", href: LOAN_OFFICER_CRM_PATH },
       { label: "Mortgage CRM vs AI assistant", href: "/blog/mortgage-crm-vs-ai-assistant" },
       { label: "Platform features", href: "/features" },
       { label: "Claim your ZIP code", href: "/claim-territory" },

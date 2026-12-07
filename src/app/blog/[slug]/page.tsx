@@ -9,13 +9,14 @@ import { ALL_BLOG_POSTS, getAnyBlogPost } from "@/content/blog-all";
 import { faqForSchema } from "@/content/blog";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
-import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript, pageTitle, socialImageFor } from "@/lib/seo";
+import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, fitTitle, jsonLdScript, pageTitle, socialImageFor } from "@/lib/seo";
 import { homeTrail, topicTrail } from "@/lib/seo/breadcrumbs";
 import { AUTHOR_NAME } from "@/lib/author";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { getPostCluster, getRelatedPosts, isThinPost } from "@/lib/seo/clusters";
 import { clampDescription } from "@/lib/seo/meta-description";
 import { NextStepBlock } from "@/components/next-step";
+import { MetroAreasMentioned } from "@/components/metro-area/metro-area-links";
 import { nextStepForCluster } from "@/lib/cta/next-steps";
 import { blogImageFor, blogBodyHtml } from "@/lib/blog-images";
 
@@ -33,13 +34,13 @@ export async function generateMetadata({
   if (!post) return {};
   const origin = MARKETING_SITE_URL;
   const url = `${origin}/blog/${post.slug}`;
-  const title = post.metaTitle ? { absolute: post.metaTitle } : pageTitle(post.title);
+  const title = post.metaTitle ? pageTitle(post.metaTitle, { absolute: true }) : pageTitle(post.title);
   if (isThinPost(post)) {
     return { title, robots: { index: false, follow: true }, alternates: { canonical: url } };
   }
   const photo = blogImageFor(post.slug);
   const image = photo ? { url: photo.ogUrl, width: 1200, height: 630, alt: photo.alt } : socialImageFor(origin);
-  const socialTitle = post.metaTitle ?? post.title;
+  const socialTitle = fitTitle(post.metaTitle ?? post.title);
   const description = clampDescription(post.description);
   return {
     title,
@@ -84,7 +85,7 @@ const PROSE = `space-y-6 text-[15px] leading-7 text-slate-700
   [&_figure]:my-8 [&_figure]:mx-0
   [&_img]:w-full [&_img]:h-auto [&_img]:rounded-2xl [&_img]:shadow-sm
   [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-slate-500
-  [&_table]:w-full [&_table]:my-8 [&_table]:border-collapse [&_table]:overflow-hidden [&_table]:rounded-xl [&_table]:border [&_table]:border-slate-200 [&_table]:text-sm
+  [&_table]:w-full [&_table]:my-8 [&_table]:border-collapse [&_table]:overflow-hidden [&_table]:rounded-xl [&_table]:border [&_table]:border-slate-200 [&_table]:text-sm max-sm:[&_table]:block max-sm:[&_table]:overflow-x-auto
   [&_thead]:bg-slate-50
   [&_th]:border [&_th]:border-slate-200 [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-slate-900
   [&_td]:border [&_td]:border-slate-200 [&_td]:px-4 [&_td]:py-2.5 [&_td]:align-top [&_td]:text-slate-700
@@ -97,6 +98,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   const origin = MARKETING_SITE_URL;
   const cluster = getPostCluster(post.slug);
+  const productLinks = cluster?.pillarLinks.filter(({ href }) => href.startsWith("/") && !href.startsWith("/blog/")).slice(0, 2) ?? [];
   const related = getRelatedPosts(post.slug, 5);
   const byFounder = post.author === AUTHOR_NAME;
   const photo = blogImageFor(post.slug);
@@ -125,7 +127,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           { "@type": "ImageObject", url: photo.ogUrl, width: 1200, height: 630 },
         ]
       : `${origin}/opengraph-image`,
-    mainEntityOfPage: `${origin}/blog/${post.slug}`,
+    // The page itself, so engines see the post as the main entity of a WebPage on this site.
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": `${origin}/blog/${post.slug}#webpage`,
+      url: `${origin}/blog/${post.slug}`,
+      name: post.metaTitle ?? post.title,
+      isPartOf: { "@id": `${MARKETING_SITE_URL}/#website` },
+    },
   };
 
   return (
@@ -191,6 +200,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               dangerouslySetInnerHTML={{ __html: post.closingHtml }}
             />
           ) : null}
+          <MetroAreasMentioned text={`${post.title} ${post.html}`} className="mt-10" />
           {post.closingHtml ? null : (
             <NextStepBlock step={nextStepForCluster(cluster?.slug)} source={`blog_post:${cluster?.slug ?? "none"}`} className="mt-12" />
           )}
@@ -205,6 +215,15 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </article>
         {cluster ? (
           <aside aria-labelledby="related-heading" className="mx-auto w-full max-w-3xl px-6 pb-10">
+            {productLinks.length ? (
+              <nav aria-label={`Tools for ${cluster.name}`} className="mb-7 flex flex-wrap gap-x-6 gap-y-3 border-y border-slate-200 py-4">
+                {productLinks.map(({ label, href }) => (
+                  <Link href={href} key={href} className="text-sm font-semibold text-violet-700 underline underline-offset-4 hover:text-violet-900">
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
             <h2 id="related-heading" className="text-xl font-semibold text-slate-900">
               More in{" "}
               <Link href={`/topics/${cluster.slug}`} className="text-violet-700 underline">

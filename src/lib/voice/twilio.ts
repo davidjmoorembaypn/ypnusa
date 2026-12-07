@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { APP_SITE_URL, MARKETING_SITE_URL } from "@/lib/site";
 
 /**
  * Verifies Twilio's X-Twilio-Signature header for an incoming webhook POST,
@@ -129,3 +130,27 @@ export function dialStatusTwiml(dialCallStatus: string): string {
 
 /** A fixed rejection response for requests that don't verify as genuinely from Twilio. */
 export const REJECT_TWIML = `${TWIML_HEADER}<Response><Reject/></Response>`;
+
+/**
+ * Where Twilio should send the next request of a call. ypnus.com is the live host;
+ * app.ypnus.com has no DNS record, so action URLs built on it never reach the app.
+ */
+export function voiceUrl(pathAndQuery: string): string {
+  return `${MARKETING_SITE_URL}${pathAndQuery}`;
+}
+
+/**
+ * Twilio signs the exact address it was given. Accept either of this site's host
+ * names, as the SMS webhook does, so a number pointed at ypnus.com is not rejected.
+ */
+export function isSignedVoiceRequest(
+  requestUrl: string,
+  params: Record<string, string>,
+  signatureHeader: string | null,
+  authToken: string | undefined,
+): boolean {
+  const incoming = new URL(requestUrl);
+  return [MARKETING_SITE_URL, APP_SITE_URL].some((base) =>
+    validateTwilioSignature(`${base}${incoming.pathname}${incoming.search}`, params, signatureHeader, authToken),
+  );
+}

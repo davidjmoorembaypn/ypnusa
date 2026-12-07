@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MetroMarketList } from "@/components/metro-market/metro-market-page";
+import { MetroAreaIndex } from "@/components/metro-area/metro-area-links";
 import { WpFormBridge } from "@/components/wp-form-bridge";
 import { StickyCtaBar } from "@/components/sticky-cta-bar";
 import { SiteHeader } from "@/components/site-header";
@@ -15,10 +15,15 @@ import {
   WP_MLO_MARKETING_PAGES,
   WP_VS_PAGES,
   type WpImportedPage,
+  WP_TOP_PAGES,
+  WP_TERRITORY_PAGES,
 } from "@/content/wp-import";
 import { FOUNDER_ID, faqJsonLd, jsonLdScript, softwareApplicationJsonLd } from "@/lib/seo";
 import { NMLS_CONSUMER_ACCESS_URL, NMLS_ID, CA_DRE_ID } from "@/lib/author";
 import { needsFullPageLoad, prepareWpHtml } from "@/lib/wp-html";
+import { COMPARE_PAGES } from "@/content/compare-pages";
+import { COMPARISON_GUIDES } from "@/content/comparison-guides";
+import "./wp-imported-page.css";
 
 /**
  * Renders a page migrated from ypnus.com's WordPress (see
@@ -37,7 +42,7 @@ const PROSE = `space-y-6 text-[15px] leading-7 text-slate-700
   [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-5
   [&_a]:text-violet-700 [&_a]:font-semibold [&_a]:underline [&_a:hover]:text-violet-900
   [&_strong]:font-semibold [&_strong]:text-slate-900
-  [&_table]:w-full [&_table]:my-8 [&_table]:border-collapse [&_table]:border [&_table]:border-slate-200 [&_table]:text-sm
+  [&_table]:w-full [&_table]:my-8 [&_table]:border-collapse [&_table]:border [&_table]:border-slate-200 [&_table]:text-sm max-sm:[&_table]:block max-sm:[&_table]:overflow-x-auto
   [&_thead]:bg-slate-50
   [&_th]:border [&_th]:border-slate-200 [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-slate-900
   [&_td]:border [&_td]:border-slate-200 [&_td]:px-4 [&_td]:py-2.5 [&_td]:align-top
@@ -174,6 +179,27 @@ const SECTION_INDEXES: Readonly<Record<string, { heading: string; prefix: string
   "/mlo-marketing": { heading: "All MLO marketing guides", prefix: "/mlo-marketing", pages: WP_MLO_MARKETING_PAGES },
 };
 
+/** Hub pages that also list pages living outside their own section, so none of them sits with one inbound link. */
+const CITY_GUIDE_SLUG = /-mortgage-loan-officer$/;
+const cleanTitle = (t: string) => t.replace(/\s*[|\u2014-]\s*(Exclusive Leads with )?YPN USA$/, "");
+const EXTRA_HUB_LINKS: Readonly<Record<string, { heading: string; links: { href: string; label: string }[] }>> = {
+  "/compare": {
+    heading: "Every comparison and buyer's guide",
+    links: [
+      ...COMPARE_PAGES.map((p) => ({ href: p.path, label: p.h1 })),
+      ...COMPARISON_GUIDES.map((g) => ({ href: g.path, label: g.h1 })),
+      { href: "/vs", label: "All platform comparisons" },
+    ],
+  },
+  "/markets": {
+    heading: "Loan officer city guides",
+    links: [
+      ...WP_TOP_PAGES.filter((p) => CITY_GUIDE_SLUG.test(p.slug)).map((p) => ({ href: `/${p.slug}`, label: cleanTitle(p.title) })),
+      ...WP_TERRITORY_PAGES.map((p) => ({ href: `/territory/${p.slug}`, label: cleanTitle(p.title) })),
+    ],
+  },
+};
+
 export function WpImportedPageView({
   page,
   path,
@@ -195,6 +221,9 @@ export function WpImportedPageView({
   const body = prepareWpHtml(page.html, Boolean(page.showTitle));
   const nextStep = nextStepForWpPage(sectionPath, path);
   const sectionIndex = sectionPath === "" ? SECTION_INDEXES[path] : undefined;
+  const extraHub = sectionPath === "" ? EXTRA_HUB_LINKS[path] : undefined;
+  // Landing pages exported with their own <style> block keep their own design, full width.
+  const selfStyled = /<style[\s>]/i.test(body.html);
   return (
     <div className="flex min-h-full flex-col bg-white text-slate-900">
       <SiteHeader />
@@ -215,7 +244,7 @@ export function WpImportedPageView({
         />
       ) : null}
       <main id="main-content" className="flex-1">
-        <div className="mx-auto w-full max-w-3xl px-6 pt-4">
+        <div className={`mx-auto w-full ${selfStyled && !page.showTitle ? "max-w-6xl" : "max-w-3xl"} px-6 pt-4`}>
           <Breadcrumbs items={wpPageTrail(sectionPath, path, page.title)} tone="light" />
         </div>
         {page.showTitle ? (
@@ -223,23 +252,33 @@ export function WpImportedPageView({
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">{page.title}</h1>
             <div className={`mt-8 ${PROSE}`} dangerouslySetInnerHTML={{ __html: body.html }} />
           </article>
-        ) : (
+        ) : selfStyled ? (
           <>
             {body.needsTitleH1 ? (
               <div className="mx-auto w-full max-w-3xl px-6 pt-6">
                 <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">{page.title}</h1>
               </div>
             ) : null}
-            <div dangerouslySetInnerHTML={{ __html: body.html }} />
+            {/* Their designs were made for a theme's content column: keep them off the screen edges. */}
+            <div className="wp-styled mx-auto w-full max-w-6xl px-6 pb-4 pt-4" dangerouslySetInnerHTML={{ __html: body.html }} />
           </>
+        ) : (
+          // No stylesheet of its own: give it the site's reading column and typography
+          // (wp-imported-page.css) instead of letting it run edge to edge unstyled.
+          <article className="mx-auto w-full max-w-3xl px-6 pb-4 pt-6">
+            {body.needsTitleH1 ? (
+              <h1 className="mb-6 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">{page.title}</h1>
+            ) : null}
+            <div className="wp-body" dangerouslySetInnerHTML={{ __html: body.html }} />
+          </article>
         )}
         {sectionPath === "" && path === "/markets" ? (
           <nav aria-labelledby="metro-index-heading" className="mx-auto w-full max-w-3xl px-6 pt-10">
             <h2 id="metro-index-heading" className="text-xl font-semibold text-slate-900">
-              Big-city market data for loan officers
+              Top 100 metro mortgage markets
             </h2>
             <div className="mt-3">
-              <MetroMarketList />
+              <MetroAreaIndex />
             </div>
           </nav>
         ) : null}
@@ -253,6 +292,22 @@ export function WpImportedPageView({
                 <li key={child.slug}>
                   <Link href={`${sectionIndex.prefix}/${child.slug}`} className="font-semibold text-violet-700 hover:underline">
                     {child.title.replace(/\s*\|\s*YPN USA$/, "")}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
+        {extraHub?.links.length ? (
+          <nav aria-labelledby="extra-hub-heading" className="mx-auto w-full max-w-3xl px-6 pt-10">
+            <h2 id="extra-hub-heading" className="text-xl font-semibold text-slate-900">
+              {extraHub.heading}
+            </h2>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {extraHub.links.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="font-semibold text-violet-700 hover:underline">
+                    {l.label}
                   </Link>
                 </li>
               ))}

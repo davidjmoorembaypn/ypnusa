@@ -162,10 +162,16 @@ describe("toolsForMode", () => {
         "get_my_account",
         "list_appointments",
         "cancel_appointment",
+        "catch_up",
         "platform_help",
         "run_follow_ups",
         "draft_rate_alerts",
         "draft_prequal_letter",
+        "plan_local_seo",
+        "review_my_website",
+        "get_zip_market_facts",
+        "get_listing_pack",
+        "mark_listing_done",
         CHECK_TERRITORY_AVAILABILITY_TOOL.name,
         GET_PRICING_TOOL.name,
       ]),
@@ -498,6 +504,31 @@ describe("ZIP code lock messaging", () => {
     assert.equal(json.suggestedReply, OPEN_ZIP_REPLY_HINT);
     assert.match(json.lockNote, /first payment/);
     assert.match(json.lockNote, /trial[^.]*does not lock/);
+    // Every paid plan's links come labelled with that plan's public name and price.
+    assert.equal(json.linksArePlan, "Pro ($99/mo)");
+    const growth = json.checkoutByPlan.find((p: { plan: string }) => p.plan === "Growth");
+    assert.equal(growth.price, "$199/mo");
+    assert.equal(growth.payNowUrl, "https://buy.stripe.com/aFa7sK9g6aZHgSJ0ii3AY0P?client_reference_id=93720");
+    assert.match(growth.trialUrl, /7sY14mdwm2tb7i93uu3AY0M\?client_reference_id=93720/);
+    const exclusive = json.checkoutByPlan.find((p: { plan: string }) => p.plan === "Exclusive");
+    assert.match(exclusive.payNowUrl, /28E8wO4ZQ3xf31T7KK3AY0Q/);
+  });
+
+  it("start_signup reads public plan names, so Growth gets the $199 checkout, not Pro's", async () => {
+    let fedBack = "";
+    const provider: AiProvider = {
+      name: "fake",
+      async generate(request) {
+        if (request.messages.length === 0) {
+          return toolCallResult([{ toolName: "start_signup", input: { plan: "growth", zip: "93720" } }]);
+        }
+        fedBack = request.messages.map((m) => m.content).join("\n");
+        return toolCallResult([], "ok");
+      },
+    };
+    await runWithTools(provider, "sys", [], [START_SIGNUP_TOOL], fakeSession({ mode: "public_site" }), noopMerge);
+    const json = JSON.parse(fedBack.replace(/^[\s\S]*?\n/, "").replace(/\n<\/tool_data>[\s\S]*$/, ""));
+    assert.match(json.url, /7sY14mdwm2tb7i93uu3AY0M\?client_reference_id=93720/);
   });
 
   it("a free signup link carries no ZIP code and comes with the lock note", async () => {

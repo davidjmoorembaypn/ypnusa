@@ -10,7 +10,11 @@ import legacyRedirects from "./src/content/legacy-redirects.json";
 import consolidatedPages from "./src/content/consolidated-pages.json";
 import wpPages from "./src/content/wp-import/pages.json";
 import wpPosts from "./src/content/wp-import/posts.json";
-import augustBatchRedirects from "./src/content/august-batch-redirects.json";
+import augustBatchJson from "./src/content/august-batch-redirects.json";
+import duplicatePostRedirects from "./src/content/duplicate-post-redirects.json";
+import bookLinks from "./src/content/book-links.json";
+// Posts folded into a stronger post: the 2026-08-07 batch plus later duplicates.
+const augustBatchRedirects: Record<string, string> = { ...augustBatchJson, ...duplicatePostRedirects };
 
 function gitCommit(): string {
   try {
@@ -30,6 +34,44 @@ const buildInfo = {
 
 const immutableCache = "public, max-age=31536000, immutable";
 const publicAssetCache = "public, max-age=86400, stale-while-revalidate=604800";
+
+/**
+ * Real CSP (script-src/style-src/connect-src/img-src/...), not just frame-ancestors.
+ * Origins enumerated from what the app actually loads: GA4 (src/app/layout.tsx),
+ * Microsoft Clarity (src/components/analytics/clarity-tag.tsx, src/lib/clarity.ts),
+ * the YouTube-nocookie and Google Maps embeds (src/components/youtube-facade.tsx,
+ * src/components/local-seo/location-page.tsx, src/app/onboarding/wizard.tsx), and the
+ * service worker (public/sw.js, same-origin only). Stripe is a plain top-level
+ * navigation to a Stripe-hosted Payment Link (src/lib/checkout.ts) — not embedded —
+ * so it needs no entry here; the destination's own CSP governs that page.
+ *
+ * script-src and style-src keep 'unsafe-inline': some WordPress-imported blog posts
+ * (src/content/wp-import/*.json) carry real inline <script> blocks (e.g. the ZIP
+ * checker on the territory-exclusivity post, the ?zip= poller on claim-territory),
+ * rendered via dangerouslySetInnerHTML. A nonce-based strict CSP would drop those and
+ * would also force every one of this site's ~250 statically-generated SEO pages into
+ * per-request dynamic rendering (Next's nonce support requires it) — not an acceptable
+ * trade for an SEO-driven marketing site. 'unsafe-eval' is intentionally left out
+ * (neither React nor Next.js need it in production).
+ */
+function contentSecurityPolicy(frameAncestors: string): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com",
+    "font-src 'self' data:",
+    "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms",
+    "frame-src 'self' https://www.youtube-nocookie.com https://www.google.com",
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    `frame-ancestors ${frameAncestors}`,
+    "upgrade-insecure-requests",
+  ].join("; ");
+}
+
 const securityHeaders = [
   {
     key: "X-Content-Type-Options",
@@ -40,8 +82,11 @@ const securityHeaders = [
     value: "strict-origin-when-cross-origin",
   },
   {
+    // payment/usb/interest-cohort/browsing-topics: confirmed unused anywhere in this app
+    // (no Payment Request API, no WebUSB, and explicit opt-out of the Topics API, which
+    // matters for a regulated mortgage marketing site).
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()",
   },
   {
     // Belt-and-suspenders: hPanel/LiteSpeed should also force HTTPS + HSTS at
@@ -49,6 +94,32 @@ const securityHeaders = [
     // silently serves plain HTTP if that toggle is ever missed or reset.
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
+  },
+  {
+    // same-origin is safe here: Google Calendar OAuth is a full-page redirect
+    // (src/lib/google-signin.ts), not a popup+window.opener flow, and the one
+    // window.open() in the app (src/components/marketing-kit/linkedin-articles.tsx)
+    // already passes "noopener", so nothing relies on window.opener.
+    key: "Cross-Origin-Opener-Policy",
+    value: "same-origin",
+  },
+  {
+    // same-origin is safe here: the /embed/* widgets are embedded as <iframe src="...">
+    // (src/lib/embed-branding.ts), never loaded cross-origin as a <script>, <img> or
+    // <link> subresource, which is the only thing this header restricts — it does not
+    // affect who can frame this origin (that's frame-ancestors, set per-route above).
+    key: "Cross-Origin-Resource-Policy",
+    value: "same-origin",
+  },
+  {
+    // Legacy Flash/PDF cross-domain policy file hardening; this app serves neither, so
+    // this just closes a path that would otherwise fall back to a permissive default.
+    key: "X-Permitted-Cross-Domain-Policies",
+    value: "none",
+  },
+  {
+    key: "X-DNS-Prefetch-Control",
+    value: "on",
   },
 ];
 
@@ -88,6 +159,37 @@ function toFinalDestination(redirect: Redirect): Redirect {
 }
 
 /**
+ * Short links printed in "The AI Real Estate Advantage" (ypnus.com/book-ch1, /book-bonus, ...).
+ * Each goes to the page its chapter talks about, tagged so Google Analytics shows which
+ * chapter sent the reader (source "book", medium "print", content = the chapter). Temporary
+ * (307) on purpose: the book is in print for years, and a browser caches a 308 forever, so a
+ * 307 lets a destination change later. Destinations live in src/content/book-links.json; any
+ * other /book-<something> lands on the reader tools list on /book instead of a 404.
+ */
+function bookLinkDestination(target: string, content: string): string {
+  const [path, hash] = target.split("#");
+  const query = new URLSearchParams({
+    utm_source: "book",
+    utm_medium: "print",
+    utm_campaign: bookLinks.campaign,
+  }).toString();
+  // utm_content is appended by hand: for the catch-all it is the ":slug" placeholder, which
+  // URLSearchParams would percent-encode.
+  return `${path}?${query}&utm_content=${content}${hash ? `#${hash}` : ""}`;
+}
+
+function bookLinkRedirects(): Redirect[] {
+  return [
+    ...Object.entries(bookLinks.links as Record<string, string>).map(([slug, target]) => ({
+      source: `/book-${slug}`,
+      destination: bookLinkDestination(target, slug),
+      permanent: false,
+    })),
+    { source: "/book-:slug([a-z0-9-]+)", destination: bookLinkDestination(bookLinks.hub, ":slug"), permanent: false },
+  ];
+}
+
+/**
  * WordPress also served every post at the site root ("/<slug>/"), and Google picked
  * those root addresses as the canonical copy of many posts. They now 404, so send each
  * one to its /blog page in one hop. Skips slugs that are already a page, a route folder
@@ -113,7 +215,20 @@ const nextConfig: NextConfig = {
   // With the root layout's revalidate = 300: s-maxage=300, stale-while-revalidate=300.
   expireTime: 600,
   // Hostinger LVE reports 64 CPUs but caps processes far lower; cap Next's build workers so page-data collection does not hit EAGAIN.
-  experimental: { cpus: 2, workerThreads: false },
+  // inlineCss: the site-wide stylesheet arrives inside the HTML instead of as a separate,
+  // render-blocking file, so a first-time visitor on a phone sees the page one round trip
+  // sooner (lab, phone throttling: first paint 2.1 s -> 1.2 s, hero image 2.3 s -> 1.7 s).
+  // Trade-off: each full page load carries the CSS again (~65 KB compressed); client-side
+  // navigations still use the cached stylesheet file.
+  experimental: {
+    cpus: 2,
+    workerThreads: false,
+    inlineCss: true,
+    // Pages rendered on demand (every /zip/<zip> page, and any made-up /markets/<slug> address)
+    // were saved to disk with no limit and filled the 20 GB server (Nov 26-28 2026). Keep them
+    // in the in-memory cache instead, which Next caps by size; build-time pages still come off disk.
+    isrFlushToDisk: false,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     // Homepage hero poster lives in the media library under ypnus.com/wp-content/uploads.
@@ -140,6 +255,9 @@ const nextConfig: NextConfig = {
       // pages (same titles); consolidate on the long forms.
       { source: "/terms", destination: "/terms-of-service", permanent: true },
       { source: "/privacy", destination: "/privacy-policy", permanent: true },
+      // Marketing copy names the book "/the-book"; its canonical page is /book.
+      { source: "/the-book", destination: "/book", permanent: true },
+      ...bookLinkRedirects(),
       // Migrated from ypnus.com's WordPress (docs/AWS_MIGRATION.md item 1): duplicate
       // post URLs redirecting to their canonical post, plus the handful of page slugs
       // remapped or dropped in favor of an existing native page. See
@@ -166,6 +284,8 @@ const nextConfig: NextConfig = {
       })),
       // WordPress addresses Search Console still lists that 404ed (checked 2026-11-17).
       // Junk pages (test posts, form-plugin screens) stay 404 so Google drops them.
+      // People type /compliance looking for the licensing page (it 404ed until 2026-11-27).
+      { source: "/compliance", destination: "/licensing-disclosures", permanent: true },
       { source: "/about-us", destination: "/about", permanent: true },
       { source: "/contact-3", destination: "/contact", permanent: true },
       { source: "/cart", destination: "/pricing", permanent: true },
@@ -207,8 +327,15 @@ const nextConfig: NextConfig = {
         source: "/((?!embed/).*)",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'") },
         ],
+      },
+      {
+        // The embeddable widgets (calculator, equity snapshot, intake) may be framed by any site:
+        // loan officers and their Realtor partners paste them into their own pages. Listed before
+        // the Cerebro rule so that rule still wins for /embed/cerebro.
+        source: "/embed/:path+",
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy("*") }],
       },
       {
         // Cerebro launcher: only the marketing site may frame it. The DENY rule
@@ -218,7 +345,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors https://ypnus.com https://www.ypnus.com",
+            value: contentSecurityPolicy("https://ypnus.com https://www.ypnus.com"),
           },
         ],
       },

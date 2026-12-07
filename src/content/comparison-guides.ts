@@ -72,6 +72,8 @@ export interface ComparisonGuide {
 }
 
 const CHECKED = "2026-11-17";
+/** Shape, Surefire and LenderHomePage entries re-read on their own sites for the head-to-head pages. */
+const RECHECKED = "2026-11-30";
 
 const YPN_SOURCES: GuideSource[] = [
   { label: "YPN USA pricing", url: "/pricing", checked: CHECKED },
@@ -364,6 +366,7 @@ export const BEST_AI_ASSISTANTS_GUIDE: ComparisonGuide = {
     { label: "YPN USA vs Total Expert", href: "/vs/total-expert" },
     { label: "LeadPops alternatives", href: "/leadpops-alternatives" },
     { label: "Zillow alternatives for loan officers", href: "/zillow-alternatives-for-loan-officers" },
+    { label: "Best CRM for loan officers", href: "/best-crm-for-loan-officers" },
   ],
 };
 
@@ -390,7 +393,7 @@ export const LEADPOPS_ALTERNATIVES_GUIDE: ComparisonGuide = {
   intro:
     "LeadPops builds mortgage websites and lead capture funnels that feed your CRM, and it is aimed at loan officers closing two or more loans a month who fund paid ads. If you want published prices, an AI that answers borrowers, a lower starting cost or a different kind of tool, here are six alternatives compared from each company's own website.",
   datePublished: CHECKED,
-  dateModified: CHECKED,
+  dateModified: RECHECKED,
   about: ["LeadPops", "Mortgage website", "Mortgage lead generation", "Loan officer marketing"],
   shortAnswer: [
     "Closest like-for-like: LenderHomePage, with mortgage websites, funnels and forms, and published plans from $127 a month billed annually.",
@@ -445,11 +448,12 @@ export const LEADPOPS_ALTERNATIVES_GUIDE: ComparisonGuide = {
       summary:
         "LenderHomePage calls itself an all-in-one AI-powered mortgage marketing platform built for loan officers. It offers mortgage websites, lead funnels, a form builder, e-book lead magnets, pre-qualification calculators, an AI blog, review showcases, the Loanzify point of sale and mobile app, and a compliance engine.",
       bestFor: "Loan officers who want the closest match to LeadPops (a website plus funnels) with a published price list.",
-      notFor: "You don't want a one-year agreement; LenderHomePage plans renew annually.",
+      notFor: "You don't want a one-year agreement; LenderHomePage plans renew annually and its FAQ says payments, renewals included, are non-refundable.",
       highlights: [
         "Mortgage websites and lead funnels, forms and lead magnets.",
+        "An AI blog on every loan officer plan and AI-written social posts.",
         "Pre-qualification calculators and review showcases.",
-        "Loanzify point of sale and mobile app; co-branding and a success coach.",
+        "Loanzify point of sale and mobile app; leads route to the CRM you already use.",
       ],
       pricing:
         "Loan officer plans: Starter $127, Growth $199 and Win $289 a month billed annually, or $139, $238 and $347 a month billed monthly plus a $199, $299 or $399 onboarding fee. Plans are a one-year agreement that renews annually; a 14-day free trial is offered. Team and broker plans are priced separately.",
@@ -460,8 +464,8 @@ export const LEADPOPS_ALTERNATIVES_GUIDE: ComparisonGuide = {
         bestFor: "A like-for-like swap with a price list",
       },
       sources: [
-        { label: "LenderHomePage home page", url: "https://lenderhomepage.com", checked: CHECKED },
-        { label: "LenderHomePage website pricing", url: "https://www.lenderhomepage.com/pricing/mortgage-websites/", checked: CHECKED },
+        { label: "LenderHomePage home page", url: "https://www.lenderhomepage.com/", checked: RECHECKED },
+        { label: "LenderHomePage website pricing", url: "https://www.lenderhomepage.com/pricing/mortgage-websites/", checked: RECHECKED },
       ],
     },
     {
@@ -607,12 +611,14 @@ export const LEADPOPS_ALTERNATIVES_GUIDE: ComparisonGuide = {
   method:
     "We read LeadPops' website and each alternative's own website on November 17, 2026 and describe only what those pages say, in our own words. HousingWire lists LeadPops among its 9 top places to buy mortgage leads. We did not test the products or receive anything to list them. Prices change, so confirm on each company's site. YPN Inc. publishes this page and sells YPN USA.",
   related: [
+    { label: "LenderHomePage vs YPN USA", href: "/compare/lenderhomepage-vs-ypn-usa" },
     { label: "All YPN USA comparisons", href: "/compare" },
     { label: "YPN USA vs LeadPops", href: "/vs/leadpops" },
     { label: "YPN USA vs Bonzo", href: "/vs/bonzo" },
-    { label: "YPN USA vs Homebot", href: "/vs/homebot" },
+    { label: "Homebot vs Cerebro AI", href: "/compare/homebot-vs-cerebro-ai" },
     { label: "Best AI assistants for loan officers", href: "/best-ai-assistants-for-loan-officers" },
     { label: "Zillow alternatives for loan officers", href: "/zillow-alternatives-for-loan-officers" },
+    { label: "Best CRM for loan officers", href: "/best-crm-for-loan-officers" },
   ],
 };
 
@@ -884,7 +890,6 @@ export const ZILLOW_ALTERNATIVES_GUIDE: ComparisonGuide = {
     "We read each company's own website on November 17, 2026 and describe only what those pages say, in our own words. Zillow's lender pages were not available to us, so Zillow facts come from its SEC filings, its Flex FAQ and HousingWire's reporting. Where a company publishes no price, we cite HousingWire's reported figures and say so. We did not test the products or receive anything to list them. YPN Inc. publishes this page and sells YPN USA.",
   related: [
     { label: "LendingTree vs exclusive ZIP code mortgage leads", href: "/compare/lendingtree-vs-exclusive-zip-mortgage-leads" },
-    { label: "Zillow Premier Lender alternatives", href: "/compare/zillow-premier-lender-alternatives" },
     { label: "All YPN USA comparisons", href: "/compare" },
     { label: "YPN USA vs Zillow Flex", href: "/vs/zillow-flex" },
     { label: "YPN USA vs LendingTree", href: "/vs/lendingtree" },
@@ -918,7 +923,7 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
   intro:
     "A mortgage CRM is the system of record for your contacts, pipeline and follow-up. The right one depends on how many loan officers will use it, whether you want AI to answer leads for you, which loan origination system (LOS) it has to sync with, and whether you can see the price before a sales call. This guide compares six loan officer CRMs using each company's own website, then covers the one gap most of them share: a CRM organizes borrowers, but it rarely brings new ones in.",
   datePublished: CRM_CHECKED,
-  dateModified: CRM_CHECKED,
+  dateModified: RECHECKED,
   about: ["Mortgage CRM", "Loan officer CRM", "CRM for mortgage brokers", "Mortgage loan officer"],
   shortAnswer: [
     "Want an AI CRM that answers and books new leads around the clock, with prices on the page? LoanOfficer.ai starts at $197 a month for two seats.",
@@ -1027,40 +1032,42 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
       website: "https://setshape.com",
       category: "AI CRM with calling and texting",
       summary:
-        "Shape is an AI-powered CRM it markets to mortgage lenders and brokers, with separate offers for solo and growing teams and for multi-branch lenders. Its AI calls and texts new leads and follows up right away, and it integrates with loan origination systems.",
+        "Shape calls itself an AI-powered CRM and sells it to several industries, mortgage among them, with insurance, solar and others. Its AI calls and texts new leads, qualifies them, books meetings and warm transfers ready prospects, and its home page lists mortgage integrations such as Encompass, Blend, Arive, LendingPad and nCino.",
       bestFor: "Brokers and lenders who want AI phone calls and texts inside the CRM.",
       notFor: "You want to see a price before a sales call. Calling, texting and email are billed by usage on top of the plan.",
       highlights: [
-        "AI calling and AI texting for new leads.",
-        "Native LOS integrations including Encompass, LendingPad, LendingDox and Arive.",
-        "Core plan priced per user; Complete includes 5 users and the AI calling bot.",
+        "AI calling that qualifies leads, books meetings and warm transfers, plus AI texting.",
+        "AI insights (call transcription, sentiment and coaching) and AI lead scoring.",
+        "Integrations listed include Encompass, Blend, Arive, LendingPad and nCino.",
+        "Core is priced per user with AI as an add-on; Complete includes 5 users and the AI calling bot.",
       ],
       pricing:
-        "No dollar prices published. Core is per user, Complete includes 5 users, Enterprise is custom, all by quote. Calling, texting and email are pay as you go. Shape says paying annually saves up to 20%.",
+        "No dollar prices published. Core is per user, Complete includes 5 users, Enterprise is custom, all by quote. Calling, texting and email draw from a preloaded balance at pass-through rates. Shape says paying annually saves up to 20%.",
       table: {
-        what: "AI CRM for mortgage lenders and brokers",
+        what: "AI CRM sold to mortgage and other industries",
         ai: "AI calling and texting to new leads",
         price: "Quote only; usage billed as you go",
         bestFor: "Brokers wanting AI calls in the CRM",
       },
       sources: [
-        { label: "Shape for mortgage", url: "https://setshape.com/shape-ai-mortgage", checked: CRM_CHECKED },
-        { label: "Shape pricing", url: "https://setshape.com/pricing", checked: CRM_CHECKED },
+        { label: "Shape home page", url: "https://setshape.com", checked: RECHECKED },
+        { label: "Shape pricing", url: "https://setshape.com/pricing", checked: RECHECKED },
       ],
     },
     {
       id: "surefire",
       name: "Surefire",
       trademarkName: "Surefire CRM",
-      website: "https://mortgagetech.ice.com/products/surefire",
-      category: "Mortgage marketing CRM from ICE Mortgage Technology",
+      website: "https://mortgagetech.ice.com/products/surefire-mortgage-crm",
+      category: "Mortgage CRM and marketing engine from ICE Mortgage Technology",
       summary:
-        "Surefire, from ICE Mortgage Technology, focuses on automating mortgage marketing and deepening relationships. It runs set-and-forget workflows across social, text and print aimed at borrowers, recruits, brokers and real estate agents.",
-      bestFor: "Mortgage marketers and loan officers whose company already runs on ICE and wants polished automated marketing.",
-      notFor: "You want published prices or AI that responds to leads; the product page shows neither.",
+        "Surefire, from ICE Mortgage Technology, calls itself a CRM and mortgage marketing engine. It runs set-and-forget outreach to borrowers at each loan milestone, from first interest through funding, then after closing, across social, text and printed mail, with co-branded campaigns for real estate partners.",
+      bestFor: "Mortgage companies and loan officers already on ICE who want polished automated marketing to past and current clients.",
+      notFor: "You want published prices or AI that answers new borrowers; the product page shows neither.",
       highlights: [
-        "Automated marketing workflows across social, text and print.",
-        "Content for borrowers, recruits, brokers and real estate agents.",
+        "Milestone workflows from first interest through funding, then post-close and referral outreach.",
+        "A creative library of more than 1,000 pieces across social, text and print.",
+        "Content compliance checks for RESPA, TCPA and CCPA with audit-ready reporting.",
         "Part of ICE Mortgage Technology, the company behind Encompass.",
       ],
       pricing: "Not published. Contact ICE to get started.",
@@ -1070,7 +1077,7 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
         price: "Not published",
         bestFor: "Companies already on ICE",
       },
-      sources: [{ label: "ICE Mortgage Technology: Surefire", url: "https://mortgagetech.ice.com/products/surefire", checked: CRM_CHECKED }],
+      sources: [{ label: "ICE Mortgage Technology: Surefire CRM", url: "https://mortgagetech.ice.com/products/surefire-mortgage-crm", checked: RECHECKED }],
     },
     {
       id: "total-expert",
@@ -1100,16 +1107,16 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
       name: "YPN USA with Cerebro",
       trademarkName: "YPN USA",
       website: "/cerebro",
-      category: "Not a CRM: the front door that brings borrowers to yours",
+      category: "AI lead capture and borrower tracking",
       summary:
-        "YPN USA is marketing software for licensed loan officers, published by the company behind this page, and it is not a CRM. It fills the gap a CRM leaves: Cerebro, its AI assistant, answers borrower questions on your own page or website day and night, qualifies them and hands ready borrowers to you with a summary. Paid plans pass those leads to the CRM you already use.",
+        "YPN USA is marketing software for licensed loan officers, published by the company behind this page. Cerebro answers and qualifies inquiries, and the borrower tracker stores stages, notes and follow-up dates for leads routed to you. Paid plans can send new leads to your CRM through a configured webhook.",
       bestFor: "Loan officers who are happy with their CRM, or don't have one yet, and need more new borrowers coming in under their own name.",
       notFor:
         "You need a full CRM for your pipeline and past clients. Keep or pick one of the CRMs above for that. YPN USA does not sell lead lists, so inquiries build over time from your own pages and profile.",
       highlights: YPN_HIGHLIGHTS,
       pricing: YPN_PRICING,
       table: {
-        what: "AI assistant and local visibility; not a CRM",
+        what: "AI intake, local marketing and borrower tracking",
         ai: "Cerebro answers and qualifies borrowers 24/7; emails follow-ups on its own or after your OK",
         price: "Free plan; paid from $99/mo, 15-day trial",
         bestFor: "LOs who need new borrowers feeding their CRM",
@@ -1140,7 +1147,7 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
     },
     {
       q: "Is YPN USA a CRM?",
-      a: "No. YPN USA brings in and qualifies new borrowers through Cerebro on your own page, then paid plans pass those leads to the CRM you use. Your CRM stays the home for your pipeline and past clients, and your LOS stays the system of record for the loan.",
+      a: "YPN USA includes a tracker for borrowers routed to you, with loan stages, notes and follow-up dates. Use your existing CRM for your broader contact database and past-client campaigns, and keep official loan files in your LOS.",
     },
     {
       q: "Do I need a CRM and an AI assistant?",
@@ -1150,6 +1157,8 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
   method:
     "We read each company's own website on November 20, 2026 and describe only what those pages say, in our own words. We did not test the products or receive anything to list them. Prices and features change, so confirm on each company's site before you buy. YPN Inc. publishes this page and sells YPN USA.",
   related: [
+    { label: "Shape CRM vs YPN USA", href: "/compare/shape-crm-vs-ypn-usa" },
+    { label: "Surefire CRM vs YPN USA", href: "/compare/surefire-crm-vs-ypn-usa" },
     { label: "YPN USA alongside your CRM", href: "/platform/loan-officer-crm" },
     { label: "Mortgage CRM vs AI assistant", href: "/blog/mortgage-crm-vs-ai-assistant" },
     { label: "Comparing CRMs: solo loan officer vs team", href: "/blog/mortgage-crm-solo-loan-officer-vs-team" },
@@ -1168,4 +1177,4 @@ export const COMPARISON_GUIDES: readonly ComparisonGuide[] = [
 ];
 
 /** Content review date for the sitemap's lastModified. */
-export const COMPARISON_GUIDES_LAST_MODIFIED = CRM_CHECKED;
+export const COMPARISON_GUIDES_LAST_MODIFIED = RECHECKED;

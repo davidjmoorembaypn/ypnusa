@@ -1,16 +1,16 @@
 import {
   consumeFreeAction,
-  listCerebroActions,
   releaseFreeAction,
   listWebsiteAutopilotChanges,
   readAgentOnboarding,
   readDb,
   saveAutopilotRun,
-  saveCerebroAction,
   writeDb,
   saveWebsiteAutopilotChange,
 } from "@/lib/db";
+import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
 import { runAgent } from "@/lib/agents/coreAgent";
+import { decideQueuedAction, MAX_EDITED_BODY, queueViewFor } from "@/lib/cerebro-queue";
 import { GENERIC_MARKETING_DISCLOSURES, withMarketingDisclosures } from "@/lib/compliance/guardrails";
 import type { PlatformChannel } from "@/lib/agents/marketingAgent";
 import type { AutopilotPageType } from "@/lib/types";
@@ -27,7 +27,12 @@ import {
   OFFICER_FOLLOW_UP_TOOL_NAMES,
   OFFICER_FOLLOW_UP_TOOLS,
 } from "./follow-up-tools";
-import type { AiToolCall, AiToolDefinition } from "./provider";
+import { executeLocalSeoTool, LOCAL_SEO_TOOL_NAMES, LOCAL_SEO_TOOLS } from "./local-seo-tools";
+import { getAiProvider, type AiToolCall, type AiToolDefinition } from "./provider";
+import { rateLimit } from "@/lib/rate-limit";
+import { reviewSite } from "@/lib/website-seo/autopilot-review";
+import { cleanPlace, contextForUser, readLastWebsiteCheck, saveAutopilotReview, saveWebsiteCheck, storedReport } from "@/lib/website-seo/officer";
+import { fetchPageSpeed, runWebsiteCheck, WebsiteCheckError } from "@/lib/website-seo/run";
 import {
   buildAutopilotRunRecord,
   generateWebsiteAutopilotPlan,
@@ -64,7 +69,9 @@ export const MLO_TOOL_NAMES = new Set([
   "get_my_account",
   "list_appointments",
   "cancel_appointment",
+  "catch_up",
   ...OFFICER_FOLLOW_UP_TOOL_NAMES,
+  ...LOCAL_SEO_TOOL_NAMES,
 ]);
 
 export const GET_MY_PIPELINE_TOOL: AiToolDefinition = {
@@ -83,10 +90,11 @@ export const GET_MY_PIPELINE_TOOL: AiToolDefinition = {
 export const RUN_WEBSITE_AUTOPILOT_TOOL: AiToolDefinition = {
   name: "run_website_autopilot",
   description:
-    "Improve the loan officer's website/profile for them: generates headline, CTA, chatbot greeting, form helper text, SEO title/meta and local-market copy, applies what the officer's autonomy setting allows, and holds anything touching rates, approvals, NMLS/license or other regulated language for their review. Call this when the officer asks you to improve, fix, or build their site/profile.",
+    "Review and improve the loan officer's own website: reads the real page (pass url, or it uses their last checked site), says what already works, and returns Cerebro's rewrites for only the parts that hold it back (page title, Google description, main headline, opening paragraph, main button), most important first, each with the current wording and why. Tell them what to keep, then the top changes with before and after, and point them to Website Autopilot in the dashboard for the side-by-side preview and to save the ones they want. Nothing is published. Without url or a checked site, ask for their website address. pageType profile with no url improves their YPN USA profile page instead.",
   inputSchema: {
     type: "object",
     properties: {
+      url: { type: "string", description: "Their website address, when they gave one." },
       pageType: { type: "string", enum: ["profile", "landing_page", "seo", "chatbot", "lead_form"] },
       leadGoal: { type: "string", enum: ["buyer", "seller", "refinance", "all"] },
       marketCity: { type: "string" },
@@ -125,7 +133,7 @@ export const DECIDE_WEBSITE_CHANGE_TOOL: AiToolDefinition = {
 export const DRAFT_MARKETING_CONTENT_TOOL: AiToolDefinition = {
   name: "draft_marketing_content",
   description:
-    "Draft (never send) marketing copy for the officer to review: a social post, email, ad copy, a Google Business Profile post, or a Google Business Profile description. Returns text only.",
+    "Draft (never send) marketing copy for the officer to review: a social post, email, ad copy, a Google Business Profile post, or a Google Business Profile description. Returns text only. The server checks the draft against mortgage advertising rules: keep rates, percentages, payment amounts, guarantees, urgency and track-record numbers out of the goal, topic and audience, or it returns needs_changes with what to remove and no draft.",
   inputSchema: {
     type: "object",
     properties: {
@@ -178,6 +186,7 @@ export const DECIDE_QUEUED_ACTION_TOOL: AiToolDefinition = {
       actionId: { type: "string" },
       decision: { type: "string", enum: ["approve", "dismiss"] },
       editedBody: { type: "string", description: "The officer's own edited wording, if they changed it." },
+      version: { type: "string", description: "The item's version from list_queued_actions, so a draft rewritten since the officer saw it is never decided." },
     },
     required: ["actionId", "decision"],
     additionalProperties: false,
@@ -222,6 +231,13 @@ export const CANCEL_APPOINTMENT_TOOL: AiToolDefinition = {
   },
 };
 
+export const CATCH_UP_TOOL: AiToolDefinition = {
+  name: "catch_up",
+  description:
+    "What happened while the officer was busy, over the last 24 hours: new borrowers, how many emails Cerebro sent for them, loans whose stage changed, what waits for their OK, and today's appointments. Call when they ask what they missed, for a recap, or how things went while they were in a signing or meeting.",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+};
+
 export const MLO_TOOLS: AiToolDefinition[] = [
   GET_MY_PIPELINE_TOOL,
   RUN_WEBSITE_AUTOPILOT_TOOL,
@@ -235,7 +251,9 @@ export const MLO_TOOLS: AiToolDefinition[] = [
   GET_MY_ACCOUNT_TOOL,
   LIST_APPOINTMENTS_TOOL,
   CANCEL_APPOINTMENT_TOOL,
+  CATCH_UP_TOOL,
   ...OFFICER_FOLLOW_UP_TOOLS,
+  ...LOCAL_SEO_TOOLS,
 ];
 
 function str(value: unknown, max = 400): string | undefined {
@@ -298,6 +316,54 @@ const LEAD_GOALS = new Set<LeadGoal>(["buyer", "seller", "refinance", "all"]);
  * Free plan: the same website check, saved nowhere and applied to nothing. Cerebro shows what
  * it would change; a paid plan applies and keeps the changes.
  */
+/** True when the call should review a real website rather than draft YPN USA profile copy. */
+function wantsSiteReview(call: AiToolCall, ctx: MloToolContext): boolean {
+  if (typeof call.input.url === "string" && call.input.url.trim()) return true;
+  if (call.input.pageType === "profile") return false;
+  return Boolean(ctx.userId && readLastWebsiteCheck(ctx.userId));
+}
+
+/** Reviews the officer's real website with Cerebro's site review (src/lib/website-seo/autopilot-review.ts). */
+async function reviewWebsiteForOfficer(call: AiToolCall, ctx: MloToolContext): Promise<string> {
+  if (!ctx.userId) return JSON.stringify({ error: "not_signed_in" });
+  const url = typeof call.input.url === "string" ? call.input.url.trim() : "";
+  const place = cleanPlace(call.input.marketCity, call.input.marketState);
+  const leadGoal = LEAD_GOALS.has(call.input.leadGoal as LeadGoal) ? (call.input.leadGoal as string) : undefined;
+  const context = contextForUser(ctx.userId, place);
+  let report = storedReport(readLastWebsiteCheck(ctx.userId));
+  if (url) {
+    const limited = ctx.paidPlan
+      ? rateLimit(`website-seo:${ctx.userId}`, 15, 60 * 60_000)
+      : rateLimit(`website-seo-free:${ctx.userId}`, 3, 24 * 60 * 60_000);
+    // They asked about this address, so never answer from a different saved page.
+    if (!limited.ok) return JSON.stringify({ error: "check_limit", message: "Website check limit reached; try again later." });
+    try {
+      // The quick check gives Google's speed test less time so the review fits in one chat turn.
+      report = await runWebsiteCheck(url, { mode: "light", context }, { pageSpeed: (pageUrl) => fetchPageSpeed(pageUrl, 10_000) });
+      saveWebsiteCheck(ctx.userId, { url: report.url, city: place.city, state: place.state, report, email: ctx.userEmail });
+    } catch (error) {
+      if (error instanceof WebsiteCheckError) return JSON.stringify({ error: "check_failed", message: error.message });
+      throw error;
+    }
+  }
+  if (!report) return JSON.stringify({ error: "no_site_yet", next: "Ask for their website address and call run_website_autopilot again with url." });
+  const review = await reviewSite({ report, context, leadGoal, provider: getAiProvider(), quick: true, timeoutMs: 18_000 });
+  saveAutopilotReview(ctx.userId, review);
+  return JSON.stringify({
+    site: review.url,
+    score: review.score,
+    grade: review.grade,
+    summary: review.summary,
+    keep: review.keep,
+    changes: review.changes.map((change) => ({ part: change.area, impact: change.impact, now: change.before || "(nothing)", rewrite: change.after, why: change.why })),
+    otherFixes: review.otherFixes.map((fix) => ({ fix: fix.label, impact: fix.impact, what: fix.fix })),
+    previewAndSave: "/dashboard/autopilot",
+    published: false,
+    howToReply:
+      "Lead with what to keep, then the top 2 or 3 changes as now -> rewrite, most important first. Offer another version of any of them, and say they can see the side-by-side preview and save the ones they want in Website Autopilot. Never say anything was changed or published.",
+  });
+}
+
 function previewAutopilot(call: AiToolCall, ctx: MloToolContext): string {
   const pageType = PAGE_TYPES.has(call.input.pageType as AutopilotPageType)
     ? (call.input.pageType as AutopilotPageType)
@@ -455,12 +521,52 @@ async function draftMarketing(call: AiToolCall, ctx: MloToolContext): Promise<st
       return JSON.stringify({ error: "Unknown kind." });
   }
   if (!result.ok) return JSON.stringify({ error: result.error ?? "Draft failed." });
-  const disclosed = addMarketingDisclosures(kind, channel, result.data, findOfficer(ctx));
+  const officer = findOfficer(ctx);
+  // The drafts are built from the goal, topic and audience the model passed in, so a rate, a
+  // promise or a made-up track record in those words would land in the copy. Checked here, before
+  // the officer's disclosures are added (those carry their real NMLS number).
+  const problems = marketingDraftProblems(result.data, officer?.nmlsId);
+  if (problems.length) return draftNeedsChanges(problems, "goal, topic and audience");
+  const disclosed = addMarketingDisclosures(kind, channel, result.data, officer);
   return JSON.stringify({
     draftOnly: true,
-    note: "Draft for the officer to review. Not sent or published. Regulated language (rates, approvals, guarantees, NMLS) must be reviewed by the officer before use.",
+    note: "Draft for the officer to review. Not sent or published. It passed the automated advertising check (no rates, payment amounts, guarantees or unverified track record); the officer is still responsible for reviewing it before use.",
     result: disclosed.data,
     ...disclosed.meta,
+  });
+}
+
+/**
+ * Every piece of text in a draft, however deeply it is nested (fields, lists such as hashtags,
+ * page sections), run through the advertising check. Returns the problems as short sentences
+ * that name the field, empty when the draft passes.
+ */
+export function marketingDraftProblems(data: unknown, nmlsId: string | undefined): string[] {
+  const fields: Record<string, string> = {};
+  const collect = (value: unknown, name: string, depth: number) => {
+    if (typeof value === "string") {
+      fields[name] = fields[name] ? `${fields[name]}\n${value}` : value;
+    } else if (Array.isArray(value)) {
+      // List items share the list's name, so a problem reads "hashtags: ..." not "hashtags.3: ...".
+      if (depth < 6) for (const item of value) collect(item, name, depth + 1);
+    } else if (value && typeof value === "object" && depth < 6) {
+      for (const [key, inner] of Object.entries(value)) collect(inner, name ? `${name}.${key}` : key, depth + 1);
+    }
+  };
+  collect(data, "", 0);
+  return checkMarketingCompliance({ fields, nmlsId });
+}
+
+/**
+ * The tool result when a draft fails the advertising check: the problems, and no draft text.
+ * What Cerebro does next (reword and try once more) is in its system prompt, because tool output
+ * reaches the model as data it must not take instructions from.
+ */
+function draftNeedsChanges(problems: string[], inputs: string): string {
+  return JSON.stringify({
+    error: "needs_changes",
+    problems,
+    note: `No draft was made: the wording built from the ${inputs} breaks a mortgage advertising rule.`,
   });
 }
 
@@ -498,46 +604,39 @@ function addMarketingDisclosures(
   return { data: { ...record, [field]: added.text }, meta };
 }
 
-async function draftLandingPage(call: AiToolCall): Promise<string> {
+async function draftLandingPage(call: AiToolCall, ctx: MloToolContext): Promise<string> {
   const goal = str(call.input.goal, 300);
   const offer = str(call.input.offer, 300);
   if (!goal || !offer) return JSON.stringify({ error: "goal and offer are required." });
   const result = await runAgent({ type: "website-landing-page", goal, offer });
   if (!result.ok) return JSON.stringify({ error: result.error ?? "Draft failed." });
+  const problems = marketingDraftProblems(result.data, findOfficer(ctx)?.nmlsId);
+  if (problems.length) return draftNeedsChanges(problems, "goal and offer");
   return JSON.stringify({ draftOnly: true, note: "Draft only - not published.", page: result.data });
 }
 
 function listQueued(ctx: MloToolContext): string {
   const officer = findOfficer(ctx);
   if (!officer) return JSON.stringify({ error: "no_officer_profile", note: "No loan-officer profile is linked to this account yet." });
-  const leads = new Map(readDb().borrowerLeads.map((lead) => [lead.id, lead]));
-  const mine = listCerebroActions(officer.id);
-  const borrower = (id: string) => leads.get(id)?.answers.name ?? "Unnamed lead";
-  const open = mine
-    .filter((action) => action.status === "awaiting_approval")
-    .slice(-20)
-    .map((action) => ({
-      id: action.id,
-      kind: action.kind,
-      borrower: borrower(action.borrowerLeadId),
-      channel: action.channel,
-      preferredWindow: action.preferredWindow ?? null,
-      needsYou: action.holdReason ?? null,
-      subject: action.subject ?? null,
-      text: action.body,
-      createdAt: action.createdAt,
-    }));
-  const sent = mine
-    .filter((action) => action.status === "sent")
-    .slice(-10)
-    .map((action) => ({ borrower: borrower(action.borrowerLeadId), kind: action.kind, subject: action.subject ?? null, sentAt: action.sentAt }));
-  const waiting = mine.filter((action) => action.status === "held").length;
+  const view = queueViewFor(officer);
   return JSON.stringify({
-    replyMode: officer.cerebroReplyMode === "approve" ? "approve" : "live",
-    waitingForYou: open.length,
-    items: open,
-    recentlySentByCerebro: sent,
-    waitingToSend: waiting,
+    replyMode: view.replyMode,
+    waitingForYou: view.waiting.length,
+    items: view.waiting.map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      borrower: item.borrower,
+      channel: item.channel,
+      preferredWindow: item.preferredWindow ?? null,
+      needsYou: item.needsYou ?? null,
+      subject: item.subject ?? null,
+      text: item.body,
+      createdAt: item.createdAt,
+      version: item.version,
+    })),
+    recentlySentByCerebro: view.recentlySent.map((item) => ({ borrower: item.borrower, kind: item.kind, subject: item.subject ?? null, sentAt: item.sentAt })),
+    waitingToSend: view.waitingToSend,
+    dashboardPage: "/dashboard/approvals",
   });
 }
 
@@ -612,21 +711,26 @@ function decideQueued(call: AiToolCall, ctx: MloToolContext): string {
   if (!actionId || (decision !== "approve" && decision !== "dismiss")) {
     return JSON.stringify({ error: "actionId and decision (approve|dismiss) are required." });
   }
-  // Ownership check: only this officer's own queue.
-  const action = listCerebroActions(officer.id).find((item) => item.id === actionId);
-  if (!action) return JSON.stringify({ error: "not_found" });
-  if (action.status !== "awaiting_approval") return JSON.stringify({ error: "already_decided", status: action.status });
-  const editedBody = str(call.input.editedBody, 2000);
-  const now = new Date().toISOString();
-  saveCerebroAction({
-    ...action,
-    status: decision === "approve" ? "approved" : "dismissed",
-    body: editedBody ?? action.body,
-    ...(decision === "approve" ? { approvedAt: now } : {}),
-    holdReason: undefined,
-    updatedAt: now,
+  // decideQueuedAction only looks in this officer's own queue.
+  const version = str(call.input.version, 80);
+  const result = decideQueuedAction({
+    officer,
+    actionId,
+    decision,
+    editedBody: str(call.input.editedBody, MAX_EDITED_BODY),
+    ...(version ? { seenVersion: version } : {}),
   });
-  const cerebroSends = decision === "approve" && action.channel === "email" && ["follow_up_draft", "nudge_draft", "rate_alert_draft"].includes(action.kind);
+  if (!result.ok) {
+    if (result.code === "NOT_FOUND") return JSON.stringify({ error: "not_found" });
+    if (result.code === "ALREADY_DECIDED") return JSON.stringify({ error: "already_decided", status: result.status });
+    if (result.code === "SENDING") return JSON.stringify({ error: "sending", note: "Cerebro is emailing this one right now; it can no longer be stopped or edited." });
+    if (result.code === "CHANGED") return JSON.stringify({ error: "changed", note: "The draft changed. Call list_queued_actions again and show the officer the new wording." });
+    return JSON.stringify({
+      error: "needs_changes",
+      problems: result.problems,
+      note: "Not approved: the wording breaks an advertising rule. Fix it with the officer and approve again with editedBody.",
+    });
+  }
   return JSON.stringify({
     ok: true,
     actionId,
@@ -634,10 +738,10 @@ function decideQueued(call: AiToolCall, ctx: MloToolContext): string {
     note:
       decision === "dismiss"
         ? "Dismissed."
-        : cerebroSends
+        : result.cerebroSends
           ? "Approved. Cerebro emails it within 5 minutes if the borrower's consent and the compliance checks allow; if something still blocks it, it comes back here with the reason."
           : "Approved. Cerebro doesn't send this kind itself: give the officer the final text to send from their own phone or email.",
-    finalText: decision === "approve" && !cerebroSends ? (editedBody ?? action.body) : undefined,
+    finalText: decision === "approve" && !result.cerebroSends ? result.finalText : undefined,
   });
 }
 
@@ -645,7 +749,9 @@ function decideQueued(call: AiToolCall, ctx: MloToolContext): string {
 export async function executeMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string> {
   if (ctx.paidPlan !== true) {
     if (PAID_ONLY_TOOLS.has(call.toolName)) return upgradeRequiredResult("paid_only");
-    if (call.toolName === "run_website_autopilot") return previewAutopilot(call, ctx);
+    if (call.toolName === "run_website_autopilot") {
+      return wantsSiteReview(call, ctx) ? reviewWebsiteForOfficer(call, ctx) : previewAutopilot(call, ctx);
+    }
     if (FREE_METERED_TOOLS.has(call.toolName)) {
       const day = utcDay();
       // Reserve first (atomic, so two calls at once can't both use the one daily action) ...
@@ -671,12 +777,13 @@ function producedNoWork(result: string): boolean {
 }
 
 async function runMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string> {
+  if (LOCAL_SEO_TOOL_NAMES.has(call.toolName)) return executeLocalSeoTool(call, ctx);
   try {
     switch (call.toolName) {
       case "get_my_pipeline":
         return getMyPipeline(call, ctx);
       case "run_website_autopilot":
-        return runAutopilot(call, ctx);
+        return wantsSiteReview(call, ctx) ? reviewWebsiteForOfficer(call, ctx) : runAutopilot(call, ctx);
       case "list_pending_website_changes":
         return listPending(ctx);
       case "decide_website_change":
@@ -684,7 +791,7 @@ async function runMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string
       case "draft_marketing_content":
         return await draftMarketing(call, ctx);
       case "draft_landing_page":
-        return await draftLandingPage(call);
+        return await draftLandingPage(call, ctx);
       case "list_queued_actions":
         return listQueued(ctx);
       case "decide_queued_action":
@@ -709,6 +816,12 @@ async function runMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string
         if (!id || !canManageAppointment(id, { sub: officer.id, role: "officer" })) return JSON.stringify({ error: "not_found" });
         const result = await cancelAppointment(id, "officer");
         return JSON.stringify(result.ok ? { ok: true, note: "Cancelled. The borrower was emailed a way to rebook." } : { error: result.error });
+      }
+      case "catch_up": {
+        const officer = findOfficer(ctx);
+        if (!officer) return JSON.stringify({ error: "no_officer_profile" });
+        const { buildOfficerRecap } = await import("@/lib/officer-recap");
+        return JSON.stringify(buildOfficerRecap(officer));
       }
       case "run_follow_ups":
       case "draft_rate_alerts":

@@ -1,8 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { generateId } from "@/lib/id";
 import { bookAppointment, listSyncedAvailableSlots } from "@/lib/calendar";
-import { readAgentOnboarding, readChatSession, readDb, saveChatSession, writeDb } from "@/lib/db";
+import { cancelPendingFollowUps, readAgentOnboarding, readChatSession, readDb, saveChatSession, writeDb } from "@/lib/db";
+import { latestConsent, recordOptOutAllChannels } from "@/lib/consent";
 import { normalizeEmail } from "@/lib/accounts";
+import { CHAT_LEAD_JOURNEY_PLANS, chatLeadJourneyEnabled, scheduleBorrowerJourney } from "@/lib/automation";
 import { findZipOwnerSubscription, HOUSE_OFFICER_ID, logCrmActivity, routeLead } from "@/lib/crm";
 import { isValidZip, normalizeZip } from "@/lib/territory";
 import { emailNewLeadAlert, notifyAssignedOfficer } from "@/lib/notifications";
@@ -20,7 +22,7 @@ import type {
   QualificationSummary,
 } from "@/lib/types";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
-import { isPricingTierId, PUBLIC_PRICING_TIERS } from "@/lib/pricing";
+import { isPricingTierId, PUBLIC_PRICING_TIERS, type PricingTierId, MONEY_BACK_TERMS } from "@/lib/pricing";
 import { checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { executeMloTool, MLO_TOOL_NAMES, MLO_TOOLS, type MloToolContext } from "./cerebro-tools";
 import { findExplainerVideo } from "./explainer-videos";
@@ -57,6 +59,7 @@ import {
 import { generateWebsiteAutopilotPlan, runWebsiteAutopilot, type WebsiteAutopilotPlan } from "./website-autopilot";
 import { alertOfficerOfNewChat } from "@/lib/push-alerts";
 import { queueLeadForOfficer } from "@/lib/integrations/crm/link";
+import { CONTACT_CONSENT_QUESTION } from "@/lib/sms-program";
 import {
   appendBorrowerMessageIfTakenOver,
   chatHandlerFirstName,
@@ -121,6 +124,34 @@ function signupUrl(input: { plan?: unknown; zip?: unknown }): string {
   return href.startsWith("/") ? marketingUrl(href) : href;
 }
 
+/**
+ * start_signup takes the PUBLIC plan names the visitor sees (pro = $99, growth = $199,
+ * exclusive = $299), which differ from the internal tier ids (growth = $99, pro = $199,
+ * elite = $299). Without this map a visitor asking for "Growth" got the $99 Pro link.
+ */
+const PUBLIC_PLAN_TO_TIER: Readonly<Record<string, PricingTierId>> = {
+  free: "free",
+  pro: "growth",
+  growth: "pro",
+  exclusive: "elite",
+  starter: "starter",
+  elite: "elite",
+};
+
+function tierFromPublicPlan(plan: unknown): PricingTierId {
+  return typeof plan === "string" ? PUBLIC_PLAN_TO_TIER[plan.trim().toLowerCase()] ?? "free" : "free";
+}
+
+/** Pay-now and trial links for every paid plan, each labelled with its public name and price. */
+function checkoutByPlan(zip?: string) {
+  return PUBLIC_PRICING_TIERS.filter((tier) => tier.id !== "free").map((tier) => ({
+    plan: tier.name,
+    price: `${tier.price}${tier.cadence}`,
+    payNowUrl: payNowUrlForTier(tier.id, zip),
+    trialUrl: signupUrl({ plan: tier.id, zip }),
+  }));
+}
+
 /** Runs schedule_meeting: lists open slots (no startIso) or books one (startIso given). */
 async function executeScheduleMeeting(call: AiToolCall, session: ChatSessionRecord): Promise<string> {
   if (!session.borrowerLeadId) {
@@ -172,9 +203,10 @@ async function executeScheduleMeeting(call: AiToolCall, session: ChatSessionReco
       booked: true,
       when: formatWhen(appointment.start, appointment.timeZone ?? zone),
       meetingUrl: appointment.meetingUrl ?? null,
-      note: lead.answers.email
+      phoneCallTo: appointment.callPhone ?? null,
+      note: (appointment.callPhone ? "It's a phone call: the loan officer will call them at that number, so no app or link is needed. " : "") + (lead.answers.email
         ? "Tell them it's booked and that a confirmation with a calendar invite and a link to cancel or change it is on its way to their email."
-        : "Tell them it's booked. They gave no email, so suggest they note the time.",
+        : "Tell them it's booked. They gave no email, so suggest they note the time."),
     });
   } catch (error) {
     return JSON.stringify({
@@ -217,6 +249,7 @@ export const PRICING_POLICY = {
   prepaid5Year:
     "5-year prepaid, one-time payment: Pro $3,999, Growth $7,999, Exclusive $11,999 (about a third off paying monthly). The ZIP code is locked for 5 years from payment. Full refund within 30 days of purchase, no refunds after that; a refund releases the ZIP code.",
   trial: "15-day trial: try the tools first. The trial does not lock the ZIP code.",
+  moneyBack: MONEY_BACK_TERMS,
   value:
     "Illustration only, never a promise: one extra closed loan pays for YPN many times over. The payback calculator on the pricing page lets them run their own numbers.",
 } as const;
@@ -250,6 +283,8 @@ async function executeTerritoryCheck(zip: string, viewerEmail?: string): Promise
     // /pricing has pay-now, trial and 5-year prepaid options for every plan.
     lockCheckoutUrl: lockNowUrl(result.zip),
     trialCheckoutUrl: signupUrl({ plan: "growth", zip: result.zip }),
+    linksArePlan: "Pro ($99/mo)",
+    checkoutByPlan: checkoutByPlan(result.zip),
     pricingUrl: marketingUrl("/pricing"),
   });
 }
@@ -331,8 +366,8 @@ async function executeActionTool(
       });
     }
     if (call.toolName === "start_signup") {
-      const plan = isPricingTierId(call.input.plan) ? call.input.plan : "free";
-      if (plan !== "free") return JSON.stringify({ url: signupUrl(call.input) });
+      const plan = tierFromPublicPlan(call.input.plan);
+      if (plan !== "free") return JSON.stringify({ url: signupUrl({ plan, zip: call.input.zip }) });
       // A free signup never reserves a ZIP code, so the free link carries none, and the model
       // gets the lock rule plus the Pro checkout link to offer alongside it.
       const zip = typeof call.input.zip === "string" && call.input.zip.trim() ? call.input.zip.trim() : undefined;
@@ -341,6 +376,8 @@ async function executeActionTool(
         lockNote: ZIP_LOCK_NOTE,
         lockCheckoutUrl: lockNowUrl(zip),
         trialCheckoutUrl: signupUrl({ plan: "growth", zip }),
+        linksArePlan: "Pro ($99/mo)",
+        checkoutByPlan: checkoutByPlan(zip),
       });
     }
     if (call.toolName === "schedule_meeting") {
@@ -423,7 +460,7 @@ export async function runWithTools(
   session: ChatSessionRecord,
   mergeCapture: (call: AiToolCall) => void,
   ctx: MloToolContext = {},
-  options: { budgetMs?: number; maxTokens?: number } = {},
+  options: { budgetMs?: number; maxTokens?: number; thinking?: "deep" } = {},
 ): Promise<{ text: string; captureCalls: AiToolCall[]; actionCalls: AiToolCall[] }> {
   const messages = [...history];
   const captureCalls: AiToolCall[] = [];
@@ -449,6 +486,9 @@ export async function runWithTools(
       ...(textOnly ? { toolChoice: "none" as const } : {}),
       timeoutMs: Math.min(MAX_CALL_MS, remaining()),
       ...(options.maxTokens ? { maxTokens: options.maxTokens } : {}),
+      // The first round is where the model plans a multi-step job ("loan closed: draft the review,
+      // update the tracker"), so that is where it thinks hard. Later rounds only carry the plan on.
+      ...(options.thinking && round === 0 ? { thinking: options.thinking } : {}),
     });
     if (result.text.trim()) lastText = result.text.trim();
     // Every tool the model picked tells who the visitor is, captures included (a homebuyer wins).
@@ -738,7 +778,7 @@ function rerouteLinkedLead(session: ChatSessionRecord): void {
  * the next missing piece of a borrower's details (or offers help), so the chat keeps moving.
  */
 export function fallbackReply(session: ChatSessionRecord): string {
-  if (!CUSTOMER_FACING_MODES.includes(session.mode)) return "Done. What would you like to do next?";
+  if (!CUSTOMER_FACING_MODES.includes(session.mode)) return "Sorry, that one didn't come through on my end. Could you ask it again, maybe in different words?";
   const f = session.capturedFields;
   if (!f.leadType) {
     return "Happy to help. Are you a loan officer, or are you buying, selling or refinancing a home?";
@@ -766,6 +806,21 @@ function inferLeadQuality(score: number | undefined): LeadQuality {
 }
 
 /**
+ * A borrower who said yes to being contacted and then, later in the same chat, says no. The lead
+ * and its consent record already exist by then, so the change of mind has to be written to the
+ * consent record too: that record, not the chat, is what every send checks. Also drops anything
+ * already queued for them. Does nothing unless the chat's latest answer is a clear no, and
+ * records it once.
+ */
+function recordChatConsentWithdrawal(session: ChatSessionRecord): void {
+  const leadId = session.borrowerLeadId;
+  if (!leadId || session.capturedFields.consent !== false) return;
+  const latest = latestConsent(readDb(), leadId, "email");
+  if (!latest || latest.granted) recordOptOutAllChannels(leadId, `chat_assistant:${session.id}`);
+  cancelPendingFollowUps(leadId);
+}
+
+/**
  * Hands a qualified lead_qualification session off into the same deterministic
  * borrower-lead / CRM store the manual intake flow uses, so an MLO sees it
  * alongside every other lead. Chat-captured fields don't map to the full
@@ -776,6 +831,7 @@ function inferLeadQuality(score: number | undefined): LeadQuality {
  * never creates a second borrower/CRM lead for the same session.
  */
 export function linkQualifiedLead(session: ChatSessionRecord): void {
+  recordChatConsentWithdrawal(session);
   if (session.status !== "qualified") return;
   if (session.borrowerLeadId || session.crmLeadId) return;
 
@@ -807,11 +863,12 @@ export function linkQualifiedLead(session: ChatSessionRecord): void {
   const officerSlug =
     pageOfficer && officerLicensedFor(pageOfficer, { zip: f.zip, state: f.state }) ? pageOfficer.slug : undefined;
   const route = routeLead({ program: answers.loanProgram, zip: answers.zip, officerSlug });
-  // The assistant asks for consent to follow up by phone, text and email (see prompts.ts). There
-  // is no fixed wording to store, so the entry names the chat session: its transcript is the
-  // record of exactly what was asked and answered.
+  // The assistant asks the fixed consent question word for word (see prompts.ts and
+  // src/lib/sms-program.ts). The entry stores that wording and names the chat session, whose
+  // transcript is the record of exactly what was asked and answered.
   const result = logCrmActivity(answers, qualification, route.officer.id, session.funnelSource, session.id, {
     source: `chat_assistant:${session.id}`,
+    textShown: CONTACT_CONSENT_QUESTION,
     channels: ["email", "sms", "call"],
   });
 
@@ -833,6 +890,21 @@ export function linkQualifiedLead(session: ChatSessionRecord): void {
     answers,
     qualification,
   });
+
+  // Scheduled follow-up emails, as form leads get (off unless the server turns it on). Queued
+  // only with the borrower's consent and an email address; each one is checked again for
+  // consent, opt-out, a booked call, licensing and advertising rules when it comes due
+  // (src/lib/automation.ts, src/lib/outreach.ts). A failure here never loses the lead.
+  // The emails are about a home loan, so only someone buying or refinancing gets them. A ZIP
+  // code is required because it is how each email is checked against the states the officer is
+  // licensed in; a lead that named a state but no ZIP code gets none.
+  if (chatLeadJourneyEnabled() && (f.leadType === "buyer" || f.leadType === "refinance") && /^\d{5}$/.test(f.zip?.trim() ?? "")) {
+    try {
+      scheduleBorrowerJourney(result.borrowerLeadId, answers, { plans: CHAT_LEAD_JOURNEY_PLANS });
+    } catch (error) {
+      console.error("[chat-agent] could not schedule the chat lead's follow-ups", error);
+    }
+  }
 }
 
 /**
@@ -1107,7 +1179,8 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       },
       { userId: input.userId, userEmail: input.userEmail, paidPlan: input.paidPlan === true },
       // The starter kit is written inside one tool call, so public chats get a larger output cap.
-      input.mode === "public_site" ? { maxTokens: 4096 } : {},
+      // A signed-in loan officer's Cerebro runs multi-step jobs, so it thinks them through first.
+      input.mode === "public_site" ? { maxTokens: 4096 } : input.mode === "mlo_dashboard" ? { thinking: "deep" } : {},
     );
 
     reply = text.trim() || fallbackReply(session);

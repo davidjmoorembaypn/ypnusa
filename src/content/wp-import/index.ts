@@ -25,11 +25,13 @@
  */
 import type { BlogPost } from "@/content/blog";
 import { zipCodeCopy } from "@/lib/zip-copy";
+import { normalizeWpHref } from "@/lib/wp-html";
 import { clampDescription, uniqueDescriptions } from "@/lib/seo/meta-description";
 import pagesData from "./pages.json";
 import postsData from "./posts.json";
 import redirectsData from "./redirects.json";
 import consolidatedData from "@/content/consolidated-pages.json";
+import { LOAN_OFFICER_CRM_UPDATE } from "@/content/loan-officer-crm";
 import authorData from "./author.json";
 
 export interface WpImportedPage {
@@ -105,7 +107,12 @@ function withZipCodeCopy(page: WpImportedPage, description: string): WpImportedP
     description: clampDescription(zipCodeCopy(description)),
     ...(page.seoTitle ? { seoTitle: zipCodeCopy(page.seoTitle) } : {}),
     ...(page.faq ? { faq: page.faq.map((item) => ({ q: zipCodeCopy(item.q), a: zipCodeCopy(item.a) })) } : {}),
-    ...(page.related ? { related: page.related.map((link) => ({ ...link, label: zipCodeCopy(link.label) })) } : {}),
+    // Same link clean-up as the body HTML (wp-html.ts): a "keep exploring" link to a page that has
+    // since been folded into another goes straight there instead of through a redirect.
+    ...(page.related
+      ? { related: page.related.map((link) => ({ ...link, href: normalizeWpHref(link.href), label: zipCodeCopy(link.label) })) }
+      : {}),
+    ...(page.itemList ? { itemList: page.itemList.map((item) => ({ ...item, href: normalizeWpHref(item.href) })) } : {}),
   };
 }
 
@@ -124,8 +131,9 @@ const SECTIONS: PageSections = (() => {
 })();
 
 /**
- * Old top-level WordPress pages folded into a native page (thin, broken or duplicate copies of
- * a page that already exists). They 301 to their replacement (next.config.ts), so they are not
+ * Old WordPress pages folded into a native page (thin, broken or duplicate copies of a page
+ * that already exists, or a second page aiming at the same search). Top-level, /vs and
+ * /mlo-marketing pages listed here are filtered out below. They 301 to their replacement (next.config.ts), so they are not
  * built, listed in the sitemap or linked.
  */
 export const CONSOLIDATED_PAGES: Readonly<Record<string, string>> = consolidatedData as Record<string, string>;
@@ -133,10 +141,14 @@ export const CONSOLIDATED_PAGES: Readonly<Record<string, string>> = consolidated
 export const WP_TOP_PAGES: readonly WpImportedPage[] = (SECTIONS.top ?? []).filter((page) => !(`/${page.slug}` in CONSOLIDATED_PAGES));
 export const WP_MARKET_PAGES: readonly WpImportedPage[] = SECTIONS.markets ?? [];
 export const WP_LOAN_TYPE_PAGES: readonly WpImportedPage[] = SECTIONS["loan-types"] ?? [];
-export const WP_VS_PAGES: readonly WpImportedPage[] = SECTIONS.vs ?? [];
-export const WP_PLATFORM_PAGES: readonly WpImportedPage[] = SECTIONS.platform ?? [];
+export const WP_VS_PAGES: readonly WpImportedPage[] = (SECTIONS.vs ?? []).filter((page) => !(`/vs/${page.slug}` in CONSOLIDATED_PAGES));
+export const WP_PLATFORM_PAGES: readonly WpImportedPage[] = (SECTIONS.platform ?? []).map((page) =>
+  page.slug === "loan-officer-crm" ? { ...page, ...LOAN_OFFICER_CRM_UPDATE } : page,
+);
 export const WP_FEATURES_SUBPAGES: readonly WpImportedPage[] = SECTIONS.features ?? [];
-export const WP_MLO_MARKETING_PAGES: readonly WpImportedPage[] = SECTIONS["mlo-marketing"] ?? [];
+export const WP_MLO_MARKETING_PAGES: readonly WpImportedPage[] = (SECTIONS["mlo-marketing"] ?? []).filter(
+  (page) => !(`/mlo-marketing/${page.slug}` in CONSOLIDATED_PAGES),
+);
 export const WP_TERRITORY_PAGES: readonly WpImportedPage[] = SECTIONS.territory ?? [];
 export const WP_RESOURCE_PAGES: readonly WpImportedPage[] = SECTIONS.resources ?? [];
 export const WP_AGENT_PAGES: readonly WpImportedPage[] = SECTIONS.agents ?? [];

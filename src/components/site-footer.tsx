@@ -19,6 +19,7 @@ const PRODUCT: FooterLink[] = [
   { href: "/pricing", label: "Pricing" },
   { href: "/teams", label: "For Teams" },
   { href: "/roi", label: "ROI Calculator" },
+  { href: "/tools/loan-officer-income-calculator", label: "LO Income Calculator" },
   { href: "/claim-territory", label: "Claim ZIP" },
 ];
 
@@ -54,6 +55,7 @@ const COMPANY_LEGAL: FooterLink[] = [
 const MORE: FooterLink[] = [
   { href: "/loan-officers", label: "Loan officer markets" },
   { href: "/research", label: "Market report" },
+  { href: "/markets/metro", label: "Top 100 metro markets" },
   { href: "/topics", label: "Guides by topic" },
   { href: "/loan-types", label: "Leads by loan type" },
   { href: "/self-employed-mortgage", label: "Self-employed and investor loans" },
@@ -61,6 +63,9 @@ const MORE: FooterLink[] = [
   { href: "/best-ai-assistants-for-loan-officers", label: "Best AI assistants" },
   { href: "/best-crm-for-loan-officers", label: "Best CRM" },
   { href: "/vs", label: "Compare platforms" },
+  { href: "/compare", label: "Head-to-head comparisons" },
+  { href: "/reports/quarterly-mortgage-demand", label: "Quarterly demand report" },
+  { href: "/rate-sheets", label: "Rate sheet directory" },
   { href: "/mortgage-payment-calculator", label: "Payment calculator" },
   { href: "/embed", label: "Free embeddable tools" },
   { href: "/consultation", label: "Book a consultation" },
@@ -200,6 +205,15 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
               className={`inline-block py-2 underline transition ${light ? "hover:text-slate-950" : "hover:text-white"}`}
             >
               {BUSINESS_TELEPHONE_DISPLAY}
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://business.google.com/add"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-block py-2 underline transition ${light ? "hover:text-slate-950" : "hover:text-white"}`}
+            >
+              Find us on Google
             </a>
           </p>
           <p>© {new Date().getFullYear()} YPN Inc. / YPN USA. All rights reserved.</p>

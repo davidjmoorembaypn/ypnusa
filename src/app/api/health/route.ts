@@ -1,6 +1,9 @@
+import { googleOAuthConfigured } from "@/lib/google-calendar";
+import { googleSignInConfigured } from "@/lib/google-signin";
 import { backupHealth } from "@/lib/backup-status";
 import { piiEncryptionStatus } from "@/lib/crypto/pii";
 import { storageMode } from "@/lib/db";
+import { eventPipelineStatus } from "@/lib/events/pipeline";
 import { jsonError, jsonOk, logApiError } from "@/lib/http";
 import { persistenceStatus } from "@/lib/repositories";
 
@@ -40,14 +43,35 @@ export async function GET() {
         // null until the two stores have been compared since this process started.
         parityClean: database.parity?.clean ?? null,
         parityMismatches: database.parity?.mismatches ?? null,
+        // When the stores were last compared (every 5 minutes while PostgreSQL is kept in step).
+        parityCheckedAt: database.parity?.checkedAt ?? null,
+        // True while the data file's copy (the rollback target) missed a write PostgreSQL decided.
+        dataFileBehind: database.dataFileBehind,
         mirrorFailures: database.mirrorFailures,
         writeFailures: database.writeFailures,
         readMismatches: database.readMismatches,
         ledgerMismatches: database.ledgerMismatches,
         ledgerFallbacks: database.ledgerFallbacks,
+        // True when PostgreSQL was told to take charge but the copy from the data file left plans
+        // it could not store or ZIP code claims it refused. Payment events wait until that is fixed.
+        handoverBlocked: database.handoverBlocked,
+        // Differences the 5-minute comparison found after start-up, counted before they are repaired.
+        driftDetected: database.driftDetected,
+        // What the last full copy between the stores could not carry over.
+        unstorableRecords: database.unstorableRecords,
+        refusedClaims: database.refusedClaims,
+        // Stripe subscriptions with more than one plan record.
+        duplicateStripeSubscriptions: database.duplicateStripeSubscriptions,
+        // How long PostgreSQL writes, reads and copies take, in milliseconds, since this process started.
+        latencyMs: database.latency,
       },
+      // The event pipeline's background workers (see docs/EVENT_PIPELINE.md). Counts and times
+      // only. An empty "workers" list means it is off, which is the default.
+      events: eventPipelineStatus(),
       // Whether outgoing email (Cerebro's borrower follow-ups, lead alerts) can send. On/off only.
       email: process.env.RESEND_API_KEY?.trim() ? "on" : "off",
+      // Whether the Google login (Continue with Google, Connect Google Calendar) is set up. On/off only.
+      google: googleOAuthConfigured() ? "on" : googleSignInConfigured() ? "signin-only" : "off",
       build: { commit: process.env.APP_COMMIT, builtAt: process.env.APP_BUILT_AT },
       timestamp: new Date().toISOString(),
     });

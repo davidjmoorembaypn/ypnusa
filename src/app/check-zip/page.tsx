@@ -10,7 +10,7 @@ import { MARKETING_SITE_URL } from "@/lib/site";
 export async function generateMetadata(): Promise<Metadata> {
   const origin = MARKETING_SITE_URL;
   return marketingMetadata({
-    title: "How much home-buying activity does your ZIP code see in 60 days?",
+    title: "Free ZIP Code Demand Check for Loan Officers | YPN USA",
     description:
       "See a Census-based estimate of how many households buy, sell or move into your ZIP code in a typical 60 days, and whether an exclusive slot is open.",
     path: "/check-zip",

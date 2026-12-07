@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LocationPage } from "@/components/local-seo/location-page";
 import { ZipMarketPage } from "@/components/local-seo/zip-market-page";
-import { FLAGSHIP_ZIPS } from "@/content/zip-flagship";
+import { BorrowerZipPage } from "@/components/local-seo/borrower-zip-page";
+import { BORROWER_ZIP_PAGES, borrowerZipKeywords, borrowerZipPage } from "@/content/borrower-zip-pages";
+import { publicOfficerPageForZip } from "@/lib/officer-profile";
+import { FLAGSHIP_ZIPS, flagshipZip } from "@/content/zip-flagship";
 import { buildZipLocalIntel } from "@/content/zip-local-intel";
 import { clampDescription, firstSentence } from "@/lib/seo/meta-description";
-import { socialImageFor } from "@/lib/seo";
+import { pageTitle, socialImageFor } from "@/lib/seo";
 import { LOCAL_SEO_PROFILES, getLocalSeoProfile, getPublicBusinessProfile } from "@/lib/local-seo";
 import { ZIP_PUBLIC_ORIGIN, isZipIndexable, nearestIndexableZips, zipCanonicalUrl } from "@/lib/zip-index";
 
@@ -21,7 +24,11 @@ type Props = {
 export const revalidate = 3600;
 
 export function generateStaticParams() {
-  const zips = new Set<string>([...FLAGSHIP_ZIPS.map((z) => z.zip), ...LOCAL_SEO_PROFILES.filter((p) => p.kind === "zip").map((p) => p.slug)]);
+  const zips = new Set<string>([
+    ...FLAGSHIP_ZIPS.map((z) => z.zip),
+    ...LOCAL_SEO_PROFILES.filter((p) => p.kind === "zip").map((p) => p.slug),
+    ...BORROWER_ZIP_PAGES.map((p) => p.zip),
+  ]);
   return [...zips].map((zipcode) => ({ zipcode }));
 }
 
@@ -30,10 +37,28 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const intel = /^\d{5}$/.test(zipcode) ? buildZipLocalIntel(zipcode) : null;
   if (!intel) notFound();
 
-  const profile = getLocalSeoProfile("zip", zipcode);
   const indexable = isZipIndexable(zipcode);
   // Always the bare /zip/<zip> address: no ?zip=, no UTM tags.
   const canonical = zipCanonicalUrl(zipcode);
+
+  const borrower = borrowerZipPage(zipcode);
+  if (borrower) {
+    // Written for borrower searches: "home loans Visalia 93291", "FHA loans Visalia", ...
+    const title = `${borrower.city} Home Loans ${zipcode}: FHA, VA & First-Time Buyers`;
+    const description = clampDescription(
+      `Home loans in ${borrower.city}, ${borrower.stateCode} ${zipcode}: FHA, VA, conventional, first-time buyer, pre-approval and refinance help from a licensed local loan officer. ${borrower.county} loan limits and tax facts.`,
+    );
+    return {
+      title: pageTitle(title),
+      description,
+      keywords: borrowerZipKeywords(borrower),
+      alternates: { canonical },
+      openGraph: { type: "website", url: canonical, title, description, siteName: "YPN USA", images: [socialImageFor(ZIP_PUBLIC_ORIGIN)] },
+      robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
+    };
+  }
+
+  const profile = getLocalSeoProfile("zip", zipcode);
   const place = intel.city && intel.state ? `${intel.city}, ${intel.state}` : "ZIP code";
   const title = `Mortgage Help in ${place} ${zipcode}`;
   const description = profile
@@ -74,9 +99,14 @@ export default async function ZipMortgagePage({ params }: Props) {
 
   const indexable = isZipIndexable(zipcode);
   const neighbors = indexable ? nearestIndexableZips(zipcode, 5) : [];
+  const borrower = borrowerZipPage(zipcode);
+  if (borrower) {
+    return <BorrowerZipPage page={borrower} intel={intel} neighbors={neighbors} owner={publicOfficerPageForZip(zipcode)} />;
+  }
   const profile = getLocalSeoProfile("zip", zipcode);
   if (profile) {
     return <LocationPage profile={profile} business={getPublicBusinessProfile()} zipIntel={indexable ? { intel, neighbors } : undefined} />;
   }
-  return <ZipMarketPage intel={intel} indexable={indexable} neighbors={neighbors} />;
+  const sameCityZip = indexable ? undefined : flagshipZip(zipcode)?.sameCityAs;
+  return <ZipMarketPage intel={intel} indexable={indexable} neighbors={neighbors} sameCityZip={sameCityZip} />;
 }

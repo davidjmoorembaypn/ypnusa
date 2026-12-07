@@ -14,6 +14,14 @@ export interface TopicGuideSection {
 export const TOPIC_GUIDES: Readonly<Record<string, readonly TopicGuideSection[]>> = {
   "exclusive-mortgage-leads": [
     {
+      heading: "Choose your first lead generation channel",
+      html: `<ul class="list-disc space-y-2 pl-5">
+<li><strong>Past clients and referral partners.</strong> Start here if you already know people who can introduce buyers. Track introductions, conversations and funded loans by partner.</li>
+<li><strong>Local search.</strong> Build around one market and the questions you hear from its borrowers. Use the <a href="/tools/website-seo-check">free loan officer website check</a> to decide which pages to improve first.</li>
+<li><strong>Paid leads.</strong> Set a test budget before you buy and confirm that someone can respond promptly. Compare spend and funded loans with the other channels before raising your budget.</li>
+</ul>`,
+    },
+    {
       heading: "Exclusive vs shared leads",
       html: `<p>A mortgage lead is a person who asked about a loan and agreed to be contacted. The difference between lead types is who else gets that same person. A <strong>shared lead</strong> is sold to several loan officers at once, so the borrower often hears from three or four lenders within minutes. An <strong>exclusive lead</strong> goes to one loan officer only.</p>
 <p>Shared leads usually cost less per lead, but you pay in other ways: you race to call first, the borrower is tired of calls by the time you reach them, and conversations tend to start with rate shopping instead of advice. Exclusive leads cost more per lead, but you get time to have a real conversation. Neither is automatically better. What matters is your cost per closed loan, not your cost per lead. We walk through that math in <a href="/blog/exclusive-vs-shared-mortgage-leads-real-cost-math">exclusive vs shared mortgage leads: real cost math</a>.</p>`,
@@ -42,7 +50,7 @@ export const TOPIC_GUIDES: Readonly<Record<string, readonly TopicGuideSection[]>
     {
       heading: "Mortgage CRM or AI assistant?",
       html: `<p>A <strong>mortgage CRM</strong> is a system of record: it stores your borrowers, past clients and referral partners, tracks each loan from pre-approval to closing, and sends scheduled emails and texts. An <strong>AI assistant</strong> is a front door: it answers a new borrower in conversation, asks the questions you would ask, records the answers and hands the borrower to you. Most growing loan officers end up using both. We compare them in detail in <a href="/blog/mortgage-crm-vs-ai-assistant">mortgage CRM vs AI assistant</a>.</p>
-<p>Whatever CRM you choose, ask who owns the data if you change companies, whether it tracks texting consent, how it connects to your loan origination system (LOS), and whether pricing is per seat or per lead. Per-lead pricing adds up fast.</p>`,
+<p>Whatever CRM you choose, ask who owns the data if you change companies, whether it tracks texting consent, how it connects to your loan origination system (LOS), and whether pricing is per seat or per lead. See how <a href="/platform/loan-officer-crm">YPN USA tracks contacts, loan stages and follow-up dates</a> for borrowers it routes to you.</p>`,
     },
     {
       heading: "Speed to lead",

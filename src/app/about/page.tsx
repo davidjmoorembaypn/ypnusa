@@ -173,7 +173,7 @@ export default async function AboutPage() {
               width={428}
               height={498}
               priority
-      sizes="(min-width: 768px) 260px, 192px"
+              sizes="(min-width: 768px) 260px, 192px"
               className="mx-auto w-48 rounded-2xl border border-white/10 object-cover md:w-full"
             />
           </div>

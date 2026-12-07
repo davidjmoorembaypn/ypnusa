@@ -86,11 +86,11 @@ describe("meta descriptions of imported posts", () => {
 describe("mortgage leads pillar page", () => {
   const cluster = TOPIC_CLUSTERS.find((c) => c.slug === "exclusive-mortgage-leads");
 
-  it("targets 'mortgage leads for loan officers' in the title, description and H1", () => {
+  it("targets mortgage lead generation in the title and H1 and describes the channel decision", () => {
     assert.ok(cluster);
-    assert.match(cluster.title, /^Mortgage Leads for Loan Officers/);
-    assert.match(cluster.description, /mortgage leads for loan officers/i);
-    assert.match(cluster.h1, /^Mortgage leads for loan officers/);
+    assert.match(cluster.title, /^Mortgage Lead Generation for Loan Officers/);
+    assert.match(cluster.description, /compare mortgage lead sources/i);
+    assert.match(cluster.h1, /^Mortgage lead generation for loan officers/);
   });
 
   it("answers how loan officers get leads and whether shared leads are worth buying", () => {

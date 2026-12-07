@@ -8,11 +8,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * This is the surface the ypnus.com homepage's "Chat with Cerebro" launcher
- * iframes in (see the ypnus-cerebro-js inline script on the WordPress
- * homepage: it points an <iframe> at https://app.ypnus.com/embed/cerebro).
- * Keep this route's path stable — WordPress has it hardcoded, not driven by
- * an env var, so renaming this directory silently breaks that launcher again.
+ * Iframe-friendly Cerebro surface at https://ypnus.com/embed/cerebro. The old
+ * WordPress homepage launcher that pointed at app.ypnus.com is retired (that host
+ * has no DNS), and the live homepage does not iframe it. Keep the path stable for
+ * any partner page that embeds it.
  */
 export default function EmbedCerebroLayout({ children }: { children: ReactNode }) {
   return <div className="min-h-0 bg-[#09081b] text-white antialiased">{children}</div>;

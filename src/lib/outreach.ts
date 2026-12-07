@@ -11,6 +11,7 @@ import { BUSINESS_ADDRESS_LINE, BUSINESS_NAME } from "./business-profile";
 import { applyComplianceGuardrails, describeBlock } from "./compliance/guardrails";
 import { escapeHtml, sendEmail } from "./email";
 import { borrowerFacingOfficer } from "./crm";
+import { inContractBody, inContractSubject, inPartnerServiceArea, isInContractPlan, isStatusUpdatePlan, partnerOffersOn, statusUpdateBody, statusUpdateSubject } from "./in-contract-emails";
 import { unsubscribeHeaders, unsubscribeUrl } from "./unsubscribe-link";
 
 export interface OutreachContext {
@@ -53,7 +54,7 @@ const outreachCopy: Record<FollowUpPlan, (firstName: string, officerName: string
   immediate_confirmation_email: (firstName, officerName) =>
     `Hi ${firstName}, I’m the YPN USA virtual assistant for ${officerName}. I received your mortgage request and can help you choose a time for a quick call.`,
   immediate_sms_ack: (firstName, officerName) =>
-    `Hi ${firstName} — I’m the YPN USA virtual assistant for ${officerName}. I received your mortgage request and can help schedule a call. Reply STOP to opt out.`,
+    `YPN USA: Hi ${firstName}, thanks for your mortgage request. You're signed up for texts about it from ${officerName}'s team (call scheduling, reminders, follow-ups). Msg frequency varies. Msg & data rates may apply. Reply HELP for help. Reply STOP to opt out.`,
   day_1_educational_email: (firstName, officerName) =>
     `Hi ${firstName}, ${officerName} is ready to help. Reply with any mortgage questions or choose an available consultation time in your YPN USA conversation.`,
   day_3_book_call_email: (firstName, officerName) =>
@@ -66,6 +67,11 @@ const outreachCopy: Record<FollowUpPlan, (firstName: string, officerName: string
     `Hi ${firstName}, are you any closer to a purchase or refinance decision? ${officerName} can refresh your options and next steps.`,
   day_90_check_in: (firstName, officerName) =>
     `Hi ${firstName}, this is your 90-day YPN USA check-in. Reply if you would like ${officerName} to prepare an updated mortgage game plan.`,
+  in_contract_checklist_email: (firstName, officerName) => inContractBody("in_contract_checklist_email", firstName, officerName),
+  in_contract_home_prep_email: (firstName, officerName) => inContractBody("in_contract_home_prep_email", firstName, officerName),
+  in_contract_status_processing: (firstName, officerName) => statusUpdateBody("in_contract_status_processing", firstName, officerName),
+  in_contract_status_underwriting: (firstName, officerName) => statusUpdateBody("in_contract_status_underwriting", firstName, officerName),
+  in_contract_status_clear_to_close: (firstName, officerName) => statusUpdateBody("in_contract_status_clear_to_close", firstName, officerName),
 };
 
 function firstName(name?: string): string {
@@ -83,6 +89,20 @@ export function composeOutreach(
 ): { subject: string; body: string } {
   // A seeded demo officer never reaches a real borrower by name (see crm.ts borrowerFacingOfficer).
   const officer = borrowerFacingOfficer(context.officer);
+  if (isInContractPlan(plan)) {
+    // The partner line shows only where the officer turned it on and the business serves the ZIP code.
+    const partnerLine = partnerOffersOn(context.officer) && inPartnerServiceArea(context.lead.answers.zip);
+    return {
+      subject: inContractSubject(plan, officer.name),
+      body: inContractBody(plan, firstName(context.lead.answers.name), officer.name, { partnerLine }),
+    };
+  }
+  if (isStatusUpdatePlan(plan)) {
+    return {
+      subject: statusUpdateSubject(plan, officer.name),
+      body: statusUpdateBody(plan, firstName(context.lead.answers.name), officer.name),
+    };
+  }
   const base = outreachCopy[plan](firstName(context.lead.answers.name), officer.name);
   const body = context.personalization ? `${base}${formatPersonalizationLine(context.personalization)}` : base;
 
@@ -145,6 +165,17 @@ export function prepareOutreach(job: ScheduledFollowUpRecord, context: OutreachC
     zip: context.lead.answers.zip,
   });
   if (guarded.blocked) throw new OutreachBlockedError(describeBlock(guarded.reasons[0], guarded.state));
+  // The journey's later emails and texts go out with nobody reviewing them, so when the
+  // borrower's state is known the officer must have listed a license there. An empty license
+  // list is only a warning in the guardrails; here it blocks. The instant "we got your
+  // request" reply is an answer to the borrower, so it still goes out.
+  if (
+    !job.plan.startsWith("immediate_") &&
+    guarded.state &&
+    !(officer.licenses ?? []).some((license) => license.state.toUpperCase() === guarded.state)
+  ) {
+    throw new OutreachBlockedError(describeBlock("not_licensed_in_state", guarded.state));
+  }
 
   if (isSms) {
     const text = STOP_LINE.test(guarded.text) ? guarded.text : `${guarded.text.trimEnd()} Reply STOP to opt out.`;

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import type { BorrowerAnswers, BorrowerLeadRecord, FollowUpPlan, LoanOfficerRecord, ScheduledFollowUpRecord } from "./types";
+import { CONTACT_CONSENT_QUESTION } from "./sms-program";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ypn-compliance-messaging-"));
 process.env.LOANPILOT_DATA_DIR = dataDir;
@@ -129,8 +130,8 @@ describe("borrower messaging compliance", async () => {
       for (const entry of entries) {
         assert.equal(entry.granted, true);
         assert.equal(entry.source, "intake_form");
-        assert.match(entry.textShown ?? "", /^May YPN USA and your assigned loan officer contact you by text and email about this request\?/);
-        assert.match(entry.textShown ?? "", /reply STOP to opt out/);
+        assert.equal(entry.textShown, CONTACT_CONSENT_QUESTION);
+        assert.match(entry.textShown ?? "", /Reply HELP for help, STOP to opt out/);
         assert.ok(Date.parse(entry.at) >= before - 1000 && Date.parse(entry.at) <= Date.now());
       }
       // The question names text and email only, so a "yes" to it is not consent to a phone call.
@@ -297,10 +298,10 @@ describe("borrower messaging compliance", async () => {
       const lead = addLead(officer.id);
       persistFollowUpsBatch([job(lead, "day_1_educational_email"), job(lead, "day_30_check_in", { scheduledAt: new Date(Date.now() + 30 * 86400_000).toISOString() })]);
 
-      assert.equal(unsubscribeBorrower(lead.id, "wrong-token", "email_unsubscribe_page"), false);
+      assert.equal(unsubscribeBorrower(lead.id, "wrong-token", "email_unsubscribe_page"), "invalid");
       assert.equal(followUpsOf(lead.id).every((item) => item.status === "pending"), true);
 
-      assert.equal(unsubscribeBorrower(lead.id, unsubscribeToken(lead.id), "email_one_click_unsubscribe"), true);
+      assert.equal(unsubscribeBorrower(lead.id, unsubscribeToken(lead.id), "email_one_click_unsubscribe"), "unsubscribed");
       assert.equal(followUpsOf(lead.id).every((item) => item.status === "cancelled"), true);
       for (const channel of ["email", "sms", "call", "ai_voice"] as const) {
         assert.deepEqual(canContact({ db: readDb(), borrowerLeadId: lead.id, channel, legacyConsent: true, now: new Date("2026-11-20T20:00:00Z") }), {

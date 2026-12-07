@@ -1,0 +1,751 @@
+{
+ "domain": "ypnus.com",
+ "as_of": "2026-12-06",
+ "source": "OpenRush compare_backlink_gap",
+ "competitors": [
+  "lenderhomepage.com",
+  "floify.com",
+  "leadpops.com",
+  "bombbomb.com",
+  "himaxwell.com",
+  "mloflo.com",
+  "kaleidico.com",
+  "setshape.com",
+  "zeitro.com",
+  "bntouch.com"
+ ],
+ "filters": {
+  "min_competitors": 3,
+  "min_authority": 200,
+  "max_spam": 30,
+  "include_earned": false,
+  "exclude_domains": []
+ },
+ "summary": {
+  "union_referring_domains": 6041,
+  "candidates": 399,
+  "after_filter": 102,
+  "gap_count": 102,
+  "earned_count": 10,
+  "dropped_platform": 5,
+  "dropped_excluded": 0,
+  "dropped_spam": 250,
+  "dropped_low_authority": 37
+ },
+ "gap": [
+  {
+   "domain": "statpit.com",
+   "domain_rank": 298,
+   "spam_score": 0,
+   "competitor_count": 8,
+   "earned": false
+  },
+  {
+   "domain": "sergechel.info",
+   "domain_rank": 217,
+   "spam_score": 29,
+   "competitor_count": 8,
+   "earned": false
+  },
+  {
+   "domain": "oppalerts.com",
+   "domain_rank": 203,
+   "spam_score": 23,
+   "competitor_count": 8,
+   "earned": false
+  },
+  {
+   "domain": "toolsinfo.com",
+   "domain_rank": 488,
+   "spam_score": 0,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "zipdo.co",
+   "domain_rank": 350,
+   "spam_score": 10,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "wifitalents.com",
+   "domain_rank": 350,
+   "spam_score": 7,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "bye.fyi",
+   "domain_rank": 303,
+   "spam_score": 14,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "revenuebase.ai",
+   "domain_rank": 248,
+   "spam_score": 27,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "buzzshrink.website",
+   "domain_rank": 247,
+   "spam_score": 15,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "sisgroup.lk",
+   "domain_rank": 247,
+   "spam_score": 27,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "wploanmortgage.com",
+   "domain_rank": 245,
+   "spam_score": 22,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "seomuda.id",
+   "domain_rank": 243,
+   "spam_score": 10,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "jake.eu",
+   "domain_rank": 240,
+   "spam_score": 25,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "booksreadr.org",
+   "domain_rank": 221,
+   "spam_score": 2,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "globalecommerce.org",
+   "domain_rank": 218,
+   "spam_score": 2,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "getwebsiteworth.com",
+   "domain_rank": 217,
+   "spam_score": 29,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "shoplogist.com",
+   "domain_rank": 216,
+   "spam_score": 28,
+   "competitor_count": 7,
+   "earned": false
+  },
+  {
+   "domain": "housingwire.com",
+   "domain_rank": 502,
+   "spam_score": 9,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "mspcost.com",
+   "domain_rank": 411,
+   "spam_score": 5,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "dataforseo.com",
+   "domain_rank": 410,
+   "spam_score": 21,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "worldmetrics.org",
+   "domain_rank": 353,
+   "spam_score": 5,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "growjo.com",
+   "domain_rank": 332,
+   "spam_score": 25,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "gaugius.com",
+   "domain_rank": 291,
+   "spam_score": 0,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "aicostadvisory.com",
+   "domain_rank": 274,
+   "spam_score": 21,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "xedulichdaklak.com",
+   "domain_rank": 261,
+   "spam_score": 20,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "berlin-immobilien-verkaufen.de",
+   "domain_rank": 254,
+   "spam_score": 20,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "mortgageadvisortools.com",
+   "domain_rank": 254,
+   "spam_score": 16,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "ebool.com",
+   "domain_rank": 240,
+   "spam_score": 8,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "cubbie.com",
+   "domain_rank": 234,
+   "spam_score": 19,
+   "competitor_count": 6,
+   "earned": false
+  },
+  {
+   "domain": "crunchbase.com",
+   "domain_rank": 640,
+   "spam_score": 5,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "zoominfo.com",
+   "domain_rank": 617,
+   "spam_score": 6,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "leadiq.com",
+   "domain_rank": 568,
+   "spam_score": 24,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "zapier.com",
+   "domain_rank": 561,
+   "spam_score": 14,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "cbinsights.com",
+   "domain_rank": 458,
+   "spam_score": 18,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "experience.com",
+   "domain_rank": 429,
+   "spam_score": 3,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "itechguides.com",
+   "domain_rank": 388,
+   "spam_score": 12,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "partnerbase.com",
+   "domain_rank": 330,
+   "spam_score": 13,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "mydeepin.ru",
+   "domain_rank": 301,
+   "spam_score": 17,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "megaleads.com",
+   "domain_rank": 280,
+   "spam_score": 7,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "ownwell.ca",
+   "domain_rank": 266,
+   "spam_score": 3,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "gloopla.com",
+   "domain_rank": 200,
+   "spam_score": 25,
+   "competitor_count": 5,
+   "earned": false
+  },
+  {
+   "domain": "g2.com",
+   "domain_rank": 680,
+   "spam_score": 5,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "c212.net",
+   "domain_rank": 545,
+   "spam_score": 2,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "inman.com",
+   "domain_rank": 523,
+   "spam_score": 15,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "contactout.com",
+   "domain_rank": 505,
+   "spam_score": 25,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "storeboard.com",
+   "domain_rank": 446,
+   "spam_score": 20,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "agcstudio.ai",
+   "domain_rank": 414,
+   "spam_score": 0,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "softwareworld.co",
+   "domain_rank": 412,
+   "spam_score": 7,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "gitnux.org",
+   "domain_rank": 394,
+   "spam_score": 4,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "nutshell.com",
+   "domain_rank": 391,
+   "spam_score": 9,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "nationalmortgageprofessional.com",
+   "domain_rank": 355,
+   "spam_score": 17,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "aeroleads.com",
+   "domain_rank": 349,
+   "spam_score": 12,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "salesflare.com",
+   "domain_rank": 336,
+   "spam_score": 18,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "neverbounce.com",
+   "domain_rank": 319,
+   "spam_score": 26,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "nucamp.co",
+   "domain_rank": 318,
+   "spam_score": 21,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "appsruntheworld.com",
+   "domain_rank": 273,
+   "spam_score": 24,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "alternative.to",
+   "domain_rank": 272,
+   "spam_score": 14,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "techyorker.com",
+   "domain_rank": 271,
+   "spam_score": 11,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "freedom251.com",
+   "domain_rank": 266,
+   "spam_score": 16,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "chrismancommentary.com",
+   "domain_rank": 262,
+   "spam_score": 15,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "optifinow.com",
+   "domain_rank": 228,
+   "spam_score": 18,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "buntya.com",
+   "domain_rank": 218,
+   "spam_score": 12,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "voce.com",
+   "domain_rank": 216,
+   "spam_score": 11,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "hifivestar.com",
+   "domain_rank": 216,
+   "spam_score": 9,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "mobilestalk.net",
+   "domain_rank": 212,
+   "spam_score": 18,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "samsungmobileuspress.com",
+   "domain_rank": 210,
+   "spam_score": 22,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "whatarethebest.com",
+   "domain_rank": 204,
+   "spam_score": 14,
+   "competitor_count": 4,
+   "earned": false
+  },
+  {
+   "domain": "zendesk.com",
+   "domain_rank": 776,
+   "spam_score": 4,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "hubspot.com",
+   "domain_rank": 685,
+   "spam_score": 3,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "yellowpages.com",
+   "domain_rank": 638,
+   "spam_score": 3,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "builtin.com",
+   "domain_rank": 614,
+   "spam_score": 6,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "about.me",
+   "domain_rank": 613,
+   "spam_score": 23,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "grokipedia.com",
+   "domain_rank": 546,
+   "spam_score": 8,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "remoteok.com",
+   "domain_rank": 485,
+   "spam_score": 6,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "technologycounter.com",
+   "domain_rank": 459,
+   "spam_score": 1,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "activeprospect.com",
+   "domain_rank": 457,
+   "spam_score": 8,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "activerain.com",
+   "domain_rank": 452,
+   "spam_score": 21,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "cience.com",
+   "domain_rank": 439,
+   "spam_score": 7,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "ezloandocs.com",
+   "domain_rank": 424,
+   "spam_score": 7,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "clientsbee.com",
+   "domain_rank": 398,
+   "spam_score": 19,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "viasocket.com",
+   "domain_rank": 391,
+   "spam_score": 10,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "aibusinesssites.com",
+   "domain_rank": 387,
+   "spam_score": 1,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "loansites.com",
+   "domain_rank": 381,
+   "spam_score": 0,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "sendible.com",
+   "domain_rank": 357,
+   "spam_score": 24,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "gcaforums.com",
+   "domain_rank": 316,
+   "spam_score": 1,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "softwareadviser.ai",
+   "domain_rank": 314,
+   "spam_score": 3,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "titleman.ai",
+   "domain_rank": 309,
+   "spam_score": 5,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "thebigbot.com",
+   "domain_rank": 305,
+   "spam_score": 5,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "guideflow.com",
+   "domain_rank": 296,
+   "spam_score": 10,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "osum.com",
+   "domain_rank": 275,
+   "spam_score": 10,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "bluerate.ai",
+   "domain_rank": 262,
+   "spam_score": 7,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "mortgagecollaborative.com",
+   "domain_rank": 261,
+   "spam_score": 11,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "ailternative.com",
+   "domain_rank": 260,
+   "spam_score": 14,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "bazerdaily.com",
+   "domain_rank": 258,
+   "spam_score": 8,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "wannable.ai",
+   "domain_rank": 257,
+   "spam_score": 3,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "fittyfoody.com",
+   "domain_rank": 246,
+   "spam_score": 21,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "loginslink.com",
+   "domain_rank": 245,
+   "spam_score": 5,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "c99.nl",
+   "domain_rank": 242,
+   "spam_score": 27,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "fliarbi.com",
+   "domain_rank": 241,
+   "spam_score": 14,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "thegeeksclub.com",
+   "domain_rank": 229,
+   "spam_score": 19,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "pubrio.com",
+   "domain_rank": 212,
+   "spam_score": 14,
+   "competitor_count": 3,
+   "earned": false
+  },
+  {
+   "domain": "usabusinesssearch.com",
+   "domain_rank": 211,
+   "spam_score": 4,
+   "competitor_count": 3,
+   "earned": false
+  }
+ ]
+}

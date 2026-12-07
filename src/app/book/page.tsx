@@ -16,6 +16,7 @@ import {
   BOOK_TITLE,
 } from "@/lib/author";
 import { MARKETING_SITE_URL } from "@/lib/site";
+import { TRIAL_DAYS } from "@/lib/pricing";
 
 export async function generateMetadata(): Promise<Metadata> {
   return marketingMetadata({ ...PAGE_SEO.book, absoluteTitle: true, path: "/book" });
@@ -32,6 +33,41 @@ const DETAILS: Array<[string, string]> = [
   ["Published", "October 31, 2026"],
   ["Series", AI_BOOK.series],
   ["ASIN", AI_BOOK.asin],
+];
+
+/**
+ * The free tools "The AI Real Estate Advantage" sends readers to. The book prints
+ * ypnus.com/book as the one place that lists them all, and its chapter short links
+ * (/book-ch1, /book-bonus, ... see src/content/book-links.json) land here when a chapter has
+ * no single tool of its own. Links to this site carry no utm tags (they would restart the
+ * visit in Google Analytics and lose the "book" source the short link set).
+ */
+const READER_TOOLS: Array<{ name: string; body: string; href: string; cta: string; external?: boolean }> = [
+  {
+    name: "ZIP code checker",
+    body: "See whether your ZIP code is still open and how much home-buying activity it sees. Checking is free and never holds a ZIP code.",
+    href: "/check-zip",
+    cta: "Check your ZIP code",
+  },
+  {
+    name: "Cerebro live demo",
+    body: "Ask Cerebro, our AI assistant for mortgage loan officers, the questions your borrowers ask. No sign-up needed.",
+    href: "/demo",
+    cta: "Try Cerebro",
+  },
+  {
+    name: "Co-branded payment calculator",
+    body: "Preview a client calculator carrying your name and NMLS ID, then get the embed code for your site or a Realtor partner's.",
+    href: "/#calculator-preview",
+    cta: "Preview the calculator",
+  },
+  {
+    name: "AI deal analyzer",
+    body: "Run a rental property through David's analyzer on ToInvested for cap rate, cash flow and DSCR. A screening tool, not a credit decision.",
+    href: "https://toinvested.com/property-analyzer/?utm_source=ypnus&utm_medium=referral&utm_campaign=book_reader_tools",
+    cta: "Open the deal analyzer",
+    external: true,
+  },
 ];
 
 export default function BookPage() {
@@ -70,6 +106,15 @@ export default function BookPage() {
         <div className="mx-auto w-full max-w-5xl px-4 pt-8 sm:px-6">
           <Breadcrumbs items={homeTrail({ name: "The book", href: "/book" })} />
         </div>
+        <aside className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6" aria-label="Second edition">
+          <Link href="/book/ai-real-estate-advantage" className="font-semibold text-violet-300 underline underline-offset-4">
+            Explore the second edition and read a sample
+          </Link>
+          <span className="text-slate-400"> · </span>
+          <Link href="/book/ai-lead-follow-up" className="font-semibold text-violet-300 underline underline-offset-4">
+            AI lead follow-up workflow for agents
+          </Link>
+        </aside>
         <div className="mx-auto grid w-full max-w-5xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:py-16">
           <Image
             src={AI_BOOK.cover}
@@ -118,6 +163,48 @@ export default function BookPage() {
             </p>
           </div>
         </div>
+
+        <section id="reader-tools" aria-labelledby="reader-tools-heading" className="scroll-mt-24 border-t border-white/10">
+          <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-300">For readers</p>
+            <h2 id="reader-tools-heading" className="mt-3 text-2xl font-semibold sm:text-3xl">
+              Free tools from <cite>The AI Real Estate Advantage</cite>
+            </h2>
+            <p className="mt-3 max-w-2xl text-white/85">
+              Every free tool the book points to, in one place. Loan officers start with the ZIP code checker; agents
+              start with the calculator.
+            </p>
+            <ul className="mt-8 grid gap-5 sm:grid-cols-2">
+              {READER_TOOLS.map((tool) => (
+                <li key={tool.name} className="flex flex-col rounded-2xl border border-white/10 bg-white/5 p-6">
+                  <h3 className="text-lg font-semibold">{tool.name}</h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-white/80">{tool.body}</p>
+                  {tool.external ? (
+                    <a
+                      href={tool.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-violet-200 underline underline-offset-4 hover:text-white"
+                    >
+                      {tool.cta} (opens toinvested.com)
+                    </a>
+                  ) : (
+                    <Link
+                      href={tool.href}
+                      className="mt-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-violet-200 underline underline-offset-4 hover:text-white"
+                    >
+                      {tool.cta}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 max-w-2xl text-xs leading-5 text-white/70">
+              New accounts include a {TRIAL_DAYS}-day free trial. A ZIP code locks to one licensed loan officer at the first payment
+              on a paid plan. Calculator and analyzer results are estimates for education, not a commitment to lend.
+            </p>
+          </div>
+        </section>
 
         <section className="border-t border-white/10 bg-[#0b0a20]">
           <div className="mx-auto grid w-full max-w-5xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2">

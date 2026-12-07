@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Script from "next/script";
+import { preconnect } from "react-dom";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { businessEntityJsonLd } from "@/lib/business-profile";
 import { FOUNDER_ID } from "@/lib/seo";
 import "./globals.css";
 import { FunnelPageEvents } from "@/components/analytics/funnel-page-events";
+import { ClarityTag } from "@/components/analytics/clarity-tag";
+import { normalizeClarityId } from "@/lib/clarity";
+import { SiteAssistant } from "@/components/assistant/site-assistant";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -73,13 +77,29 @@ const jsonLd = {
 };
 
 // GA4 stays off until NEXT_PUBLIC_GA_ID is set AND the host CSP allows googletagmanager.com / google-analytics.com.
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim();
+// One ID, or several separated by commas: each Google Analytics property then gets every visit.
+const GA_IDS = (process.env.NEXT_PUBLIC_GA_ID ?? "")
+  .split(",")
+  .map((id) => id.trim())
+  .filter((id) => /^G-[A-Z0-9]+$/.test(id));
+const GA_ID = GA_IDS[0];
+// Microsoft Clarity stays off until NEXT_PUBLIC_CLARITY_ID is set at build time (public project ID, not a secret).
+const CLARITY_ID = normalizeClarityId(process.env.NEXT_PUBLIC_CLARITY_ID);
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Resource hints only for origins this page actually loads (same gate as the scripts
+  // below), so a build with GA4/Clarity off doesn't open connections to nothing.
+  // React/Next hoist these into <head> wherever they're called during render.
+  if (GA_ID) {
+    preconnect("https://www.googletagmanager.com");
+    preconnect("https://www.google-analytics.com");
+  }
+  if (CLARITY_ID) preconnect("https://www.clarity.ms");
+
   return (
     <html
       lang="en"
@@ -98,12 +118,14 @@ export default function RootLayout({
                 Accepted trade-off: a visitor who leaves before then sends none of the queued events. */}
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />
             <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());${GA_IDS.map((id) => `gtag('config','${id}');`).join("")}`}
             </Script>
           </>
         ) : null}
         <FunnelPageEvents />
+        {CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null}
         {children}
+        <SiteAssistant />
       </body>
     </html>
   );

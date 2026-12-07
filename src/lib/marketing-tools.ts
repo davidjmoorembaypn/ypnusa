@@ -2,6 +2,7 @@ import { complianceOfficerOf } from "@/lib/ai/follow-up-tools";
 import { getAiProvider } from "@/lib/ai/provider";
 import { GENERIC_MARKETING_DISCLOSURES, marketingDisclosures } from "@/lib/compliance/guardrails";
 import { readDb } from "@/lib/db";
+import { gbpPlaybookPromptRules } from "@/lib/gbp-playbook";
 
 export type MarketingTool = "gbp" | "social";
 
@@ -46,6 +47,8 @@ export function buildMarketingToolPrompt(input: MarketingToolInput): string {
   if (input.tool === "gbp") {
     return `You are YPN USA's Google Business Profile optimization assistant. Create an actionable audit and optimization draft for a ${role}. Never claim you accessed, verified, edited, ranked, or published a Google Business Profile. Work only from the user's supplied information. Avoid keyword stuffing, fake reviews, fabricated facts, guaranteed rankings, or invented business attributes.
 
+${gbpPlaybookPromptRules()}
+
 Business: ${input.businessName}
 Market: ${input.market}
 Services: ${input.services}
@@ -53,14 +56,19 @@ Current profile notes: ${input.currentProfile || "Not supplied"}
 
 Return concise plain text with exactly these headings:
 SCORE
+8 BASICS CHECK
 TOP FIXES
 PRIMARY CATEGORY DIRECTION
 BUSINESS DESCRIPTION DRAFT
 SERVICES TO EMPHASIZE
 3 GOOGLE POST IDEAS
+REVIEW PLAN
 REVIEW RESPONSE GUIDANCE
 LOCAL SEO NEXT ACTIONS
-Under SCORE give a 0-100 readiness score based only on completeness of supplied information and clearly label it an estimated readiness score, not a Google ranking score.`;
+Under SCORE give a 0-100 readiness score based only on completeness of supplied information and clearly label it an estimated readiness score, not a Google ranking score. Weight reviews most (count first, then a steady pace), then categories, then the other basics.
+Under 8 BASICS CHECK list each of the 8 basics as done, missing or unknown from the supplied notes; never mark one done without evidence.
+Under REVIEW PLAN give a weekly plan to reach 20+ reviews with a direct review link, sent right after closing.
+Under TOP FIXES put the fix with the biggest expected impact first, which is usually review count.`;
   }
   return `You are YPN USA's social media marketing writer for a ${role}. Draft useful, specific marketing content from supplied facts only. Do not invent rates, listings, closings, testimonials, credentials, market statistics, guarantees, or regulatory claims. Mortgage content must avoid promises of approval, savings, rates, or outcomes and should prompt compliance review before publishing.
 

@@ -2,6 +2,7 @@ import { findAccountByEmail, normalizeEmail, upsertAccount } from "./accounts";
 import { BUSINESS_EMAIL } from "./author";
 import { recordCaptureConsent, type ConsentCapture } from "./consent";
 import { appendBorrowerLead, appendCrmLead, readDb, writeDb } from "./db";
+import { emitLeadCreated } from "./events/app-events";
 import { generateId } from "./id";
 import { findPublicOfficerPage, officerSlug } from "./officer-profile";
 import { isLiveSubscription } from "./subscription-live";
@@ -320,6 +321,7 @@ export function logCrmActivity(
 
   appendBorrowerLead(lead);
   appendCrmLead(crm);
+  emitLeadCreated({ id: borrowerId, loId: assignedLoId, zip: answers.zip, funnelSource });
   // Every lead that agreed to be contacted gets a consent ledger entry: when, where and the
   // wording. This is the only place leads are created, so no capture point can skip it.
   recordCaptureConsent({

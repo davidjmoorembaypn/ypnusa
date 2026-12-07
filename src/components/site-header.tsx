@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { FREE_SIGNUP_HREF } from "@/lib/checkout";
 
 /**
- * Unified header nav (Cerebro | Features | Pricing | Teams | About | Blog | Free Tools | Log In | Start free).
+ * Unified header nav (Cerebro | Features | Pricing | Teams | About | Blog | Free Tools | Log In | Start free),
+ * with "Check my ZIP code" as the one header button.
  * ypnus.com and app.ypnus.com are the same Next.js app, so every item is an
  * internal route.
  */
@@ -26,7 +27,14 @@ const NAV: Array<{ href: string; label: string; internal?: boolean }> = [
 export function SiteHeader({
   variant = "full",
   tone = "dark",
-}: { variant?: "full" | "focused"; /** "light" is the homepage's white header; every other page keeps the dark one. */ tone?: "dark" | "light" } = {}) {
+  zipCtaHref = "/claim-territory",
+}: {
+  variant?: "full" | "focused";
+  /** "light" is the homepage's white header; every other page keeps the dark one. */
+  tone?: "dark" | "light";
+  /** Where the header's "Check my ZIP code" button goes: a page's own ZIP code check when it has one. */
+  zipCtaHref?: string;
+} = {}) {
   const focused = variant === "focused";
   const light = tone === "light";
   const navLink = light
@@ -91,9 +99,14 @@ export function SiteHeader({
             ),
           )}
           {!hasSession ? (
-            <Link href={loginHref} className={navLink}>
-              Log In
-            </Link>
+            <>
+              <Link href={loginHref} className={navLink}>
+                Log In
+              </Link>
+              <a href={signupHref} className={navLink}>
+                Start free
+              </a>
+            </>
           ) : null}
         </nav>
         )}
@@ -116,10 +129,11 @@ export function SiteHeader({
             </Link>
           ) : focused ? null : (
             <a
-              href={signupHref}
+              href={zipCtaHref}
               className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-[#09081b] shadow-lg shadow-amber-500/20 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
             >
-              Start free
+              <span className="sm:hidden">Check ZIP</span>
+              <span className="hidden sm:inline">Check my ZIP code</span>
             </a>
           )}
           {focused ? null : (

@@ -25,6 +25,14 @@ describe("proxy (dashboard gate)", () => {
     assert.match(location!, /\/login\?next=%2Fdashboard%2Flocal-seo/);
   });
 
+  it("keeps the page's query so signing in returns to the same view", () => {
+    const response = proxy(requestFor("/dashboard/borrowers?stage=processing"));
+    assert.equal(
+      response.headers.get("location"),
+      "https://app.ypnus.com/login?next=%2Fdashboard%2Fborrowers%3Fstage%3Dprocessing",
+    );
+  });
+
   it("redirects onboarding before streaming a page response", () => {
     const response = proxy(requestFor("/onboarding"));
     assert.equal(response.status, 307);

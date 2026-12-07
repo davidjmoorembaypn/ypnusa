@@ -3,9 +3,11 @@ import { SiloNav } from "@/components/silo-nav";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { MortgageLoansFinancialProductSchema } from "@/components/seo/silo-schema";
+import { BORROWER_INTAKE_HREF } from "@/components/program-page";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { PROGRAM_CONTENT } from "@/content/mortgage-programs";
 import { marketingUrl } from "@/lib/site";
+import { LIFE_EVENT_HUB_PATH } from "@/content/life-event-mortgages";
 import { BANK_STATEMENT_CONTENT, BANK_STATEMENT_PATH, SELF_EMPLOYED_HUB_PATH } from "@/content/self-employed-loans";
 
 export const metadata: Metadata = {
@@ -69,10 +71,18 @@ export default function MortgageLoansPage() {
         .
       </p>
 
+      <p className="mt-3 text-sm text-white/70">
+        Divorce, an inherited home, a new job or retirement?{" "}
+        <Link href={LIFE_EVENT_HUB_PATH} className="text-violet-300 underline hover:text-violet-200">
+          See the mortgage guides for life changes
+        </Link>
+        .
+      </p>
+
       <SiloNav silo="mortgage" currentPath="/mortgage-loans" className="mt-10" />
 
       <p className="mt-8 text-sm">
-        <Link href="/consultation" className="text-violet-300 underline hover:text-violet-200">
+        <Link href={BORROWER_INTAKE_HREF} className="text-violet-300 underline hover:text-violet-200">
           Talk to a licensed loan officer
         </Link>
       </p>

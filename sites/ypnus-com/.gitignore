@@ -1,7 +1,0 @@
-node_modules/
-.env
-data/leads/
-data/smoke-report.json
-public/wp-content/
-wxr/
-*.log

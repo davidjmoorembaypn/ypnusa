@@ -64,5 +64,7 @@ const WP_SECTION_HUBS: Readonly<Record<string, Crumb>> = {
 /** Home > {section hub} > {page} for a migrated page; Home > {page} for top-level ones. */
 export function wpPageTrail(sectionPath: string, path: string, title: string): Crumb[] {
   const hub = WP_SECTION_HUBS[sectionPath];
-  return homeTrail(...(hub ? [hub] : []), { name: title, href: path });
+  // Imported titles often end in the brand ("... | YPN USA"); a crumb is just the page's name.
+  const name = title.replace(/\s*[|\u2014–-]\s*YPN USA\s*$/i, "") || title;
+  return homeTrail(...(hub ? [hub] : []), { name, href: path });
 }

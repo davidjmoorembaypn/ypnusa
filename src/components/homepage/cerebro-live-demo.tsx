@@ -1,0 +1,316 @@
+"use client";
+
+import { useId, useState } from "react";
+import { track } from "@/lib/track";
+
+/** Mirrors DEMO_MAX_TURNS in src/lib/ai/borrower-demo.ts (the server enforces it too). */
+const MAX_TURNS = 10;
+const MAX_CHARS = 400;
+
+interface Turn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+type HandoffKey = "goal" | "program" | "priceRange" | "area" | "timeline";
+type Handoff = Partial<Record<HandoffKey, string>>;
+
+const HANDOFF_LABELS: readonly [HandoffKey, string][] = [
+  ["goal", "Goal"],
+  ["program", "Program interest"],
+  ["priceRange", "Price range"],
+  ["area", "Area"],
+  ["timeline", "Timeline"],
+];
+
+interface Scenario {
+  id: string;
+  label: string;
+  /** The borrower's opening line, sent to the live demo when the button is tapped. */
+  opener: string;
+  /** Shown only when the live demo can't answer: a made-up example of the same conversation. */
+  sample: { reply: string; handoff: Handoff; followUp: string };
+}
+
+const SCENARIOS: readonly Scenario[] = [
+  {
+    id: "fha",
+    label: "FHA First-Time Buyer",
+    opener: "We've never bought a home and don't have much saved. We're looking around $380,000 in Visalia and want to move by summer. Can we buy this year?",
+    sample: {
+      reply:
+        "Many first-time buyers look at FHA loans, which are designed for smaller down payments. Your loan officer will confirm what fits you. Is this your first home, and is it OK for them to reach out tomorrow?",
+      handoff: { goal: "First home purchase", program: "FHA", priceRange: "About $380,000", area: "Visalia, CA", timeline: "By summer" },
+      followUp: "Hi, this is [Your Name], your local loan officer. Thanks for asking about a first home in Visalia. Do you have 15 minutes today to go over your options?",
+    },
+  },
+  {
+    id: "va",
+    label: "VA Zero-Down Inquiry",
+    opener: "I served six years in the Army. Somebody told me I can buy with nothing down. I'm renting in Clovis and my lease ends in about 90 days. Thinking $450,000.",
+    sample: {
+      reply:
+        "Thank you for your service. VA loans are a benefit for eligible veterans and service members, and many are made with no down payment. Your loan officer will check your eligibility. Do you have your Certificate of Eligibility yet?",
+      handoff: { goal: "Purchase, currently renting", program: "VA", priceRange: "About $450,000", area: "Clovis, CA", timeline: "About 90 days" },
+      followUp: "Hi, this is [Your Name], your local loan officer. Thank you for your service. I can help you request your Certificate of Eligibility. OK if I call after 4 today?",
+    },
+  },
+  {
+    id: "dscr",
+    label: "DSCR Real Estate Investor",
+    opener: "I own two rentals and I'm self-employed, so my tax returns make it hard. I want a duplex in Fresno around $520,000 in the next 30 days. Any options?",
+    sample: {
+      reply:
+        "Some investors use DSCR loans, where the lender looks mainly at the property's rental income compared with its payment. Your loan officer will tell you what's available. What rent do you expect the duplex to bring in?",
+      handoff: { goal: "Investment purchase (third rental)", program: "DSCR", priceRange: "About $520,000", area: "Fresno, CA", timeline: "Next 30 days" },
+      followUp: "Hi, this is [Your Name], your local loan officer. I work with investors on DSCR and other options. Can I call you tomorrow morning about the Fresno duplex?",
+    },
+  },
+];
+
+/** Share of the five handoff details the borrower has given, as 0 to 100. Informational, never a credit score. */
+function readinessScore(handoff: Handoff): number {
+  const filled = HANDOFF_LABELS.filter(([key]) => Boolean(handoff[key])).length;
+  return Math.round((filled / HANDOFF_LABELS.length) * 100);
+}
+
+/**
+ * The homepage's live Cerebro sandbox. The visitor plays a borrower for up to three messages
+ * (or taps a scenario to start), Cerebro answers live through /api/cerebro-demo, and the dashboard
+ * handoff card fills in as they go: details, a readiness score and a drafted text for the loan
+ * officer. Nothing is saved. If the live demo can't answer the opening message, a made-up sample of
+ * the same scenario is shown instead, clearly labeled.
+ */
+export function CerebroLiveDemo() {
+  const inputId = useId();
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [handoff, setHandoff] = useState<Handoff>({});
+  const [followUp, setFollowUp] = useState("");
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [sample, setSample] = useState(false);
+  const asked = turns.filter((turn) => turn.role === "user").length;
+  const finished = (asked >= MAX_TURNS && !sending) || sample;
+  const score = readinessScore(handoff);
+
+  function startOver() {
+    setTurns([]);
+    setHandoff({});
+    setFollowUp("");
+    setDraft("");
+    setError("");
+    setSample(false);
+    track("cerebro_live_demo_restart", { sample });
+  }
+
+  function showSample(scenario: Scenario) {
+    setTurns([
+      { role: "user", content: scenario.opener },
+      { role: "assistant", content: scenario.sample.reply },
+    ]);
+    setHandoff(scenario.sample.handoff);
+    setFollowUp(scenario.sample.followUp);
+    setSample(true);
+    setError("");
+    track("cerebro_live_demo_sample", { scenario: scenario.id });
+  }
+
+  async function send(text: string, scenario?: Scenario) {
+    const message = text.trim().slice(0, MAX_CHARS);
+    if (!message || sending || asked >= MAX_TURNS) return;
+    const previous = turns;
+    const next: Turn[] = [...previous, { role: "user", content: message }];
+    setTurns(next);
+    setDraft("");
+    setError("");
+    setSending(true);
+    track("cerebro_live_demo_send", { turn: next.filter((turn) => turn.role === "user").length, scenario: scenario?.id });
+    const fail = (message_: string) => {
+      if (scenario && previous.length === 0) {
+        showSample(scenario);
+        return;
+      }
+      // Give the visitor their message back so a retry doesn't lose it.
+      setTurns(previous);
+      setDraft(message);
+      setError(message_);
+    };
+    try {
+      const response = await fetch("/api/cerebro-demo", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ messages: next }),
+      });
+      const body = (await response.json().catch(() => null)) as
+        | { ok: true; reply: string; handoff: Handoff; followUp?: string }
+        | { ok: false; error?: string }
+        | null;
+      if (!response.ok || !body || !body.ok) {
+        fail((body && !body.ok && typeof body.error === "string" && body.error) || "The live demo isn't answering right now. Try again in a moment.");
+        return;
+      }
+      setTurns([...next, { role: "assistant", content: body.reply }]);
+      setHandoff((current) => ({ ...current, ...body.handoff }));
+      if (body.followUp) setFollowUp(body.followUp);
+    } catch {
+      fail("The live demo isn't answering right now. Try again in a moment.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="flex flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <h3 className="text-sm font-semibold text-slate-900">Borrower chat</h3>
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${sample ? "bg-amber-100 text-amber-950" : "bg-emerald-100 text-emerald-900"}`}>
+              {sample ? "Sample" : "Live AI"}
+            </span>
+          </div>
+
+          {turns.length === 0 ? (
+            <div className="mt-4 flex flex-col gap-2">
+              <p className="text-sm text-slate-700">Tap a borrower to start, or type your own question below.</p>
+              {SCENARIOS.map((scenario) => (
+                <button
+                  key={scenario.id}
+                  type="button"
+                  onClick={() => void send(scenario.opener, scenario)}
+                  className="min-h-11 rounded-2xl border border-slate-300 px-4 py-2.5 text-left text-sm font-semibold text-slate-900 hover:border-violet-400 hover:bg-violet-50"
+                >
+                  {scenario.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <ol className="mt-4 flex flex-col gap-3" aria-live="polite">
+              {turns.map((turn, index) => (
+                <li
+                  key={index}
+                  className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                    turn.role === "user"
+                      ? "self-end rounded-br-md bg-slate-900 text-white"
+                      : "self-start rounded-bl-md border border-slate-200 bg-slate-50 text-slate-900"
+                  }`}
+                >
+                  <span className={`block text-[11px] font-semibold uppercase tracking-wide ${turn.role === "user" ? "text-slate-200" : "text-violet-800"}`}>
+                    {turn.role === "user" ? "Borrower" : "Cerebro"}
+                  </span>
+                  {turn.content}
+                </li>
+              ))}
+              {sending ? (
+                <li className="self-start rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-600">Cerebro is typing…</li>
+              ) : null}
+            </ol>
+          )}
+
+          {finished ? (
+            <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
+              {sample ? <p className="mb-2 text-xs text-emerald-900">The live demo is busy, so this is a made-up sample of the same conversation.</p> : null}
+              <a
+                href="#claim"
+                onClick={() => track("cerebro_live_demo_zip_cta", { sample })}
+                className="font-semibold text-emerald-950 underline decoration-emerald-600 underline-offset-4 hover:text-emerald-800"
+              >
+                Want Cerebro qualifying borrowers like this 24/7 in your ZIP code? Check your ZIP above →
+              </a>
+              <button
+                type="button"
+                onClick={startOver}
+                className="mt-3 block min-h-11 rounded-full border border-emerald-400 bg-white px-4 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-100"
+              >
+                {sample ? "Try the live demo again" : "Start a new conversation"}
+              </button>
+            </div>
+          ) : (
+            <form
+              className="mt-4 flex gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void send(draft);
+              }}
+            >
+              <label htmlFor={inputId} className="sr-only">
+                Your question as a borrower
+              </label>
+              <input
+                id={inputId}
+                value={draft}
+                maxLength={MAX_CHARS}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder={asked ? "Reply as the borrower…" : "Type a borrower question…"}
+                disabled={sending}
+                className="min-h-11 min-w-0 flex-1 rounded-full border border-slate-300 px-4 text-sm text-slate-900 focus:border-violet-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={sending || !draft.trim()}
+                className="min-h-11 shrink-0 rounded-full bg-violet-800 px-5 text-sm font-semibold text-white hover:bg-violet-900 disabled:opacity-50"
+              >
+                Send
+              </button>
+            </form>
+          )}
+          {finished ? null : (
+            <p className="mt-2 text-xs text-slate-600">
+              {MAX_TURNS - asked} of {MAX_TURNS} messages left. Please don&rsquo;t share real contact details.
+            </p>
+          )}
+          <p role="alert" className="text-xs text-rose-700">
+            {error}
+          </p>
+        </div>
+
+        <div className="rounded-3xl border border-emerald-300 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <h3 className="text-sm font-semibold text-slate-900">In your dashboard: instant handoff</h3>
+            <span className="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-900">Updates as Cerebro replies</span>
+          </div>
+          <dl className="mt-4 grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+            {HANDOFF_LABELS.map(([key, label]) => (
+              <div key={key} className="contents">
+                <dt className="font-medium text-slate-600">{label}</dt>
+                <dd className={`break-words font-semibold ${handoff[key] ? "text-slate-900" : "text-slate-400"}`}>{handoff[key] ?? "Waiting…"}</dd>
+              </div>
+            ))}
+            <div className="contents">
+              <dt className="font-medium text-slate-600">Readiness score</dt>
+              <dd className="font-semibold text-slate-900">
+                {score}/100
+                <span
+                  className="mt-1 block h-2 w-full overflow-hidden rounded-full bg-slate-100"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={score}
+                  aria-label="Readiness score"
+                >
+                  <span className="block h-full rounded-full bg-gradient-to-r from-violet-500 to-emerald-500" style={{ width: `${score}%` }} />
+                </span>
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-1 text-[11px] text-slate-500">Readiness counts the details shared so far. It is not a credit decision.</p>
+
+          <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">Drafted SMS follow-up</p>
+            <p className={`mt-2 text-sm leading-relaxed ${followUp ? "text-slate-900" : "text-slate-400"}`}>{followUp || "Waiting…"}</p>
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950">
+              <span aria-hidden className="h-2 w-2 rounded-full bg-amber-600" />
+              Texts always wait for you: Cerebro drafts, you send.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <p className="mt-4 text-center text-xs text-slate-600">
+        The live demo saves nothing, and the samples use made-up borrowers. Not a promise of leads or loans. Cerebro never quotes or locks rates and
+        never makes credit decisions; every borrower is handed to you, the licensed loan officer.
+      </p>
+    </div>
+  );
+}

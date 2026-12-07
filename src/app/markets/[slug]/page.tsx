@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { WP_MARKET_PAGES } from "@/content/wp-import";
 import { makeWpSectionRoute } from "@/lib/wp-page-route";
-import { METRO_MARKETS, getMetroMarket, metroDescription, metroPath, metroTitle } from "@/content/metro-markets";
+import { getMetroMarket, metroDescription, metroPath, metroTitle } from "@/content/metro-markets";
 import { MetroMarketPage } from "@/components/metro-market/metro-market-page";
 import { marketingMetadata } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -12,8 +12,15 @@ const wp = makeWpSectionRoute(WP_MARKET_PAGES, "/markets");
 
 type Params = { params: Promise<{ slug: string }> };
 
+// Only the market pages listed below exist. Any other address is a plain 404 instead of a
+// page rendered and saved for each made-up slug that crawlers try (e.g. /markets/zip-95856).
+export const dynamicParams = false;
+
 export function generateStaticParams() {
-  return [...METRO_MARKETS.map((m) => ({ slug: m.slug })), ...wp.generateStaticParams()];
+  // The big-city county pages (METRO_MARKETS) were folded into /markets/metro/<slug> on
+  // Nov 30, 2026 and 301 there (src/content/consolidated-pages.json), so only the WordPress
+  // market pages are built here.
+  return wp.generateStaticParams();
 }
 
 export async function generateMetadata(props: Params): Promise<Metadata> {

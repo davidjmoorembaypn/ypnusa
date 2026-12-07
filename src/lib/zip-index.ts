@@ -1,3 +1,4 @@
+import { BORROWER_ZIP_PAGES } from "@/content/borrower-zip-pages";
 import { FLAGSHIP_ZIPS, flagshipZip } from "@/content/zip-flagship";
 import { nearestZips, zipPlace, type ZipDistance } from "@/lib/geo/zip-geo";
 import { LOCAL_SEO_PROFILES, LOCAL_SEO_PUBLIC_ORIGIN } from "@/lib/local-seo";
@@ -9,22 +10,28 @@ import { paidLedgerClaimedZips } from "@/lib/territory";
  *
  * A ZIP code page is indexable only when the ZIP code is:
  *   (a) actively claimed by a paying loan officer in this app's ledger, or
- *   (b) one of the 15 flagship ZIP codes (src/content/zip-flagship.ts), or
+ *   (b) one of the flagship ZIP codes (src/content/zip-flagship.ts), except an extra ZIP code in a
+ *       city that already has one (sameCityAs), whose page was a near-copy of that city's, or
  *   (c) one with a hand-written local profile (src/lib/local-seo.ts), which were indexable before
- *       this gate existed and stay that way.
+ *       this gate existed and stay that way, or
+ *   (d) one with a hand-written borrower page (src/content/borrower-zip-pages.ts), whose own local
+ *       notes and FAQs keep it from being a near-copy of the city's other ZIP code pages.
  * Everything else renders "noindex, follow", stays out of the sitemap and is never linked from
  * another ZIP code page, so crawlers are not led through thousands of thin pages.
  */
 
-export type ZipIndexReason = "claimed" | "flagship" | "profile";
+export type ZipIndexReason = "claimed" | "flagship" | "profile" | "borrower";
 
 const HANDWRITTEN_ZIPS = new Set(LOCAL_SEO_PROFILES.filter((p) => p.kind === "zip").map((p) => p.slug));
+const BORROWER_ZIPS = new Set(BORROWER_ZIP_PAGES.map((p) => p.zip));
 
 export function zipIndexReason(zip: string, claimed: ReadonlySet<string> = paidLedgerClaimedZips()): ZipIndexReason | null {
   if (!/^\d{5}$/.test(zip) || !zipPlace(zip)) return null;
   if (claimed.has(zip)) return "claimed";
-  if (flagshipZip(zip)) return "flagship";
+  const flagship = flagshipZip(zip);
+  if (flagship && !flagship.sameCityAs) return "flagship";
   if (HANDWRITTEN_ZIPS.has(zip)) return "profile";
+  if (BORROWER_ZIPS.has(zip)) return "borrower";
   return null;
 }
 
@@ -34,7 +41,7 @@ export function isZipIndexable(zip: string, claimed?: ReadonlySet<string>): bool
 
 /** Every indexable ZIP code, sorted. This is exactly the set of /zip pages in the sitemap. */
 export function indexableZips(claimed: ReadonlySet<string> = paidLedgerClaimedZips()): string[] {
-  const all = new Set<string>([...FLAGSHIP_ZIPS.map((z) => z.zip), ...HANDWRITTEN_ZIPS, ...claimed]);
+  const all = new Set<string>([...FLAGSHIP_ZIPS.map((z) => z.zip), ...HANDWRITTEN_ZIPS, ...BORROWER_ZIPS, ...claimed]);
   return [...all].filter((zip) => zipIndexReason(zip, claimed) !== null).sort();
 }
 

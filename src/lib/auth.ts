@@ -13,6 +13,8 @@ import {
   type SessionPayload,
   type SessionRole,
 } from "@/lib/session";
+import { roleForEmail } from "@/lib/accounts";
+import { isSuspended } from "@/lib/admin-accounts";
 import { resolveEntitlement, type Entitlement } from "@/lib/entitlements";
 import type { PricingTierId } from "@/lib/pricing";
 
@@ -37,7 +39,20 @@ export async function destroySession(): Promise<void> {
 /** Cached per-request: reads and verifies the session cookie. Optimistic only — see proxy.ts. */
 export const getSession = cache(async (): Promise<SessionPayload | null> => {
   const store = await cookies();
-  return verifySessionToken(store.get(SESSION_COOKIE_NAME)?.value);
+  let session = verifySessionToken(store.get(SESSION_COOKIE_NAME)?.value);
+  // The admin role in the cookie was true at sign-in. It is checked against ADMIN_EMAILS again on
+  // every request, so removing an address there ends its admin access at once, not when the
+  // 30-day cookie expires. (Outside production, /api/auth/dev-login may hand out the role.)
+  if (
+    session?.role === "admin" &&
+    process.env.NODE_ENV === "production" &&
+    roleForEmail(session.email.trim().toLowerCase()) !== "admin"
+  ) {
+    session = { ...session, role: "mlo" };
+  }
+  // A loan officer the owner suspended at /admin/accounts is signed out everywhere at once.
+  if (session && session.role !== "admin" && isSuspended(session)) return null;
+  return session;
 });
 
 /** Convenience: the current request's resolved entitlement (see entitlements.ts) — free by default until WordPress sends real tier claims. */

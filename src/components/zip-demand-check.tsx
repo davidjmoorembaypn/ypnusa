@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { track } from "@/lib/track";
 import { ZipInput } from "@/components/zip-input";
 import { isCompleteZip } from "@/lib/zip-session";
+import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
 
 /** 60-day estimate from /api/territory/check (Census-based, see src/lib/zip-demand.ts). */
 interface Demand {
@@ -26,6 +27,7 @@ interface CheckResponse {
   city?: string | null;
   state?: string | null;
   demand?: Demand | null;
+  market?: unknown;
   error?: string;
 }
 
@@ -149,6 +151,7 @@ function Result({ data }: { data: CheckResponse }) {
       ) : (
         <p className="mt-1 text-white/85">The Census has no residential data for this ZIP code, so there is no activity estimate.</p>
       )}
+      <ZipMarketSnapshot market={toZipMarketView(data.market)} tone="dark" className="mt-4" />
       <p className="mt-4 rounded-xl border border-white/15 bg-white/[0.05] px-4 py-3 text-sm text-white">
         {data.available ? "Open: this ZIP code is still available. " : "Taken: "}
         {data.message}

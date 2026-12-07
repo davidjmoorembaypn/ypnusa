@@ -14,6 +14,8 @@ import mediaManifest from "@/content/wp-import/media-manifest.json";
 import postsData from "@/content/wp-import/posts.json";
 import redirectsData from "@/content/wp-import/redirects.json";
 import consolidatedData from "@/content/consolidated-pages.json";
+import augustBatchData from "@/content/august-batch-redirects.json";
+import duplicatePostData from "@/content/duplicate-post-redirects.json";
 
 /** Hosts that are this site. app.ypnus.com now 301s to ypnus.com. */
 const SAME_SITE_HOSTS = new Set(["ypnus.com", "www.ypnus.com", "app.ypnus.com"]);
@@ -40,6 +42,12 @@ const POST_SLUGS: ReadonlySet<string> = new Set((postsData as { slug: string }[]
 /** WordPress-era redirects (old slug -> current path), applied to links so they skip the 308 hop. */
 const LINK_REDIRECTS = redirectsData as Readonly<Record<string, string>>;
 
+/**
+ * Posts folded into a stronger post (old slug -> the post that replaced it). /blog/<old slug> is
+ * a redirect in next.config.ts, which reads these same two files.
+ */
+const MERGED_POSTS: Readonly<Record<string, string>> = { ...augustBatchData, ...duplicatePostData };
+
 /** Resolve an internal path to where it really lives now: no .html, no redirect hop, posts under /blog. */
 function resolveInternalPath(input: string): string {
   let path = (PATH_REWRITES[input] ?? input).replace(/\.html?$/i, "") || "/";
@@ -49,8 +57,10 @@ function resolveInternalPath(input: string): string {
     path = next.length > 1 ? next.replace(/\/+$/, "") : next;
   }
   const single = /^\/([a-z0-9-]+)$/i.exec(path);
-  if (single && POST_SLUGS.has(single[1])) return `/blog/${single[1]}`;
-  return path;
+  if (single && POST_SLUGS.has(single[1])) path = `/blog/${single[1]}`;
+  const post = /^\/blog\/([a-z0-9-]+)$/i.exec(path);
+  const merged = post ? MERGED_POSTS[post[1]] : undefined;
+  return merged ? `/blog/${merged}` : path;
 }
 
 /** The WordPress banner that was never migrated (404 on every page that used it). */
@@ -170,9 +180,67 @@ function isDocumentMeta(tag: string): boolean {
   return attrs.has("charset") || attrs.has("http-equiv") || attrs.get("name") === "viewport";
 }
 
+/** An <img> src that can't be a real file: an editor placeholder such as "image-url" or "#". */
+function isPlaceholderSrc(src: string): boolean {
+  const value = src.trim();
+  if (!value || value === "#") return true;
+  if (/^(?:data|blob):/i.test(value)) return false;
+  return !value.includes("/") && !/\.[a-z0-9]{2,5}(?:[?#]|$)/i.test(value);
+}
+
+/**
+ * Pages a reader may need more than once in a post (a sign-up or ZIP code check); a
+ * repeated link to these is a call to action, not link padding.
+ */
+const CTA_PATHS = /^\/(?:claim-territory|check-zip|pricing|login|onboarding|consultation|book|contact)(?:[/?#]|$)/;
+
+/**
+ * Link text a WordPress auto-linker attached to a bare term wherever it appeared. "MLO"
+ * pointed at one blog post from 98 posts and "pre-approval" pointed at the features page:
+ * one-word anchors to a page about something else, which Google's link guidance calls out.
+ * The words stay; only the link goes.
+ */
+function isAutoLinkNoise(text: string, href: string): boolean {
+  const t = text.trim().toLowerCase();
+  if (t === "mlo" || t === "mlos") return true;
+  if (t === "pre-approval" && /^\/features(?:[?#]|$)/.test(href)) return true;
+  return false;
+}
+
+/**
+ * Removes auto-linker noise and repeat links: the same same-site link with the same text
+ * a second (or later) time in one body is unwrapped to plain text, except calls to action.
+ * Readers keep every word; each post links each related page once.
+ */
+export function tidyAutoLinks(html: string): string {
+  const seen = new Set<string>();
+  return html.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (whole, attrs: string, inner: string) => {
+    const href = /\bhref=["']([^"']*)["']/i.exec(attrs)?.[1] ?? "";
+    if (!href.startsWith("/") || href.startsWith("//")) return whole;
+    if (/<(?:img|svg|button)\b/i.test(inner)) return whole;
+    const text = inner.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    if (!text) return whole;
+    if (isAutoLinkNoise(text, href)) return inner;
+    if (CTA_PATHS.test(href)) return whole;
+    const key = `${href.split("#")[0]}|${text.toLowerCase()}`;
+    if (seen.has(key)) return inner;
+    seen.add(key);
+    return whole;
+  });
+}
+
 /** Link and asset cleanup for imported WordPress HTML. Safe to run more than once. */
+/** WordPress's prev/next "Featured Resources" box, with or without the group's inner container. */
+const FEATURED_RESOURCES_RE =
+  /<div class="wp-block-group has-tertiary-background-color has-background"[^>]*>\s*(?:<div class="wp-block-group__inner-container[^"]*">\s*)?<p><strong>Featured Resources:<\/strong><\/p>\s*<ul>[\s\S]*?<\/ul>\s*(?:<\/div>\s*)?<\/div>/gi;
+
 export function normalizeWpHtml(html: string): string {
   let out = html;
+
+  // WordPress's auto-inserted "Featured Resources: Previous Page / Next Page" box links
+  // whichever page happened to sit next to this one (e.g. an old post titled "... rip seo").
+  // It reads as leftover theme chrome, and the page already lists curated related links.
+  out = out.replace(FEATURED_RESOURCES_RE, "");
 
   // A post pasted in as a whole HTML document: drop the document wrapper so its own
   // <title> doesn't become a second page title (and <meta>/<html>/<body> don't leak
@@ -198,8 +266,10 @@ export function normalizeWpHtml(html: string): string {
   out = out.replace(/<link\b[^>]*\bhref=["'](?:\.\/)?style\.css["'][^>]*>\s*/gi, "");
   out = out.replace(/<script\b[^>]*\bsrc=["'](?:\.\/)?script\.js["'][^>]*>\s*<\/script>\s*/gi, "");
 
-  // Broken images: drop the <img> (and a <p>/<figure> left empty by it).
+  // Broken images: drop the <img> (and a <p>/<figure> left empty by it). That includes
+  // editor placeholders left in the export (src="image-url"): no slash, no file extension.
   out = out.replace(/<img\b[^>]*\bsrc=["']([^"']*)["'][^>]*>/gi, (tag, src: string) => {
+    if (isPlaceholderSrc(src)) return "";
     const path = srcPath(src);
     return path && BROKEN_IMAGE_PATHS.has(path) ? "" : tag;
   });
@@ -250,6 +320,11 @@ export function normalizeWpHtml(html: string): string {
   // visible link text ("See check-zip.html and lo-signup.html."). Readers see words instead.
   out = out.replace(/(<a\b[^>]*>)\s*check-zip\.html\s*(<\/a>)/gi, "$1whether your ZIP code is open$2");
   out = out.replace(/(<a\b[^>]*>)\s*lo-signup\.html\s*(<\/a>)/gi, "$1create your free account$2");
+
+  // A raw slug as link text ("pricing-plans") tells readers and Google nothing.
+  out = out.replace(/(<a\b[^>]*>)\s*pricing-plans\s*(<\/a>)/gi, "$1YPN USA plans and pricing$2");
+
+  out = tidyAutoLinks(out);
 
   // Copy rule: "ZIP code", never a bare "ZIP" (visible text only; see zip-copy.ts).
   out = zipCodeCopyHtml(out);

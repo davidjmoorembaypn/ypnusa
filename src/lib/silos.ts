@@ -63,6 +63,7 @@ const GROWTH_LINKS = (): SiloLink[] => [
   ...WP_FEATURES_SUBPAGES.map((page) => ({ label: navLabel(page.title), href: `/features/${page.slug}`, group: "Feature details" })),
   ...WP_PLATFORM_PAGES.map((page) => ({ label: navLabel(page.title), href: `/platform/${page.slug}`, group: "Feature details" })),
   { label: "Free embeddable tools", href: "/embed", group: "Platform" },
+  { label: "Website SEO Checker", href: "/tools/website-seo-check", group: "Free tools" },
   { label: "Google Business Profile Optimizer", href: "/tools/gbp-optimizer", group: "Free tools" },
   { label: "Social Media Marketing Writer", href: "/tools/social-writer", group: "Free tools" },
   ...BLOG_POSTS.map((post) => ({ label: post.title, href: `/blog/${post.slug}`, group: "Guides" })),

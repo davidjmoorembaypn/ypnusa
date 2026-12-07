@@ -54,6 +54,32 @@ body {
   background: linear-gradient(100deg, rgba(9, 8, 27, .84) 0%, rgba(9, 8, 27, .65) 42%, rgba(9, 8, 27, .28) 100%);
 }
 
+/* Homepage hero over the neighborhood video: dark where the copy sits, clear where the
+   houses are, so the footage stays the star and white text stays readable. Phones stack
+   the copy over the whole frame, so their scrim runs top to bottom instead. */
+.ypn-hero-overlay {
+  background:
+    radial-gradient(120% 80% at 0% 100%, rgba(76, 29, 149, .38), transparent 60%),
+    linear-gradient(180deg, rgba(6, 8, 23, .72) 0%, rgba(6, 8, 23, .5) 38%, rgba(6, 8, 23, .62) 72%, rgba(6, 8, 23, .82) 100%);
+}
+
+@media (min-width: 1024px) {
+  .ypn-hero-overlay {
+    background:
+      radial-gradient(90% 90% at 0% 100%, rgba(76, 29, 149, .4), transparent 60%),
+      linear-gradient(95deg, rgba(6, 8, 23, .8) 0%, rgba(6, 8, 23, .58) 38%, rgba(6, 8, 23, .2) 68%, rgba(6, 8, 23, .1) 100%),
+      linear-gradient(180deg, rgba(6, 8, 23, .35) 0%, transparent 22%, transparent 78%, rgba(6, 8, 23, .45) 100%);
+  }
+}
+
+/* Dark brand band (credentials strip, objections): deep ink with a soft violet glow. */
+.ypn-ink-band {
+  background:
+    radial-gradient(60% 120% at 12% 0%, rgba(109, 40, 217, .28), transparent 60%),
+    radial-gradient(50% 120% at 92% 100%, rgba(5, 150, 105, .16), transparent 60%),
+    #070a1a;
+}
+
 /* Light-theme pages: one high-contrast focus ring for every interactive element (navy on white is
    15:1; the 2px offset keeps it visible around filled buttons too). Unlayered on purpose, so it
    also applies to elements that carry a utility resetting their outline. */

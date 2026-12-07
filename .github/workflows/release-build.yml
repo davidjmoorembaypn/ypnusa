@@ -32,7 +32,10 @@ jobs:
           # Public GA4 measurement ID (not a secret). Next.js inlines NEXT_PUBLIC_* at build time, so it must be
           # set here, not in /etc/ypnusa/app.env. The host CSP must also allow googletagmanager.com and
           # google-analytics.com, or the tag silently never loads.
-          NEXT_PUBLIC_GA_ID: G-Q3V5DC6E80
+          NEXT_PUBLIC_GA_ID: G-Q3V5DC6E80,G-CXD3D62J2Q
+          # Public Microsoft Clarity project ID (not a secret). Records public marketing pages only
+          # (src/lib/clarity.ts); app, admin and borrower pages are never recorded.
+          NEXT_PUBLIC_CLARITY_ID: x214y1lr5s
           # Direct-to-Stripe checkout links, one per paid tier. Set as repository VARIABLES (Settings > Secrets and
           # variables > Actions > Variables) once the card-required Payment Links exist. Empty = unchanged behavior
           # (CTAs route through ypnus.com/lo-signup.html), so this is inert until then.
@@ -58,6 +61,9 @@ jobs:
           mkdir -p "$out/scripts" && cp scripts/copy-wordpress-media.mjs "$out/scripts/"
           # The server's auto-updater refreshes itself from the installed bundle (docs/OPERATIONS.md section 2).
           cp scripts/aws-auto-update.sh scripts/aws-install-release.sh scripts/ping-indexnow.mjs "$out/scripts/"
+          # The EC2 cutover command refreshes these idempotent root-only operational scripts
+          # from the verified release before proving backup health.
+          cp -a aws/ops "$out/scripts/ops"
           # Never ship local data or env files; the server supplies both.
           rm -rf "$out/data" "$out"/.env*
           # Persistent data dir + app/.env loader, so the bundle runs without a prior build to copy them from.

@@ -4,7 +4,7 @@
  * The results funnel and revenue figures leave them out so they don't inflate
  * "Requested a territory" or lower the trial conversion rate.
  */
-export const GENERAL_INQUIRY_SOURCES: readonly string[] = ["contact_page", "mlo_hub_briefing"];
+export const GENERAL_INQUIRY_SOURCES: readonly string[] = ["contact_page", "mlo_hub_briefing", "embed_calculator"];
 
 /**
  * Longest message the lead endpoint accepts (about a page of text). The site's forms

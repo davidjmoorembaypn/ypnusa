@@ -64,7 +64,10 @@ export function proxy(request: NextRequest) {
   if (session) return NextResponse.next();
 
   const loginUrl = new URL("/login", request.url);
-  loginUrl.searchParams.set("next", pathname);
+  // Keep the query too (a filter, a tab, a borrower) so signing in lands on the exact same view.
+  const search = request.nextUrl.search;
+  const next = search && search.length <= 300 ? pathname + search : pathname;
+  loginUrl.searchParams.set("next", next);
   return NextResponse.redirect(loginUrl);
 }
 

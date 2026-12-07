@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import { readDb, writeDb } from "@/lib/db";
 import { safeEqual } from "@/lib/http";
+import { emitStageChange } from "@/lib/events/app-events";
 import { claimKey, releaseKey, setKeyRef } from "@/lib/idempotency";
+import { loanStageOf } from "@/lib/loan-stage";
 import { hashInboundToken } from "./link";
 
 /**
@@ -81,6 +83,7 @@ export function applyCrmUpdate(
   if (!claim.claimed) return { ok: true, leadId: claim.ref ?? "", applied: [], duplicate: true };
 
   let result: InboundResult = { ok: false, status: 404, code: "LEAD_NOT_FOUND", error: "No lead of yours matches." };
+  const moved: { change?: Parameters<typeof emitStageChange>[0] } = {};
   writeDb((db) => {
     const mine = (id: string | undefined) => db.crmLeads.find((crm) => crm.assignedLoId === connection.userId && (crm.borrowerLeadId === id || crm.id === id));
     const byExternal = externalId
@@ -109,6 +112,16 @@ export function applyCrmUpdate(
       applied.push("linked");
     }
     if (status && status !== crm.status) {
+      // A CRM status is free text; the event carries the loan stage it maps to, never the text.
+      moved.change = {
+        leadId: crm.borrowerLeadId,
+        loId: crm.assignedLoId,
+        from: loanStageOf(crm.status),
+        to: loanStageOf(status),
+        // Read defensively: this runs inside the write, and an event must never be what breaks it.
+        zip: db.borrowerLeads.find((lead) => lead.id === crm.borrowerLeadId)?.answers?.zip,
+        via: "crm",
+      };
       crm.status = status;
       applied.push("status");
     }
@@ -124,6 +137,7 @@ export function applyCrmUpdate(
 
   // writeDb runs the callback synchronously; TypeScript can't see the reassignment.
   const outcome = result as InboundResult;
+  if (outcome.ok && moved.change) emitStageChange(moved.change);
   if (outcome.ok) setKeyRef(scope, key, outcome.leadId);
   // A rejected update frees its key, so a corrected retry gets through.
   else releaseKey(scope, key);

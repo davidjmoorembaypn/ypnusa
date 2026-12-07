@@ -1,8 +1,8 @@
 import { COMPARISON_GUIDES, type GuideOption } from "@/content/comparison-guides";
 
 /**
- * Head-to-head comparison pages at /compare/<slug>. Exactly three exist; do not add more without
- * real, sourced content.
+ * Head-to-head comparison pages at /compare/<slug>. Do not add more without real, sourced content
+ * behind both entries.
  *
  * Every statement about another company comes from the matching entry in comparison-guides.ts,
  * where each claim has a source and a "checked" date. Nothing here adds a new claim about a
@@ -31,6 +31,7 @@ export interface ComparePage {
 }
 
 const PUBLISHED = "2026-11-19";
+const HEAD_TO_HEAD_PUBLISHED = "2026-11-30";
 
 const SHARED_FAQ = [
   {
@@ -70,29 +71,6 @@ export const COMPARE_PAGES: readonly ComparePage[] = [
     ],
   },
   {
-    slug: "zillow-premier-lender-alternatives",
-    path: "/compare/zillow-premier-lender-alternatives",
-    title: "Zillow Premier Lender Alternatives | YPN USA",
-    description:
-      "Looking for a Zillow Premier Lender alternative? See Zillow's lender marketplace next to an exclusive ZIP code on YPN USA, with sources, price and fit.",
-    h1: "Zillow Premier Lender alternatives: marketplace vs exclusive ZIP code",
-    eyebrow: "Zillow lender advertising vs one loan officer per ZIP code",
-    intro:
-      "A side-by-side look at Zillow's lender marketplace and YPN USA for licensed mortgage loan officers: where the borrowers come from, whether you share them, and what it costs. Every statement about Zillow comes from the sources listed on this page, each checked on the date shown.",
-    searchNote:
-      "Loan officers often search for \"Zillow Premier Lender\". In its SEC filings, Zillow describes its lender advertising as Connect, its mortgage marketplace, sold on a cost per lead basis. This page compares that marketplace with an exclusive ZIP code. For more options, see the full roundup of Zillow alternatives.",
-    guideSlug: "zillow-alternatives-for-loan-officers",
-    competitorId: "zillow",
-    datePublished: PUBLISHED,
-    dateModified: PUBLISHED,
-    faq: SHARED_FAQ,
-    related: [
-      { label: "Zillow alternatives for loan officers (full roundup)", href: "/zillow-alternatives-for-loan-officers" },
-      { label: "LendingTree vs exclusive ZIP code mortgage leads", href: "/compare/lendingtree-vs-exclusive-zip-mortgage-leads" },
-      { label: "All YPN USA comparisons", href: "/compare" },
-    ],
-  },
-  {
     slug: "homebot-vs-cerebro-ai",
     path: "/compare/homebot-vs-cerebro-ai",
     title: "Homebot vs Cerebro AI for Loan Officers | YPN USA",
@@ -116,8 +94,100 @@ export const COMPARE_PAGES: readonly ComparePage[] = [
     ],
     related: [
       { label: "Best AI assistants for loan officers (full roundup)", href: "/best-ai-assistants-for-loan-officers" },
-      { label: "YPN USA vs Homebot", href: "/vs/homebot" },
       { label: "What Cerebro does today", href: "/cerebro" },
+    ],
+  },
+  {
+    slug: "lenderhomepage-vs-ypn-usa",
+    path: "/compare/lenderhomepage-vs-ypn-usa",
+    title: "LenderHomePage vs YPN USA for Loan Officers (2026)",
+    description:
+      "LenderHomePage next to YPN USA for loan officers: websites and funnels vs local demand and Cerebro, published prices, contract terms and who each fits.",
+    h1: "LenderHomePage vs YPN USA",
+    eyebrow: "A mortgage website platform vs local demand you own",
+    intro:
+      "A side-by-side look at LenderHomePage and YPN USA for licensed mortgage loan officers: what each one gives you, what it costs and which loan officers it fits. Both publish prices, so you can compare them before any sales call. Every statement about LenderHomePage comes from the sources listed on this page, each checked on the date shown.",
+    guideSlug: "leadpops-alternatives",
+    competitorId: "lenderhomepage",
+    datePublished: HEAD_TO_HEAD_PUBLISHED,
+    dateModified: HEAD_TO_HEAD_PUBLISHED,
+    faq: [
+      {
+        q: "Can I use LenderHomePage and YPN USA together?",
+        a: "Yes. They do different jobs. A website platform gives you a site and forms; YPN USA gives you a local page for your ZIP code, Cerebro to answer and qualify borrowers on it, and a ZIP code no other YPN USA loan officer can claim. Check your company's marketing policy before adding any outside tool.",
+      },
+      {
+        q: "Does YPN USA include a website?",
+        a: "The Growth plan ($199 a month) and Exclusive plan ($299 a month) include a portable loan officer website. Every plan, the free one included, gives you Cerebro on your YPN USA pages.",
+      },
+      SHARED_FAQ[0],
+      SHARED_FAQ[2],
+    ],
+    related: [
+      { label: "LeadPops alternatives (full roundup)", href: "/leadpops-alternatives" },
+      { label: "What Cerebro does today", href: "/cerebro" },
+      { label: "All YPN USA comparisons", href: "/compare" },
+    ],
+  },
+  {
+    slug: "shape-crm-vs-ypn-usa",
+    path: "/compare/shape-crm-vs-ypn-usa",
+    title: "Shape CRM vs YPN USA for Loan Officers (2026)",
+    description:
+      "Shape's AI CRM next to YPN USA for mortgage loan officers: AI calling and texting vs local demand and Cerebro, how each is priced and who each one fits.",
+    h1: "Shape CRM vs YPN USA",
+    eyebrow: "An AI CRM vs local demand you own",
+    intro:
+      "A side-by-side look at Shape and YPN USA for licensed mortgage loan officers: what each one does, how it is priced and which loan officers it fits. Shape is a CRM; YPN USA is not, and it can run next to the CRM you already use. Every statement about Shape comes from the sources listed on this page, each checked on the date shown.",
+    guideSlug: "best-crm-for-loan-officers",
+    competitorId: "shape",
+    datePublished: HEAD_TO_HEAD_PUBLISHED,
+    dateModified: HEAD_TO_HEAD_PUBLISHED,
+    faq: [
+      {
+        q: "Is YPN USA a CRM?",
+        a: "No. YPN USA brings borrowers in through your local pages and Cerebro, then hands them to you. Paid plans include calendar booking and mirror leads to the CRM you already use, so it can sit next to a CRM such as Shape rather than replace it.",
+      },
+      {
+        q: "Can I see YPN USA prices before talking to anyone?",
+        a: "Yes. The Free plan is $0 with no card. Pro is $99 a month, Growth $199 and Exclusive $299, each with one ZIP code and a 15-day free trial, all listed on the pricing page.",
+      },
+      SHARED_FAQ[1],
+      SHARED_FAQ[2],
+    ],
+    related: [
+      { label: "Best CRM for loan officers (full roundup)", href: "/best-crm-for-loan-officers" },
+      { label: "Best AI assistants for loan officers", href: "/best-ai-assistants-for-loan-officers" },
+      { label: "All YPN USA comparisons", href: "/compare" },
+    ],
+  },
+  {
+    slug: "surefire-crm-vs-ypn-usa",
+    path: "/compare/surefire-crm-vs-ypn-usa",
+    title: "Surefire CRM vs YPN USA for Loan Officers (2026)",
+    description:
+      "Surefire CRM from ICE next to YPN USA for loan officers: automated client marketing vs new local demand and Cerebro, pricing and who each fits.",
+    h1: "Surefire CRM vs YPN USA",
+    eyebrow: "Marketing to your clients vs finding new ones",
+    intro:
+      "A side-by-side look at Surefire and YPN USA for licensed mortgage loan officers: what each one does, how you buy it and which loan officers it fits. Surefire markets to borrowers and partners you already have; YPN USA helps new borrowers in your ZIP code find you. Every statement about Surefire comes from the sources listed on this page, each checked on the date shown.",
+    guideSlug: "best-crm-for-loan-officers",
+    competitorId: "surefire",
+    datePublished: HEAD_TO_HEAD_PUBLISHED,
+    dateModified: HEAD_TO_HEAD_PUBLISHED,
+    faq: [
+      {
+        q: "My company already uses Surefire. Do I need YPN USA?",
+        a: "Only if you want more new borrowers in your own market. YPN USA does not replace your company's CRM; paid plans mirror leads to the CRM you use. Check your company's marketing policy before adding any outside tool.",
+      },
+      SHARED_FAQ[0],
+      SHARED_FAQ[1],
+      SHARED_FAQ[2],
+    ],
+    related: [
+      { label: "Best CRM for loan officers (full roundup)", href: "/best-crm-for-loan-officers" },
+      { label: "What Cerebro does today", href: "/cerebro" },
+      { label: "All YPN USA comparisons", href: "/compare" },
     ],
   },
 ];

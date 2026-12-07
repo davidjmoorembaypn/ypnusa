@@ -11,9 +11,9 @@ export interface PageSeo {
 
 export const PAGE_SEO = {
   home: {
-    title: "Mortgage Lead Generation & AI for Loan Officers | YPN USA",
+    title: "Mortgage Marketing Software for Loan Officers | YPN USA",
     description:
-      "Own your ZIP code and let Cerebro answer and qualify borrowers 24/7 while you close loans. Start free, plans from $99/mo. Check your ZIP code.",
+      "Check your ZIP code, market locally, and let your Cerebro AI assistant answer and follow up with borrowers. Built for loan officers. Start free.",
   },
   cerebro: {
     title: "Cerebro: AI Assistant for Mortgage Loan Officers | YPN USA",
@@ -75,6 +75,11 @@ export const PAGE_SEO = {
     description:
       "Free guides for mortgage loan officers on leads, AI follow-up, local SEO, referral partners and marketing that works. Pick a topic and start.",
   },
+  websiteSeoCheck: {
+    title: "Free Website SEO Checker for Loan Officers",
+    description:
+      "Check your mortgage website free: title, mobile speed, NMLS ID, local keywords and schema. Get a score and plain-words fixes in about a minute.",
+  },
   gbpOptimizer: {
     title: "Free Google Business Profile Optimizer for Loan Officers",
     description:
@@ -95,9 +100,9 @@ export const PAGE_SEO = {
 /** Topic pillar titles and descriptions (same rules), keyed by cluster slug. */
 export const TOPIC_SEO: Readonly<Record<string, PageSeo>> = {
   "exclusive-mortgage-leads": {
-    title: "Mortgage Leads for Loan Officers: Exclusive vs Shared",
+    title: "Mortgage Lead Generation for Loan Officers | YPN USA",
     description:
-      "Mortgage leads for loan officers: exclusive vs shared leads, what they really cost, and how owning a ZIP code keeps local borrower demand.",
+      "Compare mortgage lead sources, calculate cost per closing, and see how local SEO, referral partners, and exclusive ZIP codes fit into your strategy.",
   },
   "ai-lead-automation": {
     title: "Mortgage CRM, AI Lead Capture & Automation | YPN USA",

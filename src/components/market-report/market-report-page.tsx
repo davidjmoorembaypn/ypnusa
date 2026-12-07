@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { TerritoryClaim } from "@/components/territory-claim";
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/seo/breadcrumbs";
+import { CopyCitation } from "@/components/reports/copy-citation";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { ORGANIZATION_ID, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -132,7 +133,20 @@ function CompareTable<K extends string>({
   );
 }
 
-function Methodology() {
+/**
+ * Ready-to-paste credit lines for one report page. The text is fixed: it names the page, the
+ * year and the public source, and makes no claim beyond "analysis of HMDA data".
+ */
+export function marketReportCitations(name: string, url: string): { text: string; html: string } {
+  const title = `${name} Mortgage Market Report ${LATEST_YEAR}`;
+  return {
+    text: `YPN USA. "${title}." Analysis of public Home Mortgage Disclosure Act (HMDA) data, ${PREVIOUS_YEAR}-${LATEST_YEAR}. ${url}`,
+    html: `<a href="${url}">${title}</a>, YPN USA analysis of public HMDA data.`,
+  };
+}
+
+function Methodology({ name, url }: { name: string; url: string }) {
+  const citations = marketReportCitations(name, url);
   return (
     <section className="border-t border-slate-200 bg-slate-50 py-12">
       <div className="mx-auto w-full max-w-4xl px-4 text-sm leading-relaxed text-slate-700 sm:px-6">
@@ -158,6 +172,11 @@ function Methodology() {
           </Link>
           .
         </p>
+        <h3 className="mt-8 text-lg font-semibold text-[#13254a]">Cite this page</h3>
+        <div className="mt-3 grid gap-4 md:grid-cols-2">
+          <CopyCitation label="Plain text" text={citations.text} />
+          <CopyCitation label="HTML link" text={citations.html} />
+        </div>
       </div>
     </section>
   );
@@ -228,6 +247,13 @@ export function MarketReportHub({ origin = MARKETING_SITE_URL }: { origin?: stri
         <section className="py-12">
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <h2 className="text-3xl font-semibold text-[#13254a]">By county</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              For buyer and seller demand ZIP code by ZIP code, see the{" "}
+              <Link href="/reports/quarterly-mortgage-demand" className="font-semibold text-[#13254a] underline">
+                quarterly mortgage demand report
+              </Link>
+              .
+            </p>
             <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <caption className="sr-only">Originated home loans by county, {LATEST_YEAR} vs {PREVIOUS_YEAR}</caption>
@@ -268,7 +294,7 @@ export function MarketReportHub({ origin = MARKETING_SITE_URL }: { origin?: stri
         </section>
 
         <ZipCta source="market_report_hub" />
-        <Methodology />
+        <Methodology name="Central Valley" url={url} />
         <div className="mx-auto w-full max-w-4xl px-4 pb-12 sm:px-6">
           <AuthorReviewerCard path="/research" pageName="Loan Officer Market Report" />
         </div>
@@ -388,7 +414,7 @@ export function MarketReportCounty({ county, origin = MARKETING_SITE_URL }: { co
           </div>
         </section>
 
-        <Methodology />
+        <Methodology name={`${county.name}, ${county.stateCode}`} url={url} />
         <div className="mx-auto w-full max-w-4xl px-4 pb-12 sm:px-6">
           <AuthorReviewerCard path={`/research/${county.slug}`} pageName={countyTitle(county)} />
         </div>

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { GeminiProvider } from "./gemini-provider";
 import { FailoverAiProvider, getAiProvider, resetAiProviderCache, type AiProvider } from "./provider";
 
-const KEYS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "AI_PROVIDER", "GEMINI_RETRY_DELAY_MS", "GEMINI_FALLBACK_MODEL"] as const;
+const KEYS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "AI_PROVIDER", "GEMINI_RETRY_DELAY_MS", "GEMINI_FALLBACK_MODEL", "GEMINI_THINKING_MODEL"] as const;
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
@@ -137,6 +137,53 @@ describe("GeminiProvider", () => {
     assert.equal("additionalProperties" in sent.tools[0].functionDeclarations[0].parameters, false);
   });
 
+  it("thinks hard only on a deep request, with room for the thinking", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    const bodies: Record<string, unknown>[] = [];
+    mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }), { status: 200 });
+    });
+    await new GeminiProvider().generate({ system: "s", messages: [{ role: "user", content: "hi" }] });
+    await new GeminiProvider().generate({ system: "s", messages: [{ role: "user", content: "close it out" }], thinking: "deep" });
+    const quick = bodies[0].generationConfig as Record<string, unknown>;
+    const deep = bodies[1].generationConfig as Record<string, unknown>;
+    assert.equal("thinkingConfig" in quick, false, "quick chats keep the model's default");
+    assert.equal(quick.maxOutputTokens, 4096);
+    assert.deepEqual(deep.thinkingConfig, { thinkingLevel: "high" });
+    assert.equal(deep.maxOutputTokens, 8192);
+  });
+
+  it("uses GEMINI_THINKING_MODEL for a deep request when set", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.GEMINI_THINKING_MODEL = "gemini-test-pro";
+    const urls: string[] = [];
+    mock.method(globalThis, "fetch", async (url: string) => {
+      urls.push(url);
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }), { status: 200 });
+    });
+    await new GeminiProvider().generate({ system: "s", messages: [{ role: "user", content: "hi" }], thinking: "deep" });
+    await new GeminiProvider().generate({ system: "s", messages: [{ role: "user", content: "hi" }] });
+    assert.match(urls[0], /gemini-test-pro:generateContent$/);
+    assert.match(urls[1], /gemini-3\.8-flash:generateContent$/);
+  });
+
+  it("sends a deep request again without the thinking setting when Google refuses it", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.GEMINI_RETRY_DELAY_MS = "0";
+    const bodies: Record<string, unknown>[] = [];
+    mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      bodies.push(body);
+      return "thinkingConfig" in body.generationConfig
+        ? new Response("bad", { status: 400 })
+        : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }), { status: 200 });
+    });
+    const result = await new GeminiProvider().generate({ system: "s", messages: [{ role: "user", content: "hi" }], thinking: "deep" });
+    assert.equal(result.text, "ok");
+    assert.equal(bodies.length, 2);
+  });
+
   it("retries a 503 on the primary model, then succeeds", async () => {
     process.env.GEMINI_API_KEY = "test-key";
     process.env.GEMINI_RETRY_DELAY_MS = "0";
@@ -191,5 +238,26 @@ describe("GeminiProvider", () => {
       new GeminiProvider().generate({ system: "s", messages: [{ role: "user", content: "hi" }] }),
       (error: Error) => /429/.test(error.message) && !/secret/.test(error.message),
     );
+  });
+  it("retries a garbled tool call, then forces a text answer", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.GEMINI_RETRY_DELAY_MS = "0";
+    const bodies: Array<Record<string, unknown>> = [];
+    mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+      const malformed = { candidates: [{ finishReason: "MALFORMED_FUNCTION_CALL", content: { parts: [{ text: "" }] } }] };
+      const answer = { candidates: [{ finishReason: "STOP", content: { parts: [{ text: "FHA allows 3.5% down." }] } }] };
+      return new Response(JSON.stringify(bodies.length < 3 ? malformed : answer), { status: 200 });
+    });
+    const result = await new GeminiProvider().generate({
+      system: "s",
+      messages: [{ role: "user", content: "FHA down payment?" }],
+      tools: [{ name: "mortgage_guide", description: "d", inputSchema: { type: "object", properties: {} } }],
+    });
+    assert.equal(result.text, "FHA allows 3.5% down.");
+    assert.equal(bodies.length, 3);
+    assert.equal(bodies[1].toolConfig, undefined);
+    assert.deepEqual(bodies[2].toolConfig, { functionCallingConfig: { mode: "NONE" } });
+    assert.match(JSON.stringify(bodies[2].systemInstruction), /tools are switched off/);
   });
 });

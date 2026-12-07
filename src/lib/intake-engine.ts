@@ -4,7 +4,7 @@ import { finalizeIntakeArtifacts, type BorrowerFinalizeSnapshot } from "./intake
 import { mergeStructuredAnswer } from "./intake-coercion";
 import { findNextStep, greetingForProgram, summarizeFlowProgress, type FlowStepDescriptor } from "./flows";
 import { listAvailableSlots } from "./calendar";
-import type { AssistantStep, IntakeTickRequest, IntakeTickResponse } from "./intake-contracts";
+import type { AssistantStep, BorrowerFinalizeClientSnapshot, IntakeTickRequest, IntakeTickResponse } from "./intake-contracts";
 import type { BorrowerAnswers, IntakeSessionRecord, LoanProgram } from "./types";
 import { coerceLoanProgram } from "./programs";
 
@@ -42,27 +42,29 @@ export function hydrateAnswers(session: IntakeSessionRecord): BorrowerAnswers {
   };
 }
 
-function formatRecap(snapshot: BorrowerFinalizeSnapshot): string {
-  const lanes = snapshot.routedPrograms?.join(", ") ?? "";
+/**
+ * The message the borrower sees when the intake finishes. Plain and friendly only: lead scores,
+ * routing, queued follow-ups and the officer's email are for the loan officer's dashboard and
+ * alerts, never for the borrower's screen.
+ */
+export function borrowerRecap(snapshot: BorrowerFinalizeSnapshot): string {
+  const officer = snapshot.assignedOfficer?.name?.trim();
+  if (snapshot.alreadyCompleted) {
+    return `You're all set. ${officer ?? "Your loan officer"} already has your details. If you'd like to talk, pick a time below to book a call.`;
+  }
+  return `Thank you, you're all set! ${officer ?? "A local loan officer"} will look over your details and reach out soon. Want to talk sooner? Pick a time below to book a call.`;
+}
 
-  const introBlock = snapshot.qualification
-    ? [
-        `Lead aura: ${snapshot.qualification.leadQuality.toUpperCase()} · urgency ${snapshot.qualification.urgency.toUpperCase()} · LOS composite ${Math.round(snapshot.qualification.programScores.overallScore ?? 0)}.`,
-        `Program matrix: ${lanes}.`,
-        `AI LOS coaching: ${snapshot.qualification.recommendedNextStep}`,
-      ]
-    : [];
-
-  const owner =
-    snapshot.assignedOfficer &&
-    `${snapshot.alreadyCompleted ? "Continuing with" : "Live assignment:"} ${snapshot.assignedOfficer.name} (${snapshot.assignedOfficer.email}).`;
-
-  const nurture =
-    snapshot.followUpsQueued && snapshot.followUpsQueued > 0
-      ? `${snapshot.followUpsQueued} nurture automations queued (email + SMS + drip).`
-      : "";
-
-  return [...introBlock, owner, nurture].filter(Boolean).join("\n");
+/** Only what the borrower's browser needs to book a call: no scores, no officer email, no automation details. */
+export function toClientSnapshot(snapshot: BorrowerFinalizeSnapshot): BorrowerFinalizeClientSnapshot {
+  return {
+    alreadyCompleted: snapshot.alreadyCompleted,
+    borrowerLeadId: snapshot.borrowerLeadId,
+    crmLeadId: snapshot.crmLeadId,
+    ...(snapshot.assignedOfficer
+      ? { assignedOfficer: { id: snapshot.assignedOfficer.id, name: snapshot.assignedOfficer.name } }
+      : {}),
+  };
 }
 
 function slotPreview(officerId: string): Array<{ start: string; end: string; loId: string }> {
@@ -95,7 +97,7 @@ export async function intakeTick(payload: IntakeTickRequest): Promise<IntakeTick
   });
 
   if (!program) {
-    return baseFail("Select a funded program lane.", {
+    return baseFail("Please choose the type of home loan you're interested in.", {
       loanProgram: FALLBACK_PROGRAM,
       answers: { loanProgram: FALLBACK_PROGRAM },
     });
@@ -107,14 +109,14 @@ export async function intakeTick(payload: IntakeTickRequest): Promise<IntakeTick
   if (payload.sessionId) {
     session = readDb().sessions.find((item) => item.id === payload.sessionId);
     if (!session) {
-      return baseFail("Session stale—restart the concierge.", {
+      return baseFail("This chat timed out. Please refresh the page to start again.", {
         loanProgram: program,
         answers: { loanProgram: program },
       });
     }
 
     if (session.loanProgram !== program) {
-      return baseFail("Program lanes lock per borrower session.", {
+      return baseFail("This chat is already set up for a different loan type. Please refresh the page to start a new one.", {
         sessionId: session.id,
         loanProgram: session.loanProgram,
         answers: hydrateAnswers(session),
@@ -144,13 +146,13 @@ export async function intakeTick(payload: IntakeTickRequest): Promise<IntakeTick
 
   if (session.status === "crm_synced") {
     if (payload.incoming) {
-      return baseFail("Lead already flowed to LOS—booking only from here.", {
+      return baseFail("You're all set. Pick a time below to book a call with your loan officer.", {
         sessionId: session.id,
         phase: "crm_synced",
         loanProgram: session.loanProgram,
         answers: hydrateAnswers(session),
         progress: summarizeFlowProgress(session.loanProgram, hydrateAnswers(session)),
-        assistantMessage: "Synced profile is locked—use the booking rail.",
+        assistantMessage: "You're all set. Pick a time below to book a call with your loan officer.",
       });
     }
 
@@ -170,12 +172,11 @@ export async function intakeTick(payload: IntakeTickRequest): Promise<IntakeTick
       sessionId: session.id,
       phase: "crm_synced",
       progress: summarizeFlowProgress(session.loanProgram, hydrateAnswers(session)),
-      assistantMessage: formatRecap(snapshot),
+      assistantMessage: borrowerRecap(snapshot),
       answers: hydrateAnswers(session),
       loanProgram: session.loanProgram,
       activeStep: null,
-      qualification: snapshot.qualification,
-      crmArtifacts: snapshot,
+      crmArtifacts: toClientSnapshot(snapshot),
       slotPreview: snapshot.assignedOfficer ? slotPreview(snapshot.assignedOfficer.id) : [],
     };
   }
@@ -186,12 +187,12 @@ export async function intakeTick(payload: IntakeTickRequest): Promise<IntakeTick
     const awaiting = findNextStep(session.loanProgram, workingAnswers);
     if (!awaiting || awaiting.fieldPath !== payload.incoming.field) {
       const active = awaiting;
-      return baseFail("Answer sequencing drifted—reload the concierge.", {
+      return baseFail("Something got out of order. Please refresh the page and try again.", {
         sessionId: session.id,
         loanProgram: session.loanProgram,
         answers: workingAnswers,
         progress: summarizeFlowProgress(session.loanProgram, workingAnswers),
-        assistantMessage: "Please react to the latest assistant prompt.",
+        assistantMessage: "Please answer the latest question above.",
         activeStep: active ? toSerializable(active, session) : null,
       });
     }
@@ -254,12 +255,11 @@ export async function intakeTick(payload: IntakeTickRequest): Promise<IntakeTick
       sessionId: session.id,
       phase: "crm_synced",
       progress: summarizeFlowProgress(session.loanProgram, workingAnswers),
-      assistantMessage: formatRecap(finalized),
+      assistantMessage: borrowerRecap(finalized),
       answers: workingAnswers,
       loanProgram: session.loanProgram,
       activeStep: null,
-      qualification: finalized.qualification,
-      crmArtifacts: finalized,
+      crmArtifacts: toClientSnapshot(finalized),
       slotPreview: finalized.assignedOfficer ? slotPreview(finalized.assignedOfficer.id) : [],
     };
   }

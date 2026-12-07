@@ -332,12 +332,13 @@ resource "aws_ecs_task_definition" "app" {
     image        = "${aws_ecr_repository.app.repository_url}:${var.image_tag}"
     essential    = true
     portMappings = [{ containerPort = 3000, protocol = "tcp" }]
-    environment = [
+    # local.event_environment is empty unless event_pipeline_enabled is set (see events.tf).
+    environment = concat([
       { name = "NEXT_PUBLIC_SITE_URL", value = "https://${var.domain}" },
       { name = "NEXT_PUBLIC_MARKETING_SITE_URL", value = "https://ypnus.com" },
       { name = "YPNUS_WP_API_BASE", value = "https://ypnus.com/wp-json/ypnus/v1" },
       { name = "LOANPILOT_DATA_DIR", value = "/data" },
-    ]
+    ], local.event_environment)
     secrets = [
       for k, s in aws_secretsmanager_secret.env : { name = k, valueFrom = s.arn }
     ]
@@ -376,7 +377,16 @@ resource "aws_ecs_service" "app" {
     container_port   = 3000
   }
 
-  depends_on = [aws_lb_listener.https, aws_efs_mount_target.data]
+  # The app must not start publishing before every event has somewhere to be archived: the
+  # rule and its target, the permissions on both sides, and the dead-letter queue. With the
+  # event pipeline off these resources have a count of zero and the list adds nothing.
+  depends_on = [
+    aws_lb_listener.https,
+    aws_efs_mount_target.data,
+    aws_cloudwatch_event_target.archive,
+    aws_iam_role_policy.events_to_firehose,
+    aws_iam_role_policy.task_publish_events,
+  ]
 }
 
 resource "aws_route53_record" "app" {

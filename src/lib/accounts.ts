@@ -130,3 +130,30 @@ export function claimedZipsForEmail(email: string): string[] {
     .flatMap((subscription) => subscription.claimedZips);
   return [...new Set(zips)];
 }
+
+/**
+ * The newest live (active/trialing) plan for this email, for the dashboard's
+ * "welcome, you're on X" landing right after checkout. Add-ons are not plans.
+ */
+export function newestLivePlanForEmail(
+  email: string,
+): { id: string; tier: PricingTierId; startedAt: string; trialing: boolean; claimedZips: string[] } | null {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return null;
+  const live = readDb().revenueSubscriptions.filter(
+    (subscription) =>
+      ENTITLING_SOURCES.has(subscription.source) &&
+      !subscription.addon &&
+      isLiveSubscription(subscription) &&
+      normalizeEmail(subscription.ownerEmail) === normalized,
+  );
+  if (live.length === 0) return null;
+  const newest = live.reduce((top, candidate) => (Date.parse(candidate.startedAt) > Date.parse(top.startedAt) ? candidate : top));
+  return {
+    id: newest.id,
+    tier: newest.tier,
+    startedAt: newest.startedAt,
+    trialing: newest.status === "trialing",
+    claimedZips: [...newest.claimedZips],
+  };
+}

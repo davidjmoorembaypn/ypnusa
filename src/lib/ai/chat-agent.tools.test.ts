@@ -144,7 +144,7 @@ describe("toolsForMode", () => {
     );
   });
 
-  it("gives mlo_dashboard the operator toolset plus ZIP code and pricing lookups, and no customer-facing tools", () => {
+  it("gives mlo_dashboard operator and research tools without borrower intake tools", () => {
     const names = new Set(toolsForMode("mlo_dashboard").map((t) => t.name));
     assert.deepEqual(
       names,
@@ -172,6 +172,11 @@ describe("toolsForMode", () => {
         "get_zip_market_facts",
         "get_listing_pack",
         "mark_listing_done",
+        "mortgage_guide",
+        "housing_market_trend",
+        "mortgage_origination_trend",
+        "calculate_mortgage_scenario",
+        "calculate_income_property",
         CHECK_TERRITORY_AVAILABILITY_TOOL.name,
         GET_PRICING_TOOL.name,
       ]),

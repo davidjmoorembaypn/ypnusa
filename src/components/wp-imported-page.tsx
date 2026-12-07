@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MetroAreaIndex } from "@/components/metro-area/metro-area-links";
 import { WpFormBridge } from "@/components/wp-form-bridge";
+import { WpMarketDirectory } from "@/components/wp-market-directory";
 import { StickyCtaBar } from "@/components/sticky-cta-bar";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -11,7 +12,6 @@ import { wpPageTrail } from "@/lib/seo/breadcrumbs";
 import {
   WP_AUTHOR,
   WP_LOAN_TYPE_PAGES,
-  WP_MARKET_PAGES,
   WP_MLO_MARKETING_PAGES,
   WP_VS_PAGES,
   type WpImportedPage,
@@ -168,14 +168,13 @@ function AuthorBox({ reviewedDate }: { reviewedDate?: string }) {
 }
 
 /**
- * Section index pages (/vs, /markets, ...) were hand-written in WordPress and miss some of
+ * Section index pages (/vs, /loan-types, ...) were hand-written in WordPress and miss some of
  * their own children. List every page in the section under the copy, so each child is one
  * click from its hub and two from home.
  */
 const SECTION_INDEXES: Readonly<Record<string, { heading: string; prefix: string; pages: readonly WpImportedPage[] }>> = {
   "/vs": { heading: "All platform comparisons", prefix: "/vs", pages: WP_VS_PAGES },
   "/loan-types": { heading: "Leads by loan type", prefix: "/loan-types", pages: WP_LOAN_TYPE_PAGES },
-  "/markets": { heading: "All markets", prefix: "/markets", pages: WP_MARKET_PAGES },
   "/mlo-marketing": { heading: "All MLO marketing guides", prefix: "/mlo-marketing", pages: WP_MLO_MARKETING_PAGES },
 };
 
@@ -217,8 +216,10 @@ export function WpImportedPageView({
   // A page that already renders its own author block keeps it; only add ours when missing.
   const wantAuthor = page.authorBox && !page.html.includes("ypx-author");
   const related = page.related ?? [];
+  const marketsHub = sectionPath === "" && path === "/markets";
+  const showTitle = Boolean(page.showTitle) || marketsHub;
   // Normalized links/assets, and exactly one <h1> on the page.
-  const body = prepareWpHtml(page.html, Boolean(page.showTitle));
+  const body = prepareWpHtml(page.html, showTitle);
   const nextStep = nextStepForWpPage(sectionPath, path);
   const sectionIndex = sectionPath === "" ? SECTION_INDEXES[path] : undefined;
   const extraHub = sectionPath === "" ? EXTRA_HUB_LINKS[path] : undefined;
@@ -244,13 +245,14 @@ export function WpImportedPageView({
         />
       ) : null}
       <main id="main-content" className="flex-1">
-        <div className={`mx-auto w-full ${selfStyled && !page.showTitle ? "max-w-6xl" : "max-w-3xl"} px-6 pt-4`}>
+        <div className={`mx-auto w-full ${selfStyled && !showTitle ? "max-w-6xl" : "max-w-3xl"} px-6 pt-4`}>
           <Breadcrumbs items={wpPageTrail(sectionPath, path, page.title)} tone="light" />
         </div>
-        {page.showTitle ? (
+        {showTitle ? (
           <article className="mx-auto w-full max-w-3xl px-6 py-10">
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">{page.title}</h1>
-            <div className={`mt-8 ${PROSE}`} dangerouslySetInnerHTML={{ __html: body.html }} />
+            {marketsHub ? <WpMarketDirectory /> : null}
+            <div className={`mt-8 ${marketsHub ? "wp-body" : PROSE}`} dangerouslySetInnerHTML={{ __html: body.html }} />
           </article>
         ) : selfStyled ? (
           <>
@@ -272,7 +274,7 @@ export function WpImportedPageView({
             <div className="wp-body" dangerouslySetInnerHTML={{ __html: body.html }} />
           </article>
         )}
-        {sectionPath === "" && path === "/markets" ? (
+        {marketsHub ? (
           <nav aria-labelledby="metro-index-heading" className="mx-auto w-full max-w-3xl px-6 pt-10">
             <h2 id="metro-index-heading" className="text-xl font-semibold text-slate-900">
               Top 100 metro mortgage markets

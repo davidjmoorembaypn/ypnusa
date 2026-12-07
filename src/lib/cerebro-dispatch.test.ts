@@ -152,7 +152,7 @@ describe("Cerebro dispatch", () => {
     const sent: string[] = [];
 
     await dispatchCerebroMessages(noon, async (mail) => {
-      if (mail.replyTo === officer.email) sent.push(mail.to);
+      if (mail.replyTo === officer.email) sent.push(...[mail.to].flat());
       if (mail.to === "first@borrowermail.com") recordOptOutAllChannels(secondLead, "test");
       return { sent: true };
     });

@@ -9,6 +9,8 @@ import {
   countyDataPitch,
   findLinkTo,
   judgeReferringDomains,
+  keepHandFilledColumns,
+  parseCsv,
   prospectsCsv,
   rankProspects,
   registrableDomain,
@@ -44,6 +46,14 @@ describe("judgeReferringDomains", () => {
   it("reads the wording in the page address too", () => {
     const [v] = judgeReferringDomains([link("leon.agency", 45, "ypnus.com", "/increase-backlinks-da-ahrefs-dr")], keep);
     assert.equal(v.verdict, "disavow");
+  });
+
+  it("judges an address it cannot decode instead of stopping", () => {
+    const verdicts = judgeReferringDomains(
+      [link("cafe.example", 5, "ypnus.com", "/caf%E9.html"), link("sale.example", 5, "ypnus.com", "/100%-buy-backlinks%E9")],
+      new Set(),
+    );
+    assert.deepEqual(verdicts.map((v) => [v.domain, v.verdict]), [["cafe.example", "keep"], ["sale.example", "disavow"]]);
   });
 
   it("disavows on a high score, asks a person in the middle and keeps the rest", () => {
@@ -109,6 +119,18 @@ describe("rankProspects", () => {
     const csv = prospectsCsv(rankProspects(gap, rules));
     assert.doesNotMatch(csv, /junk\.info|have\.com/);
     assert.equal(csv.trim().split("\n").length, 4);
+  });
+
+  it("keeps what was filled in by hand when the queue is rebuilt, including a note that runs over two lines", () => {
+    const fresh = prospectsCsv(rankProspects(gap, rules));
+    const [header, first, ...rest] = fresh.trimEnd().split("\n");
+    const edited = [header, first.replace(/,,,,$/, ',submitted,2026-12-10,https://profile.com/ypn-usa,"Asked for a logo, then\r\nsaid ""live next week"""'), ...rest].join("\n");
+    const rebuilt = keepHandFilledColumns(fresh, edited);
+    const row = parseCsv(rebuilt).find((cells) => cells[1] === "profile.com")!;
+    assert.deepEqual(row.slice(9), ["submitted", "2026-12-10", "https://profile.com/ypn-usa", 'Asked for a logo, then\r\nsaid "live next week"']);
+    assert.equal(parseCsv(rebuilt).length, parseCsv(fresh).length);
+    assert.equal(keepHandFilledColumns(rebuilt, rebuilt), rebuilt);
+    assert.equal(keepHandFilledColumns(fresh, ""), fresh);
   });
 
   it("has a rule for every domain in the newest link gap", () => {

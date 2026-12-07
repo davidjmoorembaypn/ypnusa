@@ -117,7 +117,7 @@ export function judgeReferringDomains(rows: readonly BacklinkRow[], keep: Readon
   const verdicts: DomainVerdict[] = [];
   for (const [domain, links] of bySite) {
     const maxSpam = Math.max(...links.map((link) => link.spam_score ?? 0));
-    const seller = links.some((link) => LINK_SELLER_PATTERN.test(link.anchor ?? "") || LINK_SELLER_PATTERN.test(decodeURIComponent(safePath(link.url_from)).replace(/[-_/]+/g, " ")));
+    const seller = links.some((link) => LINK_SELLER_PATTERN.test(link.anchor ?? "") || LINK_SELLER_PATTERN.test(safePath(link.url_from).replace(/[-_/]+/g, " ")));
     let verdict: BacklinkVerdict;
     let reason: string;
     if (keep.has(domain)) {
@@ -141,11 +141,19 @@ export function judgeReferringDomains(rows: readonly BacklinkRow[], keep: Readon
   return verdicts.sort((a, b) => a.domain.localeCompare(b.domain));
 }
 
+/** The decoded path of a link's address. An address that cannot be parsed or decoded is used as it is. */
 function safePath(url: string): string {
+  let path = url;
   try {
-    return new URL(url).pathname;
+    path = new URL(url).pathname;
   } catch {
-    return url;
+    // Not a full address: judge the raw text.
+  }
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    // Legacy escaping such as %E9, or a bare percent sign.
+    return path;
   }
 }
 
@@ -220,7 +228,7 @@ export function rankProspects(gap: readonly GapRow[], rules: Readonly<Record<str
 
 function csvCell(value: string | number | boolean | undefined): string {
   const text = value === undefined ? "" : String(value);
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 export const PROSPECT_COLUMNS = [
@@ -249,6 +257,57 @@ export function prospectsCsv(prospects: readonly Prospect[]): string {
         .join(","),
     );
   return `${[PROSPECT_COLUMNS.join(","), ...rows].join("\n")}\n`;
+}
+
+/** Reads CSV text into rows of cells. A quoted cell may hold commas, doubled quotes and line breaks. */
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else cell += ch;
+  }
+  if (cell || row.length) rows.push([...row, cell]);
+  return rows.filter((cells) => cells.some(Boolean));
+}
+
+/** Columns of the work queue that the tooling writes; the rest are filled in by hand. */
+const GENERATED_COLUMNS = PROSPECT_COLUMNS.indexOf("status");
+
+/**
+ * A fresh work queue with the hand-filled columns (status, date, live_url, notes) carried over
+ * from the previous file, matched by domain.
+ */
+export function keepHandFilledColumns(fresh: string, previous: string): string {
+  const domain = PROSPECT_COLUMNS.indexOf("domain");
+  const filled = new Map<string, string[]>();
+  for (const cells of parseCsv(previous).slice(1)) {
+    const kept = PROSPECT_COLUMNS.slice(GENERATED_COLUMNS).map((_, index) => cells[GENERATED_COLUMNS + index] ?? "");
+    if (kept.some(Boolean)) filled.set(cells[domain], kept);
+  }
+  const rows = parseCsv(fresh).map((cells, index) => {
+    const kept = index === 0 ? undefined : filled.get(cells[domain]);
+    return (kept ? [...cells.slice(0, GENERATED_COLUMNS), ...kept] : cells).map(csvCell).join(",");
+  });
+  return `${rows.join("\n")}\n`;
 }
 
 /** CAN-SPAM footer from docs/BACKLINK_OUTREACH_DRAFTS.md. Goes under every outreach email. */

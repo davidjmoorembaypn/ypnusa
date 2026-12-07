@@ -18,6 +18,8 @@ import {
   countyDataPitch,
   findLinkTo,
   judgeReferringDomains,
+  keepHandFilledColumns,
+  parseCsv,
   prospectsCsv,
   rankProspects,
   type BacklinkRow,
@@ -67,52 +69,13 @@ function prospects() {
   const ranked = rankProspects(gap, rules);
   const out = join(DIR, "prospects.csv");
   // Keep the hand-filled columns (status, date, live_url, notes) for rows already in the file.
-  const done = new Map<string, string[]>();
-  if (existsSync(out)) {
-    for (const line of readFileSync(out, "utf8").split("\n").slice(1)) {
-      const cells = parseCsvLine(line);
-      if (cells.length >= 13 && cells.slice(9, 13).some(Boolean)) done.set(cells[1], cells.slice(9, 13));
-    }
-  }
-  const csv = prospectsCsv(ranked)
-    .split("\n")
-    .map((line, index) => {
-      if (index === 0 || !line) return line;
-      const kept = done.get(parseCsvLine(line)[1]);
-      return kept ? [...parseCsvLine(line).slice(0, 9), ...kept].map(csvCell).join(",") : line;
-    })
-    .join("\n");
+  const fresh = prospectsCsv(ranked);
+  const csv = existsSync(out) ? keepHandFilledColumns(fresh, readFileSync(out, "utf8")) : fresh;
   writeFileSync(out, csv);
   const byTier = new Map<string, number>();
   for (const p of ranked) byTier.set(p.tier, (byTier.get(p.tier) ?? 0) + 1);
   console.log(`${gap.length} gap domains (snapshot ${date}): ${[...byTier].map(([tier, n]) => `${tier} ${n}`).join(", ")}`);
   console.log("Wrote ops/backlinks/prospects.csv (skips left out).");
-}
-
-function csvCell(text: string): string {
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-function parseCsvLine(line: string): string[] {
-  const cells: string[] = [];
-  let cell = "";
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (quoted) {
-      if (ch === '"' && line[i + 1] === '"') {
-        cell += '"';
-        i++;
-      } else if (ch === '"') quoted = false;
-      else cell += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ",") {
-      cells.push(cell);
-      cell = "";
-    } else cell += ch;
-  }
-  cells.push(cell);
-  return cells;
 }
 
 function pitches() {
@@ -146,10 +109,9 @@ function pitches() {
 }
 
 async function check() {
-  const lines = readFileSync(join(DIR, "placements.csv"), "utf8").split("\n").slice(1).filter(Boolean);
+  const lines = parseCsv(readFileSync(join(DIR, "placements.csv"), "utf8")).slice(1);
   let missing = 0;
-  for (const line of lines) {
-    const [source] = parseCsvLine(line);
+  for (const [source] of lines) {
     let status = "";
     try {
       const response = await fetch(source, {

@@ -191,19 +191,20 @@ export interface DispatchResult {
 
 /** One pass over the queue. Never throws for a single item; each item records why it waited. */
 export async function dispatchCerebroMessages(now = new Date(), send: typeof sendEmail = sendEmail): Promise<DispatchResult> {
-  const db = readDb();
-  const leads = new Map(db.borrowerLeads.map((lead) => [lead.id, lead]));
+  const listedActions = readDb().cerebroActions;
   const result: DispatchResult = { sent: 0, held: 0, toOfficer: 0 };
   const stamp = now.toISOString();
 
-  for (const listed of db.cerebroActions) {
+  for (const listed of listedActions) {
     if (result.sent >= MAX_SENDS_PER_PASS) break;
     // A pass can take a while (one email at a time), so decide on the record as it is now: the
-    // officer may have dismissed or edited it since the pass began.
-    const action = readDb().cerebroActions.find((item) => item.id === listed.id);
+    // officer may have edited it, or the borrower may have opted out or booked a call.
+    const db = readDb();
+    const action = db.cerebroActions.find((item) => item.id === listed.id);
     if (!action) continue;
     const officer = officerFor(action.loId);
-    const decision = decideDispatch(action, leads.get(action.borrowerLeadId), officer, db, now);
+    const lead = db.borrowerLeads.find((item) => item.id === action.borrowerLeadId);
+    const decision = decideDispatch(action, lead, officer, db, now);
     if (decision.action === "skip") continue;
     if (decision.action === "hold") {
       if (action.status !== "held" || action.holdReason !== decision.reason) {

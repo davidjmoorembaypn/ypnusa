@@ -69,7 +69,7 @@ export function latestConsent(
   let latest: ConsentRecord | undefined;
   for (const record of db.consents) {
     if (record.borrowerLeadId !== borrowerLeadId || record.channel !== channel) continue;
-    if (!latest || record.at >= latest.at) latest = record;
+    if (!latest || (record.precedenceAt ?? record.at) >= (latest.precedenceAt ?? latest.at)) latest = record;
   }
   return latest;
 }
@@ -117,9 +117,17 @@ export function canContact(input: {
 export function recordConsent(input: Omit<ConsentRecord, "id" | "at"> & { at?: string }): ConsentRecord {
   const record: ConsentRecord = { id: generateId("consent"), at: input.at ?? new Date().toISOString(), ...input };
   writeDb((db) => {
-    db.consents.push(record);
+    appendDirectConsent(db, record);
   });
   return record;
+}
+
+/** Direct borrower choices outrank an earlier entry dated ahead of the server clock. */
+function appendDirectConsent(db: Pick<DbShape, "consents">, record: ConsentRecord): void {
+  const prior = latestConsent(db, record.borrowerLeadId, record.channel);
+  const priorOrder = prior?.precedenceAt ?? prior?.at;
+  if (priorOrder && priorOrder > record.at) record.precedenceAt = priorOrder;
+  db.consents.push(record);
 }
 
 /**
@@ -156,7 +164,7 @@ export function consentRecordsForCapture(input: {
   capture: ConsentCapture;
 }): ConsentRecord[] {
   if (!input.consented) return [];
-  const at = input.capture.at && !Number.isNaN(Date.parse(input.capture.at)) ? new Date(input.capture.at).toISOString() : new Date().toISOString();
+  const at = partnerConsentTime(input.capture.at, new Date());
   const channels = (input.capture.channels ?? DEFAULT_CAPTURE_CHANNELS).filter((channel) => {
     if (channel === "ai_voice") return false;
     return channel === "email" ? Boolean(input.email?.trim()) : Boolean(input.phone?.trim());
@@ -199,7 +207,7 @@ export function recordOptOutAllChannelsDurably(borrowerLeadId: string, source: s
 function pushOptOutAllChannels(db: DbShape, borrowerLeadId: string, source: string): void {
   const at = new Date().toISOString();
   for (const channel of ["sms", "call", "email", "ai_voice"] as const) {
-    db.consents.push({ id: generateId("consent"), borrowerLeadId, channel, granted: false, source, at });
+    appendDirectConsent(db, { id: generateId("consent"), borrowerLeadId, channel, granted: false, source, at });
   }
 }
 

@@ -793,6 +793,8 @@ export interface ConsentRecord {
   /** The exact consent wording the borrower saw, when there was one (encrypted at rest). */
   textShown?: string;
   at: string;
+  /** Ledger ordering for a direct choice after a clock-skewed entry. The event time stays in at. */
+  precedenceAt?: string;
 }
 
 /**

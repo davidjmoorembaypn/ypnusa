@@ -144,6 +144,24 @@ describe("Cerebro dispatch", () => {
     assert.match(stored(b.id).holdReason ?? "", /consent/);
   });
 
+  it("checks the next borrower's consent again after an earlier send", async () => {
+    const officer = addOfficer();
+    const first = queue(officer.id, addLead(officer.id, { email: "first@borrowermail.com" }));
+    const secondLead = addLead(officer.id, { email: "next@borrowermail.com" });
+    const second = queue(officer.id, secondLead);
+    const sent: string[] = [];
+
+    await dispatchCerebroMessages(noon, async (mail) => {
+      if (mail.replyTo === officer.email) sent.push(...[mail.to].flat());
+      if (mail.to === "first@borrowermail.com") recordOptOutAllChannels(secondLead, "test");
+      return { sent: true };
+    });
+
+    assert.deepEqual(sent, ["first@borrowermail.com"]);
+    assert.equal(stored(first.id).status, "sent");
+    assert.match(stored(second.id).holdReason ?? "", /opted out/);
+  });
+
   it("holds texts, refuses drafts with rates or a missing NMLS, and never sends prequal letters", async () => {
     const officer = addOfficer();
     const lead = addLead(officer.id);

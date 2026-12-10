@@ -19,6 +19,7 @@ import { NextStepBlock } from "@/components/next-step";
 import { MetroAreasMentioned } from "@/components/metro-area/metro-area-links";
 import { nextStepForCluster } from "@/lib/cta/next-steps";
 import { blogImageFor, blogBodyHtml } from "@/lib/blog-images";
+import { CostPerFundedLoanCalculator } from "@/components/cost-per-funded-loan-calculator";
 
 export function generateStaticParams() {
   return ALL_BLOG_POSTS.map((post) => ({ slug: post.slug }));
@@ -102,6 +103,10 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const related = getRelatedPosts(post.slug, 5);
   const byFounder = post.author === AUTHOR_NAME;
   const photo = blogImageFor(post.slug);
+  const body = blogBodyHtml(post.html, Boolean(photo));
+  const showLeadCalculator = post.slug === "mortgage-lead-channels-ranked-for-2026";
+  const firstTableEnd = showLeadCalculator ? /<\/table>\s*<\/figure>/.exec(body) : null;
+  const calculatorPosition = firstTableEnd ? firstTableEnd.index + firstTableEnd[0].length : body.length;
   // Home > Topics > Pillar > Post (the plan's trail); Home > Blog > Post when the post has no pillar.
   const crumbs = cluster
     ? topicTrail(cluster, post)
@@ -171,7 +176,11 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               />
             </figure>
           ) : null}
-          <div className={`mt-10 ${PROSE}`} dangerouslySetInnerHTML={{ __html: blogBodyHtml(post.html, Boolean(photo)) }} />
+          <div className={`mt-10 ${PROSE}`} dangerouslySetInnerHTML={{ __html: body.slice(0, calculatorPosition) }} />
+          {showLeadCalculator ? <CostPerFundedLoanCalculator /> : null}
+          {calculatorPosition < body.length ? (
+            <div className={PROSE} dangerouslySetInnerHTML={{ __html: body.slice(calculatorPosition) }} />
+          ) : null}
           {post.faq?.length ? (
             <section aria-labelledby="post-faq-heading" className="mt-12">
               <h2 id="post-faq-heading" className="text-2xl font-semibold tracking-tight text-slate-900">

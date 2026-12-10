@@ -3,7 +3,7 @@ import { INDEXABLE_POSTS, TOPIC_CLUSTERS } from "@/lib/seo/clusters";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { MLO_MARKETS } from "@/content/mlo-markets";
-import { REPORT_COUNTIES } from "@/content/market-report";
+import { REPORT_COUNTIES, countyReportPeriod } from "@/content/market-report";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
@@ -102,7 +102,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/research`, lastModified: MARKET_REPORT_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     ...REPORT_COUNTIES.map((county) => ({
       url: `${origin}/research/${county.slug}`,
-      lastModified: MARKET_REPORT_LAST_MODIFIED,
+      lastModified: new Date(countyReportPeriod(county).fetchedOn),
       changeFrequency: "monthly" as const,
       priority: 0.7,
     })),
@@ -125,6 +125,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/blog`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "weekly", priority: 0.7 },
     { url: `${origin}/mortgage-loans`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/embed`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${origin}/tools`, lastModified: new Date("2026-12-10"), changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/tools/loan-officer-income-calculator`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/tools/equity`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}/tools/gbp-optimizer`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },

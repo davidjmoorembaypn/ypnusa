@@ -3,8 +3,9 @@
  *
  * Source: CFPB / FFIEC HMDA Data Browser aggregations API
  * (https://ffiec.cfpb.gov/v2/data-browser-api/view/aggregations), originated loans only
- * (actions_taken=1), fetched 2026-11-16. Raw responses are kept in the project files under
- * ypnus/hmda/. Dollar sums are HMDA public loan amounts, which HMDA reports rounded to the
+ * (actions_taken=1), fetched 2026-11-16. The 2025 county update uses the same
+ * filter on Data Browser CSVs for Fresno (06019) and Tulare (06107), fetched
+ * 2026-12-10. Dollar sums are HMDA public loan amounts, which HMDA reports rounded to the
  * midpoint of a $10,000 band, so totals are close approximations, not exact sums.
  *
  * To add a year or a county: query the three aggregations below for that county and year,
@@ -39,7 +40,7 @@ export interface ReportCounty {
   stateCode: string;
   /** Larger cities in the county, for copy only. */
   cities: readonly string[];
-  years: Record<ReportYear, CountyYear>;
+  years: Record<ReportYear, CountyYear> & { 2025?: CountyYear };
 }
 
 export const REPORT_YEARS = [2023, 2024] as const;
@@ -48,6 +49,7 @@ export const LATEST_YEAR: ReportYear = 2024;
 export const PREVIOUS_YEAR: ReportYear = 2023;
 export const REPORT_REGION = "California's Central Valley";
 export const DATA_FETCHED_ON = "2026-11-16";
+export const UPDATE_FETCHED_ON = "2026-12-10";
 export const HMDA_SOURCE_URL = "https://ffiec.cfpb.gov/data-browser/";
 
 const cs = (count: number, sum: number): CountSum => ({ count, sum });
@@ -60,6 +62,17 @@ export const REPORT_COUNTIES: readonly ReportCounty[] = [
     stateCode: "CA",
     cities: ["Fresno", "Clovis", "Reedley", "Sanger"],
     years: {
+      2025: {
+        total: cs(14101, 4581215000),
+        loanTypes: { conventional: cs(10564, 3231850000), fha: cs(2724, 992980000), va: cs(796, 351910000), usda: cs(17, 4475000) },
+        purposes: {
+          purchase: cs(7460, 2930590000),
+          homeImprovement: cs(1155, 121525000),
+          refinance: cs(1538, 673430000),
+          cashOutRefinance: cs(2557, 685235000),
+          other: cs(1379, 145565000),
+        },
+      },
       2024: {
         total: cs(13027, 4.030225e9),
         loanTypes: { conventional: cs(9728, 2.79369e9), fha: cs(2580, 9.256e8), va: cs(708, 3.0745e8), usda: cs(11, 3485000) },
@@ -277,6 +290,17 @@ export const REPORT_COUNTIES: readonly ReportCounty[] = [
     stateCode: "CA",
     cities: ["Visalia", "Tulare", "Porterville", "Dinuba"],
     years: {
+      2025: {
+        total: cs(6843, 1954005000),
+        loanTypes: { conventional: cs(4365, 1050525000), fha: cs(2013, 715065000), va: cs(457, 185955000), usda: cs(8, 2460000) },
+        purposes: {
+          purchase: cs(3845, 1288345000),
+          homeImprovement: cs(366, 36530000),
+          refinance: cs(685, 261575000),
+          cashOutRefinance: cs(1307, 311095000),
+          other: cs(640, 56460000),
+        },
+      },
       2024: {
         total: cs(5725, 1.552765e9),
         loanTypes: { conventional: cs(3795, 8.81275e8), fha: cs(1567, 5.30545e8), va: cs(357, 1.39315e8), usda: cs(6, 1630000) },
@@ -372,22 +396,36 @@ export function regionTotals(year: ReportYear): CountyYear {
  * Plain-English takeaways for loan officers, computed only from the county's own numbers.
  * Kept factual: each line states a number from HMDA and nothing about rates or outcomes.
  */
+export function countyReportPeriod(county: ReportCounty) {
+  return county.years[2025]
+    ? { year: 2025, previousYear: LATEST_YEAR, now: county.years[2025], before: county.years[LATEST_YEAR], fetchedOn: UPDATE_FETCHED_ON }
+    : { year: LATEST_YEAR, previousYear: PREVIOUS_YEAR, now: county.years[LATEST_YEAR], before: county.years[PREVIOUS_YEAR], fetchedOn: DATA_FETCHED_ON };
+}
+
+export function countyLoanPurposeTrend(county: ReportCounty) {
+  const { year, previousYear, now, before } = countyReportPeriod(county);
+  return [{ year: previousYear, loans: before }, { year, loans: now }].map(({ year, loans }) => ({
+    year,
+    purchase: loans.purposes.purchase.count,
+    refinance: loans.purposes.refinance.count + loans.purposes.cashOutRefinance.count,
+  }));
+}
+
 export function countyTakeaways(county: ReportCounty): string[] {
-  const now = county.years[LATEST_YEAR];
-  const before = county.years[PREVIOUS_YEAR];
+  const { year, previousYear, now, before } = countyReportPeriod(county);
   const lines: string[] = [];
 
   const totalChange = percentChange(before.total.count, now.total.count);
   if (totalChange !== null) {
     lines.push(
-      `${formatCount(now.total.count)} home loans were originated in ${county.name} in ${LATEST_YEAR}, ${
+      `${formatCount(now.total.count)} home loans were originated in ${county.name} in ${year}, ${
         totalChange >= 0 ? "up" : "down"
-      } ${Math.abs(totalChange)}% from ${formatCount(before.total.count)} in ${PREVIOUS_YEAR}.`,
+      } ${Math.abs(totalChange)}% from ${formatCount(before.total.count)} in ${previousYear}.`,
     );
   }
 
   const purchaseShare = sharePercent(now.purposes.purchase.count, now.total.count);
-  lines.push(`Home purchases made up ${purchaseShare}% of originated loans in ${LATEST_YEAR}.`);
+  lines.push(`Home purchases made up ${purchaseShare}% of originated loans in ${year}.`);
 
   const govCount = now.loanTypes.fha.count + now.loanTypes.va.count + now.loanTypes.usda.count;
   lines.push(

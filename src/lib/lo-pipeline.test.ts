@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PIPELINE_DEFAULTS, buildPipelinePlan, parseAmount } from "./lo-pipeline";
+import { PIPELINE_DEFAULTS, buildPipelinePlan, costPerFundedLoan, parseAmount } from "./lo-pipeline";
+
+test("estimates cost per funded loan from lead cost and a percent close rate", () => {
+  assert.equal(costPerFundedLoan(40, 5), 800);
+  assert.equal(costPerFundedLoan(0, 20), 0);
+  assert.equal(costPerFundedLoan(40, 0), null);
+  assert.equal(costPerFundedLoan(40, 101), null);
+  assert.equal(costPerFundedLoan(Number.NaN, 5), null);
+});
 
 test("works the default example through", () => {
   const plan = buildPipelinePlan(PIPELINE_DEFAULTS);

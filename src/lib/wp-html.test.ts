@@ -5,6 +5,18 @@ import path from "node:path";
 import mediaManifest from "@/content/wp-import/media-manifest.json";
 import { enforceSingleH1, needsFullPageLoad, normalizeWpHref, normalizeWpHtml, prepareWpHtml, tidyAutoLinks } from "./wp-html";
 
+test("legacy ZIP check buttons go directly to demand and preserve explicit claim links", () => {
+  const html = normalizeWpHtml(
+    '<a href="/">Home</a><a href="/"><strong>Check my ZIP</strong></a>' +
+    '<a href="https://ypnus.com/check-zip.html?utm_source=guide">Check Territory Availability</a>' +
+    '<a href="/claim-territory?zip=93720">Claim my ZIP</a>',
+  );
+  assert.match(html, /href="\/"\>Home/);
+  assert.match(html, /href="\/check-zip"><strong>Check my ZIP code/);
+  assert.match(html, /href="\/check-zip">Check Territory Availability/);
+  assert.match(html, /href="\/claim-territory\?zip=93720">Claim my ZIP code/);
+});
+
 test("same-site hrefs lose trailing slashes and absolute ypnus.com hosts", () => {
   assert.equal(normalizeWpHref("/vs/bonzo/"), "/vs/bonzo");
   assert.equal(normalizeWpHref("/features/"), "/features");
@@ -145,7 +157,7 @@ test("replaces old file-name link text in imported posts with words", () => {
   assert.match(out, />whether your ZIP code is open<\/a>/);
   assert.match(out, />create your free account<\/a>/);
   assert.doesNotMatch(out, /\.html<\/a>/);
-  assert.match(out, /href="\/claim-territory"/);
+  assert.match(out, /href="\/check-zip"/);
 });
 
 test("campaign tags come off internal links, other parameters stay", () => {

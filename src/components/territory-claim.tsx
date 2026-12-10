@@ -193,6 +193,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
       if (data.available) syncZipToPageUrl(data.zip);
       publishZipStatus({ zip: data.zip, available: data.available, city: data.city, state: data.state });
       track("zip_check", { zip: data.zip, available: data.available, source });
+      trackFunnel("zip_check_completed", { source, path: window.location.pathname, available: data.available });
       if (!data.available) void loadNeighbors(data.zip);
       void enrichWithIntelligence(data.zip, data.available, data.demand?.total ?? undefined);
     } catch {

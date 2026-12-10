@@ -6,6 +6,7 @@ describe("funnel events", () => {
   it("lists the funnel in order", () => {
     assert.deepEqual([...FUNNEL_EVENTS], [
       "landing_view",
+      "zip_check_completed",
       "site_preview_open",
       "signup_started",
       "signup_complete",

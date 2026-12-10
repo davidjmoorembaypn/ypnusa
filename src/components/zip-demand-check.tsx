@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { track } from "@/lib/track";
+import { trackFunnel } from "@/lib/funnel-events";
 import { ZipInput } from "@/components/zip-input";
 import { isCompleteZip } from "@/lib/zip-session";
 import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
@@ -62,6 +63,9 @@ export function ZipDemandCheck() {
         return;
       }
       track("check_zip_result", { available: Boolean(data.available) });
+      if (data.valid === true) {
+        trackFunnel("zip_check_completed", { source: "zip_demand", path: window.location.pathname, available: data.available });
+      }
       setState({ kind: "result", data });
     } catch {
       setState({ kind: "error", message: "We could not check that ZIP code. Please try again." });

@@ -72,3 +72,10 @@ export function parseAmount(raw: string): number {
   if (cleaned === "") return Number.NaN;
   return Number(cleaned);
 }
+
+/** Estimated acquisition spend per funded loan using the lead source's own cost and close rate. */
+export function costPerFundedLoan(costPerLead: number, closeRatePct: number): number | null {
+  if (!Number.isFinite(costPerLead) || costPerLead < 0 || closeRatePct <= 0 || closeRatePct > 100) return null;
+  const result = costPerLead / (closeRatePct / 100);
+  return Number.isFinite(result) ? result : null;
+}

@@ -16,6 +16,8 @@ import {
   REPORT_COUNTIES,
   REPORT_REGION,
   averageLoan,
+  countyLoanPurposeTrend,
+  countyReportPeriod,
   countyTakeaways,
   formatChange,
   formatCount,
@@ -31,19 +33,24 @@ import {
 
 export const REPORT_HUB_PATH = "/research";
 export const reportCountyPath = (county: ReportCounty) => `${REPORT_HUB_PATH}/${county.slug}`;
+const REGION_PERIOD: { year: number; previousYear: number; fetchedOn: string } = {
+  year: LATEST_YEAR,
+  previousYear: PREVIOUS_YEAR,
+  fetchedOn: DATA_FETCHED_ON,
+};
 
 export const REPORT_HUB_TITLE = `Central Valley Mortgage Market Report ${LATEST_YEAR} for Loan Officers | YPN USA`;
 export const REPORT_HUB_DESCRIPTION = `How many home loans were made in ${REPORT_REGION} in ${LATEST_YEAR}? County-by-county HMDA data for loan officers: originations, FHA and VA share, purchase vs refinance, and change since ${PREVIOUS_YEAR}.`;
 
 export function countyTitle(county: ReportCounty) {
-  return `${county.name}, ${county.stateCode} Mortgage Market Report ${LATEST_YEAR} | YPN USA`;
+  return `${county.name}, ${county.stateCode} Mortgage Market Report ${countyReportPeriod(county).year} | YPN USA`;
 }
 export function countyDescription(county: ReportCounty) {
-  const now = county.years[LATEST_YEAR].total.count;
-  const change = percentChange(county.years[PREVIOUS_YEAR].total.count, now);
-  return `${formatCount(now)} home loans were originated in ${county.name} in ${LATEST_YEAR} (${formatChange(
+  const { year, previousYear, now, before } = countyReportPeriod(county);
+  const change = percentChange(before.total.count, now.total.count);
+  return `${formatCount(now.total.count)} home loans were originated in ${county.name} in ${year} (${formatChange(
     change,
-  )} vs ${PREVIOUS_YEAR}). FHA, VA, purchase and refinance numbers from public HMDA data, for loan officers.`;
+  )} vs ${previousYear}). FHA, VA, purchase and refinance numbers from public HMDA data, for loan officers.`;
 }
 
 const TYPE_ROWS: Array<[keyof CountyYear["loanTypes"], string]> = [
@@ -60,7 +67,7 @@ const PURPOSE_ROWS: Array<[keyof CountyYear["purposes"], string]> = [
   ["other", "Other purpose"],
 ];
 
-function datasetJsonLd(url: string, name: string, description: string, spatial: string) {
+function datasetJsonLd(url: string, name: string, description: string, spatial: string, period = REGION_PERIOD) {
   return {
     "@context": "https://schema.org",
     "@type": "Dataset",
@@ -71,9 +78,9 @@ function datasetJsonLd(url: string, name: string, description: string, spatial: 
     creator: { "@id": ORGANIZATION_ID },
     publisher: { "@id": ORGANIZATION_ID },
     isBasedOn: HMDA_SOURCE_URL,
-    temporalCoverage: `${PREVIOUS_YEAR}/${LATEST_YEAR}`,
+    temporalCoverage: `${period.previousYear}/${period.year}`,
     spatialCoverage: { "@type": "Place", name: spatial },
-    dateModified: DATA_FETCHED_ON,
+    dateModified: period.fetchedOn,
     isAccessibleForFree: true,
     variableMeasured: ["Originated home loans", "Loan amount", "Loan type", "Loan purpose"],
   };
@@ -95,12 +102,16 @@ function CompareTable<K extends string>({
   now,
   before,
   total,
+  year,
+  previousYear,
 }: {
   caption: string;
   rows: Array<[K, string]>;
   now: Record<K, CountSum>;
   before: Record<K, CountSum>;
   total: number;
+  year: number;
+  previousYear: number;
 }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-slate-200">
@@ -109,11 +120,11 @@ function CompareTable<K extends string>({
         <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-600">
           <tr>
             <th scope="col" className="px-4 py-2">Type</th>
-            <th scope="col" className="px-4 py-2 text-right">Loans {LATEST_YEAR}</th>
+            <th scope="col" className="px-4 py-2 text-right">Loans {year}</th>
             <th scope="col" className="px-4 py-2 text-right">Share</th>
-            <th scope="col" className="px-4 py-2 text-right">Loans {PREVIOUS_YEAR}</th>
+            <th scope="col" className="px-4 py-2 text-right">Loans {previousYear}</th>
             <th scope="col" className="px-4 py-2 text-right">Change</th>
-            <th scope="col" className="px-4 py-2 text-right">Avg loan {LATEST_YEAR}</th>
+            <th scope="col" className="px-4 py-2 text-right">Avg loan {year}</th>
           </tr>
         </thead>
         <tbody>
@@ -133,20 +144,54 @@ function CompareTable<K extends string>({
   );
 }
 
+function LoanPurposeTrend({ county }: { county: ReportCounty }) {
+  const trend = countyLoanPurposeTrend(county);
+  const scale = Math.max(1, ...trend.flatMap(({ purchase, refinance }) => [purchase, refinance]));
+  const csvUrl = `${reportCountyPath(county)}/originations.csv`;
+  return (
+    <figure className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+      <figcaption>
+        <h2 className="text-2xl font-semibold text-[#13254a]">Purchase vs. refinance originations</h2>
+        <p className="mt-1 text-sm text-slate-600">HMDA loan counts. Refinances include cash-out refinances.</p>
+      </figcaption>
+      <div className="mt-6 grid gap-6 sm:grid-cols-2">
+        {trend.map(({ year, purchase, refinance }) => (
+          <div key={year}>
+            <h3 className="font-semibold text-[#13254a]">{year}</h3>
+            <dl className="mt-2 space-y-3 text-sm">
+              <div>
+                <div className="flex justify-between gap-3"><dt>Home purchase</dt><dd className="font-semibold">{formatCount(purchase)}</dd></div>
+                <div aria-hidden="true" className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-violet-700" style={{ width: `${purchase / scale * 100}%` }} /></div>
+              </div>
+              <div>
+                <div className="flex justify-between gap-3"><dt>Refinance</dt><dd className="font-semibold">{formatCount(refinance)}</dd></div>
+                <div aria-hidden="true" className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-teal-700" style={{ width: `${refinance / scale * 100}%` }} /></div>
+              </div>
+            </dl>
+          </div>
+        ))}
+      </div>
+      <a href={csvUrl} download className="mt-5 inline-flex min-h-11 items-center font-semibold text-violet-800 underline underline-offset-4">
+        Download origination counts (CSV)
+      </a>
+    </figure>
+  );
+}
+
 /**
  * Ready-to-paste credit lines for one report page. The text is fixed: it names the page, the
  * year and the public source, and makes no claim beyond "analysis of HMDA data".
  */
-export function marketReportCitations(name: string, url: string): { text: string; html: string } {
-  const title = `${name} Mortgage Market Report ${LATEST_YEAR}`;
+export function marketReportCitations(name: string, url: string, period = REGION_PERIOD): { text: string; html: string } {
+  const title = `${name} Mortgage Market Report ${period.year}`;
   return {
-    text: `YPN USA. "${title}." Analysis of public Home Mortgage Disclosure Act (HMDA) data, ${PREVIOUS_YEAR}-${LATEST_YEAR}. ${url}`,
+    text: `YPN USA. "${title}." Analysis of public Home Mortgage Disclosure Act (HMDA) data, ${period.previousYear}-${period.year}. ${url}`,
     html: `<a href="${url}">${title}</a>, YPN USA analysis of public HMDA data.`,
   };
 }
 
-function Methodology({ name, url }: { name: string; url: string }) {
-  const citations = marketReportCitations(name, url);
+function Methodology({ name, url, period = REGION_PERIOD }: { name: string; url: string; period?: typeof REGION_PERIOD }) {
+  const citations = marketReportCitations(name, url, period);
   return (
     <section className="border-t border-slate-200 bg-slate-50 py-12">
       <div className="mx-auto w-full max-w-4xl px-4 text-sm leading-relaxed text-slate-700 sm:px-6">
@@ -156,8 +201,8 @@ function Methodology({ name, url }: { name: string; url: string }) {
           <a href={HMDA_SOURCE_URL} className="font-semibold text-[#13254a] underline" rel="noopener">
             HMDA Data Browser
           </a>
-          . They count loans that lenders reported as originated in each county for calendar years {PREVIOUS_YEAR} and {LATEST_YEAR},
-          across all reporting lenders. Data retrieved {DATA_FETCHED_ON}.
+          . They count loans that lenders reported as originated in each county for calendar years {period.previousYear} and {period.year},
+          across all reporting lenders. The latest year shown was retrieved {period.fetchedOn}.
         </p>
         <p className="mt-3">
           HMDA reports loan amounts rounded to the middle of a $10,000 range, so dollar totals and averages are close approximations.
@@ -306,8 +351,8 @@ export function MarketReportHub({ origin = MARKETING_SITE_URL }: { origin?: stri
 
 export function MarketReportCounty({ county, origin = MARKETING_SITE_URL }: { county: ReportCounty; origin?: string }) {
   const url = `${origin}${reportCountyPath(county)}`;
-  const now = county.years[LATEST_YEAR];
-  const before = county.years[PREVIOUS_YEAR];
+  const period = countyReportPeriod(county);
+  const { year, previousYear, now, before } = period;
   const crumbs: BreadcrumbItem[] = homeTrail(
     { name: "Market report", href: REPORT_HUB_PATH },
     { name: county.name, href: reportCountyPath(county) },
@@ -323,7 +368,7 @@ export function MarketReportCounty({ county, origin = MARKETING_SITE_URL }: { co
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: jsonLdScript(
-              datasetJsonLd(url, `${county.name}, ${county.stateCode} mortgage originations ${PREVIOUS_YEAR}-${LATEST_YEAR}`, countyDescription(county), `${county.name}, ${county.stateCode}`),
+              datasetJsonLd(url, `${county.name}, ${county.stateCode} mortgage originations ${previousYear}-${year}`, countyDescription(county), `${county.name}, ${county.stateCode}`, period),
             ),
           }}
         />
@@ -332,13 +377,13 @@ export function MarketReportCounty({ county, origin = MARKETING_SITE_URL }: { co
             <Breadcrumbs items={crumbs} tone="light" />
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.25em] text-amber-800">Loan Officer Market Report</p>
             <h1 className="mt-3 text-balance text-4xl font-semibold leading-tight text-[#13254a] lg:text-5xl">
-              {county.name}, {county.stateCode} mortgage market, {LATEST_YEAR}
+              {county.name}, {county.stateCode} mortgage market, {year}
             </h1>
             <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-700">
               Home loans originated in {county.name} ({county.cities.join(", ")}), from public HMDA data.
             </p>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Stat label={`Loans ${LATEST_YEAR}`} value={formatCount(now.total.count)} note={`${formatChange(percentChange(before.total.count, now.total.count))} vs ${PREVIOUS_YEAR}`} />
+              <Stat label={`Loans ${year}`} value={formatCount(now.total.count)} note={`${formatChange(percentChange(before.total.count, now.total.count))} vs ${previousYear}`} />
               <Stat label="Loan volume" value={`about ${formatDollarsCompact(now.total.sum)}`} />
               <Stat label="Home purchase share" value={`${sharePercent(now.purposes.purchase.count, now.total.count)}%`} />
               <Stat label="Avg purchase loan" value={formatDollars(averageLoan(now.purposes.purchase))} />
@@ -361,8 +406,9 @@ export function MarketReportCounty({ county, origin = MARKETING_SITE_URL }: { co
 
         <section className="pb-12">
           <div className="mx-auto w-full max-w-5xl space-y-8 px-4 sm:px-6">
-            <CompareTable caption="By loan type" rows={TYPE_ROWS} now={now.loanTypes} before={before.loanTypes} total={now.total.count} />
-            <CompareTable caption="By loan purpose" rows={PURPOSE_ROWS} now={now.purposes} before={before.purposes} total={now.total.count} />
+            {county.years[2025] ? <LoanPurposeTrend county={county} /> : null}
+            <CompareTable caption="By loan type" rows={TYPE_ROWS} now={now.loanTypes} before={before.loanTypes} total={now.total.count} year={year} previousYear={previousYear} />
+            <CompareTable caption="By loan purpose" rows={PURPOSE_ROWS} now={now.purposes} before={before.purposes} total={now.total.count} year={year} previousYear={previousYear} />
           </div>
         </section>
 
@@ -414,7 +460,7 @@ export function MarketReportCounty({ county, origin = MARKETING_SITE_URL }: { co
           </div>
         </section>
 
-        <Methodology name={`${county.name}, ${county.stateCode}`} url={url} />
+        <Methodology name={`${county.name}, ${county.stateCode}`} url={url} period={period} />
         <div className="mx-auto w-full max-w-4xl px-4 pb-12 sm:px-6">
           <AuthorReviewerCard path={`/research/${county.slug}`} pageName={countyTitle(county)} />
         </div>

@@ -17,7 +17,7 @@ const NAV: Array<{ href: string; label: string; internal?: boolean }> = [
   { href: "/teams", label: "Teams", internal: true },
   { href: "/about", label: "About", internal: true },
   { href: "/blog", label: "Blog", internal: true },
-  { href: "/tools", label: "Free Tools", internal: true },
+  { href: "/tools/loan-officers", label: "Free Tools", internal: true },
 ];
 
 /**

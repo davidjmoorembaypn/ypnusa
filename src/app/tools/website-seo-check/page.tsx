@@ -72,7 +72,7 @@ export default function WebsiteSeoCheckToolPage() {
         </nav>
         <header className="mx-auto max-w-3xl py-12 text-center sm:py-14">
           <Breadcrumbs
-            items={homeTrail({ name: "Free tools", href: "/tools" }, { name: "Website SEO Checker", href: PATH })}
+            items={homeTrail({ name: "Free tools", href: "/tools/loan-officers" }, { name: "Website SEO Checker", href: PATH })}
             className="mb-6 flex justify-center"
           />
           <p className="text-xs font-bold uppercase tracking-[.24em] text-violet-300">Free tool for loan officers</p>

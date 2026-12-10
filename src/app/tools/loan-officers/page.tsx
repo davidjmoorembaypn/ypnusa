@@ -8,7 +8,7 @@ import { marketingMetadata } from "@/lib/seo";
 export const metadata = marketingMetadata({
   title: "Free Mortgage Marketing Tools for Loan Officers",
   description: "Check mortgage demand in your ZIP code, calculate how many loans you need to close, and improve your Google Business Profile with YPN USA’s free tools.",
-  path: "/tools",
+  path: "/tools/loan-officers",
 });
 
 const tools = [
@@ -38,7 +38,7 @@ export default function FreeToolsPage() {
       <SiteHeader />
       <main id="main-content" className="flex-1">
         <section className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 sm:py-20">
-          <Breadcrumbs items={homeTrail({ name: "Free tools", href: "/tools" })} />
+          <Breadcrumbs items={homeTrail({ name: "Free tools", href: "/tools/loan-officers" })} />
           <h1 className="mt-6 max-w-3xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
             Free mortgage marketing tools for loan officers
           </h1>

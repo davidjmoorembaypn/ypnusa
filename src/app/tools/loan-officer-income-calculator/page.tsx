@@ -62,7 +62,7 @@ export default function LoanOfficerIncomeCalculatorPage() {
         <section className="relative isolate overflow-hidden">
           <div className="ypn-aurora pointer-events-none absolute inset-0" aria-hidden />
           <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-            <Breadcrumbs items={homeTrail({ name: "Free tools", href: "/tools" }, { name: "Loan officer income calculator", href: PATH })} />
+            <Breadcrumbs items={homeTrail({ name: "Free tools", href: "/tools/loan-officers" }, { name: "Loan officer income calculator", href: PATH })} />
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.25em] text-violet-300">Free tool for loan officers</p>
             <h1 className="mt-3 max-w-3xl text-balance text-4xl font-semibold leading-[1.08] lg:text-5xl">
               How many loans and leads do you need to hit your income goal?

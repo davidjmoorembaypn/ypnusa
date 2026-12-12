@@ -1,4 +1,5 @@
 import { landingPageType } from "@/lib/funnel-events";
+import { siteAssistantFor } from "@/lib/site-assistant";
 
 /**
  * WebMCP: the same public tools /api/mcp offers, registered in the page for an AI agent built into the
@@ -53,10 +54,14 @@ interface SiteMcpTool {
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** Public marketing pages only: never the dashboard, admin, billing or a borrower-facing page. */
+/**
+ * Public pages written for loan officers only. Never the signed-in app (dashboard, admin, billing), and
+ * never a page written for home buyers (/zip/..., /mortgage-loans, /tools: see src/lib/site-assistant.ts),
+ * because these tools are about a loan officer claiming a ZIP code.
+ */
 export function shouldOfferWebMcpTools(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
-  return landingPageType(pathname) !== null;
+  return landingPageType(pathname) !== null && siteAssistantFor(pathname)?.audience === "loan_officer";
 }
 
 /** `document.modelContext` when this browser has it, otherwise null. */

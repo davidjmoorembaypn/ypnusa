@@ -61,11 +61,18 @@ describe("WebMCP tools in the page", async () => {
     };
   }
 
-  it("is offered on public pages only", () => {
+  it("is offered on public loan officer pages only", () => {
     assert.equal(webmcp.shouldOfferWebMcpTools("/"), true);
     assert.equal(webmcp.shouldOfferWebMcpTools("/pricing"), true);
     assert.equal(webmcp.shouldOfferWebMcpTools("/dashboard"), false);
     assert.equal(webmcp.shouldOfferWebMcpTools("/admin/anything"), false);
+    assert.equal(webmcp.shouldOfferWebMcpTools("/lo/jane-doe"), false);
+    // Pages written for home buyers.
+    assert.equal(webmcp.shouldOfferWebMcpTools("/zip/93618"), false);
+    assert.equal(webmcp.shouldOfferWebMcpTools("/mortgage-loans"), false);
+    assert.equal(webmcp.shouldOfferWebMcpTools("/mortgage-broker/fresno-ca"), false);
+    assert.equal(webmcp.shouldOfferWebMcpTools("/tools/anything"), false);
+    assert.equal(webmcp.shouldOfferWebMcpTools("/check-zip"), true);
     assert.equal(webmcp.shouldOfferWebMcpTools(null), false);
   });
 

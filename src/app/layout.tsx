@@ -10,6 +10,7 @@ import { FunnelPageEvents } from "@/components/analytics/funnel-page-events";
 import { ClarityTag } from "@/components/analytics/clarity-tag";
 import { normalizeClarityId } from "@/lib/clarity";
 import { SiteAssistant } from "@/components/assistant/site-assistant";
+import { WebMcpTools } from "@/components/agents/webmcp-tools";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -123,6 +124,7 @@ export default function RootLayout({
           </>
         ) : null}
         <FunnelPageEvents />
+        <WebMcpTools />
         {CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null}
         {children}
         <SiteAssistant />

@@ -27,6 +27,16 @@ A ZIP code locks only at the first payment on a paid plan. A free account or a t
 
 Not available here: a loan officer's own dashboard Cerebro (their leads, drafts and settings). That needs a signed-in account, and this endpoint has no per-officer sign-in. Adding it means building OAuth for MCP clients; see "Not built yet".
 
+## The same tools inside the page (WebMCP)
+
+On public marketing pages the site also offers four of these tools to an AI agent built into the visitor's browser, through [WebMCP](https://webmachinelearning.github.io/webmcp/) (`document.modelContext`): `check_zip_availability`, `find_nearby_open_zips`, `get_zip_lock_info` and `get_cerebro_overview`. Code: `src/lib/webmcp/site-tools.ts` and `src/components/agents/webmcp-tools.tsx` (mounted in `src/app/layout.tsx`).
+
+- **Nothing is defined twice.** The page reads the tool list from `/api/mcp` (`tools/list`) and passes each call to it (`tools/call`), so the names, descriptions, answers and limits are this server's. Changing a tool here changes it in the page.
+- **Read-only and public.** No cookies are sent, only the arguments a tool declares are passed on, and there is no checkout, sign-up or account tool. `ask_cerebro` is left out: each call runs the assistant, and the page already has the Cerebro chat.
+- **Where:** the same public pages as the `landing_view` funnel event. Never the dashboard, admin, billing or a borrower-facing page.
+- **Does nothing elsewhere.** A browser without `document.modelContext` is untouched. If `MCP_BEARER_TOKEN` is set, the page cannot read the tool list and registers nothing.
+- **It is a draft.** WebMCP is a Community Group draft (10 December 2026), not a web standard, and may change. As of 11 December 2026 this was tested against the draft's rules with a stand-in for the browser API (`src/lib/webmcp/site-tools.test.ts`), not in a browser that ships it.
+
 ## How it behaves
 
 - **POST** carries every JSON-RPC message and is answered as JSON. One server and transport per request; nothing is kept between requests, so a restart or a release never breaks a connection.

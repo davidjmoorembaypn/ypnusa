@@ -10,7 +10,8 @@ always-on AI agent that captures, qualifies, routes, and nurtures every borrower
 
 Built with **Next.js 16 (App Router, Turbopack)**, **React 19**, and **Tailwind CSS v4**.
 
-Hostinger restore files for the currently-broken app homepage live in [`hostinger/`](./hostinger/).
+Hostinger restore files for the standby deployment live in [`hostinger/`](./hostinger/); production
+runs on AWS (see [`aws/README.md`](./aws/README.md)).
 
 ## What's inside
 
@@ -113,10 +114,13 @@ Postgres, etc.); a starter schema is in `supabase-leads-schema.sql`.
 
 ## Deploy
 
-### Hostinger Cloud (recommended)
-Production shape: WordPress marketing on `ypnus.com`, this Next.js product app on
-`app.ypnus.com` as a Hostinger **Cloud Node.js web app**. Full checklist:
-[`hostinger/README.md`](./hostinger/README.md).
+### AWS (production)
+Production runs on AWS (Apache reverse-proxying a Next.js standalone build via systemd).
+Full details, including how to get a shell and deploy a new release: [`aws/README.md`](./aws/README.md).
+
+### Hostinger Cloud (standby)
+A standby copy runs as a Hostinger **Cloud Node.js web app**; it is kept current but does
+not serve production traffic. Full checklist: [`hostinger/README.md`](./hostinger/README.md).
 
 Deploys go through GitHub: merge to `main`, `.github/workflows/release-build.yml`
 publishes release `app-build-<sha7>`, then run `scripts/hostinger-install-release.sh`

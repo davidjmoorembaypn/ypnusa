@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { pageModelContext, registerSiteTools, shouldOfferWebMcpTools } from "@/lib/webmcp/site-tools";
+import { pageModelContext, presentOriginTrialToken, registerSiteTools, shouldOfferWebMcpTools } from "@/lib/webmcp/site-tools";
 
 /**
  * Offers this site's public MCP tools (ZIP code check, nearby open ZIP codes, plans, what Cerebro does)
@@ -14,6 +14,7 @@ export function WebMcpTools() {
 
   useEffect(() => {
     if (!offer) return;
+    presentOriginTrialToken(document);
     const context = pageModelContext(document);
     if (!context) return;
     const controller = new AbortController();

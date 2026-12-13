@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Unsubscribe | YPN USA",
+  title: "Unsubscribe",
   robots: { index: false, follow: false },
 };
 

@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Your appointment | YPN USA",
+  title: "Your appointment",
   robots: { index: false, follow: false },
 };
 

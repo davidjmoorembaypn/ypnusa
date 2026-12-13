@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "My borrowers | YPN USA",
+  title: "My borrowers",
   robots: { index: false, follow: false },
 };
 

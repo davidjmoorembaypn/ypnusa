@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Cerebro activity | YPN USA",
+  title: "Cerebro activity",
   robots: { index: false, follow: false },
 };
 

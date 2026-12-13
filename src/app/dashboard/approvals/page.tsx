@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Waiting for your OK | YPN USA",
+  title: "Waiting for your OK",
   robots: { index: false, follow: false },
 };
 

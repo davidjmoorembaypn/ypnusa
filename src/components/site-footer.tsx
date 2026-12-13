@@ -216,6 +216,25 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
               Find us on Google
             </a>
           </p>
+          {/* Third-party listing badge. The picture comes from SaaSHub (allowed in next.config.ts
+              img-src) and loads only when the footer scrolls into view. */}
+          <a
+            href="https://www.saashub.com/ypnus?utm_source=badge&utm_campaign=badge&utm_content=ypnus&badge_variant=color&badge_kind=approved"
+            target="_blank"
+            rel="noopener"
+            className="mt-2 inline-block self-start"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- remote badge image served by SaaSHub */}
+            <img
+              src="https://cdn-b.saashub.com/img/badges/approved-color.png?v=1"
+              alt="YPN USA is listed and approved on SaaSHub"
+              loading="lazy"
+              decoding="async"
+              width={150}
+              style={{ maxWidth: 150, height: "auto" }}
+            />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
           <p>© {new Date().getFullYear()} YPN Inc. / YPN USA. All rights reserved.</p>
         </div>
       </div>

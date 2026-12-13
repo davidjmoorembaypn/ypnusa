@@ -61,7 +61,8 @@ function contentSecurityPolicy(frameAncestors: string): string {
     "style-src 'self' 'unsafe-inline'",
     // i.ytimg.com: the click-to-play video on the home page shows YouTube's thumbnail
     // (src/components/youtube-facade.tsx); without it the browser blocks the picture.
-    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://i.ytimg.com",
+    // cdn-b.saashub.com: the SaaSHub listing badge in the footer (src/components/site-footer.tsx).
+    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://i.ytimg.com https://cdn-b.saashub.com",
     "font-src 'self' data:",
     "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms",
     "frame-src 'self' https://www.youtube-nocookie.com https://www.google.com",

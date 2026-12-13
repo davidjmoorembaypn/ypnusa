@@ -12,7 +12,6 @@ import { MARKETING_SITE_URL } from "@/lib/site";
 import { MLO_MARKETS, marketFaq, type MloMarket } from "@/content/mlo-markets";
 import {
   HOT_MARKETS,
-  HOT_MARKET_NOT_COMPARABLE,
   HOT_MARKET_POOL,
   HOT_MARKET_PREV_YEAR,
   HOT_MARKET_SOURCE,
@@ -23,7 +22,7 @@ import { formatCount } from "@/content/market-report";
 const signedPct = (v: number) => `${v > 0 ? "+" : ""}${v}%`;
 
 /** Said wherever the growth figures appear, so nobody reads them as lead counts or a forecast. */
-const HOT_MARKET_METHOD = `Home purchase and refinance loans (cash-out included) closed in each metro area, ${HOT_MARKET_YEAR} against ${HOT_MARKET_PREV_YEAR}. Source: ${HOT_MARKET_SOURCE}. Ranked among the ${HOT_MARKET_POOL} of the 100 largest metro areas whose two years are comparable; ${HOT_MARKET_NOT_COMPARABLE} were left out because their boundaries changed. These are past loan counts, not leads, and not a forecast.`;
+const HOT_MARKET_METHOD = `Home purchase and refinance loans (cash-out included) closed in each metro area, ${HOT_MARKET_YEAR} against ${HOT_MARKET_PREV_YEAR}. Source: ${HOT_MARKET_SOURCE}. Ranked among the ${HOT_MARKET_POOL} metro areas with the most home loans. These are past loan counts for the whole metro area, not leads, and not a forecast. Most of the growth is refinance.`;
 
 /** City pages only: the hub links to /cerebro instead of repeating the Cerebro pitch. */
 const CEREBRO_POINTS: Array<[string, string]> = [
@@ -236,8 +235,8 @@ function HubPage({ origin }: { origin: string }) {
               {HOT_MARKETS.length} fastest-growing purchase and refinance markets
             </h3>
             <p className="mt-3 max-w-3xl text-slate-700">
-              Where purchase and refinance lending grew the most from {HOT_MARKET_PREV_YEAR} to {HOT_MARKET_YEAR}. Each one has a page for
-              loan officers with sample ZIP codes to check.
+              Where purchase and refinance lending grew the most from {HOT_MARKET_PREV_YEAR} to {HOT_MARKET_YEAR}, mostly on refinances.
+              Each one has a page for loan officers with sample ZIP codes to check.
             </p>
             <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
               <table className="w-full min-w-[36rem] text-left text-sm">
@@ -354,7 +353,7 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
             <div>
               <Breadcrumbs items={crumbs} tone="light" />
               <p className="mt-6 text-xs font-semibold uppercase tracking-[0.25em] text-amber-800">
-                {market.city} · {market.county ?? `${market.stateName} · #${market.hot?.rank} for purchase and refinance growth`}
+                {market.city} · {market.county ?? `${market.stateName} · #${market.hot?.rank} of ${HOT_MARKET_POOL} for purchase and refinance growth`}
               </p>
               <h1 className="mt-3 text-balance text-4xl font-semibold leading-tight text-[#13254a] lg:text-5xl">{market.h1}</h1>
               <p className="mt-5 text-lg leading-relaxed text-slate-700">{market.intro}</p>
@@ -412,7 +411,7 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
                   ["Purchase and refinance loans", signedPct(hot.growth), `${formatCount(hot.loansPrev)} to ${formatCount(hot.loansNow)}`],
                   ["Purchase loans", signedPct(hot.purchaseGrowth), `${formatCount(hot.purchaseNow)} closed in ${HOT_MARKET_YEAR}`],
                   ["Refinance loans", signedPct(hot.refiGrowth), `${formatCount(hot.refiNow)} closed in ${HOT_MARKET_YEAR}, cash-out included`],
-                  ["Rank", `#${hot.rank}`, `of ${HOT_MARKET_POOL} comparable large metro areas`],
+                  ["Rank", `#${hot.rank}`, `of ${HOT_MARKET_POOL} large metro areas`],
                 ].map(([label, value, note]) => (
                   <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5">
                     <dt className="text-sm font-semibold text-slate-700">{label}</dt>
@@ -424,7 +423,7 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
               <p className="mt-5 max-w-3xl text-xs leading-5 text-slate-700">{HOT_MARKET_METHOD}</p>
               <p className="mt-4 text-sm">
                 <Link href={hot.metroPath} className="font-semibold text-[#13254a] underline">
-                  Full loan data for the {hot.metroName} metro area
+                  Full {HOT_MARKET_PREV_YEAR} loan data for the {hot.metroName} metro area
                 </Link>
               </p>
             </div>

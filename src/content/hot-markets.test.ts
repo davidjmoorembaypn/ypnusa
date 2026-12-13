@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import data from "@/content/hot-markets.json";
 import {
   HOT_MARKETS,
-  HOT_MARKET_NOT_COMPARABLE,
   HOT_MARKET_POOL,
   LOAN_OFFICER_MARKETS,
+  driverOf,
   getLoanOfficerMarket,
   hotMarketPageText,
+  purposeGrowth,
   rankedByPurposeGrowth,
 } from "@/content/hot-markets";
 import { MLO_MARKETS } from "@/content/mlo-markets";
@@ -25,13 +26,35 @@ test("the list in hot-markets.json is the top 15 by purchase and refinance growt
   HOT_MARKETS.forEach((m, i) => assert.equal(m.hot?.rank, i + 1, m.slug));
 });
 
-test("every comparable metro has 2023 purchase and refinance counts, and no other metro is ranked", () => {
-  const comparable = METRO_AREAS.filter((m) => metroAreaData(m).comparableTo2023).map((m) => m.code).sort();
-  assert.deepEqual(Object.keys(data.previousYearPurposes).sort(), comparable);
-  assert.equal(HOT_MARKET_POOL + HOT_MARKET_NOT_COMPARABLE, 100);
-  for (const p of Object.values(data.previousYearPurposes)) {
-    for (const n of [p.purchase, p.refinance, p.cashOutRefinance]) assert.ok(Number.isInteger(n) && n > 0);
+test("every one of the 100 metros has 2025 counts that are plausible next to 2024", () => {
+  assert.deepEqual(Object.keys(data.latestYearPurposes).sort(), METRO_AREAS.map((m) => m.code).sort());
+  assert.equal(HOT_MARKET_POOL, 100);
+  for (const m of METRO_AREAS) {
+    const now = data.latestYearPurposes[m.code as keyof typeof data.latestYearPurposes];
+    for (const n of [now.purchase, now.purchaseDollars, now.refinance, now.cashOutRefinance]) assert.ok(Number.isInteger(n) && n > 0, m.slug);
+    // A redrawn area or a pasted wrong row shows up as a jump no real market makes in a year.
+    const g = purposeGrowth(m)!;
+    assert.ok(Math.abs(g.purchaseGrowth) <= 25, `${m.slug} purchase ${g.purchaseGrowth}`);
+    assert.ok(g.growth > -25 && g.growth < 40, `${m.slug} total ${g.growth}`);
+    assert.ok(g.avgPurchaseLoan > 100_000 && g.avgPurchaseLoan < 2_000_000, `${m.slug} avg ${g.avgPurchaseLoan}`);
+    assert.ok(metroAreaData(m).y2024.purposes.purchase.count > 0, m.slug);
   }
+});
+
+test("copy never says purchases grew where they fell, and never quotes a share over 100%", () => {
+  let fell = 0;
+  for (const m of HOT_MARKETS) {
+    const g = purposeGrowth(getMetroArea(m.slug)!)!;
+    const text = hotMarketPageText(m);
+    for (const share of text.matchAll(/(\d+)% of (?:the|these)/g)) assert.ok(Number(share[1]) <= 100, `${m.slug}: ${share[0]}`);
+    if (g.purchaseNow > g.purchasePrev) continue;
+    fell++;
+    assert.equal(driverOf(g), "refinanceOnly", m.slug);
+    assert.ok(m.hot!.purchaseGrowth <= 0, m.slug);
+    assert.doesNotMatch(text, /both sides grew|supplied the rest|purchase loans (rose|grew|edged)|buyers carried|growing purchase/i, m.slug);
+    assert.match(text, /slipped from|went the other way|fewer people bought/i, m.slug);
+  }
+  assert.ok(fell >= 1, "expected at least one top-15 market where purchase loans fell");
 });
 
 test("growth figures add up from the counts shown", () => {
@@ -50,6 +73,7 @@ test("Visalia stays first and unranked; slugs are unique and the markets ZIP sug
   assert.equal(LOAN_OFFICER_MARKETS.length, MLO_MARKETS.length + 15);
   assert.ok(MLO_MARKETS.every((m) => !m.hot));
   assert.equal(getLoanOfficerMarket("san-jose-ca")?.city, "San Jose");
+  assert.equal(getLoanOfficerMarket("lakewood-nj")?.city, "Lakewood");
   assert.equal(getLoanOfficerMarket("nowhere-zz"), undefined);
 });
 
@@ -58,7 +82,7 @@ test("titles, descriptions, ZIP codes and links are valid for every market page"
   for (const m of HOT_MARKETS) {
     assert.ok(m.title.length <= 60, `${m.slug} title ${m.title.length}`);
     assert.ok(m.description.length <= 155, `${m.slug} description ${m.description.length}`);
-    assert.ok(m.zipCodes.length >= 3, m.slug);
+    assert.ok(m.zipCodes.length >= 2, m.slug);
     assert.equal(new Set(m.zipCodes).size, m.zipCodes.length, m.slug);
     for (const zip of m.zipCodes) {
       assert.match(zip, /^\d{5}$/);

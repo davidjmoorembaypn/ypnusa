@@ -9,12 +9,32 @@
  */
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 
+/**
+ * Federal loan figures shown on the pages built from hot-markets.json (src/content/hot-markets.ts).
+ * Counts are home purchase plus refinance loans (cash-out included) closed in the metro area.
+ */
+export interface HotMarketFacts {
+  /** 1 = fastest purchase and refinance growth among the comparable large metro areas. */
+  rank: number;
+  metroName: string;
+  /** The metro's full data page, /markets/metro/<slug>. */
+  metroPath: string;
+  growth: number;
+  purchaseGrowth: number;
+  refiGrowth: number;
+  loansNow: number;
+  loansPrev: number;
+  purchaseNow: number;
+  refiNow: number;
+}
+
 export interface MloMarket {
   slug: string;
   city: string;
   stateCode: string;
   stateName: string;
-  county: string;
+  /** Left out for the metro-area markets, which span several counties. */
+  county?: string;
   /** Residential delivery ZIP codes a loan officer would realistically claim in this market. */
   zipCodes: string[];
   /** Nearby communities worth naming so the page answers "near me" searches honestly. */
@@ -30,6 +50,8 @@ export interface MloMarket {
   whyHere: string;
   latitude: number;
   longitude: number;
+  /** Set only on the fastest-growing purchase and refinance markets. */
+  hot?: HotMarketFacts;
 }
 
 export const MLO_MARKETS: readonly MloMarket[] = [

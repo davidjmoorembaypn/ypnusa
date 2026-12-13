@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { INDEXABLE_POSTS, TOPIC_CLUSTERS } from "@/lib/seo/clusters";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { MARKETING_SITE_URL } from "@/lib/site";
-import { MLO_MARKETS } from "@/content/mlo-markets";
+import { HOT_MARKET_DATA_FETCHED_ON, LOAN_OFFICER_MARKETS } from "@/content/hot-markets";
 import { REPORT_COUNTIES, countyReportPeriod } from "@/content/market-report";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
@@ -93,9 +93,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/features`, lastModified: ACQUISITION_PAGES_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/pricing`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/loan-officers`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
-    ...MLO_MARKETS.map((market) => ({
+    ...LOAN_OFFICER_MARKETS.map((market) => ({
       url: `${origin}/loan-officers/${market.slug}`,
-      lastModified: MARKETING_LAST_MODIFIED,
+      lastModified: market.hot ? new Date(HOT_MARKET_DATA_FETCHED_ON) : MARKETING_LAST_MODIFIED,
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),

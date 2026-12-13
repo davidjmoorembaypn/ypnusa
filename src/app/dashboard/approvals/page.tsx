@@ -44,6 +44,15 @@ export default async function DashboardApprovalsPage() {
             Messages Cerebro drafted for your borrowers. Read each one, change the wording if you like, then approve or
             dismiss it. Cerebro never quotes a rate or makes a loan decision.
           </p>
+          {view ? (
+            <p className="mt-3 text-sm text-slate-700">
+              Need a record for your branch manager or compliance team?{" "}
+              <a href="/api/cerebro/approvals/export" className="font-semibold text-violet-700 underline hover:text-violet-900">
+                Download your message log (CSV)
+              </a>
+              . It lists each message, who approved it and when, and Cerebro&apos;s wording wherever you changed it.
+            </p>
+          ) : null}
         </header>
 
         {!view ? (

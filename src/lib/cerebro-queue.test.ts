@@ -8,7 +8,7 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ypn-cerebro-queue-"));
 process.env.LOANPILOT_DATA_DIR = dataDir;
 
 import { dispatchCerebroMessages } from "./cerebro-dispatch";
-import { cerebroSendsIt, decideQueuedAction, MAX_EDITED_BODY, needsOfficer, officerForEmail, queueViewFor } from "./cerebro-queue";
+import { cerebroSendsIt, decideQueuedAction, MAX_EDITED_BODY, messageLogCsv, needsOfficer, officerForEmail, queueViewFor } from "./cerebro-queue";
 import { appendBorrowerLead, claimCerebroActionForSend, readDb, saveCerebroAction, writeDb } from "./db";
 import type { SendEmailInput } from "./email";
 import { generateId } from "./id";
@@ -130,6 +130,47 @@ describe("the approval queue", () => {
     const mine = sent.filter((input) => input.html.includes("Tuesday afternoon"));
     assert.equal(mine.length, 1);
     assert.equal(stored(action.id)?.status, "sent");
+  });
+
+  it("records who decided it, and keeps Cerebro's wording when the officer changes it", () => {
+    const officer = addOfficer();
+    const edited = "Hi Sam,\n\nIs Wednesday morning good for a call?\n\nDana";
+
+    const changed = queue(officer.id, addLead(officer.id));
+    const draft = stored(changed.id)!.body;
+    decideQueuedAction({ officer, actionId: changed.id, decision: "approve", editedBody: edited, now: noon });
+    const saved = stored(changed.id)!;
+    assert.equal(saved.decidedBy, officer.id);
+    assert.equal(saved.decidedAt, noon.toISOString());
+    assert.equal(saved.decidedVia, "dashboard");
+    assert.equal(saved.originalBody, draft);
+    assert.equal(saved.body, edited);
+
+    const asWritten = queue(officer.id, addLead(officer.id));
+    decideQueuedAction({ officer, actionId: asWritten.id, decision: "dismiss", via: "cerebro_chat", now: noon });
+    const dismissed = stored(asWritten.id)!;
+    assert.equal(dismissed.status, "dismissed");
+    assert.equal(dismissed.decidedBy, officer.id);
+    assert.equal(dismissed.decidedVia, "cerebro_chat");
+    assert.equal(dismissed.originalBody, undefined);
+    assert.equal(dismissed.approvedAt, undefined);
+  });
+
+  it("builds this officer's message log as a CSV a spreadsheet can't run", () => {
+    const officer = addOfficer();
+    const other = addOfficer();
+    const mine = queue(officer.id, addLead(officer.id));
+    queue(other.id, addLead(other.id));
+    decideQueuedAction({ officer, actionId: mine.id, decision: "approve", editedBody: '=HYPERLINK("http://x") said "hi"', now: noon });
+
+    const csv = messageLogCsv(officer);
+    const lines = csv.trimEnd().split("\r\n");
+    assert.ok(lines[0].startsWith("id,created,kind,channel,status"));
+    assert.equal(lines.length, 2, "only this officer's own items");
+    assert.ok(lines[1].includes(`"${mine.id}"`));
+    assert.ok(lines[1].includes(`"${officer.id}"`));
+    assert.ok(lines[1].includes('"yes"'));
+    assert.ok(lines[1].includes(`"'=HYPERLINK(""http://x"") said ""hi"""`), "formula neutralised and quotes doubled");
   });
 
   it("refuses to approve an email whose wording breaks an advertising rule, and changes nothing", () => {

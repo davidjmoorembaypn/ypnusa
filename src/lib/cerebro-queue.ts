@@ -158,6 +158,8 @@ export function decideQueuedAction(input: {
   editedSubject?: string;
   /** The `version` the officer was looking at. When given and out of date, nothing is decided. */
   seenVersion?: string;
+  /** Where the officer decided it. Recorded on the item. */
+  via?: "dashboard" | "cerebro_chat";
   now?: Date;
 }): QueueDecisionResult {
   const action = listCerebroActions(input.officer.id).find((item) => item.id === input.actionId);
@@ -183,9 +185,77 @@ export function decideQueuedAction(input: {
     body,
     ...(subject !== undefined ? { subject } : {}),
     ...(input.decision === "approve" ? { approvedAt: stamp } : {}),
+    decidedBy: input.officer.id,
+    decidedAt: stamp,
+    decidedVia: input.via ?? "dashboard",
+    // Keep Cerebro's wording the first time the officer changes it.
+    ...(body !== action.body && action.originalBody === undefined ? { originalBody: action.body } : {}),
+    ...(action.subject !== undefined && subject !== action.subject && action.originalSubject === undefined ? { originalSubject: action.subject } : {}),
     holdReason: undefined,
     sendingAt: undefined,
     updatedAt: stamp,
   });
   return { ok: true, decision: input.decision, cerebroSends, finalText: body };
+}
+
+const CSV_COLUMNS = [
+  "id",
+  "created",
+  "kind",
+  "channel",
+  "status",
+  "source",
+  "borrower_lead_id",
+  "decided_at",
+  "decided_by",
+  "decided_via",
+  "approved_at",
+  "sent_at",
+  "edited_by_officer",
+  "subject",
+  "message",
+  "original_subject",
+  "original_message",
+] as const;
+
+/** One CSV cell: quoted, and never starting with a character a spreadsheet would run as a formula. */
+function csvCell(value: string | undefined): string {
+  const text = value ?? "";
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+/**
+ * This officer's own Cerebro messages as a CSV file, oldest first: what was drafted, what went
+ * out, who approved it and when, and Cerebro's wording when the officer changed it. It is the
+ * record a branch manager or compliance reviewer asks for. Borrowers appear by lead id only.
+ */
+export function messageLogCsv(officer: Pick<LoanOfficerRecord, "id">): string {
+  const rows = listCerebroActions(officer.id)
+    .slice()
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((item) =>
+      [
+        item.id,
+        item.createdAt,
+        QUEUE_KIND_LABEL[item.kind] ?? item.kind,
+        item.channel,
+        item.status,
+        item.source,
+        item.borrowerLeadId,
+        item.decidedAt,
+        item.decidedBy,
+        item.decidedVia,
+        item.approvedAt,
+        item.sentAt,
+        item.originalBody !== undefined || item.originalSubject !== undefined ? "yes" : "no",
+        item.subject,
+        item.body,
+        item.originalSubject,
+        item.originalBody,
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+  return [CSV_COLUMNS.join(","), ...rows].join("\r\n") + "\r\n";
 }

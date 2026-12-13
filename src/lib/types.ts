@@ -713,8 +713,10 @@ export interface OfficerProspectRecord {
 }
 
 /**
- * Something Cerebro queued for a loan officer to approve: a borrower's callback request or a
- * drafted follow-up. Never sent automatically; approving only marks it ready for the officer.
+ * Something Cerebro drafted for a loan officer: a borrower's callback request, a follow-up, a
+ * marketing piece. Some email kinds go out on their own in the officer's "live" mode after the
+ * consent and compliance checks (src/lib/cerebro-dispatch.ts); everything else waits for the
+ * officer's approval.
  */
 export interface CerebroQueuedActionRecord {
   id: string;
@@ -733,6 +735,16 @@ export interface CerebroQueuedActionRecord {
   sendingAt?: string;
   /** When the officer approved it; kept through holds so a later send knows a person reviewed it. */
   approvedAt?: string;
+  /** The loan officer (their id) who approved or dismissed it, and when and where they did. */
+  decidedBy?: string;
+  decidedAt?: string;
+  decidedVia?: "dashboard" | "cerebro_chat";
+  /**
+   * Cerebro's wording before the officer's first edit, kept so a reviewer can see what changed.
+   * Absent when the officer approved the draft as written.
+   */
+  originalBody?: string;
+  originalSubject?: string;
   /** Why it hasn't gone out yet. On an awaiting_approval item, what the officer needs to do. */
   holdReason?: string;
   /** "social": a post for the officer to put on their own social pages (weekly marketing). */

@@ -23,7 +23,10 @@ const officer: LoanOfficerRecord = {
   id: "acct_weekly_officer",
   name: "Dana Reyes",
   email: "dana@lender.test",
-  nmlsId: "123456",
+  // Not the "123456" used in example text: a draft must carry this officer's own number.
+  nmlsId: "445566",
+  company: "Valley Home Loans",
+  companyNmlsId: "778899",
   licenses: [{ state: "CA", type: "mlo" }],
   specialties: ["FHA"],
   weeklyWindows: [],
@@ -56,6 +59,15 @@ describe("weekly marketing drafts", () => {
     assert.equal(social.channel, "social");
     assert.equal(cerebroSendsIt(social), false, "the officer posts it themselves");
     assert.equal(cerebroSendsIt(email), false, "the officer sends it themselves");
+  });
+
+  it("ends each draft with the officer's own disclosure lines, never the example text", () => {
+    for (const draft of mine()) {
+      assert.match(draft.body, /Dana Reyes, NMLS #445566/);
+      assert.match(draft.body, /Valley Home Loans, NMLS #778899/);
+      assert.match(draft.body, /Equal Housing Opportunity/);
+      assert.doesNotMatch(draft.body, /for example|123456|Your name and NMLS ID/);
+    }
   });
 
   it("shows them in approvals as the officer's marketing", () => {

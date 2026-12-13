@@ -169,8 +169,9 @@ function Result({ data }: { data: CheckResponse }) {
             Claim my exclusive ZIP code
           </Link>
         ) : null}
+        {/* An open ZIP code rides along so the pricing buttons lock that ZIP code, not none. */}
         <Link
-          href="/pricing"
+          href={data.available ? `/pricing?zip=${data.zip}` : "/pricing"}
           className="inline-flex min-h-[48px] items-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
           See plans &amp; pricing

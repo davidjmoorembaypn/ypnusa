@@ -59,7 +59,9 @@ function contentSecurityPolicy(frameAncestors: string): string {
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com",
+    // i.ytimg.com: the click-to-play video on the home page shows YouTube's thumbnail
+    // (src/components/youtube-facade.tsx); without it the browser blocks the picture.
+    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://i.ytimg.com",
     "font-src 'self' data:",
     "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms",
     "frame-src 'self' https://www.youtube-nocookie.com https://www.google.com",

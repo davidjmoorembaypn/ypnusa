@@ -82,6 +82,11 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
         description: "Draft website/profile improvements for your approval — nothing goes live without you.",
       },
       {
+        href: "/dashboard/flyer",
+        title: "Open house flyer",
+        description: "Print a flyer with your details and a QR code that sends buyers to your intake form.",
+      },
+      {
         href: "/dashboard/territories",
         title: "ZIP code availability",
         description: "Which ZIP codes are open and what each one means for you.",

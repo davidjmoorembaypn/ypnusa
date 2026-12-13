@@ -91,6 +91,8 @@ export function AssistantChat(props: {
   placeholder?: string;
   /** One-tap first messages shown while the conversation is empty. */
   starterPrompts?: readonly string[];
+  /** Keep the message area short until the first message, so an empty chat doesn't fill a phone screen. */
+  compactWhenEmpty?: boolean;
   /** A question shown above the starter prompts, when they answer one. */
   starterHeading?: string;
   /** "light" is the public floating widget's white surface; the dashboard and embed stay dark. */
@@ -305,7 +307,7 @@ export function AssistantChat(props: {
         <div className="flex min-w-0 flex-col gap-3">
           <div
             ref={scrollerRef}
-            className={`flex h-[55vh] max-h-[34rem] min-h-[14rem] flex-col gap-3 overflow-y-auto rounded-2xl border p-4 ${light ? "border-slate-200 bg-slate-50" : "border-white/10 bg-black/20"}`}
+            className={`flex ${props.compactWhenEmpty && msgs.length === 0 ? "h-24" : "h-[55vh] max-h-[34rem] min-h-[14rem]"} flex-col gap-3 overflow-y-auto rounded-2xl border p-4 ${light ? "border-slate-200 bg-slate-50" : "border-white/10 bg-black/20"}`}
           >
             {msgs.length === 0 ? (
               <p className={`m-auto max-w-xs text-center text-sm ${light ? "text-slate-700" : "text-white/60"}`}>

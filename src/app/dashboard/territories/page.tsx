@@ -4,7 +4,7 @@ import { DashboardShell } from "@/components/intelligence/dashboard-shell";
 import { TerritoryPanel } from "@/components/intelligence/territory-panel";
 
 export const metadata: Metadata = {
-  title: "Territory Intelligence",
+  title: "ZIP code availability",
   robots: { index: false, follow: false },
 };
 
@@ -13,9 +13,9 @@ export default async function TerritoriesDashboardPage() {
 
   return (
     <DashboardShell
-      eyebrow="Platform brain"
-      title="Territory intelligence"
-      description="ZIP-code-level availability, opportunity scoring, and plain-language explanations, powered by the same territory logic behind the live ZIP code checker."
+      eyebrow="Your market"
+      title="ZIP code availability"
+      description="See whether a ZIP code is open, already yours, or taken, and what to do next."
     >
       <TerritoryPanel />
     </DashboardShell>

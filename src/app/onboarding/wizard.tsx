@@ -5,7 +5,7 @@ import Link from "next/link";
 import { GOAL_COPY } from "@/lib/agent-onboarding";
 import { trackFunnel } from "@/lib/funnel-events";
 import type { AgentOnboardingGoal, AgentOnboardingRecord } from "@/lib/types";
-import type { PricingTierId } from "@/lib/pricing";
+import { getPricingTier, type PricingTierId } from "@/lib/pricing";
 
 const STEPS = ["Profile", "Goal", "Connections", "Test", "Activate"] as const;
 const CHANNELS = [
@@ -285,7 +285,7 @@ export function OnboardingWizard({
       <header className="border-b border-[#d8d0c1] bg-[#fbf8f1]/95 px-5 py-4">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <Link href="/dashboard" className="text-lg font-black tracking-[-0.03em] text-[#0b2038]">YPN <span className="font-medium">USA</span></Link>
-          <div className="text-right"><p className="text-xs font-semibold text-[#0b2038]">{email}</p><p className="text-[11px] uppercase tracking-[0.16em] text-[#8a6421]">{tier} plan</p></div>
+          <div className="text-right"><p className="text-xs font-semibold text-[#0b2038]">{email}</p><p className="text-[11px] uppercase tracking-[0.16em] text-[#8a6421]">{getPricingTier(tier).name} plan</p></div>
         </div>
       </header>
 

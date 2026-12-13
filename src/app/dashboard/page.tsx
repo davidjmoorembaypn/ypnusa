@@ -432,6 +432,7 @@ export default async function DashboardHubPage({
             title="Cerebro — your AI marketing assistant"
             placeholder="Ask Cerebro anything about your market, leads, or marketing…"
             starterPrompts={STARTER_PROMPTS}
+            compactWhenEmpty
           />
         </section>
 
@@ -470,15 +471,15 @@ export default async function DashboardHubPage({
         </h2>
         {groups.map((group) => {
           const grid = (
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-4">
               {group.sections.map((section) => (
                 <Link
                   key={section.href}
                   href={section.href}
-                  className="rounded-3xl border border-slate-200 bg-white p-6 transition hover:border-violet-300 hover:shadow-lg"
+                  className="rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-violet-300 hover:shadow-lg sm:rounded-3xl sm:p-6"
                 >
-                  <h3 className="text-lg font-semibold">{section.title}</h3>
-                  <p className="mt-2 text-sm text-slate-600">{section.description}</p>
+                  <h3 className="text-base font-semibold sm:text-lg">{section.title}</h3>
+                  <p className="mt-1 text-sm text-slate-600 sm:mt-2">{section.description}</p>
                 </Link>
               ))}
             </div>

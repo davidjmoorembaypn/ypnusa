@@ -296,6 +296,7 @@ export default async function DashboardHubPage({
   const newestPlan = session.email ? newestLivePlanForEmail(session.email) : null;
   const welcomePlan = newestPlan && startedRecently(newestPlan.startedAt) ? newestPlan : null;
   const path = leadPath({ ...session, status: entitlement.status });
+  const visibility = computeVisibilityScore({ userId: session.sub, email: session.email });
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-12">
@@ -451,17 +452,27 @@ export default async function DashboardHubPage({
           freeActions={FREE_DAILY_ACTIONS}
         />
 
-        <h2 id="grow" className="mt-12 scroll-mt-28 text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">
-          Grow your visibility on Google
-        </h2>
-        <div id="local-checklist" className="scroll-mt-28">
-          <VisibilityScoreCard
-            score={computeVisibilityScore({ userId: session.sub, email: session.email })}
-            chatAnchorId="cerebro-chat"
-          />
-        </div>
-
-        <GbpPlaybookCard />
+        {/* One list first: the lead path at the top is the place to start. The longer Google
+            checklist stays folded until that path is finished, so a new loan officer isn't shown
+            two competing to-do lists. */}
+        <details id="grow" open={path.next === null} className="group mt-10 scroll-mt-28 rounded-3xl border border-slate-200 bg-white">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-5 py-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-base font-semibold text-slate-900">Full Google checklist</span>
+              <span className="mt-0.5 block text-sm text-slate-600">
+                {visibility.doneCount} of {visibility.totalCount} done. For after the steps at the top of this page.
+              </span>
+            </span>
+            <span className="text-sm font-semibold text-violet-700 underline group-open:hidden">Show</span>
+            <span className="hidden text-sm font-semibold text-violet-700 underline group-open:inline">Hide</span>
+          </summary>
+          <div className="border-t border-slate-100 px-3 pb-5 sm:px-5">
+            <div id="local-checklist" className="scroll-mt-28">
+              <VisibilityScoreCard score={visibility} chatAnchorId="cerebro-chat" />
+            </div>
+            <GbpPlaybookCard />
+          </div>
+        </details>
 
         <MarketingKitCard userId={session.sub} entitlement={entitlement} isAdmin={isAdmin} />
 

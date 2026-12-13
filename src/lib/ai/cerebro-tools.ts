@@ -725,6 +725,7 @@ function decideQueued(call: AiToolCall, ctx: MloToolContext): string {
     decision,
     editedBody: str(call.input.editedBody, MAX_EDITED_BODY),
     ...(version ? { seenVersion: version } : {}),
+    via: "cerebro_chat",
   });
   if (!result.ok) {
     if (result.code === "NOT_FOUND") return JSON.stringify({ error: "not_found" });

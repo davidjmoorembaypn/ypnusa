@@ -17,7 +17,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   chatSessions: ["messages", "capturedFields", "summary"],
   demoRequests: ["name", "workEmail", "phone", "message"],
   propertyEvaluations: ["name", "email", "phone", "currentMortgageBalanceUsd"],
-  cerebroActions: ["subject", "body", "preferredWindow"],
+  cerebroActions: ["subject", "body", "preferredWindow", "originalBody", "originalSubject"],
   consents: ["textShown"],
   smsOptIns: ["phone", "name", "textShown"],
   pushSubscriptions: ["endpoint", "keys"],

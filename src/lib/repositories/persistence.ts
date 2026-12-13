@@ -86,8 +86,14 @@ export interface PersistenceStatus {
   /** Subscription reads in shadow mode whose PostgreSQL copy differed. */
   readMismatches: number;
   ledgerMismatches: number;
-  /** Times the ZIP code ledger answered from the data file because PostgreSQL had no fresh answer. */
+  /**
+   * Times the ZIP code ledger answered from the data file because PostgreSQL's copy was missing
+   * or more than two minutes old. The copy is reloaded only when something asks, so on a quiet
+   * site the first check after a lull counts here even though nothing is wrong.
+   */
   ledgerFallbacks: number;
+  /** Times reloading the ZIP code ledger from PostgreSQL failed. This is the one that means trouble. */
+  ledgerRefreshFailures: number;
   /**
    * PostgreSQL was told to take charge but was not allowed to: the copy from the data file left
    * plans it could not store, or ZIP code claims it refused. Payment events are refused until a
@@ -380,6 +386,7 @@ export class Persistence {
       readMismatches: this.counters.readMismatches,
       ledgerMismatches: this.counters.ledgerMismatches,
       ledgerFallbacks: readModel.fallbacks,
+      ledgerRefreshFailures: readModel.refreshFailures,
       handoverBlocked: this.handoverBlocked,
       driftDetected: this.counters.driftDetected,
       unstorableRecords: this.lastSync?.failed.length ?? 0,

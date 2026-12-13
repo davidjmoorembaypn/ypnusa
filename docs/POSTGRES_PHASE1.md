@@ -96,7 +96,7 @@ After each step, wait for the check to pass before taking the next one. Do not s
 | --- | --- | --- | --- | --- |
 | 1. Connect | `json` | `json` | 1 day | `database.configured` and `database.ready` are `true` |
 | 2. Shadow | `shadow` | `shadow` | 7 days, including at least one real payment | `parityClean` is `true`; `mirrorFailures`, `readMismatches`, `ledgerMismatches`, `driftDetected` are `0`; `unstorableRecords`, `refusedClaims` and `duplicateStripeSubscriptions` are `0` (fix the data until they are: step 4 will not start otherwise) |
-| 3. Ledger first | `postgres` | `shadow` | 3 to 5 days | same as step 2, and `ledgerFallbacks` is not climbing |
+| 3. Ledger first | `postgres` | `shadow` | 3 to 5 days | same as step 2, and `ledgerRefreshFailures` is `0` |
 | 4. Subscriptions second | `postgres` | `postgres` | from here on | `ready` is `true` and `handoverBlocked` is `false`; `parityClean` is `true`; `writeFailures` is `0` |
 
 To take a step:
@@ -129,7 +129,8 @@ The `database` part of the answer:
 | `writeFailures` | `0` | Payment events refused because PostgreSQL was in charge (or, after a rollback, still owed its hand-over) and unreachable. Stripe sends each one again. |
 | `dataFileBehind` | `false` | On step 4 only: the data file's copy of a payment could not be written to disk. It is re-copied on the next payment; `true` that stays means the server's disk needs attention. |
 | `readMismatches`, `ledgerMismatches` | `0` | Times the two stores gave different answers to the same question in shadow mode. |
-| `ledgerFallbacks` | `0`, or not climbing | Times a ZIP code check was answered from the data file because PostgreSQL had no fresh answer. |
+| `ledgerFallbacks` | a slow rise is normal | Times a ZIP code check was answered from the data file because PostgreSQL's copy of the list was missing or more than two minutes old. The copy is reloaded only when something asks, so on a quiet site the first check after a lull is counted here although nothing is wrong (about 6 to 8 an hour on 13 Dec 2026). It is not a reason to roll back. |
+| `ledgerRefreshFailures` | `0` | Times reloading that list from PostgreSQL failed. This is the number that shows the database is not answering ZIP code checks. |
 | `handoverBlocked` | `false` | `true` on step 4 means PostgreSQL was told to take charge and refused: the copy from the data file left plans it could not store, or ZIP code claims it refused. `ready` stays `false` and payment events wait (Stripe sends them again). See section 3. |
 | `unstorableRecords` | `0` | Plans the last full copy could not store in the other store (for example an unreadable date). The server log names them. |
 | `refusedClaims` | `0` | ZIP code claims the last full copy to PostgreSQL refused because another officer already holds that ZIP code there. In the data file two plans list the same ZIP code. The first keeps it; a person decides what the second gets. |
@@ -152,7 +153,7 @@ the store that was in charge is copied in full to the other one before the newly
 | You are on | Go back to | When |
 | --- | --- | --- |
 | Step 4 | Step 3 (`postgres` / `shadow`) | `handoverBlocked` is `true`; or `writeFailures` climbs for 15 minutes while `ready` is `true`; or `latencyMs.postgresWrite.avgMs` stays over 2000 for 15 minutes; or a payment locked the wrong ZIP code or none. |
-| Step 3 | Step 2 (`shadow` / `shadow`) | A ZIP code check gives a wrong answer you can reproduce; or `ledgerFallbacks` climbs for 30 minutes while `ready` is `true`; or `driftDetected` keeps rising. |
+| Step 3 | Step 2 (`shadow` / `shadow`) | A ZIP code check gives a wrong answer you can reproduce; or `ledgerRefreshFailures` climbs for 30 minutes while `ready` is `true`; or `driftDetected` keeps rising. |
 | Step 2 | Step 1 (`json` / `json`) | `mirrorFailures` climbs for a day; or `unstorableRecords` or `refusedClaims` cannot be fixed yet. Nothing a visitor sees depends on step 2. |
 | Any step, database gone for good | remove `DATABASE_URL` | The data file has a copy of every write and takes over alone. |
 
@@ -199,7 +200,7 @@ Nothing alerts by itself: set up one of these before step 2.
 | Copy latency | `latencyMs.mirror` | `avgMs` over 3000 on step 4 | The data file is getting large: see `storage.sizeMb`. |
 | Drift | `driftDetected`, `parityClean` | `driftDetected` above 0, or `parityClean` `false` twice in a row | Read the log line that lists the differences. Do not take the next step. |
 | Failed comparisons | `readMismatches`, `ledgerMismatches`, `parityCheckedAt` | either count above 0, or `parityCheckedAt` older than 15 minutes | The second means comparisons are not running: check `ready`. |
-| PostgreSQL availability | `ready`, `writeFailures`, `ledgerFallbacks` | `ready` `false` for 2 checks; `writeFailures` above 0 | Section 3. |
+| PostgreSQL availability | `ready`, `writeFailures`, `ledgerRefreshFailures` | `ready` `false` for 2 checks; `writeFailures` above 0; `ledgerRefreshFailures` rising | Section 3. |
 | Refused hand-over | `handoverBlocked` | `true` | Section 3. Payments are waiting. |
 | Stripe | Stripe dashboard, webhook deliveries | any delivery failing for over 1 hour | The site is refusing events: find out which of the above is the cause. |
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CALHFA_PROGRAMS, LOAN_LIMITS, PROPERTY_TAX_CONTEXT, type ZipLocalIntel } from "@/content/zip-local-intel";
+import { CALHFA_PROGRAMS, PROPERTY_TAX_CONTEXT, type ZipLocalIntel } from "@/content/zip-local-intel";
 import { faqJsonLd, jsonLdScript } from "@/lib/seo";
 import type { ZipDistance } from "@/lib/geo/zip-geo";
 import { DEMAND_ESTIMATE_LABEL, DEMAND_SOURCE } from "@/lib/zip-demand";
@@ -23,7 +23,7 @@ export function ZipLocalIntelSection({
   faqs?: ReadonlyArray<{ q: string; a: string }>;
   faqHeading?: string;
 }) {
-  const { zip, city, county, demand } = intel;
+  const { zip, city, county, demand, limits: LOAN_LIMITS } = intel;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(faqs)) }} />

@@ -145,7 +145,7 @@ export const BORROWER_ZIP_PAGES: readonly BorrowerZipPageData[] = [
       },
     ],
     programNotes: {
-      fha: "The 2026 FHA limit for a one-unit home in Tulare County is in the local facts below. Check your target price against it early, because a loan above the limit cannot be an FHA loan.",
+      fha: "This year's FHA limit for a one-unit home in Tulare County is in the local facts below. Check your target price against it early, because a loan above the limit cannot be an FHA loan.",
       va: "Veterans buying in 93291 can ask the loan officer to request the Certificate of Eligibility at the start, so it is ready before you make an offer.",
       conventional: "A conventional loan can suit 93291 buyers with stronger credit or 5% to 20% to put down who want mortgage insurance they can later remove.",
       "first-time":
@@ -603,7 +603,7 @@ export const BORROWER_ZIP_PAGES: readonly BorrowerZipPageData[] = [
     localNotes: [
       {
         heading: "Conforming or jumbo?",
-        body: "Some north Fresno homes are priced near or above the 2026 conforming loan limit for Fresno County, shown in the local facts below. A loan above that limit is a jumbo loan, which usually needs a larger down payment and more cash reserves. Check your loan amount, not the price, against the limit.",
+        body: "Some north Fresno homes are priced near or above this year's conforming loan limit for Fresno County, shown in the local facts below. A loan above that limit is a jumbo loan, which usually needs a larger down payment and more cash reserves. Check your loan amount, not the price, against the limit.",
       },
       {
         heading: "Selling one home to buy the next",
@@ -625,7 +625,7 @@ export const BORROWER_ZIP_PAGES: readonly BorrowerZipPageData[] = [
     faqs: [
       {
         q: "What is the conforming loan limit in north Fresno?",
-        a: "The 2026 conforming limit for a one-unit home in Fresno County is in the local facts on this page. A loan above it is a jumbo loan, with its own down payment and reserve rules.",
+        a: "This year's conforming limit for a one-unit home in Fresno County is in the local facts on this page. A loan above it is a jumbo loan, with its own down payment and reserve rules.",
       },
       {
         q: "Can I buy in 93720 before I sell my current home?",

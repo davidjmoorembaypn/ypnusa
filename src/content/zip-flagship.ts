@@ -49,28 +49,47 @@ export function flagshipZip(zip: string): FlagshipZip | undefined {
   return BY_ZIP.get(zip);
 }
 
-/**
- * 2026 loan limits for a one-unit home in Fresno, Tulare, Kings and Madera counties.
- *
- * - Conforming: $832,750. Checked on 2026-11-19 against FHFA's 2026 county file
- *   (fullcountyloanlimitlist2026_hera-based_final_flat.csv), which lists all four counties at the
- *   national baseline.
- * - FHA: $541,287, the FHA "floor", which HUD sets at 65% of the conforming limit
- *   (0.65 x $832,750 = $541,287.50). All four counties are floor counties. This figure follows from
- *   that rule; confirm it on HUD's lookup before relying on it.
- *
- * Update BOTH numbers and the year together when FHFA and HUD publish the next year's limits
- * (usually late November), and never show them for a county that is not listed above: high-cost
- * counties have higher limits.
- */
-export const LOAN_LIMITS = {
-  year: 2026,
-  conformingOneUnit: 832_750,
-  fhaFloorOneUnit: 541_287,
+const LIMIT_SOURCES = {
   conformingSource: { name: "FHFA conforming loan limit values", url: "https://www.fhfa.gov/data/conforming-loan-limit" },
   fhaSource: { name: "HUD FHA mortgage limits lookup", url: "https://entp.hud.gov/idapp/html/hicostlook.cfm" },
-  checkedOn: "2026-11-19",
 } as const;
+
+/**
+ * Loan limits for a one-unit home in Fresno, Tulare, Kings and Madera counties, by calendar year.
+ *
+ * 2026
+ * - Conforming: $832,750. Checked on 2026-11-19 against FHFA's 2026 county file
+ *   (fullcountyloanlimitlist2026_hera-based_final_flat.csv).
+ * - FHA: $541,287, the FHA "floor" (65% of the conforming limit).
+ *
+ * 2027 (conforming loans delivered, and FHA case numbers assigned, on or after 2027-01-01)
+ * - Conforming: $855,400. Checked on 2026-12-13 against FHFA's 2027 county file
+ *   (fullcountyloanlimitlist2027_hera-based_final_flat.csv), which lists all four counties at it.
+ * - FHA: $556,010, the one-unit low-cost "floor" in HUD's announcement of the 2027 limits
+ *   (HUD No. 26-103), read on 2026-12-13. All four counties were floor counties in 2026; that they
+ *   still are follows from their conforming limit being the baseline. Confirm on HUD's lookup.
+ *
+ * Add the next year here when FHFA and HUD publish it (usually late November). Never show these
+ * for a county that is not listed above: high-cost counties have higher limits.
+ */
+const LOAN_LIMITS_BY_YEAR = [
+  { year: 2026, conformingOneUnit: 832_750, fhaFloorOneUnit: 541_287, checkedOn: "2026-11-19", ...LIMIT_SOURCES },
+  { year: 2027, conformingOneUnit: 855_400, fhaFloorOneUnit: 556_010, checkedOn: "2026-12-13", ...LIMIT_SOURCES },
+] as const;
+
+export type LoanLimits = (typeof LOAN_LIMITS_BY_YEAR)[number];
+
+/**
+ * The limits in force on `now`, by the calendar year in California. A new year's limits start on
+ * 1 January, so the pages switch on their own; past the last year listed, the last one stays up
+ * under its own year label until the next is added.
+ */
+export function loanLimits(now: Date = new Date()): LoanLimits {
+  const year = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric" }).format(now));
+  let current: LoanLimits = LOAN_LIMITS_BY_YEAR[0];
+  for (const limits of LOAN_LIMITS_BY_YEAR) if (limits.year <= year) current = limits;
+  return current;
+}
 
 /**
  * Property tax context for the four counties. California's base rate is 1% of assessed value

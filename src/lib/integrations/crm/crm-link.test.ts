@@ -478,5 +478,72 @@ describe("CRM link (upgrade 2)", async () => {
       const fixed = inbound.applyCrmUpdate(connectionId, inboundToken, { ...body, updatedAt: "2026-11-16T15:30:00Z" });
       assert.equal(fixed.ok && fixed.applied.includes("status"), true);
     });
+
+    describe("a status that moves the loan stage", () => {
+      const officerRow = { id: OFFICER, name: "Dana Lopez", email: "dana@example.com", reviewUrl: "https://g.page/r/example/review" };
+
+      beforeEach(() => {
+        delete process.env.CRM_STATUS_BORROWER_EMAILS_ENABLED;
+        writeDb((db) => {
+          db.loanOfficers = [officerRow as (typeof db.loanOfficers)[number]];
+          db.cerebroActions = [];
+          db.followUps = [];
+        });
+      });
+
+      after(() => {
+        delete process.env.CRM_STATUS_BORROWER_EMAILS_ENABLED;
+      });
+
+      it("drafts one review request for approval when the CRM says the loan closed", async () => {
+        const { connectionId, inboundToken } = await connect();
+        const closed = inbound.applyCrmUpdate(connectionId, inboundToken, { leadId: "lead_a", status: "Funded" });
+        assert.deepEqual(closed.ok && closed.applied, ["status", "review_request_drafted"]);
+        const drafts = readDb().cerebroActions.filter((item) => item.borrowerLeadId === "lead_a");
+        assert.equal(drafts.length, 1);
+        assert.equal(drafts[0].kind, "review_request_draft");
+        assert.equal(drafts[0].status, "awaiting_approval");
+        assert.ok(readDb().crmLeads.find((item) => item.id === "crm_lead_a")!.stageUpdatedAt);
+
+        // The same stage under another name drafts nothing more.
+        const again = inbound.applyCrmUpdate(connectionId, inboundToken, { leadId: "lead_a", status: "Closed Won" });
+        assert.deepEqual(again.ok && again.applied, ["status"]);
+        assert.equal(readDb().cerebroActions.length, 1);
+      });
+
+      it("queues no email to the borrower unless the server setting is on", async () => {
+        const { connectionId, inboundToken } = await connect();
+        const moved = inbound.applyCrmUpdate(connectionId, inboundToken, { leadId: "lead_a", status: "Underwriting" });
+        assert.deepEqual(moved.ok && moved.applied, ["status"]);
+        assert.equal(readDb().followUps.length, 0);
+        assert.equal(inbound.crmStatusBorrowerEmailsOn({ CRM_STATUS_BORROWER_EMAILS_ENABLED: "1" } as unknown as NodeJS.ProcessEnv), false);
+      });
+
+      it("queues the borrower's emails once when the server setting is on", async () => {
+        process.env.CRM_STATUS_BORROWER_EMAILS_ENABLED = "true";
+        const { connectionId, inboundToken } = await connect();
+        const moved = inbound.applyCrmUpdate(connectionId, inboundToken, { leadId: "lead_a", status: "Underwriting" });
+        assert.deepEqual(moved.ok && moved.applied, ["status", "borrower_emails_queued"]);
+        const queued = readDb().followUps.filter((job) => job.borrowerLeadId === "lead_a");
+        assert.ok(queued.length >= 1);
+        assert.ok(queued.every((job) => job.channel === "email" && job.recipient === "sam.rivera@example.com"));
+
+        inbound.applyCrmUpdate(connectionId, inboundToken, { leadId: "lead_a", status: "Processing" });
+        const before = readDb().followUps.length;
+        inbound.applyCrmUpdate(connectionId, inboundToken, { leadId: "lead_a", status: "In underwriting" });
+        assert.equal(readDb().followUps.length, before, "the same stage's note is queued once");
+      });
+
+      it("queues nothing for a borrower who did not agree to be contacted", async () => {
+        process.env.CRM_STATUS_BORROWER_EMAILS_ENABLED = "true";
+        writeDb((db) => {
+          db.borrowerLeads.find((item) => item.id === "lead_b")!.answers.contactConsent = false;
+        });
+        const { connectionId, inboundToken } = await connect();
+        const moved = inbound.applyCrmUpdate(connectionId, inboundToken, { leadId: "lead_b", status: "Underwriting" });
+        assert.deepEqual(moved.ok && moved.applied, ["status"]);
+        assert.equal(readDb().followUps.length, 0);
+      });
+    });
   });
 });

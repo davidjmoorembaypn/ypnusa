@@ -189,3 +189,41 @@ describe("WebMCP tools in the page", async () => {
     assert.match(answer.error, /try again/i);
   });
 });
+
+describe("the Chrome origin trial token", () => {
+  function fakeDocument() {
+    const added: { httpEquiv: string; content: string }[] = [];
+    return {
+      added,
+      head: {
+        append: (node: unknown) => void added.push(node as { httpEquiv: string; content: string }),
+        querySelector: () => added[0] ?? null,
+      },
+      createElement: () => ({ httpEquiv: "", content: "" }),
+    };
+  }
+
+  it("is for WebMCP on ypnus.com and has not expired", async () => {
+    const { WEBMCP_ORIGIN_TRIAL_TOKEN } = await import("./site-tools");
+    const payload = Buffer.from(WEBMCP_ORIGIN_TRIAL_TOKEN, "base64").subarray(69).toString("utf8");
+    const token = JSON.parse(payload) as { origin: string; feature: string; expiry: number; isSubdomain: boolean };
+    assert.equal(token.origin, "https://ypnus.com:443");
+    assert.equal(token.feature, "WebMCP");
+    assert.equal(token.isSubdomain, true);
+    assert.ok(token.expiry * 1000 > Date.now(), "the WebMCP origin trial token has expired: renew it");
+  });
+
+  it("is added to the page once, as an origin-trial meta tag", async () => {
+    const { WEBMCP_ORIGIN_TRIAL_TOKEN, presentOriginTrialToken } = await import("./site-tools");
+    const doc = fakeDocument();
+    presentOriginTrialToken(doc);
+    presentOriginTrialToken(doc);
+    assert.equal(doc.added.length, 1);
+    assert.deepEqual(doc.added[0], { httpEquiv: "origin-trial", content: WEBMCP_ORIGIN_TRIAL_TOKEN });
+  });
+
+  it("does nothing in a document without a head", async () => {
+    const { presentOriginTrialToken } = await import("./site-tools");
+    presentOriginTrialToken({ head: null, createElement: () => ({ httpEquiv: "", content: "" }) });
+  });
+});

@@ -64,6 +64,35 @@ export function shouldOfferWebMcpTools(pathname: string | null | undefined): boo
   return landingPageType(pathname) !== null && siteAssistantFor(pathname)?.audience === "loan_officer";
 }
 
+/**
+ * Chrome origin trial token that switches WebMCP (`document.modelContext`) on for visitors to
+ * ypnus.com and its subdomains, so these tools are offered without a browser flag.
+ * Not a secret: it is sent to every visitor, and it only works on this origin.
+ * EXPIRES 29 March 2027 (through Chrome 162). Renew it on the Chrome Origin Trials page before then
+ * and replace this value, or the tools quietly stop being offered. See docs/MCP_SERVER.md.
+ */
+export const WEBMCP_ORIGIN_TRIAL_TOKEN =
+  "A76flLKyBq/0NKvnCj4ma42FXol4IsdE0JogczdTO1xTHXqZxeF5dtxqRN4597TRUIquEniC3YtziC3psHAldgAAAABweyJvcmlnaW4iOiJodHRwczovL3lwbnVzLmNvbTo0NDMiLCJmZWF0dXJlIjoiV2ViTUNQIiwiZXhwaXJ5IjoxODA2MzY0ODAwLCJpc1N1YmRvbWFpbiI6dHJ1ZSwiaXNUaGlyZFBhcnR5Ijp0cnVlfQ==";
+
+type OriginTrialDocument = {
+  head: { append(node: unknown): void; querySelector(selector: string): unknown } | null;
+  createElement(tag: "meta"): { httpEquiv: string; content: string };
+};
+
+/**
+ * Presents the origin trial token to the browser, once per document. The token was registered with
+ * third-party matching, and Chrome reads such a token only from a meta tag added by an external
+ * script file (not from a response header, a meta tag in the HTML or an inline script), so it is
+ * added here, from the site's own script bundle.
+ */
+export function presentOriginTrialToken(doc: OriginTrialDocument): void {
+  if (!doc.head || doc.head.querySelector('meta[http-equiv="origin-trial"]')) return;
+  const meta = doc.createElement("meta");
+  meta.httpEquiv = "origin-trial";
+  meta.content = WEBMCP_ORIGIN_TRIAL_TOKEN;
+  doc.head.append(meta);
+}
+
 /** `document.modelContext` when this browser has it, otherwise null. */
 export function pageModelContext(doc: unknown): WebMcpModelContext | null {
   const context = (doc as { modelContext?: Partial<WebMcpModelContext> } | null | undefined)?.modelContext;

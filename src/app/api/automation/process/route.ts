@@ -3,6 +3,7 @@ import { processDueCrmDeliveries } from "@/lib/integrations/crm/link";
 import { processMloDrip } from "@/lib/mlo-drip";
 import { sendDueOfficerRecaps } from "@/lib/officer-recap";
 import { runCerebroWeeklyMarketing } from "@/lib/cerebro-weekly-run";
+import { runPastClientCheckIns } from "@/lib/past-client-checkins";
 import { runDueMonthlyWebsiteChecks } from "@/lib/website-seo/monthly";
 import { fetchPageSpeed } from "@/lib/website-seo/run";
 import { jsonError, jsonOk, logApiError, requireSecret } from "@/lib/http";
@@ -35,6 +36,10 @@ export async function POST(request: Request) {
     // the officer's approval. Runs at most once per officer per ISO calendar week.
     // Off unless CEREBRO_WEEKLY_RUN_ENABLED=true (src/lib/cerebro-weekly-run.ts).
     const weeklyRun = await runCerebroWeeklyMarketing();
+    // Check-ins with past clients, six months after closing and on each anniversary: drafts for
+    // the officer's approval only. Off unless PAST_CLIENT_CHECKINS_ENABLED=true
+    // (src/lib/past-client-checkins.ts).
+    const pastClientCheckIns = runPastClientCheckIns();
     // Monthly website SEO re-check: at most one officer's site per run, 8 AM to 6 PM Pacific,
     // with a short score email (src/lib/website-seo/monthly.ts). Never fails the whole run.
     const websiteSeoMonthly = await runDueMonthlyWebsiteChecks(new Date(), undefined, {
@@ -43,7 +48,7 @@ export async function POST(request: Request) {
       logApiError("/api/automation/process website-seo-monthly", error);
       return 0;
     });
-    return jsonOk({ ...summary, crmDeliveries: crm, mloDrip, officerRecaps, weeklyRun, websiteSeoMonthly });
+    return jsonOk({ ...summary, crmDeliveries: crm, mloDrip, officerRecaps, weeklyRun, pastClientCheckIns, websiteSeoMonthly });
   } catch (error) {
     logApiError("/api/automation/process", error);
     return jsonError("Automation processing failed.", 500, "AUTOMATION_PROCESS_FAILED");

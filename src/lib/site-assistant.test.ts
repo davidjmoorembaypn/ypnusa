@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { siteAssistantFor } from "./site-assistant";
+import { LOAN_OFFICER_CHALLENGE_QUESTION, LOAN_OFFICER_CHALLENGE_STARTERS, siteAssistantFor } from "./site-assistant";
 
 describe("where the floating Cerebro appears", () => {
   it("is on loan-officer pages, with the homepage keeping its funnel name", () => {
@@ -26,5 +26,14 @@ describe("where the floating Cerebro appears", () => {
     assert.equal(siteAssistantFor("/loan-officers")?.audience, "loan_officer");
     assert.equal(siteAssistantFor("/toolsets")?.audience, "loan_officer");
     assert.equal(siteAssistantFor("/administration-guide")?.audience, "loan_officer");
+  });
+});
+
+describe("the loan officer challenge question", () => {
+  it("offers six distinct one-tap answers that fit the chat's message limit", () => {
+    assert.match(LOAN_OFFICER_CHALLENGE_QUESTION, /biggest challenge/);
+    assert.equal(LOAN_OFFICER_CHALLENGE_STARTERS.length, 6);
+    assert.equal(new Set(LOAN_OFFICER_CHALLENGE_STARTERS).size, 6);
+    for (const starter of LOAN_OFFICER_CHALLENGE_STARTERS) assert.ok(starter.length > 0 && starter.length <= 60, starter);
   });
 });

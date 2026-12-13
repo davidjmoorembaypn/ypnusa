@@ -8,7 +8,7 @@ import { OPEN_ASSISTANT_EVENT } from "./open-assistant-button";
 import { FREE_SIGNUP_HREF } from "@/lib/checkout";
 import { track } from "@/lib/track";
 import { ZIP_STATUS_EVENT, ZIP_STATUS_STORAGE_KEY } from "@/lib/zip-session";
-import type { SiteAssistantAudience } from "@/lib/site-assistant";
+import { LOAN_OFFICER_CHALLENGE_QUESTION, LOAN_OFFICER_CHALLENGE_STARTERS, type SiteAssistantAudience } from "@/lib/site-assistant";
 
 /** First questions a home buyer or homeowner can tap. */
 const BORROWER_STARTERS = [
@@ -229,7 +229,8 @@ export function FloatingAssistantWidget({
               funnelSource={funnelSource}
               title="Ask Cerebro"
               placeholder={borrower ? "Ask any home-loan question…" : "Ask about your ZIP code, pricing, or how it works…"}
-              starterPrompts={borrower ? BORROWER_STARTERS : undefined}
+              starterPrompts={borrower ? BORROWER_STARTERS : LOAN_OFFICER_CHALLENGE_STARTERS}
+              starterHeading={borrower ? undefined : LOAN_OFFICER_CHALLENGE_QUESTION}
               tone="light"
             />
           </div>

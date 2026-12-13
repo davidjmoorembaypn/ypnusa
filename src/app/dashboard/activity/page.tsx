@@ -34,6 +34,7 @@ const ACTION_LABEL: Record<string, string> = {
   prequal_request: "Prequalification request",
   prequal_letter_draft: "Prequalification letter",
   review_request_draft: "Review request",
+  past_client_checkin_draft: "Past client check-in",
   social_post_draft: "Weekly social post",
   marketing_email_draft: "Weekly email",
 };

@@ -42,7 +42,7 @@ export const AUTO_SEND_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = n
 ]);
 
 /** Sent by Cerebro only after the officer approves; never on their own. */
-export const APPROVAL_ONLY_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = new Set(["review_request_draft"]);
+export const APPROVAL_ONLY_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = new Set(["review_request_draft", "past_client_checkin_draft"]);
 
 /** Messages that push toward a first conversation, so a booking makes them stale. Rate alerts are not. */
 const BOOKING_SENSITIVE_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = new Set(["follow_up_draft", "nudge_draft"]);

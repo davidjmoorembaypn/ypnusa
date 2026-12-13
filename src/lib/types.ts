@@ -722,7 +722,7 @@ export interface CerebroQueuedActionRecord {
   updatedAt: string;
   loId: string;
   borrowerLeadId: string;
-  kind: "callback_request" | "follow_up_draft" | "nudge_draft" | "rate_alert_draft" | "prequal_request" | "prequal_letter_draft" | "review_request_draft" | "social_post_draft" | "marketing_email_draft";
+  kind: "callback_request" | "follow_up_draft" | "nudge_draft" | "rate_alert_draft" | "prequal_request" | "prequal_letter_draft" | "review_request_draft" | "past_client_checkin_draft" | "social_post_draft" | "marketing_email_draft";
   /** sent: Cerebro emailed it. held: waiting on something (see holdReason), retried later. */
   status: "awaiting_approval" | "approved" | "dismissed" | "sent" | "held";
   sentAt?: string;
@@ -742,6 +742,8 @@ export interface CerebroQueuedActionRecord {
   subject?: string;
   body: string;
   source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change";
+  /** On a past-client check-in: which one ("6mo", "1yr"...), so each is drafted once. */
+  checkInMilestone?: string;
 }
 
 /**

@@ -13,9 +13,9 @@ export default async function BorrowerIntelligenceDashboardPage() {
 
   return (
     <DashboardShell
-      eyebrow="Platform brain"
+      eyebrow="Advanced tools"
       title="Borrower intelligence"
-      description="Borrower persona, intent, and confidence scoring alongside signup/insight-request/conversion/follow-up likelihood predictions."
+      description="Estimates what kind of borrower a visitor is, and how likely they are to sign up or need a follow-up."
     >
       <BorrowerIntelligencePanel />
     </DashboardShell>

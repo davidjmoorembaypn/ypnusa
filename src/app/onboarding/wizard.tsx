@@ -164,11 +164,11 @@ export function OnboardingWizard({
   const selectedGoal = GOAL_COPY[form.goal];
 
   const blueprint = useMemo(() => [
-    ["TRIGGER", "New borrower inquiry", "A durable lead event starts the workflow."],
-    ["DECIDE", form.goal === "speed_to_lead" ? "Fit, consent, urgency" : "Readiness and next best action", "Cerebro selects one structured action from the current lead state."],
-    ["ACT", Object.entries(form.connections).filter(([, on]) => on).map(([name]) => name).join(" · ") || "Approval queue only", form.autonomy === "approval_first" ? "You approve external actions before they run." : "Approved action types can run inside your guardrails."],
-    ["GUARDRAIL", `Escalate below ${form.confidenceThreshold}% confidence`, "Consent and tier policy are enforced before execution."],
-    ["AUDIT", "Every action logged", "Decisions, results, retries, and human handoffs remain reviewable."],
+    ["STARTS WHEN", "A new borrower reaches out", "Each new request starts the steps below."],
+    ["THEN", form.goal === "speed_to_lead" ? "Fit, consent, urgency" : "Readiness and next best action", "Cerebro picks one next step from what the borrower has shared."],
+    ["DOES", Object.entries(form.connections).filter(([, on]) => on).map(([name]) => name).join(" · ") || "Approval queue only", form.autonomy === "approval_first" ? "You approve external actions before they run." : "Approved action types can run inside your guardrails."],
+    ["SAFETY", `Hands off to you when less than ${form.confidenceThreshold}% sure`, "Borrower consent and your plan's limits are checked before anything is sent."],
+    ["RECORD", "Everything is logged", "You can review what Cerebro decided, sent and handed to you."],
   ], [form]);
 
   async function save(nextStep: number, action = "save") {
@@ -495,11 +495,11 @@ export function OnboardingWizard({
           </section>
 
           <aside className="self-start rounded-[28px] bg-[#102239] p-6 text-white shadow-[0_18px_55px_rgba(16,34,57,.18)] md:p-8 lg:sticky lg:top-6">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#e6bb68]">Your agent blueprint</p>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#e6bb68]">How Cerebro will work for you</p>
             <h2 className="mt-3 text-2xl font-semibold tracking-[-0.03em]">{selectedGoal.label}</h2>
             <p className="mt-3 text-sm leading-6 text-[#c7d0db]">{form.goalDescription}</p>
             <div className="mt-7 space-y-5">{blueprint.map(([label,value,detail])=><div key={label} className="border-l-2 border-[#b8872d] pl-4"><p className="text-[10px] font-bold tracking-[0.18em] text-[#e6bb68]">{label}</p><p className="mt-1 text-sm font-bold capitalize">{value}</p><p className="mt-1 text-xs leading-5 text-[#aebbc9]">{detail}</p></div>)}</div>
-            <p className="mt-8 rounded-2xl border border-white/15 bg-white/5 p-4 text-xs leading-5 text-[#c7d0db]">Nothing goes live until the safe test passes and you explicitly activate. Provider credentials and borrower consent remain separate enforcement gates.</p>
+            <p className="mt-8 rounded-2xl border border-white/15 bg-white/5 p-4 text-xs leading-5 text-[#c7d0db]">Nothing goes live until the safe test passes and you explicitly activate. Your connected accounts and each borrower&rsquo;s consent are still checked separately.</p>
           </aside>
         </div>
       </div>

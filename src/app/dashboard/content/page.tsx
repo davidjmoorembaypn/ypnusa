@@ -4,7 +4,7 @@ import { DashboardShell } from "@/components/intelligence/dashboard-shell";
 import { ContentIngestionPanel } from "@/components/intelligence/content-ingestion-panel";
 
 export const metadata: Metadata = {
-  title: "Content Ingestion",
+  title: "Import website content",
   robots: { index: false, follow: false },
 };
 
@@ -13,9 +13,9 @@ export default async function ContentDashboardPage() {
 
   return (
     <DashboardShell
-      eyebrow="Platform brain"
-      title="WordPress content ingestion"
-      description="Turn raw ypnus.com HTML or Markdown into normalized patterns — headings, sections, CTAs, and offers — ready for silo classification and funnel generation."
+      eyebrow="Advanced tools"
+      title="Import website content"
+      description="Paste a page from your website (HTML or Markdown) to pull out its headings, sections and offers so you can reuse them."
     >
       <ContentIngestionPanel />
     </DashboardShell>

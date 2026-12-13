@@ -149,9 +149,9 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
         description: "Your three best actions this week, plus a compliance check for your posts and emails.",
       },
       {
-        href: "/dashboard/intelligence",
+        href: "/dashboard#cerebro-chat",
         title: "Write posts and emails",
-        description: "Marketing copy, Google Business Profile posts, and website page outlines.",
+        description: "Ask Cerebro for a Google Business Profile post, a social post, an email or a text in your voice.",
       },
       {
         href: "/dashboard/life-events",
@@ -166,6 +166,11 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
     folded: true,
     sections: [
       {
+        href: "/dashboard/intelligence",
+        title: "Quick templates",
+        description: "Fill-in starting drafts for a post, an email or a page outline.",
+      },
+      {
         href: "/dashboard/funnels",
         title: "Funnel Builder",
         description: "Landing page, email sequence, and social posts from one pattern.",
@@ -178,7 +183,7 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
       {
         href: "/dashboard/borrower-intelligence",
         title: "Borrower Intelligence",
-        description: "Borrower persona, confidence, and signup/conversion outcome predictions.",
+        description: "What kind of borrower a visitor is, and how likely they are to sign up.",
       },
       {
         href: "/dashboard/content",

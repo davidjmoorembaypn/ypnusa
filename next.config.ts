@@ -72,6 +72,16 @@ function contentSecurityPolicy(frameAncestors: string): string {
   ].join("; ");
 }
 
+/**
+ * Chrome origin trial token that switches WebMCP (`document.modelContext`) on for visitors to
+ * ypnus.com and its subdomains, so the tools in src/lib/webmcp are offered without a browser flag.
+ * Not a secret: Chrome reads it from the response, and it only works on this origin.
+ * EXPIRES 29 March 2027 (through Chrome 162). Renew it on the Chrome Origin Trials page before then
+ * and replace this value, or the tools quietly stop being offered. See docs/MCP_SERVER.md.
+ */
+const WEBMCP_ORIGIN_TRIAL_TOKEN =
+  "A76flLKyBq/0NKvnCj4ma42FXol4IsdE0JogczdTO1xTHXqZxeF5dtxqRN4597TRUIquEniC3YtziC3psHAldgAAAABweyJvcmlnaW4iOiJodHRwczovL3lwbnVzLmNvbTo0NDMiLCJmZWF0dXJlIjoiV2ViTUNQIiwiZXhwaXJ5IjoxODA2MzY0ODAwLCJpc1N1YmRvbWFpbiI6dHJ1ZSwiaXNUaGlyZFBhcnR5Ijp0cnVlfQ==";
+
 const securityHeaders = [
   {
     key: "X-Content-Type-Options",
@@ -320,6 +330,11 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        // Pages only: API answers and build files do not run page script, so they do not need it.
+        source: "/((?!api/|_next/).*)",
+        headers: [{ key: "Origin-Trial", value: WEBMCP_ORIGIN_TRIAL_TOKEN }],
       },
       {
         // /embed/* is intentionally iframe-embeddable on MLO sites; everything

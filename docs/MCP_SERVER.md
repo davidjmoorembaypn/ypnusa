@@ -35,6 +35,7 @@ On public pages written for loan officers the site also offers four of these too
 - **Read-only and public.** No cookies are sent, only the arguments a tool declares are passed on, and there is no checkout, sign-up or account tool. `ask_cerebro` is left out: each call runs the assistant, and the page already has the Cerebro chat.
 - **Where:** public pages written for loan officers (home, pricing, the ZIP code checker and the like). Never the dashboard, admin or billing, and never a page written for home buyers (`/zip/...`, `/mortgage-loans`, `/mortgage-broker`, `/tools`, loan officers' own `/lo/` pages).
 - **Does nothing elsewhere.** A browser without `document.modelContext` is untouched. If `MCP_BEARER_TOKEN` is set, the page cannot read the tool list and registers nothing.
+- **Switched on by a Chrome origin trial.** Every page answer carries an `Origin-Trial` header with the site's WebMCP trial token (`WEBMCP_ORIGIN_TRIAL_TOKEN` in `next.config.ts`), which turns `document.modelContext` on in Chrome for ypnus.com. The token is public by design. **It expires on 29 March 2027**: renew it on the Chrome Origin Trials page before then and replace the value.
 - **It is a draft.** WebMCP is a Community Group draft (10 December 2026), not a web standard, and may change. As of 11 December 2026 this was tested against the draft's rules with a stand-in for the browser API (`src/lib/webmcp/site-tools.test.ts`), not in a browser that ships it.
 
 ## How it behaves

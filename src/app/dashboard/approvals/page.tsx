@@ -52,6 +52,7 @@ export default async function DashboardApprovalsPage() {
                 Download your message log (CSV)
               </a>
               . It lists each message, who approved it and when, and Cerebro&apos;s wording wherever you changed it.
+              The site keeps recent messages, not every one forever, so download it regularly if you need a full record.
             </p>
           ) : null}
         </header>

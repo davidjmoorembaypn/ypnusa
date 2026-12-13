@@ -228,7 +228,11 @@ function csvCell(value: string | undefined): string {
 /**
  * This officer's own Cerebro messages as a CSV file, oldest first: what was drafted, what went
  * out, who approved it and when, and Cerebro's wording when the officer changed it. It is the
- * record a branch manager or compliance reviewer asks for. Borrowers appear by lead id only.
+ * record a branch manager or compliance reviewer asks for. It has no borrower contact details
+ * (a borrower is named by lead id), but a message's own wording can include a first name.
+ *
+ * It is not an archive: the store keeps the newest MAX_CEREBRO_ACTIONS items across all officers
+ * (src/lib/db.ts) and drops older ones, so the file covers recent activity only.
  */
 export function messageLogCsv(officer: Pick<LoanOfficerRecord, "id">): string {
   const rows = listCerebroActions(officer.id)

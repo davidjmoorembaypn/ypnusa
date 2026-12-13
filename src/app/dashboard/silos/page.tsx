@@ -13,9 +13,9 @@ export default async function SilosDashboardPage() {
 
   return (
     <DashboardShell
-      eyebrow="Platform brain"
+      eyebrow="Advanced tools"
       title="Content silos"
-      description="Ingested patterns classified into Life Events, Predictive Intelligence, Tools, or Guides, each with a recommended funnel type and landing-page structure."
+      description="Your imported content grouped by topic, with a suggested page layout for each group."
     >
       <SiloOverviewPanel />
     </DashboardShell>

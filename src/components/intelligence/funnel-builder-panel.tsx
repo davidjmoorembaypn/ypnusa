@@ -18,9 +18,9 @@ export function FunnelBuilderPanel() {
     return (
       <Card>
         <p className="text-sm text-slate-600">
-          No content ingested yet.{" "}
+          No content imported yet.{" "}
           <Link href="/dashboard/content" className="font-semibold text-violet-700">
-            Paste WordPress content
+            Paste a page from your website
           </Link>{" "}
           first, then build a funnel from it here.
         </p>

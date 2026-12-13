@@ -13,9 +13,9 @@ export default async function FunnelsDashboardPage() {
 
   return (
     <DashboardShell
-      eyebrow="Platform brain"
+      eyebrow="Advanced tools"
       title="Funnel builder"
-      description="Turn a single content pattern into a full funnel: landing page JSON, a 3-step email sequence, social posts, a GMB post, and CTA blocks."
+      description="Turn one piece of content into a landing page outline, three emails, social posts and a Google Business Profile post."
     >
       <FunnelBuilderPanel />
     </DashboardShell>

@@ -91,6 +91,8 @@ export function AssistantChat(props: {
   placeholder?: string;
   /** One-tap first messages shown while the conversation is empty. */
   starterPrompts?: readonly string[];
+  /** A question shown above the starter prompts, when they answer one. */
+  starterHeading?: string;
   /** "light" is the public floating widget's white surface; the dashboard and embed stay dark. */
   tone?: "dark" | "light";
 }) {
@@ -366,7 +368,10 @@ export function AssistantChat(props: {
           ) : null}
 
           {starterPrompts.length > 0 && msgs.length === 0 && !authRequired ? (
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-label={props.starterHeading ?? "Suggested first messages"} className="flex flex-wrap gap-2">
+              {props.starterHeading ? (
+                <p className={`w-full text-sm font-semibold ${light ? "text-slate-900" : "text-white"}`}>{props.starterHeading}</p>
+              ) : null}
               {starterPrompts.map((prompt) => (
                 <button
                   key={prompt}

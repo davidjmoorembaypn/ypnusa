@@ -43,3 +43,19 @@ export function siteAssistantFor(pathname: string | null | undefined): { audienc
   const section = path === "/" ? "home" : path.split("/")[1].replace(/[^a-z0-9-]/gi, "").slice(0, 40) || "home";
   return { audience, funnelSource: path === "/" ? "homepage_floating_widget" : `site_widget_${section}` };
 }
+
+/** The question the public Cerebro opens with for loan officers, above the one-tap answers below. */
+export const LOAN_OFFICER_CHALLENGE_QUESTION = "What's your biggest challenge in getting and closing loans?";
+
+/**
+ * One-tap answers to that question. Each is sent to Cerebro as the visitor's first message,
+ * so it is written the way a loan officer would say it.
+ */
+export const LOAN_OFFICER_CHALLENGE_STARTERS = [
+  "Getting more borrower leads",
+  "Getting more Realtor referrals",
+  "Turning leads into applications",
+  "Getting borrowers to the closing table",
+  "Following up with leads",
+  "Finding opportunities in my market",
+] as const;

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FLYER_PRINT_CSS, FlyerSheet } from "@/components/flyer/flyer-sheet";
 import { PrintButton } from "@/components/flyer/print-button";
 import { SessionBar } from "@/components/session-bar";
 import { COMARKETING_COMPLIANCE_NOTE } from "@/content/metro-realtor-comarketing";
 import { requireSession } from "@/lib/auth";
 import { readAgentOnboarding } from "@/lib/db";
 import { buildFlyer, parseFlyerInput } from "@/lib/flyer";
-import { formatUsPhone, publicOfficerPageForUser } from "@/lib/officer-profile";
+import { publicOfficerPageForUser } from "@/lib/officer-profile";
 
 export const metadata: Metadata = {
   title: "Open house flyer",
@@ -15,19 +16,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-/** Only the flyer prints: the menu, the form and the notes stay on screen. */
-const PRINT_CSS = `
-@page { size: letter portrait; margin: 0.5in; }
-@media print {
-  body * { visibility: hidden !important; }
-  #flyer, #flyer * { visibility: visible !important; }
-  #flyer { position: absolute; left: 0; top: 0; width: 100%; margin: 0; border: 0; box-shadow: none; }
-}
-`;
-
-/** The blank margin a scanner needs around the code, in modules (the QR standard asks for 4). */
-const QUIET_ZONE = 4;
 
 const inputClass =
   "mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-200";
@@ -39,14 +27,14 @@ export default async function FlyerPage({
 }) {
   const session = await requireSession("/dashboard/flyer");
   const page = publicOfficerPageForUser(session.sub);
-  const hasProfile = Boolean(readAgentOnboarding(session.sub)?.officerProfile?.nmlsId);
+  const profile = readAgentOnboarding(session.sub)?.officerProfile;
+  const hasProfile = Boolean(profile?.fullName && profile.nmlsId && profile.phone);
   const input = parseFlyerInput(await searchParams);
   const flyer = page ? buildFlyer(page, input) : null;
-  const box = flyer?.ok ? flyer.qr.size + QUIET_ZONE * 2 : 0;
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-12">
-      <style>{PRINT_CSS}</style>
+      <style>{FLYER_PRINT_CSS}</style>
       <div className="mx-auto max-w-4xl">
         <header>
           <div className="flex items-center justify-between gap-3">
@@ -128,44 +116,7 @@ export default async function FlyerPage({
               </section>
             ) : null}
 
-            {flyer?.ok ? (
-              <section
-                id="flyer"
-                aria-label="Flyer preview"
-                className="mt-6 rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-900 shadow-sm sm:p-12"
-              >
-                <p className="text-sm font-semibold uppercase tracking-[0.25em] text-violet-800">Home financing</p>
-                <p className="mx-auto mt-4 max-w-2xl text-balance text-4xl font-semibold leading-tight sm:text-5xl">{flyer.headline}</p>
-                {flyer.address ? <p className="mt-4 text-xl font-medium text-slate-700">{flyer.address}</p> : null}
-
-                <svg
-                  role="img"
-                  aria-label="QR code that opens the loan officer's intake form"
-                  viewBox={`${-QUIET_ZONE} ${-QUIET_ZONE} ${box} ${box}`}
-                  shapeRendering="crispEdges"
-                  className="mx-auto mt-8 h-64 w-64 bg-white"
-                >
-                  <path d={flyer.qr.path} stroke="#000000" strokeWidth={1} fill="none" />
-                </svg>
-                <p className="mx-auto mt-4 max-w-md text-lg text-slate-700">{flyer.scanLine}</p>
-
-                <div className="mx-auto mt-8 max-w-xl border-t border-slate-200 pt-6">
-                  <p className="text-2xl font-semibold">{page.profile.fullName}</p>
-                  <p className="mt-1 text-lg text-slate-700">
-                    Mortgage loan officer{page.profile.company ? ` · ${page.profile.company}` : ""}
-                  </p>
-                  <p className="mt-1 text-lg font-medium">{formatUsPhone(page.profile.phone)}</p>
-                  {flyer.partnerLine ? <p className="mt-4 text-base text-slate-700">{flyer.partnerLine}</p> : null}
-                </div>
-
-                <div className="mx-auto mt-8 max-w-2xl text-xs leading-5 text-slate-600">
-                  {flyer.disclosures.map((line) => (
-                    <p key={line}>{line}</p>
-                  ))}
-                  <p>{flyer.noQuoteLine}</p>
-                </div>
-              </section>
-            ) : null}
+            {flyer?.ok ? <FlyerSheet flyer={flyer} profile={page.profile} /> : null}
 
             <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-600 sm:p-6">
               <h2 className="text-base font-semibold text-slate-900">Before you hand it out</h2>

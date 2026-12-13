@@ -18,7 +18,7 @@ import { MARKETING_SITE_URL } from "@/lib/site";
  */
 
 export const FLYER_HEADLINE = "Like this home? Ask about financing it.";
-export const FLYER_SCAN_LINE = "Scan with your phone camera to ask a question or start your pre-approval.";
+export const FLYER_SCAN_LINE = "Scan with your phone camera to ask a question or get started.";
 export const FLYER_NO_QUOTE_LINE = "This flyer is not a rate quote, a loan offer or a commitment to lend.";
 
 const MAX_ADDRESS = 80;

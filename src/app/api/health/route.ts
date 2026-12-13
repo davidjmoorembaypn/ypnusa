@@ -51,7 +51,10 @@ export async function GET() {
         writeFailures: database.writeFailures,
         readMismatches: database.readMismatches,
         ledgerMismatches: database.ledgerMismatches,
+        // Counts the first ZIP code check after a quiet spell too, so a slow rise is normal.
         ledgerFallbacks: database.ledgerFallbacks,
+        // Reloads of the ZIP code ledger from PostgreSQL that failed. Above 0 and rising is a real problem.
+        ledgerRefreshFailures: database.ledgerRefreshFailures,
         // True when PostgreSQL was told to take charge but the copy from the data file left plans
         // it could not store or ZIP code claims it refused. Payment events wait until that is fixed.
         handoverBlocked: database.handoverBlocked,

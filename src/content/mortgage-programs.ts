@@ -9,6 +9,11 @@ export type ProgramContent = {
   idealFor: string[];
   keyFeatures: { title: string; body: string }[];
   faqs: { q: string; a: string }[];
+  /**
+   * Official government pages a reader can check the program rules against. Only real pages
+   * that were loading when added (2026-12-13); a program with no official page has none.
+   */
+  sources?: { label: string; href: string }[];
 };
 
 /**
@@ -21,6 +26,10 @@ export type ProgramContent = {
 export const PROGRAM_CONTENT: Record<LoanProgram, ProgramContent> = {
   FHA: {
     label: "FHA Loans",
+    sources: [
+      { label: "HUD: FHA mortgage limits by county", href: "https://entp.hud.gov/idapp/html/hicostlook.cfm" },
+      { label: "CFPB: Understand the different kinds of loans available", href: "https://www.consumerfinance.gov/owning-a-home/explore/understand-the-different-kinds-of-loans-available/" },
+    ],
     summary:
       "FHA loans are government-backed mortgages designed for lower down payments and more flexible credit requirements than a typical conventional loan.",
     intro:
@@ -43,6 +52,10 @@ export const PROGRAM_CONTENT: Record<LoanProgram, ProgramContent> = {
   },
   VA: {
     label: "VA Loans",
+    sources: [
+      { label: "VA: Home loans for Veterans", href: "https://www.va.gov/housing-assistance/home-loans/" },
+      { label: "CFPB: Understand the different kinds of loans available", href: "https://www.consumerfinance.gov/owning-a-home/explore/understand-the-different-kinds-of-loans-available/" },
+    ],
     summary:
       "VA loans are a benefit for eligible veterans, active-duty service members, and certain surviving spouses, often available with no down payment required.",
     intro:
@@ -65,6 +78,10 @@ export const PROGRAM_CONTENT: Record<LoanProgram, ProgramContent> = {
   },
   CONVENTIONAL: {
     label: "Conventional Loans",
+    sources: [
+      { label: "FHFA: Conforming loan limits", href: "https://www.fhfa.gov/data/conforming-loan-limit" },
+      { label: "CFPB: Understand the different kinds of loans available", href: "https://www.consumerfinance.gov/owning-a-home/explore/understand-the-different-kinds-of-loans-available/" },
+    ],
     summary:
       "Conventional loans are not government-backed and typically follow Fannie Mae or Freddie Mac guidelines, offering competitive terms for well-qualified borrowers.",
     intro:
@@ -109,6 +126,9 @@ export const PROGRAM_CONTENT: Record<LoanProgram, ProgramContent> = {
   },
   HELOC: {
     label: "HELOC",
+    sources: [
+      { label: "CFPB: Mortgages", href: "https://www.consumerfinance.gov/consumer-tools/mortgages/" },
+    ],
     summary:
       "A Home Equity Line of Credit (HELOC) lets homeowners borrow against their home's equity as a revolving credit line, rather than a one-time lump sum.",
     intro:
@@ -131,6 +151,10 @@ export const PROGRAM_CONTENT: Record<LoanProgram, ProgramContent> = {
   },
   REFI: {
     label: "Refinance",
+    sources: [
+      { label: "CFPB: Mortgages", href: "https://www.consumerfinance.gov/consumer-tools/mortgages/" },
+      { label: "VA: Cash-out refinance loan", href: "https://www.va.gov/housing-assistance/home-loans/loan-types/cash-out-loan/" },
+    ],
     summary:
       "Refinancing replaces your existing mortgage with a new loan — commonly used to change your rate or term, tap equity through a cash-out refi, or remove mortgage insurance.",
     intro:
@@ -153,6 +177,10 @@ export const PROGRAM_CONTENT: Record<LoanProgram, ProgramContent> = {
   },
   JUMBO: {
     label: "Jumbo Loans",
+    sources: [
+      { label: "FHFA: Conforming loan limits", href: "https://www.fhfa.gov/data/conforming-loan-limit" },
+      { label: "CFPB: Understand the different kinds of loans available", href: "https://www.consumerfinance.gov/owning-a-home/explore/understand-the-different-kinds-of-loans-available/" },
+    ],
     summary:
       "Jumbo loans finance properties above the conforming loan limits set for Fannie Mae and Freddie Mac loans, commonly used for higher-value homes.",
     intro:

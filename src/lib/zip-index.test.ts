@@ -186,12 +186,23 @@ describe("ZIP page indexation gate", async () => {
   it("gives every flagship ZIP code four local FAQs with the checked county figures", () => {
     const seen = new Set<string>();
     for (const zip of FLAGSHIP) {
-      const intel = buildZipLocalIntel(zip)!;
+      const intel = buildZipLocalIntel(zip, new Date("2026-12-13T12:00:00-08:00"))!;
       assert.equal(intel.faqs.length, 4, zip);
       assert.ok(intel.county, zip);
       const text = intel.faqs.map((f) => `${f.q} ${f.a}`).join(" ");
+      assert.match(text, /2026 conforming/);
       assert.match(text, /\$832,750/);
       assert.match(text, /\$541,287/);
+      // The 2027 limits take over on 1 January, California time, and not an hour sooner.
+      const lastHour = buildZipLocalIntel(zip, new Date("2026-12-31T23:30:00-08:00"))!.limits;
+      assert.equal(lastHour.year, 2026);
+      const next = buildZipLocalIntel(zip, new Date("2027-01-01T00:30:00-08:00"))!;
+      const nextText = next.faqs.map((f) => `${f.q} ${f.a}`).join(" ");
+      assert.equal(next.limits.year, 2027);
+      assert.match(nextText, /2027 conforming/);
+      assert.match(nextText, /\$855,400/);
+      assert.match(nextText, /\$556,010/);
+      assert.equal(buildZipLocalIntel(zip, new Date("2029-06-01T12:00:00-08:00"))!.limits.year, 2027);
       assert.match(text, /CalHFA/);
       assert.ok(text.includes(zip));
       for (const f of intel.faqs) {

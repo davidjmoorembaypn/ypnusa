@@ -19,8 +19,9 @@ function Bars({ row }: { row: TrendRow }) {
   );
 }
 
+/** Green and red only where up is plainly more lending. A rate such as denials stays neutral. */
 function changeTone(row: TrendRow): string {
-  if (row.change === null || row.change === 0) return "text-slate-700";
+  if (row.unit === "percent" || row.change === null || row.change === 0) return "text-slate-900";
   return row.change > 0 ? "text-emerald-700" : "text-rose-700";
 }
 

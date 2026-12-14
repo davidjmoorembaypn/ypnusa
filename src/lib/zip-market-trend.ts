@@ -71,7 +71,7 @@ const row = (label: string, before: number, after: number, unit: TrendUnit = "lo
 function countyRows(before: CountyYear, after: CountyYear): TrendRow[] {
   const refi = (y: CountyYear) => y.purposes.refinance.count + y.purposes.cashOutRefinance.count;
   return [
-    row("All home loans closed", before.total.count, after.total.count),
+    row("Home loans closed", before.total.count, after.total.count),
     row("Purchase loans", before.purposes.purchase.count, after.purposes.purchase.count),
     row("Refinance loans (cash-out included)", refi(before), refi(after)),
     row("FHA loans", before.loanTypes.fha.count, after.loanTypes.fha.count),
@@ -96,10 +96,10 @@ function sentence(r: TrendRow, p: TrendPeriod): string | null {
   if (r.change === null) return null;
   const span = `from ${p.fromYear} to ${p.toYear}`;
   const values = `(${formatTrendValue(r.before, r.unit)} to ${formatTrendValue(r.after, r.unit)})`;
-  if (r.change === 0) return `${r.label} were level ${span} ${values}.`;
+  const subject = r.unit === "loans" ? r.label : `The ${r.label.charAt(0).toLowerCase()}${r.label.slice(1)}`;
+  if (r.change === 0) return `${subject} ${r.unit === "loans" ? "were" : "was"} level ${span} ${values}.`;
   const verb = r.change > 0 ? "rose" : "fell";
   const size = r.unit === "percent" ? `${Math.abs(r.change)} percentage points` : `${Math.abs(r.change)}%`;
-  const subject = r.unit === "loans" ? r.label : `The ${r.label.charAt(0).toLowerCase()}${r.label.slice(1)}`;
   return `${subject} ${verb} ${size} ${span} ${values}.`;
 }
 
@@ -165,7 +165,7 @@ export function zipMarketTrend(zip: string): ZipMarketTrend | null {
       fromYear: 2023,
       toYear: 2024,
       rows: [
-        row("All home loans closed", data.y2023.actions.originated.count, data.y2024.actions.originated.count),
+        row("Home loans closed", data.y2023.actions.originated.count, data.y2024.actions.originated.count),
         row("Share of decided applications denied", denial(data.y2023.actions), denial(data.y2024.actions), "percent"),
       ],
     });

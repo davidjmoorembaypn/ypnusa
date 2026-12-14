@@ -46,7 +46,7 @@ describe("zipMarketTrend", () => {
       assert.ok(trend);
       assert.ok(trend.takeaways.length <= 3);
       for (const t of trend.takeaways) {
-        assert.match(t, / (rose|fell|were level) /);
+        assert.match(t, / (rose|fell|were level|was level) /);
         assert.doesNotMatch(t, /\b(will|expect|forecast|predict|projected|should)\b/i);
       }
     }

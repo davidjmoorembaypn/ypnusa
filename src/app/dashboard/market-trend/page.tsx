@@ -20,7 +20,7 @@ export default async function MarketTrendDashboardPage({ searchParams }: { searc
     <DashboardShell
       eyebrow="Your market"
       title="Market trend for your ZIP code"
-      description="How purchase, refinance, FHA and VA lending changed year over year in the area around your ZIP code."
+      description="How home lending changed year over year in the area around your ZIP code: purchase and refinance loans, plus FHA and VA where the records have them."
     >
       <ZipMarketTrendCard zip={asked || ownZip || undefined} ownZip={ownZip} />
     </DashboardShell>

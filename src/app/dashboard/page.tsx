@@ -154,6 +154,11 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
         description: "Ask Cerebro for a Google Business Profile post, a social post, an email or a text in your voice.",
       },
       {
+        href: "/dashboard/market-trend",
+        title: "Market trend for your ZIP code",
+        description: "How purchase, refinance, FHA and VA lending changed year over year in the area around your ZIP code.",
+      },
+      {
         href: "/dashboard/life-events",
         title: "ZIP code area stats",
         description: "Public county and state statistics for a ZIP code, and a simple area score.",

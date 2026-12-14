@@ -243,6 +243,11 @@ export const HOT_MARKETS: readonly MloMarket[] = data.markets.map(buildHotMarket
 /** Every /loan-officers/<slug> page: the hand-written markets (Visalia first), then these. */
 export const LOAN_OFFICER_MARKETS: readonly MloMarket[] = [...MLO_MARKETS, ...HOT_MARKETS];
 
+/** The fastest-growing market page built on this metro report, if there is one. */
+export function hotMarketForMetroPath(metroReportPath: string): MloMarket | undefined {
+  return HOT_MARKETS.find((m) => m.hot?.metroPath === metroReportPath);
+}
+
 export function getLoanOfficerMarket(slug: string): MloMarket | undefined {
   return LOAN_OFFICER_MARKETS.find((market) => market.slug === slug);
 }

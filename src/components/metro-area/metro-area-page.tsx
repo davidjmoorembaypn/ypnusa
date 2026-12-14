@@ -29,6 +29,7 @@ import {
 import { metroAreaZips } from "@/lib/metro-area-zips";
 import { METRO_MARKETS, metroPath } from "@/content/metro-markets";
 import CONSOLIDATED from "@/content/consolidated-pages.json";
+import { HOT_MARKET_PREV_YEAR, HOT_MARKET_YEAR, hotMarketForMetroPath } from "@/content/hot-markets";
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -72,6 +73,7 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
   // Hand-written notes from the county page for the same city, which now redirects here.
   const localNotes = METRO_MARKETS.find((m) => metroPath(m) === metro.countyPage && metro.countyPage in CONSOLIDATED)?.localNotes;
   const path = metroAreaPath(metro);
+  const hotMarket = hotMarketForMetroPath(path);
   const url = `${origin}${path}`;
   const s = statsFor(metro);
   const d = metroAreaData(metro).y2024;
@@ -286,6 +288,11 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
                 <Link href="/cerebro" className="underline">
                   What Cerebro does
                 </Link>
+                {hotMarket ? (
+                  <Link href={`/loan-officers/${hotMarket.slug}`} className="underline">
+                    {hotMarket.city} loan growth, {HOT_MARKET_PREV_YEAR} to {HOT_MARKET_YEAR}
+                  </Link>
+                ) : null}
                 {metro.countyPage && !(metro.countyPage in CONSOLIDATED) ? (
                   <Link href={metro.countyPage} className="underline">
                     {metro.short} county-level data

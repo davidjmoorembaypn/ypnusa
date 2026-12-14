@@ -24,6 +24,7 @@ import {
   type MetroMarket,
 } from "@/content/metro-markets";
 import { METRO_AREA_HUB_PATH, metroAreaForCountyPage, metroAreaPath } from "@/content/metro-areas";
+import { HOT_MARKET_PREV_YEAR, HOT_MARKET_YEAR, hotMarketForMetroPath } from "@/content/hot-markets";
 
 const TYPE_ROWS: Array<[keyof MetroYear["loanTypes"], string]> = [
   ["conventional", "Conventional"],
@@ -93,6 +94,7 @@ export function MetroMarketPage({ market, origin = MARKETING_SITE_URL }: { marke
   const takeaways = metroTakeaways(market);
   const related = relatedMetros(market);
   const metroArea = metroAreaForCountyPage(metroPath(market));
+  const hotMarket = metroArea ? hotMarketForMetroPath(metroAreaPath(metroArea)) : undefined;
   const crumbs: BreadcrumbItem[] = homeTrail({ name: "Markets", href: METRO_HUB_PATH }, { name: label, href: path });
 
   const webPage = {
@@ -280,6 +282,13 @@ export function MetroMarketPage({ market, origin = MARKETING_SITE_URL }: { marke
                 <li>
                   <Link href={metroAreaPath(metroArea)} className="inline-flex rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-[#13254a] hover:bg-slate-50">
                     {metroArea.short} metro-wide data
+                  </Link>
+                </li>
+              ) : null}
+              {hotMarket ? (
+                <li>
+                  <Link href={`/loan-officers/${hotMarket.slug}`} className="inline-flex rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-[#13254a] hover:bg-slate-50">
+                    {hotMarket.city} loan growth, {HOT_MARKET_PREV_YEAR} to {HOT_MARKET_YEAR}
                   </Link>
                 </li>
               ) : null}

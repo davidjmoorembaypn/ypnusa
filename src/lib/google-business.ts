@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { decryptValue, encryptValue, isEncryptedValue, piiEncryptionStatus } from "@/lib/crypto/pii";
-import { readDb, writeDb } from "@/lib/db";
+import { readDb, writeDb, writeDbDurably } from "@/lib/db";
 import { GBP_POST_MAX } from "@/lib/gbp-kit";
 import { signValue, verifySignedValue } from "@/lib/session";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -125,45 +125,82 @@ export async function completeGbpConnection(loId: string, code: string): Promise
   }
   const sealed = encryptValue(tokens.refresh_token);
   if (!isEncryptedValue(sealed)) return fail("Connecting needs encryption turned on on the server.");
-  accessCache.set(loId, { token: tokens.access_token, expiresAt: Date.now() + (tokens.expires_in ?? 3000) * 1000 });
-  writeDb((db) => {
-    const officer = db.loanOfficers.find((item) => item.id === loId);
-    if (!officer) return;
-    officer.gbpRefreshToken = sealed;
-    officer.gbpConnectedAt = new Date().toISOString();
-    officer.gbpAccount = undefined;
-    officer.gbpLocation = undefined;
-    officer.gbpLocationTitle = undefined;
+  const saved = saveConnection(loId, {
+    gbpRefreshToken: sealed,
+    gbpConnectedAt: new Date().toISOString(),
+    gbpAccount: undefined,
+    gbpLocation: undefined,
+    gbpLocationTitle: undefined,
+    gbpLastPostKey: undefined,
+    gbpLastPostAt: undefined,
   });
+  if (!saved) return fail("We couldn't save the connection just now. Try again in a minute.");
+  accessCache.set(loId, { token: tokens.access_token, expiresAt: Date.now() + (tokens.expires_in ?? 3000) * 1000 });
   return { ok: true, value: null };
 }
 
-/** Deletes the connection here and revokes it at Google, so the site can no longer act on the profile. */
-export async function disconnectGbp(loId: string): Promise<void> {
+type ConnectionFields = Pick<
+  LoanOfficerRecord,
+  "gbpRefreshToken" | "gbpConnectedAt" | "gbpAccount" | "gbpLocation" | "gbpLocationTitle" | "gbpLastPostKey" | "gbpLastPostAt"
+>;
+const CONNECTION_KEYS = ["gbpRefreshToken", "gbpConnectedAt", "gbpAccount", "gbpLocation", "gbpLocationTitle", "gbpLastPostKey", "gbpLastPostAt"] as const;
+
+/**
+ * Writes connection fields and confirms they reached the disk. If they did not, the fields are put
+ * back as they were, so the page never shows a connection or a profile that a restart would lose.
+ */
+function saveConnection(loId: string, fields: Partial<ConnectionFields>): boolean {
+  const current = readDb().loanOfficers.find((item) => item.id === loId);
+  if (!current) return false;
+  const before: Partial<ConnectionFields> = {};
+  for (const key of CONNECTION_KEYS) before[key] = current[key];
+  const apply = (values: Partial<ConnectionFields>) => (db: { loanOfficers: LoanOfficerRecord[] }) => {
+    const record = db.loanOfficers.find((item) => item.id === loId);
+    if (record) Object.assign(record, values);
+  };
+  try {
+    writeDbDurably(apply(fields));
+    return true;
+  } catch (error) {
+    console.error(`[google-business] connection not saved for ${loId}`, error instanceof Error ? error.message : error);
+    writeDb(apply(before));
+    return false;
+  }
+}
+
+export interface GbpDisconnectOutcome {
+  /** False when the connection could not be deleted on disk. */
+  saved: boolean;
+  /**
+   * False when YPN USA's access was left in place at Google. Cancelling it there cancels everything
+   * this site was granted by that Google account, so it is not done while the officer's Google
+   * Calendar is connected: that would silently break their bookings.
+   */
+  revokedAtGoogle: boolean;
+}
+
+/** Deletes the connection here and, unless Google Calendar is connected too, cancels it at Google. */
+export async function disconnectGbp(loId: string): Promise<GbpDisconnectOutcome> {
   const officer = readDb().loanOfficers.find((item) => item.id === loId);
   const sealed = officer?.gbpRefreshToken;
   accessCache.delete(loId);
-  writeDb((db) => {
-    const record = db.loanOfficers.find((item) => item.id === loId);
-    if (!record) return;
-    record.gbpRefreshToken = undefined;
-    record.gbpConnectedAt = undefined;
-    record.gbpAccount = undefined;
-    record.gbpLocation = undefined;
-    record.gbpLocationTitle = undefined;
-  });
-  if (!sealed) return;
+  const cleared: Partial<ConnectionFields> = {};
+  for (const key of CONNECTION_KEYS) cleared[key] = undefined;
+  const saved = saveConnection(loId, cleared);
+  if (!sealed || officer?.googleRefreshToken) return { saved, revokedAtGoogle: false };
   const decrypted = decryptValue<string>(sealed);
-  if (!decrypted.ok || typeof decrypted.value !== "string") return;
+  if (!decrypted.ok || typeof decrypted.value !== "string") return { saved, revokedAtGoogle: false };
   try {
-    await fetch("https://oauth2.googleapis.com/revoke", {
+    const response = await fetch("https://oauth2.googleapis.com/revoke", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ token: decrypted.value }),
       signal: AbortSignal.timeout(15_000),
     });
+    return { saved, revokedAtGoogle: response.ok };
   } catch (error) {
     console.error(`[google-business] revoke failed for ${loId}`, error instanceof Error ? error.message : error);
+    return { saved, revokedAtGoogle: false };
   }
 }
 
@@ -195,7 +232,12 @@ function googleError(status: number): string {
 
 async function google<T>(officer: LoanOfficerRecord, url: string, init?: { method: string; body: unknown }): Promise<GbpResult<T>> {
   const token = await accessToken(officer);
-  if (!token) return fail("Your Google Business Profile isn't connected. Connect it and try again.");
+  if (!token) {
+    // A stored connection that could not get a fresh pass from Google is usually a passing fault.
+    return officer.gbpRefreshToken && gbpPublishEnabled()
+      ? fail("We couldn't reach Google just now. Try again in a minute. If it keeps happening, disconnect and connect again.")
+      : fail("Your Google Business Profile isn't connected. Connect it and try again.");
+  }
   let response: Response;
   try {
     response = await fetch(url, {
@@ -225,18 +267,25 @@ export async function listGbpLocations(officer: LoanOfficerRecord): Promise<GbpR
   const accounts = await google<{ accounts?: Array<{ name?: string }> }>(officer, `${ACCOUNTS_URL}?pageSize=20`);
   if (!accounts.ok) return accounts;
   const choices: GbpLocationChoice[] = [];
+  let failed: string | null = null;
   for (const account of (accounts.value.accounts ?? []).slice(0, 5)) {
     if (!account.name || !ACCOUNT_RE.test(account.name)) continue;
     const locations = await google<{ locations?: Array<{ name?: string; title?: string }> }>(
       officer,
       `${INFO_BASE}/${account.name}/locations?readMask=name,title&pageSize=100`,
     );
-    if (!locations.ok) continue;
+    if (!locations.ok) {
+      failed = locations.error;
+      continue;
+    }
     for (const location of locations.value.locations ?? []) {
       if (!location.name || !LOCATION_RE.test(location.name)) continue;
       choices.push({ account: account.name, location: location.name, title: (location.title ?? "Unnamed location").slice(0, 200) });
     }
   }
+  // "Google lists no profiles" is only true when every account answered. Some profiles are better
+  // than an error, so a partial list is still shown.
+  if (!choices.length && failed) return fail(failed);
   return { ok: true, value: choices };
 }
 
@@ -247,13 +296,8 @@ export async function chooseGbpLocation(officer: LoanOfficerRecord, account: str
   if (!listed.ok) return listed;
   const chosen = listed.value.find((item) => item.account === account && item.location === location);
   if (!chosen) return fail("Pick a profile from the list.");
-  writeDb((db) => {
-    const record = db.loanOfficers.find((item) => item.id === officer.id);
-    if (!record) return;
-    record.gbpAccount = chosen.account;
-    record.gbpLocation = chosen.location;
-    record.gbpLocationTitle = chosen.title;
-  });
+  const saved = saveConnection(officer.id, { gbpAccount: chosen.account, gbpLocation: chosen.location, gbpLocationTitle: chosen.title });
+  if (!saved) return fail("We couldn't save that choice just now. Try again in a minute.");
   return { ok: true, value: chosen };
 }
 
@@ -264,19 +308,53 @@ function parent(officer: LoanOfficerRecord): string | null {
 }
 
 /** What the dashboard may know about the connection. Never includes the token. */
-export function gbpStatus(officer: LoanOfficerRecord | undefined): { enabled: boolean; connected: boolean; locationTitle: string | null } {
+export function gbpStatus(officer: LoanOfficerRecord | undefined): {
+  enabled: boolean;
+  connected: boolean;
+  locationTitle: string | null;
+  /** The chosen profile as Google names it ("accounts/1/locations/2"). Sent back with each publish. */
+  target: string | null;
+} {
   const enabled = gbpPublishEnabled();
   const connected = enabled && Boolean(officer?.gbpRefreshToken);
-  return { enabled, connected, locationTitle: connected && officer && parent(officer) ? (officer.gbpLocationTitle ?? "Your profile") : null };
+  const target = connected && officer ? parent(officer) : null;
+  return { enabled, connected, locationTitle: target ? (officer?.gbpLocationTitle ?? "Your profile") : null, target };
+}
+
+const STALE_TARGET = "The profile you publish to has changed since this page loaded. Reload the page, read the draft again, then publish.";
+
+/** The officer agreed to publish to the profile on their screen: refuse if that is no longer the chosen one. */
+function sameTarget(officer: LoanOfficerRecord, shown: string): boolean {
+  const now = parent(readDb().loanOfficers.find((item) => item.id === officer.id) ?? officer);
+  return Boolean(now) && now === shown;
 }
 
 // A post can't be taken back by a retry, so the same text to the same profile is refused for a
-// while. In memory: a restart forgets it, which is why the page also disables the button.
-const recentPosts = new Map<string, number>();
+// while. The last post's fingerprint is kept on the officer's record, so a restart or a page reload
+// does not forget it, and it is checked and set in one locked write so two presses can't both pass.
 const SAME_POST_WINDOW_MS = 10 * 60 * 1000;
 
-export function resetGbpRecentPosts(): void {
-  recentPosts.clear();
+function reservePost(loId: string, key: string, now: number): boolean {
+  let reserved = false;
+  writeDb((db) => {
+    const record = db.loanOfficers.find((item) => item.id === loId);
+    if (!record) return;
+    const at = record.gbpLastPostAt ? Date.parse(record.gbpLastPostAt) : 0;
+    if (record.gbpLastPostKey === key && now - at <= SAME_POST_WINDOW_MS) return;
+    record.gbpLastPostKey = key;
+    record.gbpLastPostAt = new Date(now).toISOString();
+    reserved = true;
+  });
+  return reserved;
+}
+
+function releasePost(loId: string, key: string): void {
+  writeDb((db) => {
+    const record = db.loanOfficers.find((item) => item.id === loId);
+    if (!record || record.gbpLastPostKey !== key) return;
+    record.gbpLastPostKey = undefined;
+    record.gbpLastPostAt = undefined;
+  });
 }
 
 export interface GbpPostOutcome {
@@ -285,16 +363,15 @@ export interface GbpPostOutcome {
   searchUrl: string | null;
 }
 
-export async function publishGbpPost(officer: LoanOfficerRecord, text: string, now = Date.now()): Promise<GbpResult<GbpPostOutcome>> {
+export async function publishGbpPost(officer: LoanOfficerRecord, shownTarget: string, text: string, now = Date.now()): Promise<GbpResult<GbpPostOutcome>> {
   const where = parent(officer);
   if (!where) return fail("Pick which Google profile to post to first.");
+  if (!sameTarget(officer, shownTarget)) return fail(STALE_TARGET);
   const summary = text.trim();
   if (!summary) return fail("There is nothing to post.");
   if (summary.length > GBP_POST_MAX) return fail(`That post is too long. Keep it under ${GBP_POST_MAX} characters.`);
-  const key = `${officer.id}:${where}:${createHash("sha256").update(summary).digest("hex")}`;
-  for (const [k, at] of recentPosts) if (now - at > SAME_POST_WINDOW_MS) recentPosts.delete(k);
-  if (recentPosts.has(key)) return fail("You already sent this exact post a moment ago. Check your profile before sending it again.");
-  recentPosts.set(key, now);
+  const key = createHash("sha256").update(`${where}\n${summary}`).digest("hex");
+  if (!reservePost(officer.id, key, now)) return fail("You already sent this exact post a moment ago. Check your profile before sending it again.");
   const created = await google<{ state?: string; searchUrl?: string }>(officer, `${V4_BASE}/${where}/localPosts`, {
     method: "POST",
     body: { languageCode: "en-US", summary, topicType: "STANDARD" },
@@ -302,7 +379,7 @@ export async function publishGbpPost(officer: LoanOfficerRecord, text: string, n
   if (!created.ok) {
     // No answer is not a refusal: the post may be up, so the guard stays and the officer is told to look.
     if (created.unknownOutcome) return fail("Google didn't answer in time, so the post may or may not be up. Check your profile before you try again.");
-    recentPosts.delete(key);
+    releasePost(officer.id, key);
     return created;
   }
   const searchUrl = created.value.searchUrl?.startsWith("https://") ? created.value.searchUrl : null;
@@ -352,9 +429,10 @@ export async function listGbpReviews(officer: LoanOfficerRecord): Promise<GbpRes
   return { ok: true, value: reviews };
 }
 
-export async function publishGbpReviewReply(officer: LoanOfficerRecord, reviewId: string, text: string): Promise<GbpResult<null>> {
+export async function publishGbpReviewReply(officer: LoanOfficerRecord, shownTarget: string, reviewId: string, text: string): Promise<GbpResult<null>> {
   const where = parent(officer);
   if (!where) return fail("Pick which Google profile to use first.");
+  if (!sameTarget(officer, shownTarget)) return fail(STALE_TARGET);
   if (!REVIEW_ID_RE.test(reviewId)) return fail("Pick a review from the list.");
   const comment = text.trim();
   if (!comment) return fail("There is nothing to post.");

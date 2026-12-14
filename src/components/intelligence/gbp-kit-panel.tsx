@@ -23,6 +23,8 @@ const labelText = "block text-sm font-semibold text-slate-800";
 export interface GoogleLink {
   connected: boolean;
   locationTitle: string | null;
+  /** The chosen profile as Google names it. Sent with each publish so it can only go where the page says. */
+  target: string | null;
 }
 
 interface PublishAction {
@@ -30,6 +32,8 @@ interface PublishAction {
   target: string;
   note?: string;
   body: Record<string, unknown>;
+  /** Told the text that went out, once Google has accepted it. */
+  onPublished?: (text: string) => void;
 }
 
 async function googleProfile<T>(body: Record<string, unknown>): Promise<T> {
@@ -56,6 +60,7 @@ function PublishToGoogle({ text, action }: { text: string; action: PublishAction
     try {
       const data = await googleProfile<{ post?: { state: string } }>({ ...action.body, text, confirmed: true });
       const state = data.post?.state;
+      if (state !== "REJECTED") action.onPublished?.(text);
       setDone(
         state === "REJECTED"
           ? "Google rejected this post. Nothing was published."
@@ -140,7 +145,7 @@ function DraftResult({ result, where, publish }: { result: Draft | null; where: 
       <p className="mt-2 text-xs leading-5 text-slate-600">
         Then paste it into {where}. Read it first: you are responsible for what you post.
       </p>
-      {publish && !result.warnings.length ? <PublishToGoogle text={result.draft} action={publish} /> : null}
+      {publish && !result.warnings.length ? <PublishToGoogle key={result.draft} text={result.draft} action={publish} /> : null}
     </div>
   );
 }
@@ -293,8 +298,17 @@ function GoogleConnection({ google }: { google: GoogleLink }) {
           className={quietButton}
           onClick={() =>
             run(async () => {
-              await googleProfile({ action: "disconnect" });
-              reload();
+              const data = await googleProfile<{ revokedAtGoogle?: boolean }>({ action: "disconnect" });
+              setChoices(null);
+              // The page only shows a message while posting to Google is switched on, which it is here.
+              router.replace(
+                `/dashboard/google-profile?msg=${encodeURIComponent(
+                  data.revokedAtGoogle
+                    ? "Disconnected. YPN USA can no longer reach your Google Business Profile."
+                    : "Disconnected here. Your Google account may still list YPN USA, for example for Google Calendar. To remove it fully, open your Google Account, then Security, then your connections to third-party apps.",
+                )}`,
+              );
+              router.refresh();
             })
           }
         >
@@ -332,7 +346,15 @@ function GoogleConnection({ google }: { google: GoogleLink }) {
 }
 
 /** Recent reviews, read from Google when asked and not kept by YPN USA. */
-function GoogleReviews({ identity, target }: { identity: { businessName: string; market: string }; target: string }) {
+function GoogleReviews({
+  identity,
+  target,
+  targetId,
+}: {
+  identity: { businessName: string; market: string };
+  target: string;
+  targetId: string;
+}) {
   const [reviews, setReviews] = useState<GoogleReview[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -383,7 +405,10 @@ function GoogleReviews({ identity, target }: { identity: { businessName: string;
                 publish={{
                   target: `${target}, as your reply to ${review.reviewer}`,
                   note: review.existingReply ? "This replaces the reply that is there now." : undefined,
-                  body: { action: "reply", reviewId: review.reviewId },
+                  body: { action: "reply", reviewId: review.reviewId, target: targetId },
+                  // So a second reply to the same review warns that it replaces this one.
+                  onPublished: (sent) =>
+                    setReviews((list) => (list ?? []).map((item) => (item.reviewId === review.reviewId ? { ...item, existingReply: sent } : item))),
                 }}
               >
                 {null}
@@ -409,7 +434,8 @@ export function GbpKitPanel({
   const [businessName, setBusinessName] = useState(defaultBusinessName);
   const [market, setMarket] = useState(defaultMarket);
   const identity = { businessName, market };
-  const target = google?.connected && google.locationTitle ? `your Google profile, ${google.locationTitle}` : null;
+  const targetId = google?.connected ? google.target : null;
+  const target = targetId && google?.locationTitle ? `your Google profile, ${google.locationTitle}` : null;
 
   return (
     <>
@@ -436,7 +462,7 @@ export function GbpKitPanel({
           identity={identity}
           button="Write this week's post"
           where="a new post on your profile"
-          publish={target ? { target, body: { action: "post" } } : undefined}
+          publish={target && targetId ? { target, body: { action: "post", target: targetId } } : undefined}
         >
           <label className={labelText}>
             Topic
@@ -460,7 +486,8 @@ export function GbpKitPanel({
           Paste the review. The reply thanks the person without repeating anything about their loan. The review is sent to our AI
           provider to write this one draft, and YPN USA does not save it.
         </p>
-        {target ? <GoogleReviews identity={identity} target={target} /> : null}
+        {/* Keyed by profile: choosing another one clears the reviews loaded for the last. */}
+        {target && targetId ? <GoogleReviews key={targetId} identity={identity} target={target} targetId={targetId} /> : null}
         <KitForm kind="review_reply" identity={identity} button="Write a reply" where="the reply box under that review">
           <label className={labelText}>
             Star rating

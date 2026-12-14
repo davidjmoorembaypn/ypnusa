@@ -27,7 +27,7 @@ export default async function GoogleProfileKitPage({ searchParams }: { searchPar
   const officer = officerForEmail(session.email);
   // Posting to Google is off unless the server setting is on: then the page is exactly the copy-and-paste kit.
   const google = gbpStatus(officer);
-  const msg = google.enabled ? (await searchParams).msg?.slice(0, 200) : undefined;
+  const msg = google.enabled ? (await searchParams).msg?.slice(0, 300) : undefined;
   const zip = defaultFeedZip({ userId: session.sub, email: session.email ?? "" });
   const place = zip ? zipPlace(zip) : null;
 
@@ -45,7 +45,7 @@ export default async function GoogleProfileKitPage({ searchParams }: { searchPar
       <GbpKitPanel
         defaultBusinessName={officer?.company || officer?.name || ""}
         defaultMarket={place ? `${place.city}, ${place.state}` : ""}
-        google={google.enabled && officer ? { connected: google.connected, locationTitle: google.locationTitle } : undefined}
+        google={google.enabled && officer ? { connected: google.connected, locationTitle: google.locationTitle, target: google.target } : undefined}
       />
 
       <Card title="4. Add a photo this week">

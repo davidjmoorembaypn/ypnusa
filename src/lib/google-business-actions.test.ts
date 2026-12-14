@@ -15,11 +15,12 @@ import { marketingDisclosures } from "./compliance/guardrails";
 import { encryptValue } from "./crypto/pii";
 import { readDb, writeDb } from "./db";
 import { finishGbpKitDraft, parseGbpKitInput } from "./gbp-kit";
-import { resetGbpAccessCache, resetGbpRecentPosts } from "./google-business";
+import { resetGbpAccessCache } from "./google-business";
 import { gbpOriginAllowed, gbpPublishProblems, handleGbpAction } from "./google-business-actions";
 import { generateId } from "./id";
 import type { LoanOfficerRecord } from "./types";
 
+const T = "accounts/111/locations/222";
 let calls: Array<{ url: string; method: string; body: string }> = [];
 const realFetch = globalThis.fetch;
 function mockGoogle() {
@@ -61,7 +62,6 @@ beforeEach(() => {
   process.env.GBP_PUBLISH_ENABLED = "true";
   calls = [];
   resetGbpAccessCache();
-  resetGbpRecentPosts();
   mockGoogle();
 });
 afterEach(() => {
@@ -74,7 +74,7 @@ describe("switched off", () => {
     const who = officer(true);
     for (const action of ["locations", "choose", "reviews", "post", "reply", "anything", ""]) {
       for (const subject of [who, undefined]) {
-        const answer = await handleGbpAction(subject, { action, text: "Hello", confirmed: true, reviewId: "r1" });
+        const answer = await handleGbpAction(subject, { action, text: "Hello", confirmed: true, reviewId: "r1", target: T });
         assert.equal(answer.status, 404, action);
       }
     }
@@ -85,7 +85,7 @@ describe("switched off", () => {
   it("still lets an officer disconnect", async () => {
     delete process.env.GBP_PUBLISH_ENABLED;
     const who = officer(true);
-    assert.equal((await handleGbpAction(who, { action: "disconnect" })).status, 200);
+    assert.deepEqual(await handleGbpAction(who, { action: "disconnect" }), { status: 200, json: { ok: true, revokedAtGoogle: true } });
     assert.equal(readDb().loanOfficers.find((o) => o.id === who.id)!.gbpRefreshToken, undefined);
   });
 });
@@ -104,7 +104,7 @@ describe("publishing through the route's rules", () => {
   it("needs the tick box", async () => {
     const who = officer(true);
     for (const confirmed of [undefined, false, "true", 1]) {
-      const answer = await handleGbpAction(who, { action: "post", text: "Hello", confirmed });
+      const answer = await handleGbpAction(who, { action: "post", text: "Hello", confirmed, target: T });
       assert.equal(answer.status, 400);
       assert.match(String(answer.json.error), /Tick the box/);
     }
@@ -117,7 +117,7 @@ describe("publishing through the route's rules", () => {
     assert.match(draft, /NMLS #123456/);
     assert.match(draft, /NMLS #654321/);
     assert.deepEqual(gbpPublishProblems(draft, who), []);
-    const answer = await handleGbpAction(who, { action: "post", text: draft, confirmed: true });
+    const answer = await handleGbpAction(who, { action: "post", text: draft, confirmed: true, target: T });
     assert.deepEqual(answer, { status: 200, json: { ok: true, post: { state: "LIVE", searchUrl: null } } });
     const sent = calls.find((c) => c.url.endsWith("/localPosts"))!;
     assert.equal(JSON.parse(sent.body).summary, draft);
@@ -126,7 +126,7 @@ describe("publishing through the route's rules", () => {
   it("refuses a rate, a guarantee or someone else's NMLS number, and sends nothing", async () => {
     const who = officer(true);
     for (const words of ["Rates from 5.9% this week.", "Guaranteed approval for everyone.", "Ask for Sam, NMLS #999999."]) {
-      const answer = await handleGbpAction(who, { action: "post", text: kitPost(who, words), confirmed: true });
+      const answer = await handleGbpAction(who, { action: "post", text: kitPost(who, words), confirmed: true, target: T });
       assert.equal(answer.status, 400, words);
       assert.match(String(answer.json.error), /Fix this before it goes on Google/);
     }
@@ -135,14 +135,24 @@ describe("publishing through the route's rules", () => {
 
   it("sends a reply to the review named", async () => {
     const who = officer(true);
-    const answer = await handleGbpAction(who, { action: "reply", reviewId: "AbC-1", text: "Thank you, Sam. It was a pleasure.", confirmed: true });
+    const answer = await handleGbpAction(who, { action: "reply", reviewId: "AbC-1", text: "Thank you, Sam. It was a pleasure.", confirmed: true, target: T });
     assert.deepEqual(answer, { status: 200, json: { ok: true, reply: null } });
     const sent = calls.find((c) => c.method === "PUT")!;
     assert.ok(sent.url.endsWith("/accounts/111/locations/222/reviews/AbC-1/reply"));
   });
 
+  it("refuses a publish that names no profile, or a different one", async () => {
+    const who = officer(true);
+    for (const target of [undefined, "", "accounts/111/locations/999"]) {
+      const answer = await handleGbpAction(who, { action: "post", text: "Hello there.", confirmed: true, target });
+      assert.equal(answer.status, 400);
+      assert.match(String(answer.json.error), /has changed since this page loaded/);
+    }
+    assert.ok(!calls.some((c) => c.url.includes("mybusiness")));
+  });
+
   it("tells an officer who has not connected to connect", async () => {
-    const answer = await handleGbpAction(officer(false), { action: "post", text: "Hello there.", confirmed: true });
+    const answer = await handleGbpAction(officer(false), { action: "post", text: "Hello there.", confirmed: true, target: T });
     assert.equal(answer.status, 400);
     assert.ok(!calls.some((c) => c.url.includes("mybusiness")));
   });

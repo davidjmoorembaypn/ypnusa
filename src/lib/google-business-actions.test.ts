@@ -41,7 +41,7 @@ function officer(connected: boolean): LoanOfficerRecord {
     nmlsId: "123456",
     company: "Valley Home Loans",
     companyNmlsId: "654321",
-    licenses: [{ state: "CA", licenseNumber: "60DBO-98765" }] as LoanOfficerRecord["licenses"],
+    licenses: [{ state: "CA", type: "ca_dfpi_cfl", number: "60DBO-98765" }],
     ...(connected
       ? { gbpRefreshToken: encryptValue("rt") as string, gbpAccount: "accounts/111", gbpLocation: "locations/222", gbpLocationTitle: "Valley Home Loans" }
       : {}),

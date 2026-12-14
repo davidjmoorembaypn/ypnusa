@@ -108,7 +108,7 @@ export default function BookPage() {
         </div>
         <aside className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6" aria-label="Second edition">
           <Link href="/book/ai-real-estate-advantage" className="font-semibold text-violet-300 underline underline-offset-4">
-            Explore the second edition and read a sample
+            Explore The AI Real Estate Advantage (second edition)
           </Link>
           <span className="text-slate-400"> · </span>
           <Link href="/book/ai-lead-follow-up" className="font-semibold text-violet-300 underline underline-offset-4">
@@ -127,7 +127,7 @@ export default function BookPage() {
           />
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-300">
-              New Kindle book · {AI_BOOK.series} series
+              First edition · Kindle · {AI_BOOK.series} series
             </p>
             <h1 className="mt-3 text-balance text-3xl font-semibold leading-tight sm:text-4xl">{AI_BOOK.shortTitle}</h1>
             <p className="mt-2 text-lg text-white/85">

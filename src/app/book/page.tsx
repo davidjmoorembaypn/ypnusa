@@ -112,7 +112,7 @@ export default function BookPage() {
           </Link>
           <span className="text-slate-400"> · </span>
           <Link href="/book/ai-lead-follow-up" className="font-semibold text-violet-300 underline underline-offset-4">
-            AI lead follow-up workflow for agents
+            Read the AI lead follow-up sample
           </Link>
         </aside>
         <div className="mx-auto grid w-full max-w-5xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:py-16">

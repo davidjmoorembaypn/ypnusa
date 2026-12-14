@@ -154,6 +154,11 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
         description: "Ask Cerebro for a Google Business Profile post, a social post, an email or a text in your voice.",
       },
       {
+        href: "/dashboard/google-profile",
+        title: "Google Business Profile kit",
+        description: "This week's post, review replies and your profile description, written for you to copy into Google.",
+      },
+      {
         href: "/dashboard/market-trend",
         title: "Market trend for your ZIP code",
         description: "How home lending changed year over year in the area around your ZIP code: purchase and refinance loans, plus FHA and VA where the records have them.",

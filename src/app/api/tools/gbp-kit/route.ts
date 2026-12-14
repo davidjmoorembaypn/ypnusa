@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { complianceOfficerOf } from "@/lib/ai/follow-up-tools";
+import { officerForEmail } from "@/lib/cerebro-queue";
+import { GENERIC_MARKETING_DISCLOSURES, marketingDisclosures } from "@/lib/compliance/guardrails";
 import { generateGbpKit, parseGbpKitInput } from "@/lib/gbp-kit";
 import { enforceRateLimit, rateLimit, rateLimitHasRoom } from "@/lib/rate-limit";
 
@@ -9,7 +12,7 @@ export const dynamic = "force-dynamic";
 /**
  * Google Business Profile kit drafts for a signed-in loan officer (/dashboard/google-profile).
  * Body: { kind, businessName, market, ... }. Returns a draft to copy; nothing is sent to Google
- * and a pasted review is not stored.
+ * and a pasted review is not written to the store.
  */
 export async function POST(request: Request) {
   const session = await getSession().catch(() => null);
@@ -38,7 +41,12 @@ export async function POST(request: Request) {
 
   try {
     const input = parseGbpKitInput(await request.json());
-    return NextResponse.json({ ok: true, ...(await generateGbpKit(input)) });
+    // A post ends with the officer's own licence lines; without a profile, the list of what to add.
+    const officer = officerForEmail(session.email);
+    const disclosures = officer
+      ? marketingDisclosures(complianceOfficerOf(officer), "social_caption")
+      : GENERIC_MARKETING_DISCLOSURES.map((line) => `[${line}]`);
+    return NextResponse.json({ ok: true, ...(await generateGbpKit(input, disclosures)) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to write a draft right now.";
     if (message === "AI_PROVIDER_NOT_CONFIGURED") {

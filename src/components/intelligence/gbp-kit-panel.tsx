@@ -57,7 +57,7 @@ function DraftResult({ result, where }: { result: Draft | null; where: string })
         </a>
       </div>
       <p className="mt-2 text-xs leading-5 text-slate-600">
-        Then paste it under {where}. Read it first: you are responsible for what you post.
+        Then paste it into {where}. Read it first: you are responsible for what you post.
       </p>
     </div>
   );
@@ -144,8 +144,8 @@ export function GbpKitPanel({ defaultBusinessName, defaultMarket }: { defaultBus
       </Card>
 
       <Card title="1. This week's post">
-        <p className="mb-4 text-sm text-slate-600">One post a week is plenty. Pick a topic and get a draft that fits Google&apos;s post length.</p>
-        <KitForm kind="post" identity={identity} button="Write this week's post" where="Add update">
+        <p className="mb-4 text-sm text-slate-600">One post a week is plenty. Pick a topic and get a short draft, ending with your licence lines.</p>
+        <KitForm kind="post" identity={identity} button="Write this week's post" where="a new post on your profile">
           <label className={labelText}>
             Topic
             <select name="topic" defaultValue="first_time_buyer" className={field}>
@@ -165,10 +165,10 @@ export function GbpKitPanel({ defaultBusinessName, defaultMarket }: { defaultBus
 
       <Card title="2. Reply to a review">
         <p className="mb-4 text-sm text-slate-600">
-          Paste the review. The reply thanks the person without repeating anything about their loan. The review is used for this draft only and
-          is not saved.
+          Paste the review. The reply thanks the person without repeating anything about their loan. The review is sent to our AI
+          provider to write this one draft, and YPN USA does not save it.
         </p>
-        <KitForm kind="review_reply" identity={identity} button="Write a reply" where="Read reviews, then Reply">
+        <KitForm kind="review_reply" identity={identity} button="Write a reply" where="the reply box under that review">
           <label className={labelText}>
             Star rating
             <select name="stars" defaultValue="5" className={field}>
@@ -187,8 +187,8 @@ export function GbpKitPanel({ defaultBusinessName, defaultMarket }: { defaultBus
       </Card>
 
       <Card title="3. Your profile description">
-        <p className="mb-4 text-sm text-slate-600">A clear description that fits Google&apos;s 750-character limit. Do this once, then refresh it when your services change.</p>
-        <KitForm kind="description" identity={identity} button="Write my description" where="Edit profile, then Description">
+        <p className="mb-4 text-sm text-slate-600">A clear description, written to fit in 750 characters. Do this once, then refresh it when your services change.</p>
+        <KitForm kind="description" identity={identity} button="Write my description" where="the description on your profile">
           <label className={labelText}>
             Loan types you offer (optional)
             <input name="services" maxLength={600} className={field} placeholder="Purchase, refinance, FHA, VA, conventional" />

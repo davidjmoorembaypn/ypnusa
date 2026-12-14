@@ -6,7 +6,7 @@
  * publishes a profile: the officer copies the draft and posts it themselves. Copy on the page
  * and in the prompts must keep saying so.
  *
- * A pasted review goes to the model for this one draft and is never written to the store.
+ * A pasted review goes to the AI provider for this one draft and is never written to the store.
  */
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
 import { getAiProvider } from "@/lib/ai/provider";
@@ -15,7 +15,7 @@ import { GBP_POST_TOPICS, type GbpPostTopic } from "@/lib/gbp-kit-topics";
 
 export type GbpKitKind = "post" | "review_reply" | "description";
 
-/** Google's stated limits for a profile description and a post. Drafts are written to fit. */
+/** Lengths the drafts are written to fit: the commonly cited Google limits, not checked against Google here. */
 export const GBP_DESCRIPTION_MAX = 750;
 export const GBP_POST_MAX = 1500;
 /** Replies read best short; this is our own cap, not Google's. */
@@ -45,10 +45,13 @@ export interface GbpKitResult {
   limit: number;
   /** Compliance problems the officer should fix before posting. Empty when none were found. */
   warnings: string[];
+  /** Licence lines added to the end of a post (already inside `draft`). Empty for other kinds. */
+  disclosures: string[];
 }
 
 function clean(value: unknown, max: number): string {
-  return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+  // Runs of quote marks are flattened so pasted text cannot close the fence around a review.
+  return typeof value === "string" ? value.replace(/["'`]{3,}/g, '"').replace(/\s+/g, " ").trim().slice(0, max) : "";
 }
 
 export function parseGbpKitInput(body: unknown): GbpKitInput {
@@ -142,14 +145,22 @@ export function fitToLimit(text: string, limit: number): string {
   return (end > limit * 0.5 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(" "))).trim();
 }
 
-export function finishGbpKitDraft(input: GbpKitInput, raw: string): GbpKitResult {
+/**
+ * `disclosures` are the lines a mortgage post must carry (name and NMLS ID, state licences, Equal
+ * Housing). They go on the end of a post only, and count toward its limit. The compliance check
+ * runs on the model's text alone, so the officer's real NMLS line is not flagged.
+ */
+export function finishGbpKitDraft(input: GbpKitInput, raw: string, disclosures: string[] = []): GbpKitResult {
   const limit = gbpKitLimit(input.kind);
-  const draft = fitToLimit(raw, limit);
-  const warnings = checkMarketingCompliance({ fields: { draft } }).map((w) => w.replace(/^draft:\s*/, ""));
-  return { kind: input.kind, draft, length: draft.length, limit, warnings };
+  const lines = input.kind === "post" ? disclosures.filter(Boolean) : [];
+  const tail = lines.length ? `\n\n${lines.join("\n")}` : "";
+  const body = fitToLimit(raw, limit - tail.length);
+  const warnings = checkMarketingCompliance({ fields: { draft: body } }).map((w) => w.replace(/^draft:\s*/, ""));
+  const draft = `${body}${tail}`;
+  return { kind: input.kind, draft, length: draft.length, limit, warnings, disclosures: lines };
 }
 
-export async function generateGbpKit(input: GbpKitInput): Promise<GbpKitResult> {
+export async function generateGbpKit(input: GbpKitInput, disclosures: string[] = []): Promise<GbpKitResult> {
   const provider = getAiProvider();
   if (!provider) throw new Error("AI_PROVIDER_NOT_CONFIGURED");
   const result = await provider.generate({
@@ -157,5 +168,5 @@ export async function generateGbpKit(input: GbpKitInput): Promise<GbpKitResult> 
     messages: [{ role: "user", content: buildGbpKitPrompt(input) }],
     maxTokens: 700,
   });
-  return finishGbpKitDraft(input, result.text);
+  return finishGbpKitDraft(input, result.text, disclosures);
 }

@@ -80,7 +80,8 @@ export function gbpConsentUrl(loId: string): string {
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 }
 
-export type GbpResult<T> = { ok: true; value: T } | { ok: false; error: string };
+/** `unknownOutcome`: the request left but no answer came back, so Google may have acted on it. */
+export type GbpResult<T> = { ok: true; value: T } | { ok: false; error: string; unknownOutcome?: boolean };
 
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
 
@@ -204,7 +205,7 @@ async function google<T>(officer: LoanOfficerRecord, url: string, init?: { metho
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
-    return fail("Google didn't answer in time. Try again in a minute.");
+    return { ok: false, error: "Google didn't answer in time. Try again in a minute.", unknownOutcome: true };
   }
   if (!response.ok) {
     console.error(`[google-business] ${init?.method ?? "GET"} ${new URL(url).pathname} failed for ${officer.id}: ${response.status}`);
@@ -299,6 +300,8 @@ export async function publishGbpPost(officer: LoanOfficerRecord, text: string, n
     body: { languageCode: "en-US", summary, topicType: "STANDARD" },
   });
   if (!created.ok) {
+    // No answer is not a refusal: the post may be up, so the guard stays and the officer is told to look.
+    if (created.unknownOutcome) return fail("Google didn't answer in time, so the post may or may not be up. Check your profile before you try again.");
     recentPosts.delete(key);
     return created;
   }
@@ -339,6 +342,7 @@ export async function listGbpReviews(officer: LoanOfficerRecord): Promise<GbpRes
     reviews.push({
       reviewId: review.reviewId,
       reviewer: (review.reviewer?.displayName ?? "A Google user").slice(0, 120),
+      // 0 when Google gives no rating; the reply is then written without one.
       stars: STARS[review.starRating ?? ""] ?? 0,
       comment: (review.comment ?? "").slice(0, 2000),
       createdAt: review.createTime ?? null,

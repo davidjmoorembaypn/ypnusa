@@ -379,7 +379,7 @@ function GoogleReviews({ identity, target }: { identity: { businessName: string;
                 identity={identity}
                 button={review.existingReply ? "Write a new reply" : "Write a reply"}
                 where="the reply box under that review"
-                extra={{ stars: String(review.stars || 5), reviewText: review.comment }}
+                extra={{ ...(review.stars ? { stars: String(review.stars) } : {}), reviewText: review.comment }}
                 publish={{
                   target: `${target}, as your reply to ${review.reviewer}`,
                   note: review.existingReply ? "This replaces the reply that is there now." : undefined,

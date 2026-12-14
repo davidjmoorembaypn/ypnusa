@@ -245,3 +245,21 @@ describe("publishing", () => {
     assert.equal(calls.length, 1);
   });
 });
+
+describe("no answer from Google", () => {
+  it("keeps the duplicate guard, because the post may be up", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([TOKEN_OK]);
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/localPosts")) throw new Error("timed out");
+      return real(input, init);
+    }) as typeof fetch;
+    const first = await publishGbpPost(officer, "Maybe sent");
+    assert.ok(!first.ok && /may or may not be up/.test(first.error));
+    mockGoogle([[/localPosts$/, 200, { state: "LIVE" }]]);
+    const second = await publishGbpPost(officer, "Maybe sent");
+    assert.ok(!second.ok && /already sent/.test(second.error));
+    assert.deepEqual(calls, []);
+  });
+});

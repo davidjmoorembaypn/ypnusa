@@ -1,0 +1,265 @@
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, it } from "node:test";
+
+process.env.LOANPILOT_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "ypn-gbp-"));
+process.env.PII_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
+process.env.GOOGLE_OAUTH_CLIENT_ID = "client-id";
+process.env.GOOGLE_OAUTH_CLIENT_SECRET = "client-secret";
+
+import { isEncryptedValue } from "./crypto/pii";
+import { readDb, writeDb } from "./db";
+import {
+  chooseGbpLocation,
+  completeGbpConnection,
+  disconnectGbp,
+  GBP_SCOPE,
+  gbpConnectState,
+  gbpConsentUrl,
+  gbpPublishEnabled,
+  gbpStatus,
+  listGbpLocations,
+  listGbpReviews,
+  publishGbpPost,
+  publishGbpReviewReply,
+  readGbpConnectState,
+  resetGbpAccessCache,
+  resetGbpRecentPosts,
+} from "./google-business";
+import { connectState, readConnectState } from "./google-calendar";
+import { generateId } from "./id";
+import type { LoanOfficerRecord } from "./types";
+
+interface Call {
+  url: string;
+  method: string;
+  body: string;
+}
+let calls: Call[] = [];
+const realFetch = globalThis.fetch;
+
+/** Answers Google's endpoints from a table; anything else fails the test. */
+function mockGoogle(routes: Array<[RegExp, number, unknown]>) {
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, method: init?.method ?? "GET", body: String(init?.body ?? "") });
+    const hit = routes.find(([pattern]) => pattern.test(url));
+    if (!hit) throw new Error(`unexpected request to ${url}`);
+    return new Response(JSON.stringify(hit[2]), { status: hit[1], headers: { "Content-Type": "application/json" } });
+  }) as typeof fetch;
+}
+
+const TOKEN_OK: [RegExp, number, unknown] = [/oauth2\.googleapis\.com\/token/, 200, { access_token: "at", refresh_token: "rt-secret", expires_in: 3600, scope: GBP_SCOPE }];
+const ACCOUNTS: [RegExp, number, unknown] = [/accountmanagement\.googleapis\.com\/v1\/accounts/, 200, { accounts: [{ name: "accounts/111" }] }];
+const LOCATIONS: [RegExp, number, unknown] = [
+  /businessinformation\.googleapis\.com\/v1\/accounts\/111\/locations/,
+  200,
+  { locations: [{ name: "locations/222", title: "Valley Home Loans" }, { name: "locations/333", title: "Second Office" }] },
+];
+
+function addOfficer(): LoanOfficerRecord {
+  const officer: LoanOfficerRecord = { ...readDb().loanOfficers[0], id: generateId("lo"), email: `gbp-${Math.random().toString(36).slice(2)}@lender.test` };
+  writeDb((db) => void db.loanOfficers.push(officer));
+  return officer;
+}
+const fresh = (id: string) => readDb().loanOfficers.find((o) => o.id === id)!;
+
+async function connectedOfficer(pick = true): Promise<LoanOfficerRecord> {
+  const officer = addOfficer();
+  mockGoogle([TOKEN_OK, ACCOUNTS, LOCATIONS]);
+  assert.deepEqual(await completeGbpConnection(officer.id, "code"), { ok: true, value: null });
+  if (pick) assert.equal((await chooseGbpLocation(fresh(officer.id), "accounts/111", "locations/222")).ok, true);
+  calls = [];
+  return fresh(officer.id);
+}
+
+beforeEach(() => {
+  process.env.GBP_PUBLISH_ENABLED = "true";
+  calls = [];
+  resetGbpAccessCache();
+  resetGbpRecentPosts();
+});
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+describe("switched off (how it ships)", () => {
+  it("is off unless the setting is exactly true", async () => {
+    for (const value of [undefined, "", "1", "TRUE", "yes"]) {
+      if (value === undefined) delete process.env.GBP_PUBLISH_ENABLED;
+      else process.env.GBP_PUBLISH_ENABLED = value;
+      assert.equal(gbpPublishEnabled(), false, String(value));
+    }
+  });
+
+  it("refuses to connect and never calls Google, even for an officer connected earlier", async () => {
+    const officer = await connectedOfficer();
+    delete process.env.GBP_PUBLISH_ENABLED;
+    mockGoogle([]);
+    assert.equal((await completeGbpConnection(officer.id, "code")).ok, false);
+    assert.equal((await publishGbpPost(officer, "Hello")).ok, false);
+    assert.equal((await listGbpReviews(officer)).ok, false);
+    assert.equal((await publishGbpReviewReply(officer, "abc", "Thanks")).ok, false);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(gbpStatus(officer), { enabled: false, connected: false, locationTitle: null });
+  });
+});
+
+describe("connecting", () => {
+  it("asks only for the Business Profile scope and returns to its own callback", () => {
+    const url = new URL(gbpConsentUrl("lo_1"));
+    assert.equal(url.searchParams.get("scope"), GBP_SCOPE);
+    assert.equal(url.searchParams.get("redirect_uri"), "https://ypnus.com/api/google-profile/callback");
+    assert.equal(url.searchParams.get("include_granted_scopes"), null);
+  });
+
+  it("signs its state apart from the calendar's", () => {
+    const state = gbpConnectState("lo_1");
+    assert.equal(readGbpConnectState(state), "lo_1");
+    assert.equal(readConnectState(state), null);
+    assert.equal(readGbpConnectState(connectState("lo_1")), null);
+    assert.equal(readGbpConnectState(gbpConnectState("lo_1", Date.now() - 16 * 60_000)), null);
+    assert.equal(readGbpConnectState(state.replace("lo_1", "lo_2")), null);
+  });
+
+  it("stores the token encrypted and leaves the calendar connection alone", async () => {
+    const officer = await connectedOfficer(false);
+    assert.ok(isEncryptedValue(officer.gbpRefreshToken));
+    assert.ok(!JSON.stringify(officer).includes("rt-secret"));
+    assert.equal(officer.googleRefreshToken, undefined);
+    assert.deepEqual(gbpStatus(officer), { enabled: true, connected: true, locationTitle: null });
+  });
+
+  it("refuses when Google did not grant the scope", async () => {
+    const officer = addOfficer();
+    mockGoogle([[/token/, 200, { access_token: "at", refresh_token: "rt", scope: "openid" }]]);
+    assert.equal((await completeGbpConnection(officer.id, "code")).ok, false);
+    assert.equal(fresh(officer.id).gbpRefreshToken, undefined);
+  });
+
+  it("lists profiles and saves only one Google itself listed", async () => {
+    const officer = await connectedOfficer(false);
+    mockGoogle([ACCOUNTS, LOCATIONS]);
+    const listed = await listGbpLocations(officer);
+    assert.ok(listed.ok && listed.value.length === 2);
+    assert.ok(calls.some((c) => c.url.includes("readMask=name,title")));
+    assert.equal((await chooseGbpLocation(officer, "accounts/111", "locations/999")).ok, false);
+    assert.equal((await chooseGbpLocation(officer, "accounts/111/../x", "locations/222")).ok, false);
+    assert.equal(fresh(officer.id).gbpLocation, undefined);
+    assert.equal((await chooseGbpLocation(officer, "accounts/111", "locations/333")).ok, true);
+    assert.equal(gbpStatus(fresh(officer.id)).locationTitle, "Second Office");
+  });
+
+  it("disconnecting deletes the connection and revokes it at Google", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([[/oauth2\.googleapis\.com\/revoke/, 200, {}]]);
+    await disconnectGbp(officer.id);
+    const after = fresh(officer.id);
+    assert.equal(after.gbpRefreshToken, undefined);
+    assert.equal(after.gbpLocation, undefined);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].body, "token=rt-secret");
+  });
+});
+
+describe("publishing", () => {
+  it("needs a chosen profile", async () => {
+    const officer = await connectedOfficer(false);
+    mockGoogle([]);
+    assert.equal((await publishGbpPost(officer, "Hello")).ok, false);
+    assert.deepEqual(calls, []);
+  });
+
+  it("sends the exact text as a standard post and reports Google's state", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([[/v4\/accounts\/111\/locations\/222\/localPosts$/, 200, { state: "PROCESSING", searchUrl: "https://local.google.com/post" }]]);
+    const result = await publishGbpPost(officer, "  Now booking Saturday appointments.  ");
+    assert.deepEqual(result, { ok: true, value: { state: "PROCESSING", searchUrl: "https://local.google.com/post" } });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, "POST");
+    assert.deepEqual(JSON.parse(calls[0].body), { languageCode: "en-US", summary: "Now booking Saturday appointments.", topicType: "STANDARD" });
+  });
+
+  it("refuses the same post twice, but lets it through again after Google refused it", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([[/localPosts$/, 200, { state: "LIVE" }]]);
+    assert.equal((await publishGbpPost(officer, "Same words")).ok, true);
+    const again = await publishGbpPost(officer, "Same words");
+    assert.ok(!again.ok && /already sent/.test(again.error));
+    assert.equal(calls.length, 1);
+
+    mockGoogle([[/localPosts$/, 429, { error: { message: "Quota exceeded for quota metric" } }]]);
+    const refused = await publishGbpPost(officer, "Other words");
+    assert.ok(!refused.ok && !/quota/i.test(refused.error));
+    mockGoogle([[/localPosts$/, 200, { state: "LIVE" }]]);
+    assert.equal((await publishGbpPost(officer, "Other words")).ok, true);
+  });
+
+  it("refuses an empty or over-long post without calling Google", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([]);
+    assert.equal((await publishGbpPost(officer, "   ")).ok, false);
+    assert.equal((await publishGbpPost(officer, "a".repeat(1501))).ok, false);
+    assert.deepEqual(calls, []);
+  });
+
+  it("reads reviews, with any reply already there, and stores none of it", async () => {
+    const officer = await connectedOfficer();
+    const before = JSON.stringify(readDb());
+    mockGoogle([
+      [
+        /v4\/accounts\/111\/locations\/222\/reviews\?pageSize=20/,
+        200,
+        {
+          reviews: [
+            { reviewId: "AbC-1", reviewer: { displayName: "Sam R" }, starRating: "FIVE", comment: "Great help", reviewReply: { comment: "Thank you" } },
+            { reviewId: "bad/id", starRating: "ONE" },
+            { reviewId: "AbC-2", starRating: "TWO" },
+          ],
+        },
+      ],
+    ]);
+    const listed = await listGbpReviews(officer);
+    assert.ok(listed.ok);
+    assert.deepEqual(
+      listed.value.map((r) => [r.reviewId, r.stars, r.existingReply]),
+      [
+        ["AbC-1", 5, "Thank you"],
+        ["AbC-2", 2, null],
+      ],
+    );
+    assert.equal(JSON.stringify(readDb()), before);
+  });
+
+  it("puts a reply on the one review named, and refuses a made-up review id", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([[/v4\/accounts\/111\/locations\/222\/reviews\/AbC-1\/reply$/, 200, { comment: "Thanks, Sam." }]]);
+    assert.deepEqual(await publishGbpReviewReply(officer, "AbC-1", "Thanks, Sam."), { ok: true, value: null });
+    assert.equal(calls[0].method, "PUT");
+    assert.deepEqual(JSON.parse(calls[0].body), { comment: "Thanks, Sam." });
+    assert.equal((await publishGbpReviewReply(officer, "x/../../localPosts", "Thanks")).ok, false);
+    assert.equal((await publishGbpReviewReply(officer, "AbC-1", "é".repeat(2100))).ok, false);
+    assert.equal(calls.length, 1);
+  });
+});
+
+describe("no answer from Google", () => {
+  it("keeps the duplicate guard, because the post may be up", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([TOKEN_OK]);
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/localPosts")) throw new Error("timed out");
+      return real(input, init);
+    }) as typeof fetch;
+    const first = await publishGbpPost(officer, "Maybe sent");
+    assert.ok(!first.ok && /may or may not be up/.test(first.error));
+    mockGoogle([[/localPosts$/, 200, { state: "LIVE" }]]);
+    const second = await publishGbpPost(officer, "Maybe sent");
+    assert.ok(!second.ok && /already sent/.test(second.error));
+    assert.deepEqual(calls, []);
+  });
+});

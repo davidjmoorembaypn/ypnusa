@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { officerForEmail } from "@/lib/cerebro-queue";
 import { GBP_POSTS_PER_MONTH, GBP_REVIEW_GOAL } from "@/lib/gbp-playbook";
+import { gbpStatus } from "@/lib/google-business";
 import { zipPlace } from "@/lib/geo/zip-geo";
 import { defaultFeedZip } from "@/lib/lead-feed";
 import { Card, DashboardShell } from "@/components/intelligence/dashboard-shell";
@@ -21,9 +22,12 @@ const PHOTO_IDEAS = [
   "A closing-day photo, only with the client's written OK",
 ];
 
-export default async function GoogleProfileKitPage() {
+export default async function GoogleProfileKitPage({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const session = await requireSession("/dashboard/google-profile");
   const officer = officerForEmail(session.email);
+  // Posting to Google is off unless the server setting is on: then the page is exactly the copy-and-paste kit.
+  const google = gbpStatus(officer);
+  const msg = google.enabled ? (await searchParams).msg?.slice(0, 200) : undefined;
   const zip = defaultFeedZip({ userId: session.sub, email: session.email ?? "" });
   const place = zip ? zipPlace(zip) : null;
 
@@ -31,9 +35,18 @@ export default async function GoogleProfileKitPage() {
     <DashboardShell
       eyebrow="Get found locally"
       title="Google Business Profile kit"
-      description="Your weekly post, review replies and profile description, written for you to copy into Google. You stay in control: nothing is posted until you paste it."
+      description={`Your weekly post, review replies and profile description, written for you to copy into Google. You stay in control: nothing is posted until you ${google.connected ? "press the button for it" : "paste it"}.`}
     >
-      <GbpKitPanel defaultBusinessName={officer?.company || officer?.name || ""} defaultMarket={place ? `${place.city}, ${place.state}` : ""} />
+      {msg ? (
+        <p className="rounded-2xl border border-slate-300 bg-white p-4 text-sm text-slate-800" role="status">
+          {msg}
+        </p>
+      ) : null}
+      <GbpKitPanel
+        defaultBusinessName={officer?.company || officer?.name || ""}
+        defaultMarket={place ? `${place.city}, ${place.state}` : ""}
+        google={google.enabled && officer ? { connected: google.connected, locationTitle: google.locationTitle } : undefined}
+      />
 
       <Card title="4. Add a photo this week">
         <p className="text-sm text-slate-600">Real photos show people the business is real. Add one a week from your own phone. Never use stock photos.</p>
@@ -52,8 +65,9 @@ export default async function GoogleProfileKitPage() {
           <li>Ask each client who closes for a review, until you pass {GBP_REVIEW_GOAL}, then keep going.</li>
         </ol>
         <p className="mt-4 text-xs leading-5 text-slate-600">
-          YPN USA is not connected to your Google Business Profile. It cannot read, change or post to it, and these drafts are suggestions, not
-          a promise of ranking or leads. For a full check of your profile, use the{" "}
+          {google.connected
+            ? "You connected your Google Business Profile. YPN USA publishes a post or a reply only when you press the button for it, and never by itself. It does not save your reviews. These drafts are suggestions, not a promise of ranking or leads. For a full check"
+            : "YPN USA is not connected to your Google Business Profile. It cannot read, change or post to it, and these drafts are suggestions, not a promise of ranking or leads. For a full check"} of your profile, use the{" "}
           <Link href="/tools/gbp-optimizer" className="font-semibold text-violet-700 underline underline-offset-4">
             Google Business Profile Optimizer
           </Link>

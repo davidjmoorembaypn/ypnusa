@@ -6,8 +6,9 @@
 # uploads). Everything else is served by the Next.js app on 127.0.0.1:3000.
 # Nothing here changes app.ypnus.com's own virtual host (ypnusa.conf).
 #
-# Named zz-* so it loads AFTER ypnusa.conf: the first-loaded vhost is Apache's
-# default for unknown hostnames, and that must stay app.ypnus.com's.
+# Named zz-* so it loads AFTER ypnusa.conf. Apache's default for unknown hostnames on
+# port 80 is 000-unknown-host.conf (written by aws/bootstrap/new-server.sh), which
+# answers 404 so another domain pointed at this server cannot show the site.
 
 # ---- port 80: ACME challenges + redirect to HTTPS --------------------------------
 <VirtualHost *:80>

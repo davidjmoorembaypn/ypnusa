@@ -152,7 +152,7 @@ $PROXY
 </VirtualHost>"
 fi
 cat > "$CONF" <<V
-# Rendered by ypnusa-render-app-vhost. Loads before zz-ypnus-com.conf, so it is the default vhost.
+# Rendered by ypnusa-render-app-vhost. Unknown hostnames go to 000-unknown-host.conf, not here.
 <VirtualHost *:80>
     ServerName app.ypnus.com
 $ACME
@@ -166,6 +166,16 @@ V
 apachectl configtest
 EOF
 chmod 755 /usr/local/sbin/ypnusa-render-app-vhost
+# Any hostname that is not ours (another domain pointed at this address, or the bare IP)
+# gets 404 on port 80 instead of the whole site. Named 000-* so it loads first and is
+# Apache's default for unknown names; our own names still match their vhosts by name.
+cat > /etc/httpd/conf.d/000-unknown-host.conf <<'EOF'
+<VirtualHost *:80>
+    ServerName unknown-host.invalid
+    RewriteEngine On
+    RewriteRule ^ - [R=404,L]
+</VirtualHost>
+EOF
 # mod_ssl's stock ssl.conf points at localhost.crt, which AL2023 only creates the
 # first time httpd starts; without it `apachectl configtest` fails on first boot.
 [ -s /etc/pki/tls/certs/localhost.crt ] || /usr/libexec/httpd-ssl-gencerts

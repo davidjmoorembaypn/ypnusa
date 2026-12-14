@@ -180,13 +180,21 @@ export default function TeamsPage() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-5 text-slate-700">
-                For your next team training, share{" "}
-                <Link href="/book/ai-real-estate-advantage" className="font-semibold text-violet-700 underline underline-offset-4">
-                  The AI Real Estate Advantage
-                </Link>{" "}
-                and review its free lead follow-up sample together.
-              </p>
+              <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
+                <h3 className="font-semibold text-slate-900">Something to share at your next training session</h3>
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                  Open the{" "}
+                  <Link href="/book/ai-lead-follow-up" className="font-semibold text-violet-700 underline underline-offset-4">
+                    free lead follow-up sample
+                  </Link>{" "}
+                  on screen and walk through its three parts: the first response to a new inquiry, when automation stops and a
+                  person takes over, and how to test and measure the routine. It comes from{" "}
+                  <Link href="/book/ai-real-estate-advantage" className="font-semibold text-violet-700 underline underline-offset-4">
+                    The AI Real Estate Advantage
+                  </Link>
+                  , second edition, by David Jonathan Moore, MBA.
+                </p>
+              </div>
             </div>
           </div>
         </section>

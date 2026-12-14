@@ -41,7 +41,11 @@ export default function SecondEditionPage() {
               <p className="font-semibold text-violet-300">Second edition</p>
               <h1 className="mt-2 text-4xl font-semibold sm:text-5xl">{title}</h1>
               <p className="mt-3 text-xl text-white/85">{subtitle}</p>
-              <p className="mt-5 max-w-2xl text-white/85">
+              <p className="mt-5 max-w-2xl font-semibold text-white">
+                A practical 30-day AI lead follow-up playbook for mortgage loan officers, branch managers and their real
+                estate partners.
+              </p>
+              <p className="mt-3 max-w-2xl text-white/85">
                 Build a follow-up routine for new inquiries, from the first reply to the moment you need to take over.
                 The book includes a 30-day implementation plan, reusable prompts, and a dedicated mortgage playbook.
               </p>

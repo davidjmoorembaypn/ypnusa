@@ -5,7 +5,7 @@ import { TerritoryClaim } from "@/components/territory-claim";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
 import type { GuideOption } from "@/content/comparison-guides";
-import type { ResolvedComparePage } from "@/content/compare-pages";
+import { COMPARE_PAGES, type ResolvedComparePage } from "@/content/compare-pages";
 import { CA_DRE_ID, NMLS_ID } from "@/lib/author";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript } from "@/lib/seo";
@@ -210,7 +210,11 @@ export function ComparePageView({ resolved }: { resolved: ResolvedComparePage })
             </p>
             <nav aria-label="Related comparisons" className="mt-6">
               <ul className="flex flex-wrap gap-3">
-                {page.related.map((r) => (
+                {[
+                  ...page.related,
+                  // Every other one-to-one comparison, so none of them hangs off the /compare page alone.
+                  ...COMPARE_PAGES.filter((p) => p.path !== page.path && !page.related.some((r) => r.href === p.path)).map((p) => ({ label: p.h1, href: p.path })),
+                ].map((r) => (
                   <li key={r.href}>
                     <Link href={r.href} className="inline-flex rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-[#13254a] hover:bg-slate-50">
                       {r.label}

@@ -132,6 +132,17 @@ export interface LoanOfficerRecord {
   googleRefreshToken?: string;
   googleConnectedAt?: string;
   /**
+   * Google Business Profile connection (src/lib/google-business.ts), separate from the calendar
+   * one. The refresh token is encrypted at rest and never sent to a browser. Unused while
+   * GBP_PUBLISH_ENABLED is off.
+   */
+  gbpRefreshToken?: string;
+  gbpConnectedAt?: string;
+  /** The profile the officer picked: accounts/{id} and locations/{id}, as Google names them. */
+  gbpAccount?: string;
+  gbpLocation?: string;
+  gbpLocationTitle?: string;
+  /**
    * Entitlement snapshot for server-to-server contexts (automation/lead-delivery
    * jobs) that have no logged-in session to read a tier claim from — see
    * src/lib/entitlements.ts's resolveOfficerEntitlement. Both fields are

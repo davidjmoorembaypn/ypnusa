@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { GBP_POST_TOPICS } from "@/lib/gbp-kit-topics";
 import { Card, ErrorNote } from "./dashboard-shell";
@@ -18,7 +19,87 @@ const field =
   "mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:border-violet-500 focus:outline-none";
 const labelText = "block text-sm font-semibold text-slate-800";
 
-function DraftResult({ result, where }: { result: Draft | null; where: string }) {
+/** Set only when posting to Google is switched on and this officer has connected and picked a profile. */
+export interface GoogleLink {
+  connected: boolean;
+  locationTitle: string | null;
+}
+
+interface PublishAction {
+  /** Where it goes, in plain words: "your profile, Acme Home Loans". */
+  target: string;
+  note?: string;
+  body: Record<string, unknown>;
+}
+
+async function googleProfile<T>(body: Record<string, unknown>): Promise<T> {
+  const response = await fetch("/api/google-profile", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Google didn't accept that.");
+  return data as T;
+}
+
+/** One press sends the exact text shown, after the officer ticks that they read it. Never automatic. */
+function PublishToGoogle({ text, action }: { text: string; action: PublishAction }) {
+  const [read, setRead] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send() {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await googleProfile<{ post?: { state: string } }>({ ...action.body, text, confirmed: true });
+      const state = data.post?.state;
+      setDone(
+        state === "REJECTED"
+          ? "Google rejected this post. Nothing was published."
+          : state && state !== "LIVE"
+            ? "Sent. Google is checking it, which can take a few minutes. Look at your profile to confirm."
+            : "Sent to Google. Look at your profile to confirm it reads the way you want.",
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Google didn't accept that.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <p className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900" role="status">
+        {done}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-xl border border-slate-300 bg-white p-3">
+      <label className="flex items-start gap-3 text-sm text-slate-800">
+        <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} className="mt-1 h-5 w-5 shrink-0" />
+        <span>
+          I have read this and I want it published on {action.target}, where the public can see it.
+          {action.note ? <span className="mt-1 block text-amber-800">{action.note}</span> : null}
+        </span>
+      </label>
+      <button
+        type="button"
+        disabled={!read || busy}
+        onClick={send}
+        className="mt-3 min-h-11 rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+      >
+        {busy ? "Sending…" : "Publish on Google"}
+      </button>
+      <ErrorNote error={error} />
+    </div>
+  );
+}
+
+function DraftResult({ result, where, publish }: { result: Draft | null; where: string; publish?: PublishAction }) {
   const [copied, setCopied] = useState(false);
   if (!result) return null;
   return (
@@ -59,6 +140,7 @@ function DraftResult({ result, where }: { result: Draft | null; where: string })
       <p className="mt-2 text-xs leading-5 text-slate-600">
         Then paste it into {where}. Read it first: you are responsible for what you post.
       </p>
+      {publish && !result.warnings.length ? <PublishToGoogle text={result.draft} action={publish} /> : null}
     </div>
   );
 }
@@ -69,12 +151,17 @@ function KitForm({
   button,
   where,
   children,
+  publish,
+  extra,
 }: {
   kind: Kind;
   identity: { businessName: string; market: string };
   button: string;
   where: string;
   children: ReactNode;
+  publish?: PublishAction;
+  /** Sent with the form fields, for values that are not inputs. */
+  extra?: Record<string, string>;
 }) {
   const [result, setResult] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +176,7 @@ function KitForm({
     setBusy(true);
     setError(null);
     setResult(null);
-    const body = { ...Object.fromEntries(new FormData(event.currentTarget).entries()), ...identity, kind };
+    const body = { ...Object.fromEntries(new FormData(event.currentTarget).entries()), ...extra, ...identity, kind };
     try {
       const response = await fetch("/api/tools/gbp-kit", {
         method: "POST",
@@ -117,15 +204,212 @@ function KitForm({
         {busy ? "Writing…" : button}
       </button>
       <ErrorNote error={error} />
-      <DraftResult result={result} where={where} />
+      <DraftResult result={result} where={where} publish={publish} />
     </form>
   );
 }
 
-export function GbpKitPanel({ defaultBusinessName, defaultMarket }: { defaultBusinessName: string; defaultMarket: string }) {
+interface LocationChoice {
+  account: string;
+  location: string;
+  title: string;
+}
+
+interface GoogleReview {
+  reviewId: string;
+  reviewer: string;
+  stars: number;
+  comment: string;
+  existingReply: string | null;
+}
+
+const quietButton =
+  "min-h-11 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:border-violet-400 disabled:opacity-60";
+
+/** Connect, pick a profile, disconnect. Shown only while posting to Google is switched on. */
+function GoogleConnection({ google }: { google: GoogleLink }) {
+  const [choices, setChoices] = useState<LocationChoice[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(work: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Google didn't accept that.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const router = useRouter();
+  const reload = () => {
+    setChoices(null);
+    router.replace("/dashboard/google-profile");
+    router.refresh();
+  };
+
+  if (!google.connected) {
+    return (
+      <Card title="Publish straight to Google (optional)">
+        <p className="text-sm leading-6 text-slate-600">
+          Connect your Google Business Profile and a button appears under each draft to publish it. Nothing is ever published by
+          itself: each post and reply goes out only when you read it and press the button. You can disconnect at any time.
+        </p>
+        <form action="/api/google-profile/connect" method="get" className="mt-4">
+          <button type="submit" className={quietButton}>
+            Connect Google Business Profile
+          </button>
+        </form>
+      </Card>
+    );
+  }
+  return (
+    <Card title="Your Google connection">
+      <p className="text-sm text-slate-700">
+        {google.locationTitle ? (
+          <>
+            Publishing to: <strong>{google.locationTitle}</strong>
+          </>
+        ) : (
+          "Connected. Pick which profile to publish to."
+        )}
+      </p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button
+          type="button"
+          disabled={busy}
+          className={quietButton}
+          onClick={() =>
+            run(async () => setChoices((await googleProfile<{ locations: LocationChoice[] }>({ action: "locations" })).locations))
+          }
+        >
+          {google.locationTitle ? "Change profile" : "Show my profiles"}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          className={quietButton}
+          onClick={() =>
+            run(async () => {
+              await googleProfile({ action: "disconnect" });
+              reload();
+            })
+          }
+        >
+          Disconnect Google
+        </button>
+      </div>
+      {choices ? (
+        choices.length ? (
+          <ul className="mt-4 space-y-2">
+            {choices.map((choice) => (
+              <li key={`${choice.account}/${choice.location}`}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  className={`${quietButton} w-full text-left`}
+                  onClick={() =>
+                    run(async () => {
+                      await googleProfile({ action: "choose", account: choice.account, location: choice.location });
+                      reload();
+                    })
+                  }
+                >
+                  {choice.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-slate-700">Google lists no profiles for that sign-in. Connect with the Google account that owns or manages your profile.</p>
+        )
+      ) : null}
+      <ErrorNote error={error} />
+    </Card>
+  );
+}
+
+/** Recent reviews, read from Google when asked and not kept by YPN USA. */
+function GoogleReviews({ identity, target }: { identity: { businessName: string; market: string }; target: string }) {
+  const [reviews, setReviews] = useState<GoogleReview[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    setBusy(true);
+    setError(null);
+    try {
+      setReviews((await googleProfile<{ reviews: GoogleReview[] }>({ action: "reviews" })).reviews);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Google didn't accept that.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mb-6 rounded-2xl border border-slate-200 p-4">
+      <p className="text-sm text-slate-600">
+        Or load your latest reviews from Google. They are shown here once and not saved by YPN USA. A review you write a reply
+        for is sent to our AI provider to write that one draft.
+      </p>
+      <button type="button" onClick={load} disabled={busy} className={`${quietButton} mt-3`}>
+        {busy ? "Loading…" : "Load my latest reviews"}
+      </button>
+      <ErrorNote error={error} />
+      {reviews && !reviews.length ? <p className="mt-3 text-sm text-slate-700">No reviews yet.</p> : null}
+      <ul className="mt-4 space-y-5">
+        {(reviews ?? []).map((review) => (
+          <li key={review.reviewId} className="border-t border-slate-200 pt-4">
+            <p className="text-sm font-semibold text-slate-900">
+              {review.reviewer} · {review.stars ? `${review.stars} of 5 stars` : "no star rating"}
+            </p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{review.comment || "(No words, only a rating.)"}</p>
+            {review.existingReply ? (
+              <p className="mt-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+                <span className="font-semibold">Your reply now: </span>
+                {review.existingReply}
+              </p>
+            ) : null}
+            <div className="mt-3">
+              <KitForm
+                kind="review_reply"
+                identity={identity}
+                button={review.existingReply ? "Write a new reply" : "Write a reply"}
+                where="the reply box under that review"
+                extra={{ stars: String(review.stars || 5), reviewText: review.comment }}
+                publish={{
+                  target: `${target}, as your reply to ${review.reviewer}`,
+                  note: review.existingReply ? "This replaces the reply that is there now." : undefined,
+                  body: { action: "reply", reviewId: review.reviewId },
+                }}
+              >
+                {null}
+              </KitForm>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function GbpKitPanel({
+  defaultBusinessName,
+  defaultMarket,
+  google,
+}: {
+  defaultBusinessName: string;
+  defaultMarket: string;
+  /** Left out while posting to Google is switched off: the page is then the copy-and-paste kit only. */
+  google?: GoogleLink;
+}) {
   const [businessName, setBusinessName] = useState(defaultBusinessName);
   const [market, setMarket] = useState(defaultMarket);
   const identity = { businessName, market };
+  const target = google?.connected && google.locationTitle ? `your Google profile, ${google.locationTitle}` : null;
 
   return (
     <>
@@ -143,9 +427,17 @@ export function GbpKitPanel({ defaultBusinessName, defaultMarket }: { defaultBus
         </div>
       </Card>
 
+      {google ? <GoogleConnection google={google} /> : null}
+
       <Card title="1. This week's post">
         <p className="mb-4 text-sm text-slate-600">One post a week is plenty. Pick a topic and get a short draft, ending with your licence lines.</p>
-        <KitForm kind="post" identity={identity} button="Write this week's post" where="a new post on your profile">
+        <KitForm
+          kind="post"
+          identity={identity}
+          button="Write this week's post"
+          where="a new post on your profile"
+          publish={target ? { target, body: { action: "post" } } : undefined}
+        >
           <label className={labelText}>
             Topic
             <select name="topic" defaultValue="first_time_buyer" className={field}>
@@ -168,6 +460,7 @@ export function GbpKitPanel({ defaultBusinessName, defaultMarket }: { defaultBus
           Paste the review. The reply thanks the person without repeating anything about their loan. The review is sent to our AI
           provider to write this one draft, and YPN USA does not save it.
         </p>
+        {target ? <GoogleReviews identity={identity} target={target} /> : null}
         <KitForm kind="review_reply" identity={identity} button="Write a reply" where="the reply box under that review">
           <label className={labelText}>
             Star rating

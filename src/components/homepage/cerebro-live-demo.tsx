@@ -274,7 +274,7 @@ export function CerebroLiveDemo() {
             {HANDOFF_LABELS.map(([key, label]) => (
               <div key={key} className="contents">
                 <dt className="font-medium text-slate-600">{label}</dt>
-                <dd className={`break-words font-semibold ${handoff[key] ? "text-slate-900" : "text-slate-400"}`}>{handoff[key] ?? "Waiting…"}</dd>
+                <dd className={`break-words font-semibold ${handoff[key] ? "text-slate-900" : "text-slate-500"}`}>{handoff[key] ?? "Waiting…"}</dd>
               </div>
             ))}
             <div className="contents">
@@ -298,7 +298,7 @@ export function CerebroLiveDemo() {
 
           <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">Drafted SMS follow-up</p>
-            <p className={`mt-2 text-sm leading-relaxed ${followUp ? "text-slate-900" : "text-slate-400"}`}>{followUp || "Waiting…"}</p>
+            <p className={`mt-2 text-sm leading-relaxed ${followUp ? "text-slate-900" : "text-slate-500"}`}>{followUp || "Waiting…"}</p>
             <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950">
               <span aria-hidden className="h-2 w-2 rounded-full bg-amber-600" />
               Texts always wait for you: Cerebro drafts, you send.

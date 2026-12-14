@@ -231,6 +231,7 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
               loading="lazy"
               decoding="async"
               width={150}
+              height={50}
               style={{ maxWidth: 150, height: "auto" }}
             />
             <span className="sr-only"> (opens in a new tab)</span>

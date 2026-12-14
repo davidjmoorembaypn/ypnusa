@@ -74,7 +74,12 @@ export default function LeadFollowUpPage() {
             <h2 className="text-2xl font-semibold text-white">Test and measure the workflow</h2>
             <p>Test a reply just before the next scheduled message and an opt-out from a connected tool. Check the CRM, the message history, and the agent’s task list.</p>
             <p>Divide appointments booked by eligible inquiries from the same source. Twelve bookings from 50 inquiries is 24%. Keep the counts visible, and review opt-outs, duplicate messages, and time to first personal response alongside the rate.</p>
-            <Link href={bookPath} className="inline-flex rounded-full bg-amber-400 px-6 py-3 font-semibold text-[#09081b]">Explore the book</Link>
+            <p>
+              Ready to try it on your own leads?{" "}
+              <Link href="/book#reader-tools" className="text-violet-300 underline underline-offset-4">Use the free reader tools</Link>{" "}
+              that go with the book.
+            </p>
+            <Link href={bookPath} className="inline-flex rounded-full bg-amber-400 px-6 py-3 font-semibold text-[#09081b]">See The AI Real Estate Advantage, second edition</Link>
           </section>
         </article>
       </main>

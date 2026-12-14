@@ -88,7 +88,7 @@ export default async function LoginPage({
       {showGoogle && (
         <>
           <GoogleSignInButton next={next} signupSource={signupSource} signupPartner={signupPartner} />
-          <div className="mt-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+          <div className="mt-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
             <span className="h-px flex-1 bg-slate-200" />
             or use any email
             <span className="h-px flex-1 bg-slate-200" />

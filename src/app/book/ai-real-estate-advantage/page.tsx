@@ -9,7 +9,7 @@ const path = "/book/ai-real-estate-advantage";
 const title = "The AI Real Estate Advantage";
 const subtitle = "14 Practical Lead Generation Techniques for Real Estate Agents and Mortgage Loan Officers";
 const description = "Learn 14 AI lead-generation techniques for real estate agents and mortgage loan officers, with sample workflows, prompts, and a 30-day plan.";
-const cover = "/book/second-edition/cover.webp";
+const cover = "/book/second-edition/advantage-cover.webp";
 const author = "David Jonathan Moore, MBA";
 
 export const metadata = marketingMetadata({ title, description, path });
@@ -23,7 +23,6 @@ export default function SecondEditionPage() {
     alternateName: subtitle,
     author: { "@type": "Person", "@id": FOUNDER_ID, name: author },
     bookEdition: "2",
-    bookFormat: "https://schema.org/EBook",
     inLanguage: "en",
     description,
     url: `${MARKETING_SITE_URL}${path}`,
@@ -43,12 +42,17 @@ export default function SecondEditionPage() {
               <h1 className="mt-2 text-4xl font-semibold sm:text-5xl">{title}</h1>
               <p className="mt-3 text-xl text-white/85">{subtitle}</p>
               <p className="mt-5 max-w-2xl text-white/85">
-                Use AI to answer new inquiries, build a follow-up list, and decide when to call someone yourself.
+                Build a follow-up routine for new inquiries, from the first reply to the moment you need to take over.
                 The book includes a 30-day implementation plan, reusable prompts, and a dedicated mortgage playbook.
               </p>
-              <Link href="/book/ai-lead-follow-up" className="mt-6 inline-flex rounded-full bg-amber-400 px-6 py-3 font-semibold text-[#09081b]">
-                Read the follow-up sample
-              </Link>
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Link href="/book/ai-lead-follow-up" className="inline-flex rounded-full bg-amber-400 px-6 py-3 font-semibold text-[#09081b]">
+                  Read the follow-up sample
+                </Link>
+                <Link href="/book#reader-tools" className="font-semibold text-violet-300 underline underline-offset-4">
+                  Use the free reader tools
+                </Link>
+              </div>
             </div>
             <Image src={cover} alt={`Cover of ${title} by ${author}`} width={800} height={1280}
               sizes="(min-width: 768px) 240px, 192px" preload className="w-48 rounded-lg md:w-full" />
@@ -63,6 +67,15 @@ export default function SecondEditionPage() {
                 <li>Test your follow-up rules and track appointment bookings and response times.</li>
               </ul>
             </section>
+            <section aria-labelledby="mortgage-workflow" className="rounded-xl border border-white/15 p-5 sm:p-6">
+              <h2 id="mortgage-workflow" className="text-2xl font-semibold">See the workflow for loan officers</h2>
+              <p className="mt-3 text-white/85">
+                See how Cerebro answers an inquiry, gathers the basics with consent, and hands the conversation to a loan officer.
+              </p>
+              <Link href="/cerebro" className="mt-3 inline-flex font-semibold text-violet-300 underline underline-offset-4">
+                See how Cerebro handles borrower inquiries
+              </Link>
+            </section>
             <section aria-labelledby="author">
               <h2 id="author" className="text-2xl font-semibold">About David Jonathan Moore</h2>
               <div className="mt-3 flex items-start gap-4">
@@ -75,7 +88,7 @@ export default function SecondEditionPage() {
               </div>
             </section>
             <p className="text-white/85">
-              The current Amazon listing is for the earlier edition. <Link href="/book" className="text-violet-300 underline">See the earlier edition</Link>.
+              <Link href="/book" className="text-violet-300 underline">See the earlier edition and its Amazon listing</Link>.
             </p>
           </div>
         </div>

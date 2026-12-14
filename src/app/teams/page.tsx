@@ -180,6 +180,13 @@ export default function TeamsPage() {
                   </li>
                 ))}
               </ol>
+              <p className="mt-5 text-slate-700">
+                For your next team training, share{" "}
+                <Link href="/book/ai-real-estate-advantage" className="font-semibold text-violet-700 underline underline-offset-4">
+                  The AI Real Estate Advantage
+                </Link>{" "}
+                and review its free lead follow-up sample together.
+              </p>
             </div>
           </div>
         </section>

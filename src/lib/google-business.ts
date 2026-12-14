@@ -145,11 +145,20 @@ type ConnectionFields = Pick<
 >;
 const CONNECTION_KEYS = ["gbpRefreshToken", "gbpConnectedAt", "gbpAccount", "gbpLocation", "gbpLocationTitle", "gbpLastPostKey", "gbpLastPostAt"] as const;
 
+let durableWrite: typeof writeDbDurably = writeDbDurably;
+
+/** For tests: stand in for the durable write, or pass nothing to put the real one back. */
+export function useGbpDurableWriterForTests(writer?: typeof writeDbDurably): void {
+  durableWrite = writer ?? writeDbDurably;
+}
+
 /**
  * Writes connection fields and confirms they reached the disk. If they did not, the fields are put
  * back as they were, so the page never shows a connection or a profile that a restart would lose.
+ * `keepOnFailure` is for removing a connection: the token stays gone from memory even when the
+ * disk did not take it, because putting a token back is the one thing a disconnect must not do.
  */
-function saveConnection(loId: string, fields: Partial<ConnectionFields>): boolean {
+function saveConnection(loId: string, fields: Partial<ConnectionFields>, keepOnFailure = false): boolean {
   const current = readDb().loanOfficers.find((item) => item.id === loId);
   if (!current) return false;
   const before: Partial<ConnectionFields> = {};
@@ -159,11 +168,11 @@ function saveConnection(loId: string, fields: Partial<ConnectionFields>): boolea
     if (record) Object.assign(record, values);
   };
   try {
-    writeDbDurably(apply(fields));
+    durableWrite(apply(fields));
     return true;
   } catch (error) {
     console.error(`[google-business] connection not saved for ${loId}`, error instanceof Error ? error.message : error);
-    writeDb(apply(before));
+    writeDb(apply(keepOnFailure ? fields : before));
     return false;
   }
 }
@@ -186,7 +195,7 @@ export async function disconnectGbp(loId: string): Promise<GbpDisconnectOutcome>
   accessCache.delete(loId);
   const cleared: Partial<ConnectionFields> = {};
   for (const key of CONNECTION_KEYS) cleared[key] = undefined;
-  const saved = saveConnection(loId, cleared);
+  const saved = saveConnection(loId, cleared, true);
   if (!sealed || officer?.googleRefreshToken) return { saved, revokedAtGoogle: false };
   const decrypted = decryptValue<string>(sealed);
   if (!decrypted.ok || typeof decrypted.value !== "string") return { saved, revokedAtGoogle: false };

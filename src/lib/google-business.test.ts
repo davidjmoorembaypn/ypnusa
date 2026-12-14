@@ -27,6 +27,7 @@ import {
   publishGbpReviewReply,
   readGbpConnectState,
   resetGbpAccessCache,
+  useGbpDurableWriterForTests,
 } from "./google-business";
 import { connectState, readConnectState } from "./google-calendar";
 import { generateId } from "./id";
@@ -84,6 +85,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
+  useGbpDurableWriterForTests();
 });
 
 describe("switched off (how it ships)", () => {
@@ -317,5 +319,39 @@ describe("review fixes", () => {
     mockGoogle([ACCOUNTS, [/businessinformation/, 403, {}]]);
     const listed = await listGbpLocations(officer);
     assert.ok(!listed.ok && /owner or manager/.test(listed.error));
+  });
+});
+
+describe("when the disk does not take a write", () => {
+  const diskFull = () => {
+    throw new Error("disk full");
+  };
+
+  it("does not show a connection that a restart would lose", async () => {
+    const officer = addOfficer();
+    mockGoogle([TOKEN_OK]);
+    useGbpDurableWriterForTests(diskFull);
+    const result = await completeGbpConnection(officer.id, "code");
+    assert.ok(!result.ok && /couldn't save the connection/.test(result.error));
+    assert.equal(fresh(officer.id).gbpRefreshToken, undefined);
+    assert.equal(gbpStatus(fresh(officer.id)).connected, false);
+  });
+
+  it("keeps the profile that was chosen before", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([ACCOUNTS, LOCATIONS]);
+    useGbpDurableWriterForTests(diskFull);
+    const result = await chooseGbpLocation(officer, "accounts/111", "locations/333");
+    assert.ok(!result.ok && /couldn't save that choice/.test(result.error));
+    assert.equal(fresh(officer.id).gbpLocation, "locations/222");
+  });
+
+  it("still removes the connection from use and cancels it at Google when disconnecting", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([[/oauth2\.googleapis\.com\/revoke/, 200, {}]]);
+    useGbpDurableWriterForTests(diskFull);
+    assert.deepEqual(await disconnectGbp(officer.id), { saved: false, revokedAtGoogle: true });
+    assert.equal(fresh(officer.id).gbpRefreshToken, undefined);
+    assert.equal(gbpStatus(fresh(officer.id)).connected, false);
   });
 });

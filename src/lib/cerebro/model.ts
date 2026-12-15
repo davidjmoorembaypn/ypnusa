@@ -15,6 +15,8 @@ export interface ModelStepInput {
   toolResults: Array<{ tool: string; data: unknown }>;
   allowedTools: string[];
   maxOutputTokens: number;
+  /** Time left for this turn, in milliseconds. */
+  timeoutMs?: number;
 }
 
 export interface CerebroModel {

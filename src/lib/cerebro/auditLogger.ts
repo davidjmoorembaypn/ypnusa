@@ -31,7 +31,12 @@ export function promptHash(prompt: string): string {
 
 /** Emails, phone numbers and keys are masked before the first characters are kept. */
 export function promptPreview(prompt: string): string {
-  const flat = redact(prompt).replace(/\s+/g, " ").trim();
+  // redact() masks labelled secrets; also mask bare key-shaped strings someone might paste.
+  const flat = redact(prompt)
+    .replace(/\b(sk|pk|rk|whsec|xox[abp])[-_][A-Za-z0-9_-]{12,}/g, "[key removed]")
+    .replace(/\b[A-Za-z0-9_-]{40,}\b/g, "[long token removed]")
+    .replace(/\s+/g, " ")
+    .trim();
   return flat.length > PREVIEW_LENGTH ? `${flat.slice(0, PREVIEW_LENGTH)}…` : flat;
 }
 

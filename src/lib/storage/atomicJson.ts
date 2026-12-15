@@ -83,11 +83,32 @@ export function updateJson<T, R>(file: string, fallback: T, mutate: (current: T)
   });
 }
 
+/** True when the file has content that does not end in a line break (only its last byte is read). */
+async function endsMidLine(file: string): Promise<boolean> {
+  let handle: fs.FileHandle | undefined;
+  try {
+    handle = await fs.open(/*turbopackIgnore: true*/ file, "r");
+    const { size } = await handle.stat();
+    if (size === 0) return false;
+    const last = Buffer.alloc(1);
+    await handle.read(last, 0, 1, size - 1);
+    return last[0] !== 0x0a;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
+  } finally {
+    await handle?.close();
+  }
+}
+
 /** Append one record as one line. The line is written whole, in order with other appends. */
 export function appendJsonl(file: string, record: unknown): Promise<void> {
   return withFileLock(file, async () => {
     await fs.mkdir(/*turbopackIgnore: true*/ path.dirname(file), { recursive: true });
-    await fs.appendFile(/*turbopackIgnore: true*/ file, `${JSON.stringify(record)}\n`, "utf8");
+    // A crash can leave a half-written last line with no line break. Start on a fresh line so
+    // this record is not glued onto that fragment and lost with it.
+    const prefix = (await endsMidLine(file)) ? "\n" : "";
+    await fs.appendFile(/*turbopackIgnore: true*/ file, `${prefix}${JSON.stringify(record)}\n`, "utf8");
   });
 }
 

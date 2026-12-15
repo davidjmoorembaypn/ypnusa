@@ -33,13 +33,17 @@ export function HitlApprovalCard({ action }: { action: NonNullable<CerebroTurnMe
       if (res.ok && body?.ok) {
         setPhase(decision === "approve" ? "done" : "cancelled");
         setMessage(body.message ?? "");
+      } else if (res.status === 429 || res.status >= 500) {
+        // Nothing was decided: leave the buttons so the user can try again.
+        setPhase("waiting");
+        setMessage("That did not go through. Nothing was done. Please try again.");
       } else {
         setPhase("failed");
         setMessage(body?.error ?? "That could not be processed. Nothing was done.");
       }
     } catch {
-      setPhase("failed");
-      setMessage("Couldn't reach the server. Nothing was done.");
+      setPhase("waiting");
+      setMessage("Couldn't reach the server. Nothing was done. Please try again.");
     }
   }
 
@@ -84,6 +88,7 @@ export function HitlApprovalCard({ action }: { action: NonNullable<CerebroTurnMe
         <p role="status" aria-live="polite" className="mt-3 text-sm text-slate-700">
           {phase === "sending" ? "Working…" : null}
           {phase === "waiting" && expired ? "This request expired after five minutes. Ask Cerebro again." : null}
+          {phase === "waiting" && !expired ? message : null}
           {phase === "done" || phase === "cancelled" || phase === "failed" ? message : null}
         </p>
       </div>

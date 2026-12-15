@@ -69,6 +69,7 @@ export class ProviderModel implements CerebroModel {
       messages,
       tools: input.allowedTools.map((name) => TOOL_DEFINITIONS[name]).filter(Boolean),
       maxTokens: input.maxOutputTokens,
+      timeoutMs: input.timeoutMs,
     });
     return {
       text: result.text,

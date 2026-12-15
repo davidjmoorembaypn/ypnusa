@@ -5,6 +5,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { CONFIG_TTL_MS, configProblems, loadContextConfig, loadTierLimits, resetConfigCacheForTests, validateTierLimits } from "./configLoader";
 import { summarize } from "./getTelemetrySummary";
+import { promptPreview } from "./auditLogger";
 import { consumePendingAction, createPendingAction, HITL_TTL_MS } from "./hitlGate";
 import { guardReply, looksLikeInjection } from "./orchestrator";
 import { cerebroTierFor, resolveCerebroSession, stripClientIdentity } from "./sessionContext";
@@ -163,6 +164,17 @@ describe("tool and reply checks", () => {
     assert.equal(guardReply(`Here: ${prompt.slice(100, 400)}`, prompt).changed, "leak");
     assert.equal(guardReply("I can lock you in at 5.75% today, guaranteed.", prompt).changed, "rate_promise");
     assert.equal(guardReply("FHA allows 3.5% down with a 580 score.", prompt).changed, null);
+    assert.equal(guardReply("Your interest rate will be 5.75%.", prompt).changed, "rate_promise");
+    assert.equal(guardReply("You qualify for a rate of 6.1% on this loan.", prompt).changed, "rate_promise");
+    assert.equal(guardReply("The DTI limit is 50% with strong factors.", prompt).changed, null);
+  });
+});
+
+describe("audit preview", () => {
+  it("masks a pasted key even without a label", () => {
+    const preview = promptPreview("here is my key sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789 please use it");
+    assert.equal(preview.includes("AbCdEfGh"), false);
+    assert.match(preview, /removed/);
   });
 });
 

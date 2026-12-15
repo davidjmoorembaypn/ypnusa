@@ -47,7 +47,10 @@ export function looksLikeInjection(data: unknown): boolean {
   return INJECTION.test(JSON.stringify(data) ?? "");
 }
 
-const RATE_PROMISE = /\b(guarantee[ds]?|locked? in|locked at|lock(ing)? (you|your rate))\b[^.\n]{0,60}\d+(\.\d+)?\s*%|\byour apr (is|will be)\s*\d/i;
+/** Whole-turn time limit; the web server in front gives up at 60 seconds. */
+export const TURN_BUDGET_MS = 50_000;
+
+const RATE_PROMISE = /\b(guarantee[ds]?|locked? in|locked at|lock(ing)? (you|your rate))\b[^.\n]{0,60}\d+(\.\d+)?\s*%|\b(your|the|a|an)\s+(interest\s+)?(rate|apr)\s+(of\s+|is\s+|will be\s+|would be\s+|at\s+)(just\s+|only\s+|about\s+)?\d+(\.\d+)?\s*%/i;
 
 /** Last line of defence on the reply: never the instructions, never a rate promise. */
 export function guardReply(reply: string, systemPrompt: string): { reply: string; changed: "leak" | "rate_promise" | null } {
@@ -134,7 +137,18 @@ export async function runCerebroTurn(session: CerebroSessionContext | null, rawM
 
   // One extra step so the model can answer after its last allowed tool round.
   for (let step = 0; step <= limits.maxToolStepsPerTurn && !outcome; step += 1) {
-    const result = await deps.model.step({ model, systemPrompt: context.systemPrompt, userMessage: message, toolResults, allowedTools, maxOutputTokens: limits.maxOutputTokens });
+    // One time budget for the whole turn, kept under the web server's 60-second limit.
+    const remainingMs = TURN_BUDGET_MS - (now() - started);
+    let result: Awaited<ReturnType<CerebroModel["step"]>>;
+    try {
+      if (remainingMs < 2_000) throw new Error("turn budget used up");
+      result = await deps.model.step({ model, systemPrompt: context.systemPrompt, userMessage: message, toolResults, allowedTools, maxOutputTokens: limits.maxOutputTokens, timeoutMs: remainingMs });
+    } catch (error) {
+      // The model failed or ran out of time. Work already done this turn is still recorded below.
+      console.error("[cerebro] model step failed:", error instanceof Error ? error.message : "unknown error");
+      outcome = { status: "blocked", httpStatus: 502, code: "MODEL_UNAVAILABLE", reply: "Cerebro could not finish that just now. Nothing was changed. Please try again in a moment." };
+      break;
+    }
     promptTokens += result.usage.promptTokens;
     completionTokens += result.usage.completionTokens;
     reply = result.text || reply;

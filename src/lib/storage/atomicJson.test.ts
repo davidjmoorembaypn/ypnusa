@@ -39,6 +39,13 @@ describe("atomicJson", () => {
     assert.deepEqual(await readJsonl(file), [{ a: 1 }, { a: 2 }]);
   });
 
+  it("starts a fresh line when the file ends in a half-written record", async () => {
+    const file = path.join(dir, "torn-append.jsonl");
+    writeFileSync(file, '{"a":1}\n{"a":');
+    await appendJsonl(file, { a: 2 });
+    assert.deepEqual(await readJsonl(file), [{ a: 1 }, { a: 2 }]);
+  });
+
   it("keeps the file usable after an update throws", async () => {
     const file = path.join(dir, "throws.json");
     await writeJsonAtomic(file, { n: 1 });

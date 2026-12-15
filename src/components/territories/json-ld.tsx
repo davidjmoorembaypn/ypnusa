@@ -1,5 +1,5 @@
 import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
-import { ORGANIZATION_ID, faqJsonLd, jsonLdScript, monthlyOfferPriceSpecification } from "@/lib/seo";
+import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript, monthlyOfferPriceSpecification } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import type { CityPage, SpokePage } from "@/lib/territories";
 
@@ -65,8 +65,8 @@ export function spokeArticleJsonLd(page: SpokePage) {
     wordCount: page.words,
     datePublished: TERRITORIES_REVIEWED_ON,
     dateModified: TERRITORIES_REVIEWED_ON,
-    // The company is the author. The founder's byline goes on only after he has read the guide.
-    author: { "@id": ORGANIZATION_ID },
+    // The founder read the guides and asked for his byline on 2026-12-15.
+    author: { "@id": FOUNDER_ID },
     publisher: { "@id": ORGANIZATION_ID },
     audience: { "@type": "BusinessAudience", audienceType: "Licensed mortgage loan officers" },
     about: { "@type": "City", name: `${page.city.city}, California` },

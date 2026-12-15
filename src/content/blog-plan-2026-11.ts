@@ -36,7 +36,7 @@ export const MORTGAGE_MARKETING_IDEAS: BlogPost = {
 <li><strong>Answer the 10 questions borrowers ask you most.</strong> Write them down this week. Each one becomes a short video, a blog post and a social post.</li>
 <li><strong>Turn every answer into a Short or a Reel.</strong> Thirty to sixty seconds, one question, captions on. Phone video is fine.</li>
 <li><strong>Publish a monthly local market snapshot.</strong> Inventory, days on market and price trends for your area. If you mention rates or payment terms, include the required disclosures.</li>
-<li><strong>Write a first-time buyer guide.</strong> A plain-language PDF covering credit, down payment, assistance programs and timelines. Use it as a free download on your site.</li>
+<li><strong>Write a first-time buyer guide.</strong> A plain-language PDF covering credit, down payment, assistance programs and timelines. Use it as a free download on your site, on a page built for that one group, like this <a href="/blog/9-mortgage-landing-page-examples-that-convert-and-why-they-work#first-time-homebuyer-example">first-time homebuyer landing page example</a>.</li>
 <li><strong>Post one useful article a week.</strong> Pick a local question ("How much do I need to buy in Visalia?") and answer it honestly. Consistency beats volume.</li>
 <li><strong>Use LinkedIn for referral partners.</strong> Agents, CPAs and planners are there. Share what you're seeing in the market and how you help their clients.</li>
 </ol>

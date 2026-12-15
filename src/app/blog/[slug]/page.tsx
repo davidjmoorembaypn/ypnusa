@@ -20,6 +20,8 @@ import { MetroAreasMentioned } from "@/components/metro-area/metro-area-links";
 import { nextStepForCluster } from "@/lib/cta/next-steps";
 import { blogImageFor, blogBodyHtml } from "@/lib/blog-images";
 import { CostPerFundedLoanCalculator } from "@/components/cost-per-funded-loan-calculator";
+import { FirstTimeBuyerLandingExample } from "@/components/blog/first-time-buyer-landing-example";
+import { LANDING_PAGE_EXAMPLES } from "@/content/blog-rewrites-2026-11";
 
 export function generateStaticParams() {
   return ALL_BLOG_POSTS.map((post) => ({ slug: post.slug }));
@@ -106,7 +108,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const body = blogBodyHtml(post.html, Boolean(photo));
   const showLeadCalculator = post.slug === "mortgage-lead-channels-ranked-for-2026";
   const firstTableEnd = showLeadCalculator ? /<\/table>\s*<\/figure>/.exec(body) : null;
-  const calculatorPosition = firstTableEnd ? firstTableEnd.index + firstTableEnd[0].length : body.length;
+  // The worked first-time homebuyer example sits after the nine page types, before the rules section.
+  const showLandingExample = post.slug === LANDING_PAGE_EXAMPLES.slug;
+  const rulesHeading = showLandingExample ? /<h2[^>]*>Rules to check first<\/h2>/.exec(body) : null;
+  const calculatorPosition = firstTableEnd
+    ? firstTableEnd.index + firstTableEnd[0].length
+    : rulesHeading
+      ? rulesHeading.index
+      : body.length;
   // Home > Topics > Pillar > Post (the plan's trail); Home > Blog > Post when the post has no pillar.
   const crumbs = cluster
     ? topicTrail(cluster, post)
@@ -119,7 +128,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     headline: post.title,
     description: post.description,
     datePublished: post.date,
-    dateModified: post.date,
+    dateModified: post.updated ?? post.date,
     // The full Person node (with credentials) comes from the author box below.
     author: byFounder
       ? { "@type": "Person", "@id": FOUNDER_ID, name: post.author, url: `${MARKETING_SITE_URL}/about` }
@@ -178,6 +187,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           ) : null}
           <div className={`mt-10 ${PROSE}`} dangerouslySetInnerHTML={{ __html: body.slice(0, calculatorPosition) }} />
           {showLeadCalculator ? <CostPerFundedLoanCalculator /> : null}
+          {showLandingExample ? <FirstTimeBuyerLandingExample /> : null}
           {calculatorPosition < body.length ? (
             <div className={PROSE} dangerouslySetInnerHTML={{ __html: body.slice(calculatorPosition) }} />
           ) : null}

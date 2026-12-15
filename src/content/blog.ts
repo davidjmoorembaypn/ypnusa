@@ -3,6 +3,8 @@ export interface BlogPost {
   title: string;
   description: string;
   date: string; // ISO
+  /** ISO date of the last substantial edit, when later than `date` (dateModified in the post's JSON-LD). */
+  updated?: string;
   author: string;
   readingMinutes: number;
   html: string;

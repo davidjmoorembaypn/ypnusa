@@ -6,7 +6,7 @@ const ids = (text: string, channel?: "social" | "email" | "sms" | "ad") =>
   checkMarketingCompliance(text, channel).findings.map((finding) => finding.id);
 
 const CLEAN =
-  "Buying a home? I can walk you through your options. David J. Moore, MBA, NMLS #787257. Equal Housing Opportunity.";
+  "Buying a home? I can walk you through your options. David Jonathan Moore, MBA, NMLS #787257. Equal Housing Opportunity.";
 
 describe("marketing compliance screen", () => {
   it("passes clean, properly identified copy", () => {
@@ -94,7 +94,7 @@ describe("marketing compliance screen", () => {
 
   it("does not flag the owner's approved launch messages as must-fix", () => {
     const linkedin =
-      "Most lead vendors sell the same borrower inquiry to several loan officers. I built the opposite: one YPN loan officer per zip code, plus an AI assistant that answers and qualifies borrowers in that area around the clock. There's a free plan. Paid plans start with a 15-day trial (card required, cancel online anytime). David J. Moore, MBA · NMLS #787257";
+      "Most lead vendors sell the same borrower inquiry to several loan officers. I built the opposite: one YPN loan officer per zip code, plus an AI assistant that answers and qualifies borrowers in that area around the clock. There's a free plan. Paid plans start with a 15-day trial (card required, cancel online anytime). David Jonathan Moore, MBA · NMLS #787257";
     const result = checkMarketingCompliance(linkedin, "social");
     assert.equal(result.readyForReview, true, JSON.stringify(result.findings));
   });

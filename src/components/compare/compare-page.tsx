@@ -205,7 +205,7 @@ export function ComparePageView({ resolved }: { resolved: ResolvedComparePage })
             </p>
             <p className="mt-3">
               YPN USA is a marketing technology platform for licensed mortgage loan officers. It is not a lender, does not make credit decisions and does not quote
-              rates. Nothing on this page is a promise of leads or loans, or a commitment to lend. David J. Moore, MBA &middot; NMLS #{NMLS_ID} &middot; Equal Housing Opportunity.
+              rates. Nothing on this page is a promise of leads or loans, or a commitment to lend. David Jonathan Moore, MBA &middot; NMLS #{NMLS_ID} &middot; Equal Housing Opportunity.
             </p>
             <nav aria-label="Related comparisons" className="mt-6">
               <ul className="flex flex-wrap gap-3">

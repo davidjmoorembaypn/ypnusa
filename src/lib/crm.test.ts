@@ -79,7 +79,7 @@ describe("crm routing and activity log", async () => {
     const route = routeLead({ program: "JUMBO" });
     assert.equal(route.reason, "house");
     assert.equal(route.officer.id, HOUSE_OFFICER_ID);
-    assert.equal(route.officer.name, "David J. Moore");
+    assert.equal(route.officer.name, "David Jonathan Moore");
     assert.equal(route.officer.email, "support@ypnus.com");
     assert.ok(readDb().loanOfficers.some((officer) => officer.id === HOUSE_OFFICER_ID), "house officer is stored");
     assert.equal(routeLoanOfficer("FHA").id, HOUSE_OFFICER_ID);
@@ -327,7 +327,7 @@ describe("crm routing and activity log", async () => {
     const saved = env.NODE_ENV;
     env.NODE_ENV = "production";
     try {
-      assert.equal(borrowerFacingOfficer(demo).name, "David J. Moore");
+      assert.equal(borrowerFacingOfficer(demo).name, "David Jonathan Moore");
       assert.equal(borrowerFacingOfficer(officers[0]).name, "FHA A");
     } finally {
       env.NODE_ENV = saved;

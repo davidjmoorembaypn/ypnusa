@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   description:
     "The mortgage growth platform for loan officers: claim an exclusive ZIP code, capture borrowers with Cerebro AI intake, and turn local demand into leads.",
   applicationName: "YPN USA App",
-  authors: [{ name: "David J. Moore, MBA" }],
+  authors: [{ name: "David Jonathan Moore, MBA" }],
   creator: "YPN USA",
   publisher: "YPN USA",
   category: "Business",
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
-    businessEntityJsonLd({ "@id": FOUNDER_ID, name: "David J. Moore, MBA" }),
+    businessEntityJsonLd({ "@id": FOUNDER_ID, name: "David Jonathan Moore, MBA" }),
     {
       "@type": "WebSite",
       "@id": `${MARKETING_SITE_URL}/#website`,

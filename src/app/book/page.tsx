@@ -118,7 +118,7 @@ export default function BookPage() {
         <div className="mx-auto grid w-full max-w-5xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:py-16">
           <Image
             src={AI_BOOK.cover}
-            alt={`Book cover: ${AI_BOOK.shortTitle} by David J. Moore`}
+            alt={`Book cover: ${AI_BOOK.shortTitle} by David Jonathan Moore`}
             width={300}
             height={446}
             priority

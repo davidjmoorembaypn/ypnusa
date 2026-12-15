@@ -83,7 +83,7 @@ export default function ClaimTerritoryPage() {
             </Link>
           </p>
           <p className="mt-10 max-w-2xl border-t border-white/15 pt-6 text-xs leading-6 text-white/75">
-            YPN Inc. &middot; David J. Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity &middot;{" "}
+            YPN Inc. &middot; David Jonathan Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity &middot;{" "}
             <a
               href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257"
               target="_blank"

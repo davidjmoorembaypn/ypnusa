@@ -104,7 +104,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
             get an answer.
           </p>
           <p className="mt-6 border-t border-white/15 pt-6 text-xs leading-6 text-white/70">
-            YPN Inc. &middot; David J. Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity. Not a commitment to lend.
+            YPN Inc. &middot; David Jonathan Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity. Not a commitment to lend.
           </p>
         </section>
       </main>

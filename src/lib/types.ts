@@ -335,6 +335,8 @@ export interface DemoRequestRecord {
    */
   emailConsent?: boolean;
   emailConsentAt?: string;
+  /** When the person clicked the confirm link in our reply, proving the mailbox is theirs. */
+  emailConfirmedAt?: string;
 }
 
 export interface PropertyEvaluationRecord {

@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { entitlementForEmail, normalizeEmail } from "@/lib/accounts";
 import { BUSINESS_EMAIL } from "@/lib/author";
 import { readDb, StoreNotDurableError, writeDb, writeDbDurably } from "@/lib/db";
-import { formFollowupEnabled } from "@/lib/demo-autoreply";
+import { FORM_SERIES_SOURCES, formFollowupEnabled } from "@/lib/demo-autoreply";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { getPublicBusinessProfile } from "@/lib/local-seo";
 import { getPricingTier, PLAN_ENTITLEMENTS, TRIAL_DAYS } from "@/lib/pricing";
@@ -20,16 +20,18 @@ import { DEMAND_ESTIMATE_LABEL, estimateZipDemand } from "@/lib/zip-demand";
  *
  * Who gets it: a free account (self-serve sign-up) that has signed in through its emailed link,
  * so the mailbox is known to be theirs. Not admins, not accounts created by a Stripe checkout,
- * and nobody paying or on a trial. People who only filled in a form or chatted with Cerebro are
- * NOT enrolled: those addresses were typed and never confirmed.
+ * and nobody paying or on a trial. An address that was only typed into a form or a chat is never
+ * enrolled on its own: nobody has shown the mailbox is theirs.
  *
  * No backfill: only accounts created after the series was first switched on are enrolled, so
  * turning it on never emails the existing list.
  *
  * A second way in, off unless FORM_FOLLOWUP_ENABLED=true: a loan officer who filled in a website
- * form and ticked the box agreeing to marketing email (the growth briefing, the calculator embed
- * code, the income calculator). They get the same five emails, worded for someone with no account
- * yet. The same no-backfill rule applies, counted from when that setting was first on. It is one
+ * form, ticked the box agreeing to marketing email (the growth briefing, the calculator embed
+ * code, the income calculator) AND clicked the confirm link in the one reply we sent, which shows
+ * the mailbox is theirs. They get the same five emails, worded for someone with no account yet,
+ * counted from the confirm click. The same no-backfill rule applies, counted from when that
+ * setting was first on. It is one
  * series per address: whoever is already enrolled one way is never enrolled the other way, and
  * one unsubscribe stops everything.
  *
@@ -301,8 +303,6 @@ export function syncMloDripEnrollments(now: Date = new Date()): number {
   return added;
 }
 
-/** Website forms where a ticked email box means "send me loan officer marketing email". */
-const FORM_SERIES_SOURCES = new Set(["mlo_hub_briefing", "embed_calculator", "lo_income_calculator"]);
 
 /**
  * Enrolls loan officers who ticked the marketing-email box on a website form after form follow-up
@@ -318,10 +318,10 @@ export function syncFormEnrollments(now: Date = new Date()): number {
     const accounts = new Set(db.accounts.map((account) => normalizeEmail(account.email)));
     for (const request of db.demoRequests) {
       if (request.emailConsent !== true || !FORM_SERIES_SOURCES.has(request.source ?? "")) continue;
-      if (request.createdAt < enabledAt) continue;
+      if (!request.emailConfirmedAt || request.createdAt < enabledAt) continue;
       const email = normalizeEmail(request.workEmail);
       if (!email || known.has(email) || accounts.has(email)) continue;
-      db.mloDrip.enrollments.push({ id: `mdrip_${crypto.randomUUID()}`, email, enrolledAt: request.createdAt, sent: [], skipped: [], status: "active", origin: "form" });
+      db.mloDrip.enrollments.push({ id: `mdrip_${crypto.randomUUID()}`, email, enrolledAt: request.emailConfirmedAt, sent: [], skipped: [], status: "active", origin: "form" });
       known.add(email);
       added += 1;
     }

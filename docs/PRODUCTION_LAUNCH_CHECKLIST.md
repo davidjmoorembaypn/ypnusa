@@ -92,7 +92,7 @@ routing logic, not an aspirational claim).
 | `WEBSITE_AUTOPILOT_UNATTENDED_*` | Scheduled autopilot runs | Fully off, no plan generated |
 | `NEXT_PUBLIC_PREDICTIVE_HOMEPAGE_ENABLED` | Client-side behavior-scoring homepage engine | Renders nothing, homepage unchanged |
 | `MLO_DRIP_ENABLED` | Email series for loan officers with a free account | Off: nobody is enrolled or emailed |
-| `FORM_FOLLOWUP_ENABLED` | One reply to contact, briefing and calculator form submissions; one acknowledgement for an equity review request; the loan officer email series for people who ticked a form's marketing-email box | Off: those forms email only the business inbox (the equity review alert to the business inbox is always on) |
+| `FORM_FOLLOWUP_ENABLED` | One reply to contact, briefing and calculator form submissions; one acknowledgement for an equity review request; the loan officer email series for people who ticked a form's marketing-email box and clicked the confirm link in the reply | Off: those forms email only the business inbox (the equity review alert to the business inbox is always on) |
 | `AREA_DATA_SCORING_ENABLED` | Score stored leads with the built-in county and Census data | Off: stored leads keep neutral placeholder inputs (the dashboard lookup shows the data either way) |
 | `RENTAL_DEMAND_API_*` | Rental-demand provider for lead scoring | Neutral placeholder data |
 | `GBP_PLACE_ID` / `GBP_PROFILE_URL` / `GBP_REVIEWS_PROVIDER_*` | Google Business Profile reviews | No reviews shown |

@@ -86,6 +86,8 @@ export function wpFormPayload(spec: WpFormSpec, values: WpFormValues): WpFormChe
       source: spec.source,
       // The SMS/call consent box only counts with a phone number to call or text.
       consent: Boolean(phone && values.smsConsent),
+      // The required "you may email me" box. Sent on its own so it is not lost when no phone is given.
+      ...(spec.requiredCheckbox && values.checkboxTicked ? { emailConsent: true } : {}),
     },
   };
 }

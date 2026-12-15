@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { entitlementForEmail, normalizeEmail } from "@/lib/accounts";
 import { BUSINESS_EMAIL } from "@/lib/author";
 import { readDb, StoreNotDurableError, writeDb, writeDbDurably } from "@/lib/db";
+import { formFollowupEnabled } from "@/lib/demo-autoreply";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { getPublicBusinessProfile } from "@/lib/local-seo";
 import { getPricingTier, PLAN_ENTITLEMENTS, TRIAL_DAYS } from "@/lib/pricing";
@@ -24,6 +25,13 @@ import { DEMAND_ESTIMATE_LABEL, estimateZipDemand } from "@/lib/zip-demand";
  *
  * No backfill: only accounts created after the series was first switched on are enrolled, so
  * turning it on never emails the existing list.
+ *
+ * A second way in, off unless FORM_FOLLOWUP_ENABLED=true: a loan officer who filled in a website
+ * form and ticked the box agreeing to marketing email (the growth briefing, the calculator embed
+ * code, the income calculator). They get the same five emails, worded for someone with no account
+ * yet. The same no-backfill rule applies, counted from when that setting was first on. It is one
+ * series per address: whoever is already enrolled one way is never enrolled the other way, and
+ * one unsubscribe stops everything.
  *
  * Every email carries a one-click unsubscribe link and the business's postal address. An
  * unsubscribe is kept against the address for good; the account itself is untouched and can
@@ -136,8 +144,34 @@ function plansBlock(): string[] {
  * said about that ZIP code is checked at the moment of sending and worded as of that moment.
  * No rates, no promises of leads, no countdowns or "others are looking" lines.
  */
-export function buildMloDripEmail(step: MloDripStepId, context: { zip?: string } = {}): MloDripEmail {
+export function buildMloDripEmail(step: MloDripStepId, context: { zip?: string; origin?: "form" } = {}): MloDripEmail {
   const zip = context.zip && /^\d{5}$/.test(context.zip) ? context.zip : undefined;
+  // Someone who came in through a form has no account: the first and last emails say so.
+  if (context.origin === "form" && step === "day_1_free_account") {
+    return {
+      subject: "What a free YPN USA account includes",
+      blocks: [
+        { p: "Thanks for your interest in YPN USA. You asked for emails from us, so here is the short version of what a free account does and does not do." },
+        { list: [
+          "It includes Cerebro's growth diagnostic and a preview of the AI borrower intake.",
+          "It does not lock a ZIP code. A ZIP code locks to a loan officer at the first payment on a paid plan.",
+          "Live lead delivery starts with a paid plan.",
+        ] },
+        { p: "Opening one takes about a minute and needs no card." },
+        { link: { label: "Open a free account", href: url("/login?next=%2Fonboarding") } },
+      ],
+    };
+  }
+  if (context.origin === "form" && step === "day_14_last_note") {
+    return {
+      subject: "A last note from YPN USA",
+      blocks: [
+        { p: "This is the last email in this short series. Nothing changes if you do nothing, and we will not keep writing." },
+        { p: "If you have a question we did not answer, reply to this email and a person will read it." },
+        { link: { label: "See the plans", href: url("/pricing") } },
+      ],
+    };
+  }
   switch (step) {
     case "day_1_free_account":
       return {
@@ -215,20 +249,20 @@ export function buildMloDripEmail(step: MloDripStepId, context: { zip?: string }
 }
 
 /** Why they are getting it, how to stop it, and the sender's postal address (required on commercial email). */
-function footerHtml(enrollmentId: string): string {
+function footerHtml(enrollmentId: string, origin?: "form"): string {
   const business = getPublicBusinessProfile();
   const address = [business.streetAddress, business.locality, [business.region, business.postalCode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   return [
     `<p style="margin:24px 0 0;color:#64748b;font-size:12px;line-height:18px">`,
-    `You are getting this because you opened a free YPN USA account. `,
+    origin === "form" ? `You are getting this because you asked for emails from YPN USA on ypnus.com. ` : `You are getting this because you opened a free YPN USA account. `,
     `<a href="${escapeHtml(mloDripUnsubscribeUrl(enrollmentId))}" style="color:#64748b">Unsubscribe from these emails</a>. `,
-    `You can still sign in after unsubscribing.<br>`,
+    origin === "form" ? `<br>` : `You can still sign in after unsubscribing.<br>`,
     `${escapeHtml(business.name)}, ${escapeHtml(address)}`,
     `</p>`,
   ].join("");
 }
 
-export function renderMloDripEmail(email: MloDripEmail, enrollmentId: string): string {
+export function renderMloDripEmail(email: MloDripEmail, enrollmentId: string, origin?: "form"): string {
   const body = email.blocks
     .map((block) => {
       if ("p" in block) return `<p style="margin:0 0 14px">${escapeHtml(block.p)}</p>`;
@@ -236,7 +270,7 @@ export function renderMloDripEmail(email: MloDripEmail, enrollmentId: string): s
       return `<p style="margin:0 0 14px"><a href="${escapeHtml(block.link.href)}" style="color:#13254a;font-weight:600">${escapeHtml(block.link.label)}</a></p>`;
     })
     .join("");
-  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#0f172a;max-width:560px">${body}<p style="margin:0">David Moore<br>YPN USA</p>${footerHtml(enrollmentId)}</div>`;
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#0f172a;max-width:560px">${body}<p style="margin:0">David Moore<br>YPN USA</p>${footerHtml(enrollmentId, origin)}</div>`;
 }
 
 // --- Enrolling and sending -----------------------------------------------------------------------
@@ -260,6 +294,34 @@ export function syncMloDripEnrollments(now: Date = new Date()): number {
       if (!account.lastLoginAt) continue;
       if (account.createdAt < enabledAt) continue;
       db.mloDrip.enrollments.push({ id: `mdrip_${crypto.randomUUID()}`, email, enrolledAt: account.createdAt, sent: [], skipped: [], status: "active" });
+      known.add(email);
+      added += 1;
+    }
+  });
+  return added;
+}
+
+/** Website forms where a ticked email box means "send me loan officer marketing email". */
+const FORM_SERIES_SOURCES = new Set(["mlo_hub_briefing", "embed_calculator", "lo_income_calculator"]);
+
+/**
+ * Enrolls loan officers who ticked the marketing-email box on a website form after form follow-up
+ * was first switched on. Skips any address already enrolled (including one that unsubscribed or
+ * finished) and any address that already has an account, which the account path handles.
+ */
+export function syncFormEnrollments(now: Date = new Date()): number {
+  let added = 0;
+  writeDb((db) => {
+    if (!db.mloDrip.formEnabledAt) db.mloDrip.formEnabledAt = now.toISOString();
+    const enabledAt = db.mloDrip.formEnabledAt;
+    const known = new Set(db.mloDrip.enrollments.map((item) => item.email));
+    const accounts = new Set(db.accounts.map((account) => normalizeEmail(account.email)));
+    for (const request of db.demoRequests) {
+      if (request.emailConsent !== true || !FORM_SERIES_SOURCES.has(request.source ?? "")) continue;
+      if (request.createdAt < enabledAt) continue;
+      const email = normalizeEmail(request.workEmail);
+      if (!email || known.has(email) || accounts.has(email)) continue;
+      db.mloDrip.enrollments.push({ id: `mdrip_${crypto.randomUUID()}`, email, enrolledAt: request.createdAt, sent: [], skipped: [], status: "active", origin: "form" });
       known.add(email);
       added += 1;
     }
@@ -300,13 +362,20 @@ export interface MloDripRunSummary {
 
 /** One pass: enroll new accounts, then send whatever is due. Safe to call every few minutes. */
 export async function processMloDrip(options: { now?: Date; send?: typeof sendEmail } = {}): Promise<MloDripRunSummary> {
-  const summary: MloDripRunSummary = { enabled: mloDripEnabled(), enrolled: 0, sent: 0, failed: 0, skipped: 0, converted: 0, completed: 0 };
+  const accountsOn = mloDripEnabled();
+  const formsOn = formFollowupEnabled();
+  const summary: MloDripRunSummary = { enabled: accountsOn || formsOn, enrolled: 0, sent: 0, failed: 0, skipped: 0, converted: 0, completed: 0 };
   if (!summary.enabled) return summary;
   const now = options.now ?? new Date();
   const send = options.send ?? sendEmail;
-  summary.enrolled = syncMloDripEnrollments(now);
+  // Accounts first: someone with both an account and a form submission gets the account wording.
+  if (accountsOn) summary.enrolled += syncMloDripEnrollments(now);
+  if (formsOn) summary.enrolled += syncFormEnrollments(now);
 
-  const active = readDb().mloDrip.enrollments.filter((item) => item.status === "active").map((item) => item.id);
+  // Each way in sends only while its own setting is on.
+  const active = readDb()
+    .mloDrip.enrollments.filter((item) => item.status === "active" && (item.origin === "form" ? formsOn : accountsOn))
+    .map((item) => item.id);
   for (const id of active) {
     if (summary.sent + summary.failed >= MAX_SENDS_PER_RUN) break;
     const snapshot = readDb().mloDrip.enrollments.find((item) => item.id === id);
@@ -348,11 +417,11 @@ export async function processMloDrip(options: { now?: Date; send?: typeof sendEm
 
     const db = readDb();
     const onboarding = db.agentOnboarding.find((item) => normalizeEmail(item.email) === snapshot.email);
-    const email = buildMloDripEmail(step, { zip: onboarding?.territoryZip });
+    const email = buildMloDripEmail(step, { zip: onboarding?.territoryZip, origin: snapshot.origin });
     const result = await send({
       to: snapshot.email,
       subject: email.subject,
-      html: renderMloDripEmail(email, id),
+      html: renderMloDripEmail(email, id, snapshot.origin),
       replyTo: BUSINESS_EMAIL,
       headers: { "List-Unsubscribe": `<${mloDripOneClickUrl(id)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     });

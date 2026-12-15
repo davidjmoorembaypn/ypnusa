@@ -1,4 +1,6 @@
 import { appendAnalytics, appendPropertyEvaluation } from "@/lib/db";
+import { sendEquityAckEmail } from "@/lib/demo-autoreply";
+import { escapeHtml, notifyOwnerOfLead } from "@/lib/email";
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
 import { generateId } from "@/lib/id";
 import { calculatePropertyEquity } from "@/lib/property-equity";
@@ -110,6 +112,26 @@ export async function POST(request: Request) {
         },
       });
       evaluationId = record.id;
+
+      // Someone asked to be contacted, so the business inbox must hear about it. Not awaited and
+      // never fails the visitor's request.
+      void notifyOwnerOfLead({
+        kind: "equity_review",
+        replyTo: record.email,
+        summaryHtml: `
+          <h2>New home equity review request</h2>
+          <p><strong>${escapeHtml(record.name)}</strong> asked for a loan officer to review their equity snapshot and agreed to be contacted by email${record.phone ? " and phone" : ""}. No text messages.</p>
+          <p>Email: ${escapeHtml(record.email)}</p>
+          ${record.phone ? `<p>Phone: ${escapeHtml(record.phone)}</p>` : ""}
+          <p>ZIP code: ${escapeHtml(record.zip)}</p>
+          <p>Home value they entered: $${record.estimatedHomeValueUsd.toLocaleString("en-US")}<br>
+          Mortgage balance they entered: $${record.currentMortgageBalanceUsd.toLocaleString("en-US")}<br>
+          Estimated loan-to-value: ${record.estimatedLtvPct}%</p>
+          <p>These are the visitor's own figures, not an appraisal.</p>
+        `,
+      });
+      // One acknowledgement to the borrower, at most one a day per address, while form follow-up is on.
+      if (rateLimit(`equity-ack:${record.email.toLowerCase()}`, 1, 24 * 60 * 60_000).ok) void sendEquityAckEmail(record.id);
     }
 
     return jsonOk({

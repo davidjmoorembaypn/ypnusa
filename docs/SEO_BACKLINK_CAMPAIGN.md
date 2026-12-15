@@ -261,7 +261,7 @@ The owner approved the batch on 2026-12-14 ("yes i approve"). The approval cover
 | --- | --- | --- |
 | 1 | Merge pull request #374 (upgraded article) | **Done.** Squash-merged as `69c8530`. |
 | 2 | Merge pull request #375 (California DRE number removed from the site; NMLS #787257 only) | **Done.** Squash-merged as `7bf651e`. |
-| 3 | Send the five outreach pitches from the founder's mailbox or the sites' contact forms | **Not sent.** Both Gmail connections failed on 2026-12-15 (one needs the owner to sign in again, the other has a setup fault). Nothing was submitted through a contact form either. |
+| 3 | Send the five outreach pitches from the founder's mailbox or the sites' contact forms | **Three of five sent on 2026-12-15** (see the send log below). Mortgage Marketing Radio is filled in and waiting for the owner; The CE Shop has no contact form. |
 | 4 | Ask Google to recrawl the article | **Not done.** The Search Console URL-inspection page would not load in the automated browser (two tries). The sitemap already reports the article as updated on 2026-12-14, so Google will pick it up without this; the request only speeds it up. |
 
 ### Live checks after the deploy (2026-12-15, release `app-build-7bf651e`)
@@ -276,6 +276,20 @@ The owner approved the batch on 2026-12-14 ("yes i approve"). The approval cover
 | Sitemap last-modified for the article | 2026-12-14 |
 | DRE number on `/`, `/about`, `/licensing-disclosures`, `/claim-territory`, the article | 0 occurrences; NMLS present on each |
 
+### Send log (2026-12-15)
+
+All went to general inboxes or forms, not named people. One follow-up is allowed per recipient, on or after 2026-12-22. Contact address for forms and listings from now on: support@ypnus.com.
+
+| # | Recipient | Route | Status |
+| --- | --- | --- | --- |
+| 2 | AYPO | Email to aypohelp@certus.com, subject "An example for "Make Sure You're Easy to Find Online"" | Sent from the founder's mailbox |
+| 4 | Mortgage Education | Email to info@mortgageeducation.com, subject "A landing page example for your personal brand article" | Sent from the founder's mailbox |
+| 5 | MMI | Contact form at mmi.io/contact-us | Submitted; the form showed its thank-you message |
+| 3 | Mortgage Marketing Radio | Contact form | **Not submitted.** The form has a reCAPTCHA; it was filled in and left open for the owner to tick the box and send |
+| 1 | The CE Shop | none | **Not sent.** The site has phone and live chat only, no contact form. Needs a named editor's email |
+
+Open question for the owner: the three sent pitches say "loan officer of 25+ years" (taken from the repo's outreach notes). Confirm it is accurate before it is used again.
+
 Standing rule from the owner (2026-12-14): show NMLS #787257 only. No DRE number in site copy, schema, pitches or listings. He is a mortgage lender and the CEO of YPN, not a Realtor.
 
 Before sending: draft 3 was reworded on 2026-12-15 so it no longer says the founder listened to the episode. Every pitch must only state what the target page says and what our page contains.
@@ -284,7 +298,7 @@ Still open from `BACKLINK_STRATEGY.md` and owned by the founder: the 22 free pro
 
 ## Next five actions, in priority order
 
-1. Send the five pitches (owner signs Gmail in again, or sends them himself from the drafts above; the three contact forms are The CE Shop, Mortgage Marketing Radio and MMI). Log the send date here. Follow up once after seven days.
+1. Owner: tick the reCAPTCHA and send the Mortgage Marketing Radio form. Find a named editor at The CE Shop and send draft 1 by email. On or after 2026-12-22, send one follow-up to AYPO, Mortgage Education and MMI if there is no reply; for later pitches, find a named editor first.
 2. Owner: in Search Console, inspect the article's address and press "Request indexing".
 3. Work the first ten `profile` rows in `ops/backlinks/prospects.csv` (Crunchbase, G2, BuiltIn and so on). Add each live page to `ops/backlinks/placements.csv` and to the ledger above once the link is confirmed on the page.
 4. Finish verification for queue items 6 to 20: find a named editor and a route for 10, 16 and 20, pick the page for 19, find a replacement for the dropped item 17, and draft the next five pitches.
@@ -293,6 +307,6 @@ Still open from `BACKLINK_STRATEGY.md` and owned by the founder: the 22 free pro
 ## How to resume
 
 1. Read this file top to bottom.
-2. `git fetch`. Pull requests #374 and #375 are merged and live; check the status table above for what is still open.
+2. `git fetch`. Pull requests #374, #375 and #379 (founder and company profile links in schema) are merged and live; check the status table above for what is still open.
 3. Re-fetch every source page in the ledger before changing the count. A link that is gone comes off the count.
 4. Update the tables, the date at the top and the next five actions before ending the session.

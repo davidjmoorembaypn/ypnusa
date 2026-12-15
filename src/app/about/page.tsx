@@ -15,7 +15,6 @@ import {
   AI_BOOK_PRICE_LINE,
   AMAZON_ASSOCIATE_DISCLOSURE,
   BOOK_AMAZON_URL,
-  CA_DRE_ID,
   NMLS_CONSUMER_ACCESS_URL,
   NMLS_ID,
 } from "@/lib/author";
@@ -34,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const CREDENTIALS: Array<[string, string]> = [
   ["Education", "MBA, California State University, Fresno"],
   ["Experience", "25+ years as a loan officer, formerly with Wells Fargo and JPMorgan Chase; 2,000+ home loans closed"],
-  ["Licensing", `NMLS #${NMLS_ID} · California DRE #${CA_DRE_ID}`],
+  ["Licensing", `NMLS #${NMLS_ID}`],
   ["Author", `Author of several books on mortgage and real estate, including ${AI_BOOK.shortTitle} (2026)`],
   ["Founder", "YPN USA and ToInvested.com"],
 ];

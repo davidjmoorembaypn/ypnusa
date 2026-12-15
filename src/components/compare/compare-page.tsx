@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
 import type { GuideOption } from "@/content/comparison-guides";
 import { COMPARE_PAGES, type ResolvedComparePage } from "@/content/compare-pages";
-import { CA_DRE_ID, NMLS_ID } from "@/lib/author";
+import { NMLS_ID } from "@/lib/author";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -205,8 +205,7 @@ export function ComparePageView({ resolved }: { resolved: ResolvedComparePage })
             </p>
             <p className="mt-3">
               YPN USA is a marketing technology platform for licensed mortgage loan officers. It is not a lender, does not make credit decisions and does not quote
-              rates. Nothing on this page is a promise of leads or loans, or a commitment to lend. David J. Moore, MBA &middot; NMLS #{NMLS_ID} &middot; CA DRE #
-              {CA_DRE_ID} &middot; Equal Housing Opportunity.
+              rates. Nothing on this page is a promise of leads or loans, or a commitment to lend. David J. Moore, MBA &middot; NMLS #{NMLS_ID} &middot; Equal Housing Opportunity.
             </p>
             <nav aria-label="Related comparisons" className="mt-6">
               <ul className="flex flex-wrap gap-3">

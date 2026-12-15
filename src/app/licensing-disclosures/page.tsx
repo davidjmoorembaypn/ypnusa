@@ -4,7 +4,7 @@ import { LegalPageLayout } from "@/components/legal-page-layout";
 
 export const metadata: Metadata = {
   title: "Licensing & Disclosures",
-  description: "NMLS #787257 and California DRE #01852847 licensing, Equal Housing Opportunity and fair lending disclosures for YPN Inc. and the YPN USA platform.",
+  description: "NMLS #787257 licensing, Equal Housing Opportunity and fair lending disclosures for YPN Inc. and the YPN USA platform.",
   alternates: { canonical: "/licensing-disclosures" },
 };
 
@@ -29,7 +29,7 @@ export default function LicensingDisclosuresPage() {
 
       <h2>NMLS licensing</h2>
       <p>
-        David J. Moore, MBA &middot; NMLS #787257 &middot; California DRE #01852847.
+        David J. Moore, MBA &middot; NMLS #787257.
       </p>
       <p>
         Current state-by-state licensing information, branch details, and regulatory status can be

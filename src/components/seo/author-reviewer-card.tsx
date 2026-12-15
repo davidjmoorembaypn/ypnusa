@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE, CA_DRE_ID, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
 import { jsonLdScript } from "@/lib/seo";
 import { authorReviewerGraphJsonLd } from "@/lib/seo/founder-credentials";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -51,7 +51,7 @@ export function AuthorReviewerCard({ path, pageName, written = true, pageId, pag
             <Link href="/about" rel="author" className={`font-semibold ${link}`}>
               {AUTHOR_NAME}
             </Link>{" "}
-            &mdash; Licensed Mortgage Loan Officer (NMLS #{NMLS_ID}) &amp; California DRE Broker (#{CA_DRE_ID}) &middot; 25+ Years Experience &middot; 2,000+ Loans
+            &mdash; Licensed Mortgage Loan Officer (NMLS #{NMLS_ID}) &middot; 25+ Years Experience &middot; 2,000+ Loans
             Closed &middot; Formerly Wells Fargo &amp; JPMorgan Chase.
           </p>
           <p className={`mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs ${dark ? "text-white/70" : "text-slate-600"}`}>

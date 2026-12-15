@@ -17,7 +17,7 @@ const AUTHOR = "David J. Moore, MBA";
 /** Shown after the FAQ: the call to action and the author link. */
 function closing(cta: string): string {
   return `${cta}
-<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David J. Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years. NMLS #787257, CA DRE #01852847.</p>`;
+<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David J. Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years. NMLS #787257.</p>`;
 }
 
 /** External source link: opens in a new tab, passes no ranking credit. */

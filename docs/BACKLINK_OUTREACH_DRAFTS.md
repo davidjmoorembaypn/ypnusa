@@ -32,7 +32,7 @@ All business facts below come from `src/lib/business-profile.ts` and `docs/gbp-r
 | Hours | Monday to Saturday, 9:00 AM to 5:00 PM |
 | Service area | United States (nationwide) and Central Valley, CA |
 | Founder | David J. Moore, MBA |
-| Founder licensing | NMLS #787257, CA DRE #01852847 |
+| Founder licensing | NMLS #787257 |
 | Pricing | Free; paid plans $99, $199 and $299 per month. Confirm at https://ypnus.com/pricing before pasting. |
 
 ## Descriptions (character counts checked)

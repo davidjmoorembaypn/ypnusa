@@ -41,7 +41,6 @@ export const BUSINESS_EMAIL = "support@ypnus.com";
 
 export const NMLS_ID = "787257";
 export const NMLS_CONSUMER_ACCESS_URL = `https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/${NMLS_ID}`;
-export const CA_DRE_ID = "01852847";
 
 /** Optional external scheduler (Calendly, Google Calendar appointment page, etc.). */
 export const BOOKING_URL = process.env.NEXT_PUBLIC_BOOKING_URL?.trim() || "";

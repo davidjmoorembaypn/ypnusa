@@ -19,7 +19,7 @@ import {
   WP_TERRITORY_PAGES,
 } from "@/content/wp-import";
 import { FOUNDER_ID, faqJsonLd, jsonLdScript, softwareApplicationJsonLd } from "@/lib/seo";
-import { NMLS_CONSUMER_ACCESS_URL, NMLS_ID, CA_DRE_ID } from "@/lib/author";
+import { NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
 import { needsFullPageLoad, prepareWpHtml } from "@/lib/wp-html";
 import { COMPARE_PAGES } from "@/content/compare-pages";
 import { COMPARISON_GUIDES } from "@/content/comparison-guides";
@@ -151,7 +151,7 @@ function AuthorBox({ reviewedDate }: { reviewedDate?: string }) {
         <a href={NMLS_CONSUMER_ACCESS_URL} target="_blank" rel="noopener" className="underline">
           verify
         </a>
-        ) · CA DRE #{CA_DRE_ID} · MBA
+        ) · MBA
         {reviewedDate ? (
           <>
             {" "}

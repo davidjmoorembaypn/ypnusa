@@ -6,7 +6,7 @@ import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
 import { ZipTerritoryBanner } from "@/components/local-seo/zip-territory-banner";
 import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
-import { CA_DRE_ID, NMLS_ID } from "@/lib/author";
+import { NMLS_ID } from "@/lib/author";
 import type { ZipDistance } from "@/lib/geo/zip-geo";
 import { localIntakeHref, serializeJsonLd } from "@/lib/local-seo";
 import { zipCanonicalUrl } from "@/lib/zip-index";
@@ -130,7 +130,7 @@ export function ZipMarketPage({
         <section className="mx-auto max-w-4xl px-6 pb-14">
           <p className="rounded-2xl bg-slate-50 p-5 text-xs leading-6 text-slate-600 ring-1 ring-slate-200">
             YPN USA (YPN Inc.) is a marketing technology platform for licensed mortgage loan officers. It is not a lender and does not make credit decisions.
-            Nothing here is a rate quote, a loan estimate or a commitment to lend. David J. Moore, MBA &middot; NMLS #{NMLS_ID} &middot; CA DRE #{CA_DRE_ID}{" "}
+            Nothing here is a rate quote, a loan estimate or a commitment to lend. David J. Moore, MBA &middot; NMLS #{NMLS_ID}{" "}
             &middot; Equal Housing Opportunity.{" "}
             <Link href="/licensing-disclosures" className="underline">
               Licensing &amp; disclosures

@@ -7,7 +7,7 @@ import { BorrowerQuickStart, TrackedPhoneLink } from "@/components/local-seo/bor
 import { borrowerIntakeHref, borrowerProgramSections, type BorrowerZipPageData } from "@/content/borrower-zip-pages";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
 import { BUSINESS_ADDRESS, BUSINESS_NAME, BUSINESS_TELEPHONE } from "@/lib/business-profile";
-import { BUSINESS_PHONE_DISPLAY, CA_DRE_ID, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { BUSINESS_PHONE_DISPLAY, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
 import type { ZipDistance } from "@/lib/geo/zip-geo";
 import { serializeJsonLd } from "@/lib/local-seo";
 import { formatUsPhone, officerPagePath, usPhoneHref, type PublicOfficerPage } from "@/lib/officer-profile";
@@ -264,8 +264,8 @@ export function BorrowerZipPage({
                 David J. Moore, MBA &middot;{" "}
                 <a href={NMLS_CONSUMER_ACCESS_URL} target="_blank" rel="noopener noreferrer" className="underline">
                   NMLS #{NMLS_ID}
-                </a>{" "}
-                &middot; CA DRE #{CA_DRE_ID}.{" "}
+                </a>
+                .{" "}
               </>
             )}
             {equalHousing}. YPN USA (YPN Inc.) is a marketing technology platform for licensed mortgage loan officers. It is not a lender and does not make

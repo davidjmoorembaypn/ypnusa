@@ -225,7 +225,7 @@ export default function QuarterlyMortgageDemandReport() {
             </p>
             <p className="mt-3">
               YPN USA is a marketing technology platform for licensed mortgage loan officers. It is not a lender and does not quote rates. Nothing here is a promise of
-              leads or loans, or a commitment to lend. David J. Moore, MBA &middot; NMLS #{NMLS_ID} &middot; Equal Housing Opportunity.
+              leads or loans, or a commitment to lend. David Jonathan Moore, MBA &middot; NMLS #{NMLS_ID} &middot; Equal Housing Opportunity.
             </p>
             <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-semibold text-[#13254a]">
               <Link href="/research" className="underline">

@@ -18,7 +18,7 @@ describe("outreach templates", () => {
 
   it("is signed by the founder with his NMLS number and carries an address and opt-out", () => {
     for (const text of [payload.email_fomo.body, payload.branch_audit_pitch.body]) {
-      assert.match(text, /David J\. Moore, MBA/);
+      assert.match(text, /David Jonathan Moore, MBA/);
       assert.match(text, /Founder, YPN USA \| NMLS #787257/);
       assert.match(text, /247 N L Street, Dinuba, CA 93618/);
       assert.match(text, /unsubscribe/i);

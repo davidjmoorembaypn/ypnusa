@@ -261,7 +261,7 @@ export function BorrowerZipPage({
               </>
             ) : (
               <>
-                David J. Moore, MBA &middot;{" "}
+                David Jonathan Moore, MBA &middot;{" "}
                 <a href={NMLS_CONSUMER_ACCESS_URL} target="_blank" rel="noopener noreferrer" className="underline">
                   NMLS #{NMLS_ID}
                 </a>

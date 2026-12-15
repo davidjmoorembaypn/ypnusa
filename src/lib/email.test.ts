@@ -11,7 +11,7 @@ describe("email.ts — escapeHtml", () => {
   });
 
   it("leaves plain text untouched", () => {
-    assert.equal(escapeHtml("David J. Moore, MBA"), "David J. Moore, MBA");
+    assert.equal(escapeHtml("David Jonathan Moore, MBA"), "David Jonathan Moore, MBA");
   });
 });
 

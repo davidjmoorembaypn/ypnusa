@@ -253,7 +253,7 @@ export default function TeamsPage() {
           <div className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6">
             <h2 className="text-3xl font-semibold">Book a team walkthrough</h2>
             <p className="mt-4 text-white/85">
-              Talk with David J. Moore, MBA, a loan officer for 25+ years, about your markets, which ZIP codes are open and how
+              Talk with David Jonathan Moore, MBA, a loan officer for 25+ years, about your markets, which ZIP codes are open and how
               Cerebro would work for your loan officers.
             </p>
             <Link

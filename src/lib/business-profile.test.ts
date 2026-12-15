@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BUSINESS_LOGO, businessEntityJsonLd } from "./business-profile";
 
-const founder = { "@id": "https://ypnus.com/#person-david-moore", name: "David J. Moore, MBA" };
+const founder = { "@id": "https://ypnus.com/#person-david-moore", name: "David Jonathan Moore, MBA" };
 
 test("organization node carries a crawlable logo of at least 112x112", () => {
   const node = businessEntityJsonLd(founder);

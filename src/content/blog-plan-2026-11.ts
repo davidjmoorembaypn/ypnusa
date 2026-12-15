@@ -7,7 +7,7 @@ import type { BlogPost } from "@/content/blog";
  * FAQPage JSON-LD), so the two can't drift apart.
  */
 
-const BYLINE = "By David J. Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
+const BYLINE = "By David Jonathan Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
 
 export const MORTGAGE_MARKETING_IDEAS: BlogPost = {
   slug: "mortgage-marketing-ideas-for-loan-officers",
@@ -16,7 +16,7 @@ export const MORTGAGE_MARKETING_IDEAS: BlogPost = {
   description:
     "27 free mortgage marketing ideas for loan officers: local search, video, referral partners, past clients and community, from a 25-year loan officer.",
   date: "2026-11-08",
-  author: "David J. Moore, MBA",
+  author: "David Jonathan Moore, MBA",
   byline: BYLINE,
   readingMinutes: 8,
   cluster: "loan-officer-marketing",
@@ -110,7 +110,7 @@ export const MORTGAGE_CRM_VS_AI_ASSISTANT: BlogPost = {
   description:
     "A loan officer CRM tracks your pipeline; an AI assistant answers borrowers in minutes. What each does, where each falls short, and when you need both.",
   date: "2026-11-08",
-  author: "David J. Moore, MBA",
+  author: "David Jonathan Moore, MBA",
   byline: BYLINE,
   readingMinutes: 6,
   cluster: "ai-lead-automation",
@@ -202,7 +202,7 @@ export const LOAN_OFFICER_LANDING_PAGE_CHECKLIST: BlogPost = {
   description:
     "A plain checklist for a loan officer landing page: one audience, one offer, a short form, fast mobile load, and the NMLS, fair lending and consent details.",
   date: "2026-11-16",
-  author: "David J. Moore, MBA",
+  author: "David Jonathan Moore, MBA",
   byline: BYLINE,
   readingMinutes: 6,
   cluster: "loan-officer-websites",

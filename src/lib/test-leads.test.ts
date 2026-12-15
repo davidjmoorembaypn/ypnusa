@@ -21,7 +21,7 @@ describe("test leads", () => {
 });
 
 describe("an officer's own try-outs", () => {
-  const officer = { name: "David J. Moore", email: "support@ypnus.com" };
+  const officer = { name: "David Jonathan Moore", email: "support@ypnus.com" };
   it("matches the officer's own name or email", () => {
     assert.equal(isSelfLead(lead("David Moore", "someone@gmail.com"), officer), true);
     assert.equal(isSelfLead(lead("david moore, MBA", "x@gmail.com"), officer), true);

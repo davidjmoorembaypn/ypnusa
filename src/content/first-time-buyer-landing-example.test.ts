@@ -56,7 +56,7 @@ describe("first-time homebuyer landing page example", () => {
     assert.match(LANDING_PAGE_EXAMPLES.html, /<h2>Rules to check first<\/h2>/, "the page inserts the example before this heading");
     assert.match(LANDING_PAGE_EXAMPLES.metaTitle ?? "", /^Mortgage Landing Page Examples for Loan Officers/);
     assert.match(LANDING_PAGE_EXAMPLES.description, /first-time homebuyer/);
-    assert.equal(LANDING_PAGE_EXAMPLES.author, "David J. Moore, MBA");
+    assert.equal(LANDING_PAGE_EXAMPLES.author, "David Jonathan Moore, MBA");
     assert.ok(LANDING_PAGE_EXAMPLES.updated && LANDING_PAGE_EXAMPLES.updated > LANDING_PAGE_EXAMPLES.date);
   });
 });

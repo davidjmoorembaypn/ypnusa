@@ -3,7 +3,7 @@
 export const AUTHOR_NAME = "David J. Moore, MBA";
 
 /** Other ways people write his name; schema.org alternateName on the founder node. */
-export const AUTHOR_ALTERNATE_NAMES = ["David Jonathan Moore, MBA", "David Moore, MBA", "David J. Moore"] as const;
+export const AUTHOR_ALTERNATE_NAMES = ["David Jonathan Moore, MBA", "David Moore, MBA", "David J. Moore", "davidjmoorembaypn"] as const;
 
 export const BOOK_TITLE = "Top 9 Online Real Estate Leads Even the Gurus Do Not Know About";
 
@@ -50,3 +50,27 @@ export const AUTHOR_PROFILES = {
   facebook: "https://www.facebook.com/DavidjMooreMBA/about/",
   orcid: "https://orcid.org/0009-0008-8069-8897",
 } as const;
+
+/**
+ * David's other public profiles, for schema.org sameAs on the founder node. Each address was
+ * supplied by him and checked live on Dec 15, 2026. Left out until fixed: the Vimeo profile he
+ * listed (returned "not found").
+ */
+export const FOUNDER_OTHER_PROFILES = [
+  "https://www.youtube.com/@DavidJMooreMBA-YPN",
+  "https://www.youtube.com/@DavidJMooreYPNCEO",
+  "https://www.youtube.com/@DavidMoore_MBA",
+  "https://x.com/DavidMo89069997",
+  "https://www.quora.com/profile/David-J-Moore-MBA",
+  "https://gravatar.com/davidmortgage",
+] as const;
+
+/**
+ * The company's own channels, for sameAs on the Organization node. Checked live on Dec 15, 2026.
+ * Left out until its display name is updated: the company X account, which still shows a name
+ * the business no longer uses.
+ */
+export const BUSINESS_OTHER_PROFILES = [
+  "https://www.youtube.com/@ypn-inc-loans-marketing",
+  "https://www.tumblr.com/ypnpro",
+] as const;

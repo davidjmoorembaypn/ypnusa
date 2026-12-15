@@ -1,4 +1,4 @@
-import { AUTHOR_ALTERNATE_NAMES, AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AUTHOR_ALTERNATE_NAMES, AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE, NMLS_CONSUMER_ACCESS_URL, NMLS_ID, FOUNDER_OTHER_PROFILES } from "@/lib/author";
 import { BUSINESS_ADDRESS, BUSINESS_LEGAL_NAME, BUSINESS_NAME, BUSINESS_TELEPHONE } from "@/lib/business-profile";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { FOUNDER_ID, ORGANIZATION_ID } from "@/lib/seo";
@@ -49,7 +49,7 @@ export function founderPersonJsonLd() {
       { "@type": "EducationalOccupationalCredential", name: "Master of Business Administration", credentialCategory: "degree" },
       ...base.hasCredential,
     ],
-    sameAs: [NMLS_CONSUMER_ACCESS_URL, AUTHOR_PROFILES.orcid, AUTHOR_PROFILES.linkedin, AUTHOR_PROFILES.facebook],
+    sameAs: [NMLS_CONSUMER_ACCESS_URL, AUTHOR_PROFILES.orcid, AUTHOR_PROFILES.linkedin, AUTHOR_PROFILES.facebook, ...FOUNDER_OTHER_PROFILES],
   };
 }
 

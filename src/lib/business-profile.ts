@@ -1,5 +1,5 @@
 import { MARKETING_SITE_URL, centralValleyAreaServed } from "@/lib/site";
-import { AUTHOR_PROFILES, BUSINESS_EMAIL, BUSINESS_PHONE_DISPLAY } from "@/lib/author";
+import { AUTHOR_PROFILES, BUSINESS_EMAIL, BUSINESS_PHONE_DISPLAY, BUSINESS_OTHER_PROFILES } from "@/lib/author";
 
 /**
  * Canonical business entity for YPN USA. Mirrors the Google Business Profile so the
@@ -117,7 +117,7 @@ export function businessEntityJsonLd(founder: { "@id": string; name: string }) {
     },
     // Full Person node (credentials) lives on /about and in post author boxes.
     founder: { "@type": "Person", ...founder },
-    sameAs: [AUTHOR_PROFILES.linkedin, "https://www.facebook.com/YPN.Incorporated/"],
+    sameAs: [AUTHOR_PROFILES.linkedin, "https://www.facebook.com/YPN.Incorporated/", ...BUSINESS_OTHER_PROFILES],
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "YPN USA services for mortgage loan officers",

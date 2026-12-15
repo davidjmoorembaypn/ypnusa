@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { marketingUrl } from "@/lib/site";
 import type { AssistantMode, ChatCapturedFields } from "@/lib/types";
+import { CitationTrajectoryDrawer } from "@/components/cerebro/citation-trajectory-drawer";
+import { FeedbackAndQuotaBar } from "@/components/cerebro/feedback-and-quota-bar";
+import { HitlApprovalCard } from "@/components/cerebro/hitl-approval-card";
+import type { CerebroTurnMeta } from "@/components/cerebro/types";
 import { RichText } from "./rich-text";
 
 type BubbleRole = "user" | "assistant" | "system";
@@ -12,6 +16,8 @@ interface Bubble {
   id: string;
   role: BubbleRole;
   body: string;
+  /** Sources, trace, approval card and rating for a governed Cerebro turn (dashboard only). */
+  cerebro?: CerebroTurnMeta;
 }
 
 interface ChatApiSuccess {
@@ -26,6 +32,7 @@ interface ChatApiSuccess {
   borrowerLeadId?: string;
   crmLeadId?: string;
   providerConfigured: boolean;
+  cerebro?: CerebroTurnMeta;
   autopilot?: {
     summaryForMlo: string;
     autoAppliedCount: number;
@@ -39,7 +46,9 @@ interface ChatApiFailure {
   ok: false;
   error: string;
   code?: string;
+  cerebro?: CerebroTurnMeta;
 }
+
 
 type ChatApiResponse = ChatApiSuccess | ChatApiFailure;
 
@@ -176,10 +185,10 @@ export function AssistantChat(props: {
     [mode],
   );
 
-  function pushBubble(role: BubbleRole, body: string) {
+  function pushBubble(role: BubbleRole, body: string, cerebro?: CerebroTurnMeta) {
     const trimmed = body.trim();
     if (!trimmed) return;
-    setMsgs((prev) => [...prev, { id: makeId(role.slice(0, 2)), role, body: trimmed }]);
+    setMsgs((prev) => [...prev, { id: makeId(role.slice(0, 2)), role, body: trimmed, cerebro }]);
   }
 
   // Lets other widgets on the page (e.g. the Local Visibility Score) hand Cerebro a task.
@@ -228,6 +237,11 @@ export function AssistantChat(props: {
         setAuthRequired(true);
         return;
       }
+      // A refusal from Cerebro's governed checks (plan, limits, maintenance): show the server's own words, with no Retry.
+      if (body && !body.ok && (body.cerebro || body.code === "MAINTENANCE")) {
+        pushBubble("assistant", body.error, body.cerebro);
+        return;
+      }
       if (res.status === 429) {
         // A long Retry-After is a daily or hourly allowance, not a burst limit: say what the server said.
         const retryAfter = Number(res.headers.get("retry-after"));
@@ -248,7 +262,7 @@ export function AssistantChat(props: {
       }
 
       rememberSession(body.sessionId);
-      pushBubble("assistant", body.reply);
+      pushBubble("assistant", body.reply, mode === "mlo_dashboard" ? body.cerebro : undefined);
       setProviderConfigured(body.providerConfigured);
 
       if (mode === "lead_qualification") {
@@ -316,8 +330,8 @@ export function AssistantChat(props: {
             ) : null}
 
             {msgs.map((bubble) => (
+              <Fragment key={bubble.id}>
               <article
-                key={bubble.id}
                 className={`max-w-[85%] break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                   bubble.role === "assistant"
                     ? light
@@ -336,6 +350,14 @@ export function AssistantChat(props: {
                   bubble.body
                 )}
               </article>
+              {bubble.cerebro ? (
+                <>
+                  {bubble.cerebro.hitl ? <HitlApprovalCard action={bubble.cerebro.hitl} /> : null}
+                  <CitationTrajectoryDrawer citations={bubble.cerebro.citations} trace={bubble.cerebro.trace} />
+                  <FeedbackAndQuotaBar auditId={bubble.cerebro.auditId} quota={bubble.cerebro.quota} />
+                </>
+              ) : null}
+              </Fragment>
             ))}
 
             {busy ? (

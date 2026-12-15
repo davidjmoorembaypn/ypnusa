@@ -11,6 +11,7 @@
     "start": "next start -H 0.0.0.0 -p ${PORT:-3000}",
     "lint": "eslint",
     "test": "tsx --test $(find src -name '*.test.ts' | sort)",
+    "eval:cerebro": "tsx evals/run-cerebro-evals.ts",
     "autopilot:run": "tsx scripts/run-website-autopilot.ts",
     "backlinks": "tsx scripts/backlinks.ts",
     "deploy:hostinger:list": "node scripts/deploy-hostinger.mjs list",

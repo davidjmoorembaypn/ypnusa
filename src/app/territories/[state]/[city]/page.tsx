@@ -49,9 +49,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 /** What a shared lead vendor usually sells against what a YPN USA territory is. General terms only; no vendor is named. */
 const COMPARISON: Array<[string, string, string]> = [
   ["Who else gets the borrower", "The same lead is usually sold to several lenders at once", "Borrowers from YPN USA pages for your ZIP code are routed to you alone"],
-  ["What you pay for", "Each lead, or a monthly lead budget", "A fixed monthly plan that includes one ZIP code"],
+  ["What you pay for", "Each lead, or a monthly lead budget", "A fixed monthly plan"],
   ["First reply to the borrower", "Whoever calls first", "Cerebro answers at any hour, then hands you a summary"],
-  ["When you change companies", "Depends on the vendor and your employer", "Borrowers Cerebro captures for you stay under your account"],
+  ["When you change companies", "Depends on the vendor and your employer", "Borrowers Cerebro captures for you are recorded under your account and stay yours"],
   ["What is promised", "Often a lead count", "No lead count and no results are promised"],
 ];
 
@@ -197,7 +197,7 @@ export default async function CityTerritoryPage({ params }: { params: Promise<Pa
               </table>
             </div>
             <p className="mt-3 text-sm text-slate-700">
-              Exclusivity applies within YPN USA. Paid plans are {facts.plans.map((plan) => `${plan.name} ${plan.price}`).join(", ")} a month, each with one ZIP code.
+              Exclusivity applies within YPN USA. Paid plans are {facts.plans.map((plan) => `${plan.name} ${plan.price}`).join(", ")} a month ({[...new Set(facts.plans.map((plan) => plan.zipCapacityLabel))].join("; ")}).
               The free plan has no ZIP code lock.{" "}
               <Link href={pricingHref(first.zip, city.slug)} className={textLink}>
                 Compare the plans

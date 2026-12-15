@@ -119,6 +119,9 @@ describe("territory guides", () => {
         assert.doesNotMatch(`${text} ${page.title} ${page.description}`, BARE_ZIP, page.path);
         assert.doesNotMatch(text, /[{}]|\$-|NaN|undefined/, page.path);
         assert.equal(page.sections.length, 5);
+        const headings = page.sections.map((section) => section.heading);
+        assert.equal(new Set(headings).size, headings.length, `${page.path} repeats a heading`);
+        for (const heading of headings) assert.ok(heading.length >= 8 && heading.length <= 60 && !/[{}]/.test(heading), `${page.path}: "${heading}"`);
       }
     }
   });

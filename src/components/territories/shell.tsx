@@ -1,8 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { NMLS_ID } from "@/lib/author";
 import { DATA_NOTES, LIMIT_SOURCES } from "@/lib/territories";
 
 /** Light page frame shared by every /territories page: white header, white body, light footer. */
@@ -26,10 +24,10 @@ export const secondaryButton =
   "inline-flex min-h-11 items-center justify-center rounded-full border border-slate-400 bg-white px-6 py-3 text-sm font-semibold text-[#0f172a] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2";
 export const textLink = "font-semibold text-[#0f172a] underline underline-offset-2 hover:text-slate-700";
 
-/** Sources and the standing disclosures, shown at the foot of every territory page. */
+/** Where the figures come from, at the foot of every territory page. The licensing line is the site footer's. */
 export function SourcesNote({ checkedOn }: { checkedOn?: string }) {
   return (
-    <section aria-label="Sources and disclosures" className="border-t border-slate-200 bg-[#f8fafc] py-10">
+    <section aria-label="Sources" className="border-t border-slate-200 bg-[#f8fafc] py-10">
       <div className={`${wrap} space-y-3 text-sm leading-relaxed text-slate-700`}>
         <p>
           <strong className="text-[#0f172a]">Sources.</strong> {DATA_NOTES.loans}{" "}
@@ -45,14 +43,6 @@ export function SourcesNote({ checkedOn }: { checkedOn?: string }) {
             {LIMIT_SOURCES.fha.name}
           </a>
           {checkedOn ? `, read on ${checkedOn}` : ""}. Confirm a limit for the loan&rsquo;s own dates before quoting it.
-        </p>
-        <p>
-          YPN USA provides marketing technology and territory tools to licensed mortgage loan officers. It is not a lender, does not make
-          loans, and this page is not a commitment to lend. No results are promised. NMLS #{NMLS_ID}. Equal Housing Opportunity.{" "}
-          <Link href="/licensing-disclosures" className={textLink}>
-            Licensing and disclosures
-          </Link>
-          .
         </p>
       </div>
     </section>

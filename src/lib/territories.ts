@@ -15,6 +15,7 @@
 import { averageLoan, getReportCounty, HMDA_SOURCE_URL, LATEST_YEAR, PREVIOUS_YEAR, sharePercent, type CountyYear } from "@/content/market-report";
 import { jaccard, shingles, UNIQUENESS_THRESHOLD } from "@/content/metro-areas";
 import { CA_CENTRAL_VALLEY, CA_STATE, COUNTY_LIMITS, LIMIT_SOURCES } from "@/content/territories/ca-central-valley";
+import { SPOKE_HEADINGS } from "@/content/territories/ca-central-valley-spoke-headings";
 import { SPOKE_COPY } from "@/content/territories/ca-central-valley-spokes";
 import { SPOKE_COPY_MORE } from "@/content/territories/ca-central-valley-spokes-more";
 import { SPOKE_SLUGS, type CountyLimitYear, type SpokeSlug, type TerritoryCity } from "@/content/territories/types";
@@ -69,7 +70,7 @@ export interface CityFacts {
   prev: CountyYear;
   limits: CountyLimitYear;
   limitsCheckedOn: string;
-  plans: Array<{ name: string; price: string; monthly: number; annual: number; loansToCover: number }>;
+  plans: Array<{ name: string; price: string; monthly: number; annual: number; loansToCover: number; zipCapacityLabel: string }>;
   grossPerLoan: number;
 }
 
@@ -107,7 +108,7 @@ export function cityFacts(city: TerritoryCity, now: Date = new Date()): CityFact
   const grossPerLoan = roundTo((averageLoan(current.purposes.purchase) * EXAMPLE_COMMISSION_PCT) / 100, 10);
   const plans = PUBLIC_PRICING_TIERS.filter((tier) => tier.priceMonthlyCents > 0).map((tier) => {
     const monthly = Number(tier.price.replace(/[^0-9.]/g, ""));
-    return { name: tier.name, price: tier.price, monthly, annual: monthly * 12, loansToCover: Math.ceil((monthly * 12) / grossPerLoan) };
+    return { name: tier.name, price: tier.price, monthly, annual: monthly * 12, loansToCover: Math.ceil((monthly * 12) / grossPerLoan), zipCapacityLabel: tier.zipCapacityLabel };
   });
 
   const facts: CityFacts = {
@@ -278,7 +279,7 @@ const CEREBRO_STEPS: Record<SpokeSlug, Array<[string, string]>> = {
     ["A borrower asks", "Someone in your ZIP code asks a question on your YPN USA page, at any hour."],
     ["Cerebro answers and qualifies", "It replies in plain language and asks about goal, timeline and price range, with consent to be contacted."],
     ["You get a summary", "The conversation reaches you with the key facts, and only you. It is not sent to another lender."],
-    ["You follow up", "Cerebro flags who needs a call and drafts follow-up for your review. Texts are never sent without your approval."],
+    ["You follow up", "Your dashboard shows who reached out, what they asked and who needs a call today. Cerebro drafts; it does not send texts."],
   ],
   "county-loan-limits": [
     ["A borrower asks about loan size", "They want to know whether FHA or a conventional loan can cover the home they are looking at."],
@@ -317,7 +318,6 @@ function spokeFrame(spoke: SpokeSlug, facts: CityFacts, t: Record<string, string
         cardTitle: "Loan volume and market share",
         h1: `Mortgage loan volume and market share in ${city.city}, CA`,
         description: fill(`{county} closed {total24} home loans in 2024, {fhaPct}% of them FHA. What ${city.city} loan officers can and cannot measure about market share.`, t),
-        headings: ["What the county data shows", "Working out your own share", "Which loans are closing", `Inside ${city.city}'s ZIP code${many ? "s" : ""}`],
         takeaways: [
           fill("{county} closed {total24} home loans in 2024, against {total23} in 2023.", t),
           fill("Conventional loans were {convPct}% of the total, FHA {fhaPct}% and VA {vaPct}%.", t),
@@ -343,7 +343,6 @@ function spokeFrame(spoke: SpokeSlug, facts: CityFacts, t: Record<string, string
         cardTitle: "County loan limits",
         h1: `${city.county} conforming and FHA loan limits for ${city.city} loan officers`,
         description: fill(`{limitYear} one-unit limits in {county}: {confLimit} conforming, {fhaLimit} FHA. How they compare with ${city.city} home values by ZIP code.`, t),
-        headings: [`The ${t.limitYear} limits`, "Where the limit matters", "What to check on the file", "What the loan data says"],
         takeaways: [
           fill("For {limitYear}, the one-unit conforming limit in {county} is {confLimit} and the FHA limit is {fhaLimit}.", t),
           fill("The Census median home value in ZIP code {topZip} is {topZipValue}.", t),
@@ -365,7 +364,6 @@ function spokeFrame(spoke: SpokeSlug, facts: CityFacts, t: Record<string, string
         cardTitle: "Realtor referrals",
         h1: `How ${city.city} loan officers earn Realtor referrals, and where Cerebro helps`,
         description: `How ${city.city}, CA loan officers earn agent referrals with fast answers and a free calculator for partner sites, inside RESPA Section 8.`,
-        headings: [`How agents choose a lender in ${city.city}`, "Answering when you cannot", "What to bring an agent", "Staying inside RESPA"],
         takeaways: [
           `Agents in ${city.city} send buyers to the lender who answers quickly and closes on time.`,
           "Cerebro answers a buyer's questions at any hour and hands you a summary. It never quotes a rate.",
@@ -384,7 +382,6 @@ function spokeFrame(spoke: SpokeSlug, facts: CityFacts, t: Record<string, string
         cardTitle: "Territory cost and break-even",
         h1: `Exclusive ZIP code territory costs and break-even for ${city.city} loan officers`,
         description: fill(`Break-even math for a ${city.city} ZIP code territory: plans from {pricePro} a month against a {purchaseAvg} average purchase loan in {county}.`, t),
-        headings: ["The inputs", "The break-even count", "What changes the math here", many ? "Choosing a ZIP code" : "Who this territory suits"],
         takeaways: [
           fill("The average purchase loan in {county} in 2024 was {purchaseAvg}.", t),
           fill("At an example commission of 1% of the loan, that is about {grossPerLoan} gross per closing.", t),
@@ -407,10 +404,11 @@ export function spokePage(city: TerritoryCity, spoke: SpokeSlug, now: Date = new
   const t = tokens(facts);
   const copy = SPOKE_COPY[city.slug]?.[spoke];
   const closing = SPOKE_COPY_MORE[city.slug]?.[spoke];
-  if (!copy || !closing) throw new Error(`No copy for ${city.slug}/${spoke}`);
+  const headings = SPOKE_HEADINGS[city.slug]?.[spoke];
+  if (!copy || !closing || !headings || headings.length !== copy.length) throw new Error(`No copy, or headings that do not match it, for ${city.slug}/${spoke}`);
   const frame = spokeFrame(spoke, facts, t);
   const sections = [
-    ...copy.map((paragraph, index) => ({ heading: frame.headings[index] ?? frame.headings[frame.headings.length - 1], paragraphs: [fill(paragraph, t)] })),
+    ...copy.map((paragraph, index) => ({ heading: fill(headings[index], t), paragraphs: [fill(paragraph, t)] })),
     { heading: CLOSING_HEADINGS[spoke], paragraphs: closing.map((paragraph) => fill(paragraph, t)) },
   ];
   const steps = CEREBRO_STEPS[spoke].map(([title, text]) => ({ title, text }));

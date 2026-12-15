@@ -1,21 +1,22 @@
 import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
-import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript, monthlyOfferPriceSpecification } from "@/lib/seo";
+import { ORGANIZATION_ID, faqJsonLd, jsonLdScript, monthlyOfferPriceSpecification } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import type { CityPage, SpokePage } from "@/lib/territories";
 
-/** Date the territory pages' data was last checked against its sources. */
+/** Date the figures on the territory pages were last checked against their sources. */
 export const TERRITORIES_REVIEWED_ON = "2026-12-15";
 
 /**
  * The public plans as offers, with prices read from the price list so they cannot drift from
- * /pricing. The free plan is listed because it exists; its name says it does not lock a ZIP code.
+ * /pricing. Each offer is named with the price list's own line on ZIP codes, so the free plan says
+ * it has no ZIP code lock.
  */
 function planOffers() {
   return PUBLIC_PRICING_TIERS.map((tier) => {
     const price = tier.price.replace(/[^0-9.]/g, "");
     return {
       "@type": "Offer",
-      name: Number(price) > 0 ? `${tier.name} (includes one ZIP code)` : `${tier.name} (no ZIP code lock)`,
+      name: `${tier.name}: ${tier.zipCapacityLabel}`,
       price,
       priceCurrency: "USD",
       ...(Number(price) > 0 ? { priceSpecification: monthlyOfferPriceSpecification(price) } : {}),
@@ -64,7 +65,8 @@ export function spokeArticleJsonLd(page: SpokePage) {
     wordCount: page.words,
     datePublished: TERRITORIES_REVIEWED_ON,
     dateModified: TERRITORIES_REVIEWED_ON,
-    author: { "@id": FOUNDER_ID },
+    // The company is the author. The founder's byline goes on only after he has read the guide.
+    author: { "@id": ORGANIZATION_ID },
     publisher: { "@id": ORGANIZATION_ID },
     audience: { "@type": "BusinessAudience", audienceType: "Licensed mortgage loan officers" },
     about: { "@type": "City", name: `${page.city.city}, California` },

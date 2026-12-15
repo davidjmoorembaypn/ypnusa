@@ -344,7 +344,7 @@ describe("email series for loan officers who asked for emails on a website form"
 
   function formRequest(email: string, overrides: Record<string, unknown> = {}) {
     writeDb((db) => {
-      db.demoRequests.push({ id: `demo_${email}_${db.demoRequests.length}`, createdAt: at(0.5).toISOString(), name: "Pat Example", workEmail: email, status: "new", source: "mlo_hub_briefing", emailConsent: true, ...overrides });
+      db.demoRequests.push({ id: `demo_${email}_${db.demoRequests.length}`, createdAt: at(0.5).toISOString(), name: "Pat Example", workEmail: email, status: "new", source: "mlo_hub_briefing", emailConsent: true, emailConfirmedAt: at(0.5).toISOString(), ...overrides });
     });
   }
 
@@ -356,7 +356,7 @@ describe("email series for loan officers who asked for emails on a website form"
     assert.equal(sent.length, 0);
   });
 
-  it("enrolls only form sign-ups that ticked the email box, on a loan officer form, after switch-on", async () => {
+  it("enrolls only form sign-ups that ticked the email box and confirmed the address, on a loan officer form, after switch-on", async () => {
     delete process.env.MLO_DRIP_ENABLED;
     process.env.FORM_FOLLOWUP_ENABLED = "true";
     formRequest("before@example.com", { createdAt: at(-1).toISOString() });
@@ -364,6 +364,8 @@ describe("email series for loan officers who asked for emails on a website form"
     formRequest("ticked@example.com");
     formRequest("TICKED@example.com ", { source: "embed_calculator" });
     formRequest("no-box@example.com", { emailConsent: undefined, consent: true });
+    // Ticked the box but never clicked the confirm link: the address could be anyone's.
+    formRequest("unconfirmed@example.com", { emailConfirmedAt: undefined });
     formRequest("contact@example.com", { source: "contact_page" });
     formRequest("claim@example.com", { source: "hero" });
     account("has-account@example.com");

@@ -10,7 +10,7 @@ delete process.env.RESEND_API_KEY;
 
 describe("automatic self-serve demo email", async () => {
   const { readDb, appendDemoRequest } = await import("./db");
-  const { buildDemoEmail, buildEquityAckEmail, buildFormReplyEmail, emailConsentFrom, formFollowupEnabled, isDemoRequestSource, retryDemoEmails, sendDemoEmail, sendEquityAckEmail, selfServeDemoUrl } = await import("./demo-autoreply");
+  const { buildDemoEmail, buildEquityAckEmail, buildFormReplyEmail, confirmFormEmail, emailConsentFrom, formConfirmUrl, formFollowupEnabled, isDemoRequestSource, retryDemoEmails, sendDemoEmail, sendEquityAckEmail, selfServeDemoUrl } = await import("./demo-autoreply");
   const { appendPropertyEvaluation } = await import("./db");
   after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
 
@@ -119,6 +119,38 @@ describe("automatic self-serve demo email", async () => {
     assert.equal(buildFormReplyEmail({ name: "Pat", source: "hero" }), null);
   });
 
+  it("asks for a confirm click only from someone who ticked the email box, and promises no series before it", () => {
+    const plain = buildFormReplyEmail({ id: "req_1", name: "Pat", source: "mlo_hub_briefing" });
+    assert.doesNotMatch(plain?.html ?? "", /confirm-email|on the list|you'll get/i);
+    const ticked = buildFormReplyEmail({ id: "req_1", name: "Pat", source: "mlo_hub_briefing", emailConsent: true });
+    assert.ok(ticked?.html.includes(formConfirmUrl("req_1").replace(/&/g, "&amp;")));
+    assert.match(ticked?.html ?? "", /If you don't click it, this is the only email you will get/);
+    // Already confirmed, or a form with no marketing consent: no confirm link.
+    assert.doesNotMatch(buildFormReplyEmail({ id: "req_1", name: "Pat", source: "mlo_hub_briefing", emailConsent: true, emailConfirmedAt: "2026-12-15T00:00:00Z" })?.html ?? "", /confirm-email/);
+    assert.doesNotMatch(buildFormReplyEmail({ id: "req_1", name: "Pat", source: "contact_page", emailConsent: true })?.html ?? "", /confirm-email/);
+  });
+
+  it("records a confirm click only for a good link on a submission that ticked the email box", () => {
+    add("confirm-yes", { source: "embed_calculator", emailConsent: true });
+    add("confirm-no-box", { source: "embed_calculator" });
+    add("confirm-contact", { source: "contact_page", emailConsent: true });
+    const tokenOf = (id: string) => new URL(formConfirmUrl(id)).searchParams.get("t") ?? "";
+    const stored = (id: string) => readDb().demoRequests.find((item) => item.id === id);
+
+    assert.equal(confirmFormEmail("confirm-yes", "wrong"), "invalid");
+    assert.equal(confirmFormEmail("confirm-yes", tokenOf("confirm-no-box")), "invalid");
+    assert.equal(stored("confirm-yes")?.emailConfirmedAt, undefined);
+    assert.equal(confirmFormEmail("confirm-no-box", tokenOf("confirm-no-box")), "invalid");
+    assert.equal(confirmFormEmail("confirm-contact", tokenOf("confirm-contact")), "invalid");
+    assert.equal(confirmFormEmail("no-such-request", tokenOf("no-such-request")), "invalid");
+
+    const first = new Date("2026-12-15T10:00:00Z");
+    assert.equal(confirmFormEmail("confirm-yes", tokenOf("confirm-yes"), first), "confirmed");
+    assert.equal(confirmFormEmail("confirm-yes", tokenOf("confirm-yes"), new Date("2026-12-16T10:00:00Z")), "confirmed");
+    assert.equal(stored("confirm-yes")?.emailConfirmedAt, first.toISOString());
+    assert.equal(stored("confirm-no-box")?.emailConfirmedAt, undefined);
+  });
+
   it("sends the embed code they asked for, with their name and NMLS number in it", () => {
     const email = buildFormReplyEmail({ name: "Pat Example", source: "embed_calculator", message: "Asked for the embeddable calculator. NMLS #123456." });
     assert.ok(email);
@@ -168,8 +200,11 @@ describe("automatic self-serve demo email", async () => {
     try {
       assert.equal(await sendEquityAckEmail("equity-1", recorder({ sent: false, reason: "down" }).send), false);
       assert.equal(readDb().propertyEvaluations.find((item) => item.id === "equity-1")?.ackEmailSentAt, undefined);
+      // The failed first send is picked up by the retry pass; one never tried is left alone.
+      appendPropertyEvaluation({ ...base, id: "equity-untried", email: "untried@example.com" });
       const on = recorder({ sent: true });
-      assert.equal(await sendEquityAckEmail("equity-1", on.send), true);
+      await retryDemoEmails(on.send);
+      assert.deepEqual(on.sent.map((item) => item.to), ["sam@example.com"]);
       assert.equal(await sendEquityAckEmail("equity-1", on.send), true);
       assert.equal(on.sent.length, 1);
       assert.equal(await sendEquityAckEmail("equity-missing", on.send), false);

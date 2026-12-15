@@ -223,8 +223,9 @@ async function handlePost(request: Request) {
     const demoEmailed = isDemo && rateLimit(`demo-email:${record.workEmail.toLowerCase()}`, 1, 24 * 60 * 60_000).ok;
     if (demoEmailed) void sendDemoEmail(record.id);
     // The other forms (contact, briefing, calculators) get one reply too, while form follow-up is
-    // switched on. Same once-a-day limit per address, since the form can't prove who owns it.
-    if (!isDemo && formFollowupEnabled() && rateLimit(`demo-email:${record.workEmail.toLowerCase()}`, 1, 24 * 60 * 60_000).ok) {
+    // switched on. Once a day per address and form, since the form can't prove who owns it; its
+    // own count, so a demo request the same day does not hold back a promised embed code.
+    if (!isDemo && formFollowupEnabled() && rateLimit(`form-email:${record.source ?? "form"}:${record.workEmail.toLowerCase()}`, 1, 24 * 60 * 60_000).ok) {
       void sendDemoEmail(record.id);
     }
     const demoNote = demoEmailed

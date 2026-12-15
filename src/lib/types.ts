@@ -335,6 +335,8 @@ export interface DemoRequestRecord {
    */
   emailConsent?: boolean;
   emailConsentAt?: string;
+  /** When the person clicked the confirm link in our reply, proving the mailbox is theirs. */
+  emailConfirmedAt?: string;
 }
 
 export interface PropertyEvaluationRecord {
@@ -354,6 +356,8 @@ export interface PropertyEvaluationRecord {
   status: "new" | "contacted";
   /** When the one acknowledgement email was accepted by the mail provider. */
   ackEmailSentAt?: string;
+  /** How many sends were tried; a failed first send is retried a few times. */
+  ackEmailAttempts?: number;
 }
 
 export interface RevenueSubscriptionRecord {

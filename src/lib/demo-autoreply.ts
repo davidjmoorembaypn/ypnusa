@@ -1,7 +1,8 @@
-import { readDb, writeDb } from "@/lib/db";
+import { readDb, StoreNotDurableError, writeDb, writeDbDurably } from "@/lib/db";
 import { buildEmbedSnippet } from "@/lib/embed-branding";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { getPublicBusinessProfile } from "@/lib/local-seo";
+import { signValue, verifySignedValue } from "@/lib/session";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
 import type { DemoRequestRecord } from "@/lib/types";
@@ -51,6 +52,40 @@ export function emailConsentFrom(body: { emailConsent?: unknown; consent?: unkno
   return body.consent === true && typeof body.source === "string" && EMAIL_CONSENT_BOX_SOURCES.has(body.source);
 }
 
+/** Forms for loan officers whose marketing-email box leads to the email series. */
+export const FORM_SERIES_SOURCES = new Set(["mlo_hub_briefing", "embed_calculator", "lo_income_calculator"]);
+
+// --- Confirming the address ----------------------------------------------------------------------
+// A form cannot prove who owns the address typed into it, so the series starts only after the
+// person clicks the confirm link in our one reply. Without the click they get nothing more.
+
+const confirmTokenFor = (requestId: string) => signValue(`form-email-confirm:${requestId}`);
+
+/** The page a person opens; it shows a button, so a link scanner cannot confirm for anyone. */
+export function formConfirmUrl(requestId: string): string {
+  const params = new URLSearchParams({ r: requestId, t: confirmTokenFor(requestId) });
+  return `${MARKETING_SITE_URL}/confirm-email?${params.toString()}`;
+}
+
+export type FormConfirmOutcome = "confirmed" | "invalid" | "not_saved";
+
+/** Records the confirm click when the signed link checks out and the form's email box was ticked. */
+export function confirmFormEmail(requestId: string, token: string, now: Date = new Date()): FormConfirmOutcome {
+  if (!/^[\w-]{1,80}$/.test(requestId) || !token || !verifySignedValue(`form-email-confirm:${requestId}`, token)) return "invalid";
+  let found = false;
+  try {
+    writeDbDurably((db) => {
+      const request = db.demoRequests.find((item) => item.id === requestId);
+      if (!request || request.emailConsent !== true || !FORM_SERIES_SOURCES.has(request.source ?? "")) return;
+      found = true;
+      if (!request.emailConfirmedAt) request.emailConfirmedAt = now.toISOString();
+    });
+  } catch (error) {
+    return error instanceof StoreNotDurableError && !found ? "invalid" : "not_saved";
+  }
+  return found ? "confirmed" : "invalid";
+}
+
 const para = (html: string) => `<p style="margin:0 0 14px">${html}</p>`;
 const anchor = (href: string, label: string) => `<a href="${escapeHtml(href)}" style="color:#13254a;font-weight:600">${escapeHtml(label)}</a>`;
 
@@ -74,8 +109,19 @@ function wrapReply(first: string, body: string[], reason: string): string {
  * source that has none. It answers what the person asked for and says nothing about rates,
  * approvals or lead numbers.
  */
-export function buildFormReplyEmail(request: Pick<DemoRequestRecord, "name" | "source" | "message">): DemoEmail | null {
+export function buildFormReplyEmail(
+  request: Pick<DemoRequestRecord, "name" | "source" | "message"> & Partial<Pick<DemoRequestRecord, "id" | "emailConsent" | "emailConfirmedAt">>,
+): DemoEmail | null {
   const first = escapeHtml(request.name.trim().split(/\s+/)[0] || "there");
+  // Offered only to someone who ticked the form's marketing-email box and has not confirmed yet.
+  const askToConfirm = Boolean(request.id && request.emailConsent === true && !request.emailConfirmedAt && FORM_SERIES_SOURCES.has(request.source ?? ""));
+  const confirm = askToConfirm
+    ? [
+        para(`<strong>One more step if you want our emails.</strong> You ticked the box for emails from YPN USA: five short ones over two weeks on how exclusive ZIP codes work, what Cerebro does with a borrower inquiry, and how the plans differ. Confirm this is your address and we will start:`),
+        para(anchor(formConfirmUrl(request.id as string), "Yes, send me the emails")),
+        para(`If you don't click it, this is the only email you will get.`),
+      ]
+    : [];
   switch (request.source) {
     case "contact_page":
       return {
@@ -109,6 +155,7 @@ export function buildFormReplyEmail(request: Pick<DemoRequestRecord, "name" | "s
             para(`Here is the code for your free mortgage calculator. Paste it into your website, or a Realtor partner's site, where you want the calculator to appear:`),
             `<pre style="margin:0 0 14px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;line-height:18px;white-space:pre-wrap;word-break:break-all">${escapeHtml(code)}</pre>`,
             para(`It shows the name${nmls ? " and NMLS number" : ""} you entered. To change them, fill in the form again on ${anchor(`${MARKETING_SITE_URL}/`, "ypnus.com")}.`),
+            ...confirm,
           ],
           "You're getting this because you asked for the calculator code on ypnus.com.",
         ),
@@ -124,19 +171,20 @@ export function buildFormReplyEmail(request: Pick<DemoRequestRecord, "name" | "s
             para(anchor(`${MARKETING_SITE_URL}/tools/loan-officer-income-calculator`, "Open the income calculator")),
             para(`The result is arithmetic on the figures you typed in. It is not a forecast or a promise of leads or income.`),
             para(`If you want to see how YPN USA handles a borrower inquiry, the demo takes about five minutes: ${anchor(selfServeDemoUrl(), "start the demo")}.`),
+            ...confirm,
           ],
           "You're getting this because you used the income calculator on ypnus.com and asked for emails.",
         ),
       };
     case "mlo_hub_briefing":
       return {
-        subject: "You're on the YPN USA briefing list",
+        subject: "Your YPN USA growth briefing",
         html: wrapReply(
           first,
           [
-            para(`Thanks for signing up for the loan officer growth briefing. You're on the list.`),
-            para(`Over the next two weeks you'll get a few short emails on how exclusive ZIP codes work, what Cerebro does with a borrower inquiry, and how the plans differ. Every one has an unsubscribe link.`),
-            para(`To start now: ${anchor(selfServeDemoUrl(), "try the five-minute demo")}.`),
+            para(`Thanks for asking for the loan officer growth briefing.`),
+            para(`You can start right away: ${anchor(selfServeDemoUrl(), "try the five-minute demo")}.`),
+            ...confirm,
           ],
           "You're getting this because you signed up for the briefing on ypnus.com.",
         ),
@@ -266,7 +314,7 @@ export function buildEquityAckEmail(name: string): DemoEmail {
     html: wrapReply(
       first,
       [
-        para(`Thanks for asking YPN USA for a review of your home equity snapshot. Your request reached us, and a licensed loan officer will contact you by email.`),
+        para(`Thanks for asking YPN USA for a review of your home equity snapshot. Your request reached us, and we will reply by email.`),
         para(`The figures on the page are an illustration from the numbers you entered. They are not an appraisal, a credit decision, a commitment to lend or an offer of loan terms.`),
       ],
       "You're getting this one email because you asked for a review on ypnus.com.",

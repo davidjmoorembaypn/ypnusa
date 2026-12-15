@@ -354,6 +354,8 @@ export interface PropertyEvaluationRecord {
   status: "new" | "contacted";
   /** When the one acknowledgement email was accepted by the mail provider. */
   ackEmailSentAt?: string;
+  /** How many sends were tried; a failed first send is retried a few times. */
+  ackEmailAttempts?: number;
 }
 
 export interface RevenueSubscriptionRecord {

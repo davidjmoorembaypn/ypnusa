@@ -246,6 +246,15 @@ export async function retryDemoEmails(send: Send = sendEmail, now: Date = new Da
   );
   let sent = 0;
   for (const request of due) if (await sendDemoEmail(request.id, send, now)) sent += 1;
+  // The same rule for equity acknowledgements: only ones already tried, recent, a few tries each.
+  const dueAcks = readDb().propertyEvaluations.filter(
+    (record) =>
+      !record.ackEmailSentAt &&
+      (record.ackEmailAttempts ?? 0) > 0 &&
+      (record.ackEmailAttempts ?? 0) < MAX_ATTEMPTS &&
+      now.getTime() - Date.parse(record.createdAt) < RETRY_WINDOW_MS,
+  );
+  for (const record of dueAcks) if (await sendEquityAckEmail(record.id, send, now)) sent += 1;
   return sent;
 }
 
@@ -277,14 +286,13 @@ export async function sendEquityAckEmail(evaluationId: string, send: Send = send
     if (record.ackEmailSentAt) return true;
     const email = buildEquityAckEmail(record.name);
     const result = await send({ to: record.email, subject: email.subject, html: email.html, replyTo: getPublicBusinessProfile().email, fromName: "David Moore at YPN USA" });
-    if (result.sent) {
-      writeDb((db) => {
-        const stored = db.propertyEvaluations.find((item) => item.id === evaluationId);
-        if (stored) stored.ackEmailSentAt = now.toISOString();
-      });
-    } else {
-      console.error(`[equity-ack] ${evaluationId} not sent: ${result.reason ?? "unknown"}`);
-    }
+    writeDb((db) => {
+      const stored = db.propertyEvaluations.find((item) => item.id === evaluationId);
+      if (!stored) return;
+      stored.ackEmailAttempts = (stored.ackEmailAttempts ?? 0) + 1;
+      if (result.sent) stored.ackEmailSentAt = now.toISOString();
+    });
+    if (!result.sent) console.error(`[equity-ack] ${evaluationId} not sent: ${result.reason ?? "unknown"}`);
     return result.sent;
   } catch (error) {
     console.error("[equity-ack] failed", error instanceof Error ? error.message : error);

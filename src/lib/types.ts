@@ -328,6 +328,13 @@ export interface DemoRequestRecord {
   /** The automatic self-serve demo email: when the mail provider accepted it, and how many tries so far. */
   demoEmailSentAt?: string;
   demoEmailAttempts?: number;
+  /**
+   * The submitter ticked a box agreeing to marketing email (tips, offers, a briefing). Kept apart
+   * from `consent`, which some forms use for phone and text contact. Only this enrolls anyone in
+   * the email series.
+   */
+  emailConsent?: boolean;
+  emailConsentAt?: string;
 }
 
 export interface PropertyEvaluationRecord {
@@ -345,6 +352,8 @@ export interface PropertyEvaluationRecord {
   contactConsent: true;
   source: string;
   status: "new" | "contacted";
+  /** When the one acknowledgement email was accepted by the mail provider. */
+  ackEmailSentAt?: string;
 }
 
 export interface RevenueSubscriptionRecord {
@@ -1050,11 +1059,15 @@ export interface MloDripEnrollmentRecord {
   statusAt?: string;
   /** Set while one run is sending a step, so a second run cannot send it too. */
   sending?: { step: MloDripStepId; at: string };
+  /** "form": they asked for emails on a website form and have no account yet. Absent: a free account. */
+  origin?: "form";
 }
 
 export interface MloDripState {
   /** First time the series ran switched on. Accounts created before it are never enrolled. */
   enabledAt?: string;
+  /** First time form follow-up ran switched on. Form submissions before it are never enrolled. */
+  formEnabledAt?: string;
   enrollments: MloDripEnrollmentRecord[];
 }
 

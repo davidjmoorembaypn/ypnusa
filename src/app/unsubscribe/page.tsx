@@ -19,7 +19,7 @@ async function confirm(formData: FormData) {
   const leadId = String(formData.get("l") ?? "");
   const series = String(formData.get("m") ?? "");
   const token = String(formData.get("t") ?? "");
-  // A loan officer leaving the free-account email series, or a borrower leaving Cerebro's messages.
+  // A loan officer leaving the email series (free account or form sign-up), or a borrower leaving Cerebro's messages.
   // "unsubscribed" -> 1, "invalid" -> 0, "not_saved" -> retry (the form is shown again).
   const code = { unsubscribed: "1", invalid: "0", not_saved: "retry" } as const;
   const siteCheck = String(formData.get("s") ?? "");

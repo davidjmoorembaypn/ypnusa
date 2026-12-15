@@ -319,6 +319,7 @@ function normalize(snapshot: unknown): DbShape {
     siteOptimizer: isPlainRecord(parsed.siteOptimizer) ? (parsed.siteOptimizer as SiteOptimizerState) : {},
     mloDrip: {
       ...(isPlainRecord(parsed.mloDrip) && typeof parsed.mloDrip.enabledAt === "string" ? { enabledAt: parsed.mloDrip.enabledAt } : {}),
+      ...(isPlainRecord(parsed.mloDrip) && typeof parsed.mloDrip.formEnabledAt === "string" ? { formEnabledAt: parsed.mloDrip.formEnabledAt } : {}),
       enrollments: arrayOrEmpty<MloDripEnrollmentRecord>(isPlainRecord(parsed.mloDrip) ? parsed.mloDrip.enrollments : undefined).map((item) => ({
         ...item,
         sent: arrayOrEmpty<MloDripEnrollmentRecord["sent"][number]>(item.sent),

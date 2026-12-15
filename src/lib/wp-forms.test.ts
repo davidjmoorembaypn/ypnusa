@@ -80,3 +80,14 @@ test("a long contact message of a few thousand characters is sent whole", () => 
   assert.ok(check.ok);
   assert.equal(check.ok && check.payload.message, message);
 });
+
+test("the briefing form's required email box is stored as email consent, apart from phone consent", () => {
+  const briefing = WP_FORMS.find((form) => form.formId === "ypnHubBrief");
+  assert.ok(briefing);
+  const check = wpFormPayload(briefing, { name: "Pat Example", email: "pat@example.com", checkboxTicked: true });
+  assert.ok(check.ok && check.payload.emailConsent === true && check.payload.consent === false);
+  const contact = WP_FORMS.find((form) => form.formId === "contact-form");
+  assert.ok(contact);
+  const message = wpFormPayload(contact, { name: "Pat Example", email: "pat@example.com", message: "Hello", phone: "5595550101", smsConsent: true });
+  assert.ok(message.ok && !("emailConsent" in message.payload));
+});

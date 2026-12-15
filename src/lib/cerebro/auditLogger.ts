@@ -65,7 +65,7 @@ export function patchAudit(
   });
 }
 
-/** Turns this user has used today (UTC), for the daily cap. Blocked and maintenance turns are never logged, so they are not counted. */
+/** Turns this user has used today (UTC), for the daily cap. Turns refused before the model runs (maintenance, daily cap, message too long) are not logged, so they are not counted. */
 export async function turnsToday(userId: string, now: Date = new Date(), file: string = auditLogPath()): Promise<number> {
   const day = now.toISOString().slice(0, 10);
   const records = await readAudit(file);

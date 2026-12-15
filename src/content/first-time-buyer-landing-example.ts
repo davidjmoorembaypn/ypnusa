@@ -135,6 +135,5 @@ export const SIMULATED_HANDOFF: readonly { label: string; value: string }[] = [
   { label: "Today", value: "Renting, has not talked to a lender" },
   { label: "Her question", value: "How much does she need to save?" },
   { label: "Next step", value: "Call booked Tuesday, 10:00 AM" },
-  { label: "Consent", value: "Email, recorded with the time and the wording shown" },
   { label: "Not discussed", value: "Rates, payments, approval. Those are yours to cover on the call." },
 ];

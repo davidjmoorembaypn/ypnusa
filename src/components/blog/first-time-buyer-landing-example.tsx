@@ -126,8 +126,7 @@ export function FirstTimeBuyerLandingExample() {
           </dl>
         </div>
         <p className="mt-3 text-xs leading-5 text-slate-500">
-          Cerebro gives general information only. It never promises approval or quotes a rate, and it sends no text
-          messages.
+          Simulated conversation. Cerebro gives general information only and never promises approval or a rate.
         </p>
       </div>
 

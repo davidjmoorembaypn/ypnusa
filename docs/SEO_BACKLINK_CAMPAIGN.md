@@ -10,7 +10,7 @@ Last updated: 2026-12-14 (sprint 1).
 
 | Target | Goal | Today | Verified how |
 | --- | --- | --- | --- |
-| Independent, relevant referring domains with a live link | 50 | **2** (both nofollow; 0 followed) | Each source page fetched on 2026-12-14, see "Referring-domain ledger" |
+| Independent, relevant referring domains with a live link | 50 | **2, provisional** (both nofollow directory listings; 0 editorial, 0 followed) | Each source page fetched on 2026-12-14, see "Referring-domain ledger" |
 | Authority score, Ahrefs Domain Rating (0 to 100) | 50 | **3.4** | Ahrefs free Domain Rating API, 2026-12-14 |
 
 Plain reading: the site is at the start. Domain Rating is a log-style scale, so 3.4 to 50 takes many strong, followed links from established sites over a long period. Sites at 45 to 65 in this niche (loanofficer.ai 45, Jungo 53, leadPops 64) have years of links. Expect the count target to be reachable in months with steady outreach and the rating target to trail it by a long way. Nobody can promise either number, and buying links to move faster is ruled out (`BACKLINK_OUTREACH_DRAFTS.md`, rule 1).
@@ -30,7 +30,9 @@ Side reading, not the benchmark: the backlink index behind OpenRush reported 93 
 
 Counting rules: one root domain counts once. It must be independent, relevant to mortgage, lending, real estate technology or loan officer education, and the link must be confirmed on the live source page. Nofollow links count but are flagged. Paid placements, scraped copies, link-shortener and "report" pages, default widget credits and anything in `ops/backlinks/disavow.txt` are not counted.
 
-### Counted (2 of 50)
+### Counted (2 of 50, provisional)
+
+Both are directory listings YPN USA did not submit. They are counted because each is a real, relevant directory with a live link, but neither is editorial and one may be an auto-generated licence record. If the stricter reading applies (scraped copies excluded), the count is 0. Either way the work ahead is the same.
 
 | # | Root domain | Source page | Links to | Type | Follow | Checked | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -80,7 +82,7 @@ Topics to add here as the campaign widens: loan officer websites, marketing stra
 
 ## Sprint 1 (2026-12-14): what was built
 
-Branch `seo/landing-page-examples-upgrade`. Not merged, not deployed.
+Branch `seo/landing-page-examples-upgrade`, pull request #374. Not merged, not deployed.
 
 Page: https://ypnus.com/blog/9-mortgage-landing-page-examples-that-convert-and-why-they-work
 
@@ -105,7 +107,9 @@ Checks:
 | Live: two legacy addresses | 308 to the article |
 | Rendered HTML | Template, simulated conversation, handoff, ZIP form, rules, sources, author link all present; example sits between page type 9 and "Rules to check first" |
 | Copy buttons | Six buttons, 44px tall; each shows "Copied" and copies the text shown; shows "Select the text and copy it" when the clipboard is blocked. Tested in Chrome with the clipboard call intercepted |
-| Mobile layout | Screenshot at 500px wide (the narrowest the capture tool allows): no clipping or sideways scroll. Not captured at 375 to 390px; the section has no fixed widths |
+| Mobile layout | Emulated 375px phone viewport: page width 375, no element in the new section overflows, no sideways scroll, buttons 44px tall. Screenshots taken |
+| Sitemap | `lastmod` for the article is 2026-12-14 |
+| CI on the pull request | See PR #374 (`verify`, `validate`) |
 
 ## Editorial outreach queue (20)
 
@@ -253,7 +257,7 @@ David
 
 | # | Action | What it does | Order |
 | --- | --- | --- | --- |
-| 1 | Merge the pull request for `seo/landing-page-examples-upgrade` into `main` | Deploys the upgraded article to ypnus.com within about 10 minutes | First |
+| 1 | Merge pull request #374 (`seo/landing-page-examples-upgrade`) into `main` | Deploys the upgraded article to ypnus.com within about 10 minutes | First |
 | 2 | Send the five outreach emails above from the founder's mailbox (or submit the three contact forms and two emails) | First outreach for the template | After 1 is confirmed live |
 | 3 | Ask Google to recrawl the article (Search Console, URL inspection, "Request indexing") | Speeds up the new title showing in search | After 1 |
 | 4 | Search public sources by the founder's name for old podcast spots and bylines with outdated links | Needs the founder's name sent to a search engine | Any time |

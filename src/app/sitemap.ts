@@ -183,7 +183,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     ...INDEXABLE_POSTS.map((post) => ({
       url: `${origin}/blog/${post.slug}`,
-      lastModified: new Date(post.date),
+      lastModified: new Date(post.updated ?? post.date),
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),

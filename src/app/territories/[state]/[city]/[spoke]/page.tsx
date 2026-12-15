@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd, TERRITORIES_REVIEWED_ON, spokeArticleJsonLd } from "@/components/territories/json-ld";
 import { SourcesNote, TerritoryShell, primaryButton, textLink } from "@/components/territories/shell";
@@ -75,7 +76,7 @@ export default async function TerritoryGuidePage({ params }: { params: Promise<P
           </p>
           <h1 className="mt-3 text-balance text-3xl font-semibold leading-tight sm:text-4xl">{page.h1}</h1>
           <p className="mt-3 text-sm text-slate-700">
-            {page.readMinutes} min read &middot; Figures checked <time dateTime={TERRITORIES_REVIEWED_ON}>{checkedLabel}</time>
+            {page.readMinutes} min read &middot; Reviewed <time dateTime={TERRITORIES_REVIEWED_ON}>{checkedLabel}</time>
           </p>
 
           <section aria-labelledby="takeaways" className="mt-8 rounded-2xl border border-slate-300 bg-[#f8fafc] p-6">
@@ -193,6 +194,8 @@ export default async function TerritoryGuidePage({ params }: { params: Promise<P
             <h2 className="text-lg font-semibold">About these figures</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-700">{page.method}</p>
           </section>
+
+          <AuthorReviewerCard path={page.path} pageName={page.h1} pageId={`${MARKETING_SITE_URL}${page.path}#article`} pageType="Article" className="mt-10" />
 
           <nav aria-label={`More ${city.city} guides`} className="mt-10 border-t border-slate-200 pt-8">
             <h2 className="text-lg font-semibold">More {city.city} guides</h2>

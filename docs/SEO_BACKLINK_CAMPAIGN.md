@@ -321,18 +321,16 @@ Before sending: draft 3 was reworded on 2026-12-15 so it no longer says the foun
 
 Still open from `BACKLINK_STRATEGY.md` and owned by the founder: the 22 free profile listings in `ops/backlinks/prospects.csv`. Those are the fastest way to move the count.
 
-## Approval batch 2: waiting for the owner (opened 2026-12-15)
-
-Nothing in this batch has been done. Each needs a yes.
+## Approval batch 2: approved 2026-12-15
 
 | # | Action | Status |
 | --- | --- | --- |
-| 1 | Merge pull request #383 (the 37 `/territories` pages). Merging releases them to ypnus.com. | Draft. Waiting. |
-| 2 | Put the founder's "Written & Reviewed by" card and author credit on the 28 guides | Off. They state FHA, VA, USDA and RESPA points he has not read yet; the company is the listed author until he has. |
+| 1 | Merge pull request #383 (the 37 `/territories` pages) | **Done.** Owner said yes; squash-merged as `6a1d4cf`. |
+| 2 | Founder's "Written & Reviewed by" card and author credit on the 28 guides | **On.** Owner said he reviewed them (2026-12-15). |
 
 ## Next five actions, in priority order
 
-0. Owner: answer approval batch 2 above. After a merge, run `BASE_URL=https://ypnus.com node scripts/verify-territories-seo.mjs`, then check a city page at phone width (not checked yet).
+0. After each release, run `BASE_URL=https://ypnus.com node scripts/verify-territories-seo.mjs`, then check a city page at phone width (not checked yet).
 1. Owner: tick the reCAPTCHA and send the Mortgage Marketing Radio form. Find a named editor at The CE Shop and send draft 1 by email. On or after 2026-12-22, send one follow-up to AYPO, Mortgage Education and MMI if there is no reply; for later pitches, find a named editor first.
 2. Owner: in Search Console, inspect the article's address and press "Request indexing".
 3. Work the first ten `profile` rows in `ops/backlinks/prospects.csv` (Crunchbase, G2, BuiltIn and so on). Add each live page to `ops/backlinks/placements.csv` and to the ledger above once the link is confirmed on the page.

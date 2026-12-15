@@ -111,6 +111,29 @@ Checks:
 | Sitemap | `lastmod` for the article is 2026-12-14 |
 | CI on the pull request | See PR #374 (`verify`, `validate`) |
 
+## Sprint 2 (2026-12-15): Central Valley territory pages
+
+Built on branch `feat/territories-hub` (draft PR, not merged, not live): 37 pages under
+`/territories` for loan officers. One hub, one California page, seven city pages (Visalia, Clovis,
+Bakersfield, Modesto, Stockton, Merced, Kingsburg) and four guides per city.
+
+- Every number is looked up, not typed: county loans from HMDA 2024 and 2023, home values and
+  owner occupancy from Census ACS 2019-2023, loan limits from FHFA and HUD (read 2026-12-13 and
+  2026-12-15), plan prices from the price list.
+- ZIP code status is read live from the ledger when a page loads. No page states that a ZIP code is
+  open, and none gives a lead count, a search volume or a sale price.
+- Only real residential ZIP codes are listed, so Visalia, Clovis and Merced show three each and
+  Kingsburg one. Padding with neighbouring towns' ZIP codes would have been wrong.
+- A test keeps each guide under 30% shared five-word phrases with every other guide (highest
+  measured: 19%). A guide that ever fails is served noindex and dropped from the sitemap.
+- `scripts/verify-territories-seo.mjs` checks all 37 pages after a deploy:
+  `BASE_URL=https://ypnus.com node scripts/verify-territories-seo.mjs`.
+- Open: `/loan-officers/visalia-ca` and `/territories/ca/visalia` both exist and link to each
+  other. Decide with Search Console data at the next reading whether to fold one into the other.
+- Risk to watch: this site has been in Google's "Crawled - currently not indexed" queue before for
+  thin local pages. After release, check indexing of these 37 in Search Console before adding more
+  cities.
+
 ## Editorial outreach queue (20)
 
 Reason to link is specific to the template. "Verified" means the page was fetched and read on 2026-12-14. None of these overlap `ops/backlinks/prospects.csv`.

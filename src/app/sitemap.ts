@@ -9,6 +9,8 @@ import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
 import { indexableZips, zipCanonicalUrl } from "@/lib/zip-index";
 import { COMPARE_PAGES } from "@/content/compare-pages";
+import { TERRITORIES_REVIEWED_ON } from "@/components/territories/json-ld";
+import { territorySitemapPaths } from "@/lib/territories";
 import { REPORT_PATH, REPORT_PUBLISHED } from "@/lib/demand-report";
 import {
   BANK_STATEMENT_PATH,
@@ -98,6 +100,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: market.hot ? new Date(HOT_MARKET_DATA_FETCHED_ON) : MARKETING_LAST_MODIFIED,
       changeFrequency: "monthly" as const,
       priority: 0.8,
+    })),
+    // /territories: hub, state, 7 city pages and their guides. A guide that fails the uniqueness
+    // check is served noindex and left out here (see indexableSpokePaths).
+    ...territorySitemapPaths().map((entry) => ({
+      url: `${origin}${entry.path}`,
+      lastModified: new Date(`${TERRITORIES_REVIEWED_ON}T00:00:00.000Z`),
+      changeFrequency: "weekly" as const,
+      priority: entry.kind === "city" ? 0.9 : 0.8,
     })),
     { url: `${origin}/research`, lastModified: MARKET_REPORT_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     ...REPORT_COUNTIES.map((county) => ({

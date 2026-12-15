@@ -35,6 +35,7 @@ const MARKETS: FooterLink[] = [
     href: getLocalSeoPath(profile),
     label: `${profile.city}, ${profile.stateCode}`,
   })),
+  { href: "/territories", label: "Territories by market" },
   { href: "/markets", label: "Markets we cover" },
 ];
 

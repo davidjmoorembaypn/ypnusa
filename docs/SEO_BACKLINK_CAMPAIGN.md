@@ -4,7 +4,7 @@
 
 Rules for outreach, the business details and the generic templates are in `docs/BACKLINK_OUTREACH_DRAFTS.md`. The tooling (`npm run backlinks -- ...`) and the directory queue are in `docs/BACKLINK_STRATEGY.md` and `ops/backlinks/`. This file holds the targets, the readings, the evidence and the editorial queue.
 
-Last updated: 2026-12-14 (sprint 1).
+Last updated: 2026-12-15 (sprint 1 deployed; outreach not yet sent).
 
 ## Targets and where they stand
 
@@ -200,7 +200,7 @@ David
 ```
 Hi Geoff,
 
-I listened to the episode with Nora Guerra on why only 19% of Gen Z trust loan officers. The point about earning first-time buyers' trust before asking for anything stayed with me.
+Your episode with Nora Guerra is about why only 19% of Gen Z trust loan officers, and what it takes to earn a first-time buyer's trust before asking for anything.
 
 I built something that fits it: a first-time homebuyer landing page loan officers can copy, where the only ask is a 15-minute conversation. It includes the page copy, form labels, the confirmation message and three follow-up emails, with no rate or approval promises anywhere:
 
@@ -253,27 +253,46 @@ David
 [footer]
 ```
 
-## Approval batch (nothing here happens without the owner's yes)
+## Approval batch: approved 2026-12-14, status of each action
 
-| # | Action | What it does | Order |
-| --- | --- | --- | --- |
-| 1 | Merge pull request #374 (`seo/landing-page-examples-upgrade`) into `main` | Deploys the upgraded article to ypnus.com within about 10 minutes | First |
-| 2 | Send the five outreach emails above from the founder's mailbox (or submit the three contact forms and two emails) | First outreach for the template | After 1 is confirmed live |
-| 3 | Ask Google to recrawl the article (Search Console, URL inspection, "Request indexing") | Speeds up the new title showing in search | After 1 |
+The owner approved the batch on 2026-12-14 ("yes i approve"). The approval covered these actions only; anything new needs a new yes.
+
+| # | Action | Status |
+| --- | --- | --- |
+| 1 | Merge pull request #374 (upgraded article) | **Done.** Squash-merged as `69c8530`. |
+| 2 | Merge pull request #375 (California DRE number removed from the site; NMLS #787257 only) | **Done.** Squash-merged as `7bf651e`. |
+| 3 | Send the five outreach pitches from the founder's mailbox or the sites' contact forms | **Not sent.** Both Gmail connections failed on 2026-12-15 (one needs the owner to sign in again, the other has a setup fault). Nothing was submitted through a contact form either. |
+| 4 | Ask Google to recrawl the article | **Not done.** The Search Console URL-inspection page would not load in the automated browser (two tries). The sitemap already reports the article as updated on 2026-12-14, so Google will pick it up without this; the request only speeds it up. |
+
+### Live checks after the deploy (2026-12-15, release `app-build-7bf651e`)
+
+| Check | Result |
+| --- | --- |
+| `https://ypnus.com/api/health` build commit | `7bf651e` |
+| Article status, template section, simulated conversation, Check your ZIP section | 200; all three present |
+| Title | "Mortgage Landing Page Examples for Loan Officers + Template" |
+| Canonical | The article's own address |
+| Two legacy addresses | 308 to the article |
+| Sitemap last-modified for the article | 2026-12-14 |
+| DRE number on `/`, `/about`, `/licensing-disclosures`, `/claim-territory`, the article | 0 occurrences; NMLS present on each |
+
+Standing rule from the owner (2026-12-14): show NMLS #787257 only. No DRE number in site copy, schema, pitches or listings. He is a mortgage lender and the CEO of YPN, not a Realtor.
+
+Before sending: draft 3 was reworded on 2026-12-15 so it no longer says the founder listened to the episode. Every pitch must only state what the target page says and what our page contains.
 
 Still open from `BACKLINK_STRATEGY.md` and owned by the founder: the 22 free profile listings in `ops/backlinks/prospects.csv`. Those are the fastest way to move the count.
 
 ## Next five actions, in priority order
 
-1. Get the approval batch answered; after the merge, confirm `/api/health` shows the new commit and the live page shows the template, then re-run the redirect and canonical checks on the live URL.
-2. Send the five pitches and log the date here. Follow up once after seven days.
+1. Send the five pitches (owner signs Gmail in again, or sends them himself from the drafts above; the three contact forms are The CE Shop, Mortgage Marketing Radio and MMI). Log the send date here. Follow up once after seven days.
+2. Owner: in Search Console, inspect the article's address and press "Request indexing".
 3. Work the first ten `profile` rows in `ops/backlinks/prospects.csv` (Crunchbase, G2, BuiltIn and so on). Add each live page to `ops/backlinks/placements.csv` and to the ledger above once the link is confirmed on the page.
-4. Finish verification for queue items 6 to 20: find a named editor and a route for 10, 16, 17 and 20, pick the page for 19, and draft the next five pitches.
+4. Finish verification for queue items 6 to 20: find a named editor and a route for 10, 16 and 20, pick the page for 19, find a replacement for the dropped item 17, and draft the next five pitches.
 5. Take the next readings on or after 2026-12-28: Ahrefs DR, the Search Console table above for the same queries, and a live re-check of every counted link (`npm run backlinks -- check`).
 
 ## How to resume
 
 1. Read this file top to bottom.
-2. `git fetch`, then check whether the branch above was merged (`gh pr list --state all --search landing-page-examples`).
+2. `git fetch`. Pull requests #374 and #375 are merged and live; check the status table above for what is still open.
 3. Re-fetch every source page in the ledger before changing the count. A link that is gone comes off the count.
 4. Update the tables, the date at the top and the next five actions before ending the session.

@@ -10,7 +10,7 @@ Last updated: 2026-12-14 (sprint 1).
 
 | Target | Goal | Today | Verified how |
 | --- | --- | --- | --- |
-| Independent, relevant referring domains with a live link | 50 | **2, provisional** (both nofollow directory listings; 0 editorial, 0 followed) | Each source page fetched on 2026-12-14, see "Referring-domain ledger" |
+| Independent, relevant referring domains with a live link | 50 | **1, provisional** (a nofollow directory listing; 0 editorial, 0 followed) | Each source page fetched on 2026-12-14, see "Referring-domain ledger" |
 | Authority score, Ahrefs Domain Rating (0 to 100) | 50 | **3.4** | Ahrefs free Domain Rating API, 2026-12-14 |
 
 Plain reading: the site is at the start. Domain Rating is a log-style scale, so 3.4 to 50 takes many strong, followed links from established sites over a long period. Sites at 45 to 65 in this niche (loanofficer.ai 45, Jungo 53, leadPops 64) have years of links. Expect the count target to be reachable in months with steady outreach and the rating target to trail it by a long way. Nobody can promise either number, and buying links to move faster is ruled out (`BACKLINK_OUTREACH_DRAFTS.md`, rule 1).
@@ -30,25 +30,25 @@ Side reading, not the benchmark: the backlink index behind OpenRush reported 93 
 
 Counting rules: one root domain counts once. It must be independent, relevant to mortgage, lending, real estate technology or loan officer education, and the link must be confirmed on the live source page. Nofollow links count but are flagged. Paid placements, scraped copies, link-shortener and "report" pages, default widget credits and anything in `ops/backlinks/disavow.txt` are not counted.
 
-### Counted (2 of 50, provisional)
+### Counted (1 of 50, provisional)
 
-Both are directory listings YPN USA did not submit. They are counted because each is a real, relevant directory with a live link, but neither is editorial and one may be an auto-generated licence record. If the stricter reading applies (scraped copies excluded), the count is 0. Either way the work ahead is the same.
+A directory listing YPN USA did not submit. It is counted because it is a real, relevant software directory with a live link, but it is not editorial. If the stricter reading applies, the count is 0. Either way the work ahead is the same.
 
 | # | Root domain | Source page | Links to | Type | Follow | Checked | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | saashub.com | https://www.saashub.com/surefire-crm-alternatives and https://www.saashub.com/shape-software-alternatives | https://ypnus.com | Software directory listing | nofollow | 2026-12-14, HTTP 200, link found in HTML | Listed as an alternative to mortgage CRMs |
-| 2 | realtorlookup.org | https://realtorlookup.org/agent/ypn-mortgage-loans-and-marketing-agency-reedley-ca | http://ypnus.com/ | Real estate directory listing | nofollow | 2026-12-14, HTTP 200, link found in HTML | Old name, Reedley address, `http://`. Queue item 17 |
 
 ### Not counted
 
 | Domain or group | Why |
 | --- | --- |
+| realtorlookup.org | Scraped copy, excluded by rule. The owner confirmed on 2026-12-14 that he never listed there; the page (old name, Reedley address, `http://` link, nofollow) looks auto-generated from licence records. Live on 2026-12-14. Leave it alone |
 | tellows.com | Phone-number lookup, not relevant; page returned HTTP 403 on 2026-12-14, so the link is unverified |
 | About 88 other domains in the index (casino, pharmacy, ".shop" and "seo" sites) | Spam. YPN USA did not place them. See `ops/backlinks/disavow.txt` |
 | sites.jake.eu, quero.party, urls-shortener.eu, buzzshrink.website, shortenurls.eu, screenshots.wiki, bye.fyi, anchorurl.cloud, ready.pro | Auto-generated "share" and "report" pages, most already gone |
 | Embed widget credit lines | Default credits are outside the target by rule. Track them in `ops/backlinks/placements.csv` only |
 
-Old YPN mentions with broken or outdated addresses: public search on 2026-12-14 for the domain and the brand found none besides realtorlookup.org. A search by the founder's name (podcast guest spots, bylines) has not been run; see "Approval batch".
+Old YPN mentions with broken or outdated addresses: public search on 2026-12-14 for the domain and the brand found none. (realtorlookup.org carries an old name and address, but it is a scraped record, not a mention to fix.) A search by the founder's name (podcast guest spots, bylines) has not been run; see "Approval batch".
 
 ## Topical search metrics (Search Console, via OpenRush)
 
@@ -133,7 +133,7 @@ Reason to link is specific to the template. "Verified" means the page was fetche
 | 14 | webtonic.io | Agency blog | https://www.webtonic.io/blog/mortgage-brokerage-landing-page-statistics (Jul 2026) | Cites BNTouch, Empower LO and Perspective landing page articles; nothing on compliant copy or follow-up | https://www.webtonic.io/contact (booking form) | Page read. Caution: the agency sells link building. Do not pay |
 | 15 | totalmortgage.com | Lender's loan officer series | https://www.totalmortgage.com/learn/reaching-todays-first-time-homebuyers (2016) | On-topic but ten years old; a refresh suggestion only | info@totalmortgage.com, shown on https://www.totalmortgage.com/contact | Page read; low odds |
 | 16 | buzzsprout.com/2110916 | Podcast "Mortgage and Mindset in Minutes" | https://www.buzzsprout.com/2110916/episodes/19103297-lead-magnets-to-convert-strangers-into-leads (May 2026) | A lead magnet needs a capture page and follow-up emails | No route found; host's own site timed out | Check later |
-| 17 | realtorlookup.org | Directory (existing link) | https://realtorlookup.org/agent/ypn-mortgage-loans-and-marketing-agency-reedley-ca | Outdated listing: old name, Reedley address, `http://`. Ask for the current details | Not looked up yet | Live link confirmed; find the edit route |
+| 17 | realtorlookup.org | Removed from the queue | https://realtorlookup.org/agent/ypn-mortgage-loans-and-marketing-agency-reedley-ca | Scraped licence record the owner never created; no outreach | None | Dropped 2026-12-14. Find a replacement prospect |
 | 18 | gustancho.com | Mortgage broker blog | https://gustancho.com/seo-marketing-for-financial-advisors ("Three Simple Marketing Ideas for Mortgage Loan Officers") | Marketing ideas for loan officers with first-time buyer mentions | https://gustancho.com/contact-us/ | Loaded (200); not read in full |
 | 19 | loanofficerschool.com | NMLS school | https://www.loanofficerschool.com/blog | New-originator audience; pick one marketing post first | https://www.loanofficerschool.com/contact/ | Blog loads; no page chosen |
 | 20 | loanofficerfreedom.com | Podcast | https://www.loanofficerfreedom.com/ | Prospecting and lead topics; offer the founder as a guest on compliant landing pages | No route found | Site loads; find a route |
@@ -261,7 +261,6 @@ David
 | 2 | Send the five outreach emails above from the founder's mailbox (or submit the three contact forms and two emails) | First outreach for the template | After 1 is confirmed live |
 | 3 | Ask Google to recrawl the article (Search Console, URL inspection, "Request indexing") | Speeds up the new title showing in search | After 1 |
 | 4 | Search public sources by the founder's name for old podcast spots and bylines with outdated links | Needs the founder's name sent to a search engine | Any time |
-| 5 | Ask realtorlookup.org to update the listing to the current name, address and `https://` | Fixes an outdated mention | Any time |
 
 Still open from `BACKLINK_STRATEGY.md` and owned by the founder: the 22 free profile listings in `ops/backlinks/prospects.csv`. Those are the fastest way to move the count.
 

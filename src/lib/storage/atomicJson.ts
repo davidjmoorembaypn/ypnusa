@@ -11,8 +11,8 @@ import path from "node:path";
  * 2. Atomic replace: a write goes to `<file>.tmp.<pid>.<uuid>` and is renamed over the target, so a
  *    crash mid-write leaves either the old file or the new one, never half of each.
  *
- * The queue is in memory, so it covers one Node process. The app runs as a single process on the
- * server; a second writer (a timer script) must go through the app's API rather than these files.
+ * The queue is in memory, so it covers one Node process. Only the web app writes these files; if a
+ * second process ever needs to, it must go through the app's API or these files need a lock file.
  * The main store (src/lib/db.ts) keeps its own cross-process lock and is not touched here.
  */
 

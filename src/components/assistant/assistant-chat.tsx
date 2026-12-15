@@ -49,22 +49,6 @@ interface ChatApiFailure {
   cerebro?: CerebroTurnMeta;
 }
 
-/** Refusals from Cerebro's governed checks: the server's own words are shown, with no Retry. */
-const GOVERNED_CODES = new Set([
-  "MAINTENANCE",
-  "QUOTA_EXCEEDED",
-  "INPUT_TOO_LARGE",
-  "TIER_UPGRADE_REQUIRED",
-  "WRITE_TOOLS_PAUSED",
-  "UNTRUSTED_INSTRUCTION",
-  "ZIP_LIMIT_REACHED",
-  "NOT_YOUR_ZIP",
-  "ZIP_UNAVAILABLE",
-  "ZIP_ALREADY_YOURS",
-  "SAME_TIER",
-  "UNKNOWN_TOOL",
-  "INVALID_ZIP",
-]);
 
 type ChatApiResponse = ChatApiSuccess | ChatApiFailure;
 
@@ -253,7 +237,8 @@ export function AssistantChat(props: {
         setAuthRequired(true);
         return;
       }
-      if (body && !body.ok && body.code && GOVERNED_CODES.has(body.code)) {
+      // A refusal from Cerebro's governed checks (plan, limits, maintenance): show the server's own words, with no Retry.
+      if (body && !body.ok && (body.cerebro || body.code === "MAINTENANCE")) {
         pushBubble("assistant", body.error, body.cerebro);
         return;
       }

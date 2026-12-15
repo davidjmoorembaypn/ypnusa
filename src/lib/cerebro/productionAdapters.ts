@@ -33,9 +33,12 @@ export const productionDirectory: AccountDirectory = {
   ownedZipCodesFor(session: SessionPayload): string[] {
     const email = normalize(session.email);
     if (!email) return [];
+    // Same rule the rest of the app uses for "is this ZIP code yours" (checkZipForViewer): a ZIP
+    // code on one of this officer's live plans counts only if the ledger says they hold it.
     return readDb()
       .revenueSubscriptions.filter((sub) => normalize(sub.ownerEmail) === email && isLiveSubscription(sub))
-      .flatMap((sub) => sub.claimedZips);
+      .flatMap((sub) => sub.claimedZips)
+      .filter((zip) => checkZipForViewer({ email }, zip).yours);
   },
 };
 

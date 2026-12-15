@@ -36,7 +36,7 @@ export function FeedbackAndQuotaBar({ auditId, quota }: Pick<CerebroTurnMeta, "a
       aria-pressed={choice === value}
       onClick={() => rate(value)}
       className={`flex h-11 w-11 items-center justify-center rounded-lg border text-base ${
-        choice === value ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+        choice === value ? "border-slate-900 bg-slate-200 text-slate-900" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
       } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900`}
     >
       <span aria-hidden="true">{glyph}</span>

@@ -67,7 +67,7 @@ export function HitlApprovalCard({ action }: { action: NonNullable<CerebroTurnMe
             <button
               type="button"
               onClick={() => decide("approve")}
-              className="min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-bold text-white hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              className="min-h-11 rounded-lg border border-amber-400 bg-amber-300 px-4 text-sm font-bold text-slate-900 hover:bg-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             >
               Approve &amp; Execute
             </button>

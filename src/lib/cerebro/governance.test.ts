@@ -181,3 +181,53 @@ describe("telemetry summary", () => {
     assert.equal(summary.p95LatencyMs, 900);
   });
 });
+
+describe("provider-backed model through the pipeline", () => {
+  it("runs a real provider's tool call through the checks, feeds the result back as data, and audits the turn", async () => {
+    const { setAiProviderForTests } = await import("@/lib/ai/provider");
+    const { ProviderModel } = await import("./liveModel");
+    const { runCerebroTurn } = await import("./orchestrator");
+    const { readAudit } = await import("./auditLogger");
+    const requests: Array<{ system: string; messages: Array<{ role: string; content: string }>; tools?: Array<{ name: string }> }> = [];
+    setAiProviderForTests({
+      name: "fake",
+      async generate(request) {
+        requests.push(request);
+        if (requests.length === 1) return { text: "", toolCalls: [{ toolName: "check_zip_availability", input: { zip: "93277" } }], stopReason: "tool_use" };
+        return { text: "ZIP code 93277 is open.", toolCalls: [], stopReason: "end_turn" };
+      },
+    });
+    try {
+      const auditFile = path.join(dir, "provider-audit.jsonl");
+      const statusCalls: string[] = [];
+      const refuse = async () => ({ ok: false, detail: "not_enabled" });
+      const result = await runCerebroTurn(
+        { userId: "user_1", email: "user_1@example.test", tier: "tier_99", paid: true, nmlsId: null, ownedZipCodes: [] },
+        "Is 93277 open?",
+        {
+          model: new ProviderModel("claude-sonnet-5-5"),
+          auditFile,
+          pendingFile: path.join(dir, "provider-pending.json"),
+          context: bundledContext as never,
+          adapters: {
+            zipRegistry: { status: async (zip) => (statusCalls.push(zip), { valid: true, available: true, yours: false }), lock: refuse, release: refuse },
+            mcpDirectory: { search: async () => [] },
+            sms: { send: refuse },
+            billing: { updateTier: refuse },
+          },
+        },
+      );
+      assert.equal(result.status, "ok");
+      assert.equal(result.reply, "ZIP code 93277 is open.");
+      assert.deepEqual(statusCalls, ["93277"]);
+      assert.equal(requests[0].system, bundledContext.systemPrompt);
+      assert.equal(requests[0].tools?.length, 7);
+      assert.match(requests[1].messages[1].content, /<tool_data tool="check_zip_availability" trust="untrusted">/);
+      const [entry] = await readAudit(auditFile);
+      assert.deepEqual(entry.toolsExecuted, ["check_zip_availability"]);
+      assert.equal(entry.id, result.auditId);
+    } finally {
+      setAiProviderForTests(undefined);
+    }
+  });
+});

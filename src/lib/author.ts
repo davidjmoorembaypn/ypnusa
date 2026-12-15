@@ -74,3 +74,28 @@ export const BUSINESS_OTHER_PROFILES = [
   "https://www.youtube.com/@ypn-inc-loans-marketing",
   "https://www.tumblr.com/ypnpro",
 ] as const;
+
+/**
+ * What /media lists. Each address was supplied by David and fetched live on Dec 15, 2026.
+ * Titles are ours; they describe what the link is and claim nothing about its content.
+ * Waiting on an address before they can be added: the Real Estate Magazine interviews, the
+ * Pinterest boards, a third book listing and the Vimeo profile.
+ */
+export const MEDIA_ARCHIVE = {
+  featured: {
+    title: "Adam Carolla podcast interview (2018)",
+    note: "David's 2018 interview, on his founder channel.",
+    href: "https://www.youtube.com/watch?v=o4AF5p-CK4c",
+  },
+  videos: [
+    { title: "YPN USA on YouTube", note: "The main channel.", href: "https://www.youtube.com/@DavidJMooreMBA-YPN", cta: "Open the channel" },
+    { title: "Founder channel", note: "Includes the 2018 interview above.", href: "https://www.youtube.com/@DavidJMooreYPNCEO", cta: "Open the channel" },
+    { title: "Mortgage loans, real estate and marketing", note: "The YPN Inc channel.", href: "https://www.youtube.com/@ypn-inc-loans-marketing", cta: "Open the channel" },
+    { title: "More videos from David", note: "A second personal channel.", href: "https://www.youtube.com/@DavidMoore_MBA", cta: "Open the channel" },
+    { title: "7 Ways to Use Video to Sell Your House", note: "An earlier video, on Vimeo.", href: "https://vimeo.com/158976438", cta: "Watch on Vimeo" },
+  ],
+  investor: [
+    { title: "Investing Success", note: "The ToInvested channel on YouTube.", href: "https://www.youtube.com/@Investingsuccess", cta: "Open the channel" },
+    { title: "ToInvested.com", note: "Deal analysis tools for real estate investors.", href: "https://toinvested.com", cta: "Visit the site" },
+  ],
+} as const;

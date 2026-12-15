@@ -40,6 +40,7 @@ const MARKETS: FooterLink[] = [
 
 const COMPANY_LEGAL: FooterLink[] = [
   { href: "/about", label: "About David" },
+  { href: "/media", label: "Media and interviews" },
   { href: "/book", label: "The Book" },
   { href: "/blog", label: "Blog" },
   { href: "/privacy-policy", label: "Privacy" },

@@ -55,6 +55,11 @@ export const PAGE_SEO = {
     description:
       "Meet David J. Moore, MBA: 25+ years as a loan officer, 2,000+ home loans closed, ex-Wells Fargo and JPMorgan Chase, author, and founder of YPN USA.",
   },
+  media: {
+    title: "Media and Interviews: David J. Moore, MBA | YPN USA",
+    description:
+      "Interviews, video channels and books from David J. Moore, MBA, founder and CEO of YPN USA in Dinuba, California.",
+  },
   book: {
     title: "AI Powered Real Estate by David J. Moore, MBA | YPN USA",
     description:

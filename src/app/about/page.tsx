@@ -162,6 +162,7 @@ export default async function AboutPage() {
               <a href={AUTHOR_PROFILES.linkedin} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">LinkedIn</a>
               <a href={AUTHOR_PROFILES.facebook} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Facebook</a>
               <a href={AUTHOR_PROFILES.orcid} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">ORCID</a>
+              <Link href="/media" className="underline hover:text-white">Media and interviews</Link>
             </p>
           </div>
 

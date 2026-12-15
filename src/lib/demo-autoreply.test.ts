@@ -168,8 +168,11 @@ describe("automatic self-serve demo email", async () => {
     try {
       assert.equal(await sendEquityAckEmail("equity-1", recorder({ sent: false, reason: "down" }).send), false);
       assert.equal(readDb().propertyEvaluations.find((item) => item.id === "equity-1")?.ackEmailSentAt, undefined);
+      // The failed first send is picked up by the retry pass; one never tried is left alone.
+      appendPropertyEvaluation({ ...base, id: "equity-untried", email: "untried@example.com" });
       const on = recorder({ sent: true });
-      assert.equal(await sendEquityAckEmail("equity-1", on.send), true);
+      await retryDemoEmails(on.send);
+      assert.deepEqual(on.sent.map((item) => item.to), ["sam@example.com"]);
       assert.equal(await sendEquityAckEmail("equity-1", on.send), true);
       assert.equal(on.sent.length, 1);
       assert.equal(await sendEquityAckEmail("equity-missing", on.send), false);

@@ -111,6 +111,31 @@ Checks:
 | Sitemap | `lastmod` for the article is 2026-12-14 |
 | CI on the pull request | See PR #374 (`verify`, `validate`) |
 
+## Sprint 2 (2026-12-15): Central Valley territory pages
+
+Built on branch `feat/territories-hub` (draft PR, not merged, not live): 37 pages under
+`/territories` for loan officers. One hub, one California page, seven city pages (Visalia, Clovis,
+Bakersfield, Modesto, Stockton, Merced, Kingsburg) and four guides per city.
+
+- Every number is looked up, not typed: county loans from HMDA 2024 and 2023, home values and
+  owner occupancy from Census ACS 2019-2023, loan limits from FHFA and HUD (read 2026-12-13 and
+  2026-12-15), plan prices from the price list.
+- ZIP code status is read live from the ledger when a page loads. No page states that a ZIP code is
+  open, and none gives a lead count, a search volume or a sale price.
+- Only real residential ZIP codes are listed, so Visalia, Clovis and Merced show three each and
+  Kingsburg one. Padding with neighbouring towns' ZIP codes would have been wrong.
+- Each guide runs 721 to 773 words counting its takeaways, table, Cerebro steps and source note.
+  The hand-written prose in each is 371 to 411 words; the brief asked for 650+.
+- A test keeps each guide under 30% shared five-word phrases with every other guide (highest
+  measured: 25%; the shared part is the Cerebro steps and the source note). A guide that ever fails is served noindex and dropped from the sitemap.
+- `scripts/verify-territories-seo.mjs` checks all 37 pages after a deploy:
+  `BASE_URL=https://ypnus.com node scripts/verify-territories-seo.mjs`.
+- Open: `/loan-officers/visalia-ca` and `/territories/ca/visalia` both exist and link to each
+  other. Decide with Search Console data at the next reading whether to fold one into the other.
+- Risk to watch: this site has been in Google's "Crawled - currently not indexed" queue before for
+  thin local pages. After release, check indexing of these 37 in Search Console before adding more
+  cities.
+
 ## Editorial outreach queue (20)
 
 Reason to link is specific to the template. "Verified" means the page was fetched and read on 2026-12-14. None of these overlap `ops/backlinks/prospects.csv`.
@@ -296,8 +321,18 @@ Before sending: draft 3 was reworded on 2026-12-15 so it no longer says the foun
 
 Still open from `BACKLINK_STRATEGY.md` and owned by the founder: the 22 free profile listings in `ops/backlinks/prospects.csv`. Those are the fastest way to move the count.
 
+## Approval batch 2: waiting for the owner (opened 2026-12-15)
+
+Nothing in this batch has been done. Each needs a yes.
+
+| # | Action | Status |
+| --- | --- | --- |
+| 1 | Merge pull request #383 (the 37 `/territories` pages). Merging releases them to ypnus.com. | Draft. Waiting. |
+| 2 | Put the founder's "Written & Reviewed by" card and author credit on the 28 guides | Off. They state FHA, VA, USDA and RESPA points he has not read yet; the company is the listed author until he has. |
+
 ## Next five actions, in priority order
 
+0. Owner: answer approval batch 2 above. After a merge, run `BASE_URL=https://ypnus.com node scripts/verify-territories-seo.mjs`, then check a city page at phone width (not checked yet).
 1. Owner: tick the reCAPTCHA and send the Mortgage Marketing Radio form. Find a named editor at The CE Shop and send draft 1 by email. On or after 2026-12-22, send one follow-up to AYPO, Mortgage Education and MMI if there is no reply; for later pitches, find a named editor first.
 2. Owner: in Search Console, inspect the article's address and press "Request indexing".
 3. Work the first ten `profile` rows in `ops/backlinks/prospects.csv` (Crunchbase, G2, BuiltIn and so on). Add each live page to `ops/backlinks/placements.csv` and to the ledger above once the link is confirmed on the page.

@@ -48,7 +48,7 @@ A directory listing YPN USA did not submit. It is counted because it is a real, 
 | sites.jake.eu, quero.party, urls-shortener.eu, buzzshrink.website, shortenurls.eu, screenshots.wiki, bye.fyi, anchorurl.cloud, ready.pro | Auto-generated "share" and "report" pages, most already gone |
 | Embed widget credit lines | Default credits are outside the target by rule. Track them in `ops/backlinks/placements.csv` only |
 
-Old YPN mentions with broken or outdated addresses: public search on 2026-12-14 for the domain and the brand found none. (realtorlookup.org carries an old name and address, but it is a scraped record, not a mention to fix.) A search by the founder's name (podcast guest spots, bylines) has not been run; see "Approval batch".
+Old YPN mentions with broken or outdated addresses: public search on 2026-12-14 for the domain and the brand found none. (realtorlookup.org carries an old name and address, but it is a scraped record, not a mention to fix.) With the owner's approval, three public searches by the founder's name (with YPN, the Central Valley towns, the book and ToInvested) were run on 2026-12-14. They found no podcast spots, bylines or articles; every result was a different person with a similar name. This route is closed unless the owner remembers a specific outlet.
 
 ## Topical search metrics (Search Console, via OpenRush)
 
@@ -260,7 +260,6 @@ David
 | 1 | Merge pull request #374 (`seo/landing-page-examples-upgrade`) into `main` | Deploys the upgraded article to ypnus.com within about 10 minutes | First |
 | 2 | Send the five outreach emails above from the founder's mailbox (or submit the three contact forms and two emails) | First outreach for the template | After 1 is confirmed live |
 | 3 | Ask Google to recrawl the article (Search Console, URL inspection, "Request indexing") | Speeds up the new title showing in search | After 1 |
-| 4 | Search public sources by the founder's name for old podcast spots and bylines with outdated links | Needs the founder's name sent to a search engine | Any time |
 
 Still open from `BACKLINK_STRATEGY.md` and owned by the founder: the 22 free profile listings in `ops/backlinks/prospects.csv`. Those are the fastest way to move the count.
 

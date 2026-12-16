@@ -1,4 +1,7 @@
+import { complianceOfficerOf } from "../ai/follow-up-tools";
 import { checkMarketingCompliance } from "../ai/marketing-compliance";
+import { AUTO_SEND_KINDS, APPROVAL_ONLY_KINDS } from "../cerebro-dispatch";
+import { applyComplianceGuardrails, describeBlock } from "../compliance/guardrails";
 import { officerTimeZone } from "../appointments";
 import { canContact } from "../consent";
 import { isDemoOfficer } from "../crm";
@@ -12,7 +15,7 @@ import type { BorrowerLeadRecord, CerebroQueuedActionRecord, DbShape, LeadAgentP
 import { leadContext } from "./context";
 import { leadPickDraft, signalReason, type LeadPickDraft } from "./drafts";
 import { readinessFor } from "./readiness";
-import { officerContactAt, QUIET_DAYS, SIGNAL_FRESH_DAYS, signalsForLead, type LeadSignal, type LeadSignalType } from "./signals";
+import { officerContactAt, QUIET_DAYS, QUIET_MAX_DAYS, SIGNAL_FRESH_DAYS, signalsForLead, type LeadSignal, type LeadSignalType } from "./signals";
 
 /**
  * Cerebro's daily lead run. Once a morning, for each loan officer on a live paid plan, it picks
@@ -38,6 +41,16 @@ export const MAX_PICKS = 5;
 export const MAX_DRAFTS_PER_DAY = 5;
 /** No second lead draft for the same borrower inside this many days, whatever happened to the first. */
 export const DRAFT_COOLDOWN_DAYS = 7;
+/** Lead drafts for one borrower, ever. After two, the officer has the reason and can call. */
+export const MAX_DRAFTS_PER_BORROWER = 2;
+/** A lead draft nobody approved in this many days is withdrawn: its reason is out of date. */
+export const DRAFT_STALE_DAYS = 7;
+/** A request or draft waiting on the officer counts as "in hand" for this long. */
+const WAITING_COUNTS_DAYS = 14;
+/** An approved email counts as "about to go out" for this long. */
+const APPROVED_COUNTS_DAYS = 2;
+/** A call this recent explains itself; no "tell me a good time for a call" email. */
+const CALL_JUST_HELD_DAYS = 2;
 export const MAX_RUNS_KEPT_PER_OFFICER = 60;
 /** The daily run happens in the same morning hours as the catch-up email, officer's time. */
 const RUN_FIRST_HOUR = 7;
@@ -47,9 +60,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Which event leads the reason when a borrower has several: the most pressing first. */
 const SIGNAL_PRIORITY: readonly LeadSignalType[] = ["missed_call", "asked_for_prequal", "returned", "asked_for_rates", "booked", "loan_milestone", "gone_quiet"];
-
-/** Queue items that mean a message for the borrower is already in hand. */
-const IN_HAND: ReadonlySet<CerebroQueuedActionRecord["status"]> = new Set(["awaiting_approval", "approved", "held"]);
 
 type PlanSource = Pick<DbShape, "borrowerLeads" | "crmLeads" | "chatSessions" | "appointments" | "cerebroActions" | "followUps" | "consents">;
 
@@ -108,8 +118,10 @@ export function planLeadRun(db: PlanSource, officer: LoanOfficerRecord, now: Dat
       const readiness = readinessFor(ctx, now);
       const contactAt = officerContactAt(ctx);
       const contactedThisWeek = contactAt !== undefined && nowMs - Date.parse(contactAt) < QUIET_DAYS * DAY_MS;
-      // Without a fresh event, only a warm or hot borrower nobody has been in touch with this week.
-      const worthIt = fresh || (!closed && readiness.band !== "nurture" && !contactedThisWeek);
+      // Without a fresh event, only a warm or hot borrower nobody has been in touch with this
+      // week, and only while the lead is recent: an old lead is not picked on score alone.
+      const recent = nowMs - Date.parse(lead.createdAt) <= QUIET_MAX_DAYS * DAY_MS;
+      const worthIt = fresh || (!closed && recent && readiness.band !== "nurture" && !contactedThisWeek);
       if (!worthIt) continue;
       candidates.push({ lead, closed, signal: fresh ? signal : undefined, fresh, score: readiness.score, band: readiness.band });
     } catch (error) {
@@ -131,7 +143,7 @@ export function planLeadRun(db: PlanSource, officer: LoanOfficerRecord, now: Dat
     (item) => item.loId === officer.id && item.kind === "lead_pick_draft" && localDay(new Date(item.createdAt), officerTimeZone(officer)) === today,
   ).length;
 
-  const picks = candidates.slice(0, MAX_PICKS).map((candidate): PlannedPick => {
+  const decide = (candidate: Candidate): PlannedPick => {
     const { lead, signal } = candidate;
     const base = {
       leadId: lead.id,
@@ -140,7 +152,8 @@ export function planLeadRun(db: PlanSource, officer: LoanOfficerRecord, now: Dat
       ...(signal ? { signal: signal.type } : {}),
       reason: `${signalReason(signal, now)}. Readiness ${candidate.score} (rule-based score).`,
     };
-    const mine = db.cerebroActions.filter((item) => item.borrowerLeadId === lead.id);
+    // Only this officer's own queue: an item written for an earlier officer is not theirs.
+    const mine = db.cerebroActions.filter((item) => item.borrowerLeadId === lead.id && item.loId === officer.id);
 
     if (candidate.closed) {
       // Past-client check-ins have their own runner and setting; this run never drafts one.
@@ -149,38 +162,98 @@ export function planLeadRun(db: PlanSource, officer: LoanOfficerRecord, now: Dat
       const waiting = checkIn.status === "awaiting_approval";
       return { ...base, nextStep: "none", note: waiting ? "A check-in email is waiting for your approval." : "The check-in email is already handled.", actionId: checkIn.id };
     }
-    if (signal?.type === "booked") return { ...base, nextStep: "call", note: "A call is booked: nothing to send." };
 
-    const contact = canContact({ db, borrowerLeadId: lead.id, channel: "email", legacyConsent: lead.answers.contactConsent === true, now });
-    // Quiet hours hold a send, not a draft.
-    if (!contact.allowed && contact.reason === "opted_out") return { ...base, nextStep: "none", note: "Nothing to send: they opted out." };
-    if (!contact.allowed && contact.reason === "no_consent") return { ...base, nextStep: "none", note: "Nothing to send: no consent on file." };
+    const block = blockedFromDrafting(db, lead, now);
+    if (block) return { ...base, ...block };
     if (!lead.answers.email?.trim()) return { ...base, nextStep: "call", note: "Call them: no email address on file." };
-    // Decided here, because an approved approval-only item is not checked against the stage at send time.
-    if (!followUpsAllowed(leadContext(db, lead).stage, "nurture")) return { ...base, nextStep: "call", note: "Call them: emails stop at this loan stage." };
 
     const scheduled = (why: string): PlannedPick => ({ ...base, nextStep: "none", note: `Follow-ups already scheduled: ${why}.` });
-    if (mine.some((item) => IN_HAND.has(item.status))) return scheduled("a message for them is already waiting");
-    const weekAgo = nowMs - DRAFT_COOLDOWN_DAYS * DAY_MS;
+    const since = (days: number) => nowMs - days * DAY_MS;
+    const cerebroEmails = (item: CerebroQueuedActionRecord) => item.channel === "email" && (AUTO_SEND_KINDS.has(item.kind) || APPROVAL_ONLY_KINDS.has(item.kind));
+    if (mine.some((item) => (item.status === "awaiting_approval" || item.status === "held") && within(item.createdAt, since(WAITING_COUNTS_DAYS), nowMs))) {
+      return scheduled("something for them is already waiting for you");
+    }
+    if (mine.some((item) => item.status === "approved" && cerebroEmails(item) && within(item.approvedAt, since(APPROVED_COUNTS_DAYS), nowMs))) {
+      return scheduled("an email you approved is about to go out");
+    }
     const jobs = db.followUps.filter((job) => job.borrowerLeadId === lead.id);
-    if (mine.some((item) => item.status === "sent" && within(item.sentAt, weekAgo, nowMs)) || jobs.some((job) => job.status === "sent" && within(job.sentAt, weekAgo, nowMs))) {
+    if (mine.some((item) => item.status === "sent" && within(item.sentAt, since(DRAFT_COOLDOWN_DAYS), nowMs)) || jobs.some((job) => job.status === "sent" && within(job.sentAt, since(DRAFT_COOLDOWN_DAYS), nowMs))) {
       return scheduled("Cerebro emailed them in the last week");
     }
-    if (jobs.some((job) => (job.status === "pending" || job.status === "sending") && within(job.scheduledAt, 0, nowMs + DRAFT_COOLDOWN_DAYS * DAY_MS))) {
+    // A job left pending long past its time is stuck, not scheduled.
+    if (jobs.some((job) => (job.status === "pending" || job.status === "sending") && within(job.scheduledAt, since(1), nowMs + DRAFT_COOLDOWN_DAYS * DAY_MS))) {
       return scheduled("an email to them goes out this week");
     }
-    if (mine.some((item) => item.kind === "lead_pick_draft" && within(item.createdAt, weekAgo, nowMs))) return scheduled("Cerebro drafted for them in the last week");
+    const earlier = mine.filter((item) => item.kind === "lead_pick_draft");
+    if (earlier.some((item) => within(item.createdAt, since(DRAFT_COOLDOWN_DAYS), nowMs))) return scheduled("Cerebro drafted for them in the last week");
+    if (earlier.length >= MAX_DRAFTS_PER_BORROWER) return { ...base, nextStep: "none", note: "Nothing more to send: Cerebro has already drafted for them twice." };
 
     if (draftsToday >= MAX_DRAFTS_PER_DAY) return { ...base, nextStep: "call", note: "Call them: today's five drafts are already written." };
     const draft = leadPickDraft(lead, officer, signal?.type);
+    // The same checks the sender makes, so the officer is not handed a draft that would bounce
+    // after they approve it. The ZIP code is read here only to find the borrower's state for
+    // licensing; it plays no part in who is picked.
+    const guarded = applyComplianceGuardrails({ text: draft.body, channel: "email", officer: complianceOfficerOf(officer), zip: lead.answers.zip });
+    if (guarded.blocked) return { ...base, nextStep: "call", note: `Call them: ${describeBlock(guarded.reasons[0], guarded.state)}` };
     if (checkMarketingCompliance({ fields: { message: `${draft.subject}\n${draft.body}` }, nmlsId: officer.nmlsId }).length > 0) {
       return { ...base, nextStep: "call", note: "Call them: no email was drafted." };
     }
     draftsToday += 1;
     return { ...base, nextStep: "draft", note: "An email draft is waiting for your approval.", draft };
-  });
+  };
+
+  // The five places go first to borrowers the officer can act on (a draft or a call). Ones
+  // already in hand fill what is left, so they never crowd out someone who needs attention.
+  const actionable: PlannedPick[] = [];
+  const inHand: PlannedPick[] = [];
+  for (const candidate of candidates) {
+    if (actionable.length >= MAX_PICKS) break;
+    const pick = decide(candidate);
+    (pick.nextStep === "none" ? inHand : actionable).push(pick);
+  }
+  const picks = [...actionable, ...inHand].slice(0, MAX_PICKS);
 
   return { leadsLooked, picks };
+}
+
+/**
+ * Why no email should be written (or, for a draft already waiting, kept) for this borrower right
+ * now, if there is a reason: a call ahead or just held, an opt-out, no consent, or a loan stage
+ * where check-ins stop. Decided here because an approved approval-only item is otherwise not
+ * checked against the stage or the calendar at send time.
+ */
+function blockedFromDrafting(db: PlanSource, lead: BorrowerLeadRecord, now: Date): Pick<LeadAgentPick, "nextStep" | "note"> | undefined {
+  const nowMs = now.getTime();
+  const starts = db.appointments
+    .filter((item) => item.borrowerLeadId === lead.id && item.status !== "cancelled")
+    .map((item) => Date.parse(item.start))
+    .filter((start) => !Number.isNaN(start));
+  if (starts.some((start) => start > nowMs)) return { nextStep: "call", note: "A call is booked: nothing to send." };
+  if (starts.some((start) => nowMs - start <= CALL_JUST_HELD_DAYS * DAY_MS)) return { nextStep: "none", note: "A call was just held: nothing to send." };
+  const contact = canContact({ db, borrowerLeadId: lead.id, channel: "email", legacyConsent: lead.answers.contactConsent === true, now });
+  // Quiet hours hold a send, not a draft.
+  if (!contact.allowed && contact.reason === "opted_out") return { nextStep: "none", note: "Nothing to send: they opted out." };
+  if (!contact.allowed && contact.reason === "no_consent") return { nextStep: "none", note: "Nothing to send: no consent on file." };
+  if (!followUpsAllowed(leadContext(db, lead).stage, "nurture")) return { nextStep: "call", note: "Call them: emails stop at this loan stage." };
+  return undefined;
+}
+
+/**
+ * Withdraws this officer's lead drafts that should no longer be approved: ones nobody approved
+ * within DRAFT_STALE_DAYS, and ones whose borrower has since booked a call, opted out, moved to
+ * another officer or moved past the early loan stages.
+ */
+function withdrawStaleDrafts(db: DbShape, officer: LoanOfficerRecord, now: Date): void {
+  const stamp = now.toISOString();
+  for (const action of db.cerebroActions) {
+    if (action.loId !== officer.id || action.kind !== "lead_pick_draft" || action.status !== "awaiting_approval") continue;
+    const lead = db.borrowerLeads.find((item) => item.id === action.borrowerLeadId);
+    const tooOld = now.getTime() - Date.parse(action.createdAt) > DRAFT_STALE_DAYS * DAY_MS;
+    if (tooOld || !lead || lead.assignedLoId !== officer.id || blockedFromDrafting(db, lead, now)) {
+      action.status = "dismissed";
+      action.updatedAt = stamp;
+    }
+  }
 }
 
 function isPaid(db: Pick<DbShape, "revenueSubscriptions">, officerId: string, now: Date): boolean {
@@ -203,6 +276,7 @@ export function runLeadAgentForOfficer(officerId: string, now: Date = new Date()
     const ranOn = localDay(now, officerTimeZone(officer));
     if (trigger === "daily" && db.leadAgentRuns.some((item) => item.officerId === officer.id && item.ranOn === ranOn && item.trigger === "daily")) return;
 
+    withdrawStaleDrafts(db, officer, now);
     const plan = planLeadRun(db, officer, now);
     const stamp = now.toISOString();
     const picks = plan.picks.map(({ draft, ...pick }): LeadAgentPick => {
@@ -220,7 +294,7 @@ export function runLeadAgentForOfficer(officerId: string, now: Date = new Date()
         body: draft.body,
         source: "follow_up_run",
         // Shown to the officer above the draft on the approvals page.
-        holdReason: `Cerebro's pick: ${pick.reason}`,
+        pickReason: pick.reason,
       };
       db.cerebroActions.push(action);
       return { ...pick, actionId: action.id };
@@ -261,6 +335,9 @@ export function runDueLeadRuns(now: Date = new Date()): number {
       if (isDemoOfficer(officer) || !isPaid(db, officer.id, now)) continue;
       const hour = localHour(now, officerTimeZone(officer));
       if (hour < RUN_FIRST_HOUR || hour >= RUN_LAST_HOUR) continue;
+      // Already done today: skip without taking the write lock, which rewrites the whole store.
+      const today = localDay(now, officerTimeZone(officer));
+      if (db.leadAgentRuns.some((item) => item.officerId === officer.id && item.ranOn === today && item.trigger === "daily")) continue;
       if (runLeadAgentForOfficer(officer.id, now, "daily")) ran += 1;
     } catch (error) {
       console.error("[lead-agent] daily run failed for one officer", error instanceof Error ? error.message : error);

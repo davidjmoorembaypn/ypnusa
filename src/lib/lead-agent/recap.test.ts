@@ -93,6 +93,22 @@ describe("Cerebro's picks in the morning catch-up", () => {
     assert.doesNotMatch(before.html, /picks/);
   });
 
+  it("says what to do next for each pick", async () => {
+    const { sent, send } = mailbox();
+    await sendDueOfficerRecaps(NOW, send);
+    assert.match(sent[0].html, /rule-based score\)\. An email draft is waiting for your approval\./);
+  });
+
+  it("does not send an email only to repeat picks there is nothing to do about", async () => {
+    writeDb((db) => {
+      db.borrowerLeads[0].answers.contactConsent = false;
+    });
+    const { sent, send } = mailbox();
+    assert.equal(await sendDueOfficerRecaps(NOW, send), 0);
+    assert.equal(readDb().leadAgentRuns[0].picks[0].nextStep, "none");
+    assert.deepEqual(sent, []);
+  });
+
   it("hides earlier picks once the setting is switched off again", async () => {
     await sendDueOfficerRecaps(NOW, mailbox().send);
     delete process.env.CEREBRO_LEAD_AGENT_ENABLED;

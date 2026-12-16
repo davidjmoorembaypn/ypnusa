@@ -49,6 +49,8 @@ export interface QueueItem {
   preferredWindow?: string;
   /** Why it is waiting, in plain words, when Cerebro sent it back. */
   needsYou?: string;
+  /** On one of Cerebro's lead picks: why this borrower was picked. A note, not a problem to fix. */
+  pickReason?: string;
   subject?: string;
   body: string;
   createdAt: string;
@@ -114,6 +116,7 @@ export function queueViewFor(officer: LoanOfficerRecord, now = new Date()): Queu
         preferredWindow: action.preferredWindow,
         // On an item held because Cerebro cannot send it, the hold note is not something to fix.
         needsYou: action.status === "awaiting_approval" ? action.holdReason : undefined,
+        pickReason: action.pickReason,
         subject: action.subject,
         body: action.body,
         createdAt: action.createdAt,

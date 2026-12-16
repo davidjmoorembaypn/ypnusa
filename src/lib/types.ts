@@ -786,6 +786,8 @@ export interface CerebroQueuedActionRecord {
   source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change";
   /** On a past-client check-in: which one ("6mo", "1yr"...), so each is drafted once. */
   checkInMilestone?: string;
+  /** On a lead pick (lead_pick_draft): why Cerebro picked this borrower, shown above the draft. */
+  pickReason?: string;
 }
 
 /** One borrower Cerebro picked for an officer to contact, with the reason. Holds no name or contact detail. */

@@ -12,6 +12,8 @@ export interface ApprovalItemProps {
   createdLabel: string;
   preferredWindow?: string;
   needsYou?: string;
+  /** Why Cerebro picked this borrower (lead picks only). */
+  pickReason?: string;
   subject?: string;
   body: string;
   /** True when approving makes Cerebro email it; false when the officer sends it themselves. */
@@ -91,6 +93,7 @@ export function ApprovalItem(props: ApprovalItemProps) {
         </p>
       </div>
       {props.needsYou ? <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-950">{props.needsYou}</p> : null}
+      {props.pickReason ? <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">Why Cerebro picked them: {props.pickReason}</p> : null}
       {props.preferredWindow ? <p className="mt-2 text-sm text-slate-700">Best time to reach them: {props.preferredWindow}</p> : null}
       {props.subject !== undefined ? (
         <>

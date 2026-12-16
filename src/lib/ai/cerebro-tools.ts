@@ -635,6 +635,7 @@ function listQueued(ctx: MloToolContext): string {
       channel: item.channel,
       preferredWindow: item.preferredWindow ?? null,
       needsYou: item.needsYou ?? null,
+      ...(item.pickReason ? { whyPicked: item.pickReason } : {}),
       subject: item.subject ?? null,
       text: item.body,
       createdAt: item.createdAt,

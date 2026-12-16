@@ -177,6 +177,8 @@ export function exportPrivacyData(input: PrivacyLookup, now = new Date()) {
     lookup: match.lookup,
     total: match.total,
     records,
+    // What Cerebro's lead runs recorded about this borrower: the score and the reason they were picked.
+    leadAgentPicks: db.leadAgentRuns.flatMap((run) => run.picks.filter((pick) => match.leadIds.includes(pick.leadId)).map((pick) => ({ ...pick, ranAt: run.createdAt }))),
   };
 }
 

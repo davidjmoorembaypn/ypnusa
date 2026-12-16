@@ -8,6 +8,8 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ypn-lead-run-"));
 process.env.LOANPILOT_DATA_DIR = dataDir;
 
 import { decideDispatch } from "../cerebro-dispatch";
+import { queueViewFor } from "../cerebro-queue";
+import { exportPrivacyData } from "../privacy-requests";
 import { readDb, writeDb } from "../db";
 import type { BorrowerLeadRecord, CerebroQueuedActionRecord, LoanOfficerRecord, RevenueSubscriptionRecord } from "../types";
 import { leadAgentEnabled, leadRunsViewFor, MAX_DRAFTS_PER_DAY, planLeadRun, runDueLeadRuns, runLeadAgentForOfficer } from "./run";
@@ -108,7 +110,8 @@ describe("the daily lead run", () => {
     assert.equal(draft.status, "awaiting_approval");
     assert.equal(draft.channel, "email");
     assert.equal(draft.loId, "lo_1");
-    assert.match(draft.holdReason ?? "", /^Cerebro's pick: Asked for a prequalification/);
+    assert.match(draft.pickReason ?? "", /^Asked for a prequalification/);
+    assert.equal(draft.holdReason, undefined);
     assert.match(draft.body, /^Hi a,/);
   });
 
@@ -173,7 +176,7 @@ describe("the daily lead run", () => {
     seed({
       leads: [hotLead("noconsent", {}, { contactConsent: false }), hotLead("optout"), hotLead("noemail", {}, { email: undefined })],
       mutate: (db) => {
-        db.consents.push({ id: "c1", borrowerLeadId: "optout", channel: "email", granted: false, createdAt: ago(0.5), source: "unsubscribe_link" } as never);
+        db.consents.push({ id: "c1", borrowerLeadId: "optout", channel: "email", granted: false, at: ago(0.5), source: "unsubscribe_link" });
       },
     });
     run();
@@ -291,6 +294,150 @@ describe("the daily lead run", () => {
     const withBoth = run("chat")!.picks[0].score;
     seed({ leads: [hotLead("a")] });
     assert.ok(withBoth > run("chat")!.picks[0].score);
+  });
+});
+
+describe("the lead run over time", () => {
+  beforeEach(() => {
+    process.env.CEREBRO_LEAD_AGENT_ENABLED = "true";
+    seed({ leads: [] });
+  });
+  after(() => {
+    delete process.env.CEREBRO_LEAD_AGENT_ENABLED;
+  });
+  const status = (id: string) => readDb().cerebroActions.find((item) => item.id === id)?.status;
+  const pick = (id: string, extra: Partial<CerebroQueuedActionRecord> = {}) => actionRecord(id, { id: `p_${id}`, kind: "lead_pick_draft", createdAt: ago(1), ...extra });
+
+  it("withdraws a lead draft nobody approved in a week, or whose borrower has moved on", () => {
+    seed({
+      leads: [hotLead("old"), hotLead("lost"), hotLead("contract"), hotLead("fresh")],
+      mutate: (db) => {
+        db.crmLeads.find((crm) => crm.borrowerLeadId === "lost")!.status = "lost";
+        db.crmLeads.find((crm) => crm.borrowerLeadId === "contract")!.status = "processing";
+        db.cerebroActions.push(pick("old", { createdAt: ago(8) }), pick("lost"), pick("contract"), pick("fresh"));
+      },
+    });
+    run("chat");
+    assert.deepEqual([status("p_old"), status("p_lost"), status("p_contract"), status("p_fresh")], ["dismissed", "dismissed", "dismissed", "awaiting_approval"]);
+  });
+
+  it("does not send an approved lead draft once the loan has moved past the early stages or a call was booked since", () => {
+    seed({ leads: [hotLead("a")] });
+    run("chat");
+    const noon = new Date("2026-12-16T20:00:00Z");
+    const approved: CerebroQueuedActionRecord = { ...drafts()[0], status: "approved", approvedAt: noon.toISOString() };
+    writeDb((db) => {
+      db.crmLeads[0].status = "application";
+    });
+    let db = readDb();
+    assert.equal(decideDispatch(approved, db.borrowerLeads[0], officer(), db, noon).action, "needs_officer");
+    writeDb((store) => {
+      store.crmLeads[0].status = "contacted";
+      store.appointments.push(appointmentRecord("a", { start: new Date(noon.getTime() + DAY_MS).toISOString(), end: new Date(noon.getTime() + DAY_MS + 1800_000).toISOString(), createdAt: new Date(noon.getTime() - 60_000).toISOString() }));
+    });
+    db = readDb();
+    assert.deepEqual(decideDispatch(approved, db.borrowerLeads[0], officer(), db, noon), { action: "needs_officer", reason: "Needs your OK: the borrower booked a call after this was written." });
+  });
+
+  it("writes nothing for a borrower with a call ahead or just held", () => {
+    seed({
+      leads: [leadRecord("ahead", { createdAt: ago(6) }, { email: "a@borrowermail.com" }), leadRecord("held", { createdAt: ago(6) }, { email: "h@borrowermail.com" })],
+      mutate: (db) => {
+        db.appointments.push(
+          appointmentRecord("ahead", { start: new Date(NOW.getTime() + 5 * DAY_MS).toISOString(), createdAt: ago(5) }),
+          appointmentRecord("held", { start: ago(0.5), end: ago(0.5), createdAt: ago(5) }),
+        );
+      },
+    });
+    run("chat");
+    assert.deepEqual(drafts(), []);
+    assert.equal(pickOf("ahead")?.note, "A call is booked: nothing to send.");
+    assert.equal(pickOf("held")?.note, "A call was just held: nothing to send.");
+  });
+
+  it("drafts for one borrower at most twice, ever", () => {
+    seed({
+      leads: [hotLead("a")],
+      mutate: (db) => db.cerebroActions.push(pick("a", { id: "one", status: "sent", sentAt: ago(20), createdAt: ago(20) }), pick("a", { id: "two", status: "dismissed", createdAt: ago(10) })),
+    });
+    run("chat");
+    assert.deepEqual(drafts().filter((item) => item.createdAt === NOW.toISOString()), []);
+    assert.deepEqual([pickOf("a")?.nextStep, pickOf("a")?.note], ["none", "Nothing more to send: Cerebro has already drafted for them twice."]);
+  });
+
+  it("stops picking a borrower on score alone once the lead is more than 30 days old", () => {
+    const strong = { email: "s@borrowermail.com", estimatedCreditBand: "740-850", estimatedDownPaymentUsd: 20000, purchaseRefiIntent: "purchase" as const };
+    seed({ leads: [leadRecord("recent", { createdAt: ago(20) }, strong), leadRecord("stale", { createdAt: ago(40) }, strong)] });
+    const plan = planLeadRun(readDb(), officer(), NOW);
+    assert.deepEqual(plan.picks.map((item) => item.leadId), ["recent"]);
+  });
+
+  it("gives the five places to borrowers the officer can act on before ones already in hand", () => {
+    seed({
+      leads: [...Array.from({ length: 5 }, (_, i) => hotLead(`busy${i}`)), leadRecord("clear", { createdAt: ago(1) }, { email: "c@borrowermail.com" })],
+      mutate: (db) => {
+        for (let i = 0; i < 5; i += 1) db.cerebroActions.push(actionRecord(`busy${i}`, { id: `w${i}`, createdAt: ago(1) }));
+      },
+    });
+    const record = run("chat")!;
+    assert.equal(record.picks[0].leadId, "clear");
+    assert.equal(record.picks[0].nextStep, "draft");
+    assert.equal(record.picks.length, 5);
+  });
+
+  it("is not blocked by an old handled request, another officer's item or a stale journey job", () => {
+    const cases: Record<string, (db: ReturnType<typeof readDb>) => void> = {
+      "a callback approved two months ago": (db) => db.cerebroActions.push(actionRecord("a", { kind: "callback_request", channel: "phone", status: "approved", approvedAt: ago(60), createdAt: ago(60) })),
+      "a request left waiting for a month": (db) => db.cerebroActions.push(actionRecord("a", { kind: "prequal_request", status: "awaiting_approval", createdAt: ago(30) })),
+      "another officer's waiting item": (db) => db.cerebroActions.push(actionRecord("a", { loId: "lo_before", createdAt: ago(1) })),
+      "a journey job stuck pending for months": (db) => db.followUps.push({ id: "fu", borrowerLeadId: "a", plan: "day_1_educational_email", channel: "email", recipient: "x@borrowermail.com", bodySummary: "", createdAt: ago(91), status: "pending", scheduledAt: ago(90) } as never),
+    };
+    for (const [name, mutate] of Object.entries(cases)) {
+      seed({ leads: [hotLead("a")], mutate });
+      assert.equal(run("chat")?.draftsQueued, 1, name);
+    }
+  });
+
+  it("still holds back for a request that came in this week", () => {
+    seed({ leads: [hotLead("a")], mutate: (db) => db.cerebroActions.push(actionRecord("a", { kind: "callback_request", channel: "phone", createdAt: ago(1) })) });
+    assert.equal(run("chat")?.draftsQueued, 0);
+    assert.equal(pickOf("a")?.note, "Follow-ups already scheduled: something for them is already waiting for you.");
+  });
+
+  it("does not draft what could not be sent: no NMLS ID, or a state the officer has not listed", () => {
+    seed({ leads: [hotLead("a")], officers: [officer({ nmlsId: undefined })] });
+    run("chat");
+    assert.deepEqual(drafts(), []);
+    assert.deepEqual([pickOf("a")?.nextStep, pickOf("a")?.note], ["call", "Call them: Add your NMLS ID to your profile first; every mortgage message must show it."]);
+    seed({ leads: [hotLead("ny", {}, { zip: "10001" })] });
+    run("chat");
+    assert.deepEqual(drafts(), []);
+    assert.match(pickOf("ny")?.note ?? "", /^Call them: You haven't listed a license in NY/);
+  });
+
+  it("does not rewrite the store on later ticks once today's run is done", () => {
+    seed({ leads: [hotLead("a")] });
+    assert.equal(runDueLeadRuns(NOW), 1);
+    const file = path.join(dataDir, "store.json");
+    const before = fs.statSync(file, { bigint: true }).mtimeNs;
+    assert.equal(runDueLeadRuns(new Date(NOW.getTime() + 5 * 60_000)), 0);
+    assert.equal(fs.statSync(file, { bigint: true }).mtimeNs, before);
+  });
+
+  it("shows the reason as a note on the approvals page, not as a problem to fix", () => {
+    seed({ leads: [hotLead("a")] });
+    run("chat");
+    const [item] = queueViewFor(officer(), NOW).waiting;
+    assert.match(item.pickReason ?? "", /^Asked for a prequalification/);
+    assert.equal(item.needsYou, undefined);
+  });
+
+  it("includes a borrower's picks in a copy of their data", () => {
+    seed({ leads: [hotLead("a")] });
+    run("chat");
+    const copy = exportPrivacyData({ email: "a@borrowermail.com" });
+    assert.equal(copy.leadAgentPicks.length, 1);
+    assert.match(copy.leadAgentPicks[0].reason, /^Asked for a prequalification/);
   });
 });
 

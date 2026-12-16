@@ -133,6 +133,16 @@ export function decideDispatch(
   // Written for another officer before the lead moved (a ZIP code claim or a reroute): never send it.
   if (lead.assignedLoId !== action.loId) return { action: "skip" };
   if (isTestLead(lead)) return { action: "skip" };
+  // One of Cerebro's lead picks is a "let's talk" check-in written for the borrower's situation
+  // on the day it was drafted. Even after the officer approved it, it does not go out once the
+  // loan has moved past the early stages or the borrower has since booked a call.
+  if (action.kind === "lead_pick_draft") {
+    const stage = stageForLead(db.crmLeads, lead.id);
+    if (!followUpsAllowed(stage, "nurture")) return { action: "needs_officer", reason: `Needs your OK: ${stageStopReason(stage)}.` };
+    if (db.appointments.some((item) => item.borrowerLeadId === lead.id && item.status !== "cancelled" && Date.parse(item.end) > now.getTime() && item.createdAt > action.createdAt)) {
+      return { action: "needs_officer", reason: "Needs your OK: the borrower booked a call after this was written." };
+    }
+  }
   // A follow-up or nudge written before the borrower booked a call is out of date: it would ask
   // them to do what they already did. It never goes out on its own.
   if (

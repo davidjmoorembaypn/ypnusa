@@ -39,7 +39,7 @@ export interface OfficerRecap {
   waitingForYou: Array<{ borrower: string; what: string }>;
   appointmentsToday: Array<{ borrower: string; start: string }>;
   /** Today's picks from Cerebro's lead run (src/lib/lead-agent/run.ts). Empty while that setting is off. */
-  picks: Array<{ borrower: string; reason: string }>;
+  picks: Array<{ borrower: string; reason: string; note: string; actionable: boolean }>;
 }
 
 function firstName(name: string | undefined): string {
@@ -94,7 +94,7 @@ export function buildOfficerRecap(officer: LoanOfficerRecord, now: Date = new Da
       .sort((a, b) => a.start.localeCompare(b.start))
       .map((item) => ({ borrower: leadName.get(item.borrowerLeadId) ?? "A borrower", start: item.start })),
     picks: leadAgentEnabled()
-      ? (todaysLeadRun(db, officer, now)?.picks ?? []).filter((pick) => mineIds.has(pick.leadId)).map((pick) => ({ borrower: leadName.get(pick.leadId) ?? "A borrower", reason: pick.reason }))
+      ? (todaysLeadRun(db, officer, now)?.picks ?? []).filter((pick) => mineIds.has(pick.leadId)).map((pick) => ({ borrower: leadName.get(pick.leadId) ?? "A borrower", reason: pick.reason, note: pick.note, actionable: pick.nextStep !== "none" }))
       : [],
   };
 }
@@ -106,7 +106,8 @@ export function recapIsEmpty(recap: OfficerRecap): boolean {
     !recap.stageChanges.length &&
     !recap.waitingForYou.length &&
     !recap.appointmentsToday.length &&
-    !recap.picks.length
+    // A pick with nothing to do about it never sends the email by itself.
+    !recap.picks.some((pick) => pick.actionable)
   );
 }
 
@@ -118,7 +119,7 @@ export function renderOfficerRecap(recap: OfficerRecap, officer: LoanOfficerReco
   const parts: string[] = [];
   const waiting = recap.waitingForYou.length;
   if (waiting) parts.push(section(`Waiting for you (${waiting})`, list(recap.waitingForYou.slice(0, 10).map((item) => `${item.borrower}: ${item.what}`))));
-  if (recap.picks.length) parts.push(section("Cerebro's picks today", list(recap.picks.map((item) => `${item.borrower}: ${item.reason}`))));
+  if (recap.picks.length) parts.push(section("Cerebro's picks today", list(recap.picks.map((item) => `${item.borrower}: ${item.reason} ${item.note}`))));
   if (recap.appointmentsToday.length) parts.push(section("Today's appointments", list(recap.appointmentsToday.map((item) => `${time(item.start)} with ${item.borrower}`))));
   if (recap.newBorrowers.length) parts.push(section(`New borrowers (${recap.newBorrowers.length})`, list(recap.newBorrowers.slice(0, 10))));
   if (recap.stageChanges.length) parts.push(section("Loan updates", list(recap.stageChanges.slice(0, 10).map((item) => `${item.borrower}: now ${item.stage}`))));

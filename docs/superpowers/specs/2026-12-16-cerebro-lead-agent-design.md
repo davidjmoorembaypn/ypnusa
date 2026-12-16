@@ -256,6 +256,17 @@ Each step is its own pull request, with tests, and changes nothing a borrower re
 - A booked call is a pick with nothing to send. A due milestone never gets a draft from this run.
 - The day-7 snapshot is taken any time from day 7 to day 14 with that day's values, and its date
   and points-table version are stored.
+- Limits found in review, before switching on: at most two lead drafts per borrower, ever; no
+  pick on score alone once a lead is more than 30 days old; a draft nobody approved in seven days
+  is withdrawn, as is one whose borrower has since booked a call, opted out or moved past the
+  early stages; an approved lead draft is checked against the loan stage and the calendar again
+  when it is sent.
+- No draft for a borrower with a call ahead or held in the last two days.
+- "Already in hand" means this officer's own items: waiting or on hold in the last 14 days, or an
+  email approved in the last two days. An old handled request does not block a borrower.
+- The five places go first to borrowers the officer can act on.
+- A draft is written only if it would pass the sender's own checks (NMLS ID, licensed state).
+- The morning email is not sent only to repeat picks there is nothing to do about.
 - The run record holds lead ids and reasons, no name or contact detail, keeps the last 60 runs
   per officer, and loses a borrower's picks when that borrower is erased.
 

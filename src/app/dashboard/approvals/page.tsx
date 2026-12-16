@@ -105,6 +105,7 @@ export default async function DashboardApprovalsPage() {
                       createdLabel={when(item.createdAt)}
                       preferredWindow={item.preferredWindow}
                       needsYou={item.needsYou}
+                      pickReason={item.pickReason}
                       subject={item.subject}
                       body={item.body}
                       cerebroSends={item.cerebroSends}

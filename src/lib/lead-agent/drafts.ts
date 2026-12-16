@@ -78,8 +78,8 @@ const DRAFT_TEXT: Partial<Record<LeadSignalType, { subject: string; lines: strin
     ],
   },
   missed_call: {
-    subject: "Sorry we missed each other",
-    lines: ["I am sorry we did not connect for our call.", "Reply to this email with a time that works for you and I will call you then."],
+    subject: "Finding a time to talk",
+    lines: ["I wanted to make sure we connect.", "Reply to this email with a time that works for you and I will call you then."],
   },
 };
 

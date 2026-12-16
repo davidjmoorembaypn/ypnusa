@@ -130,6 +130,8 @@ export function AssistantChat(props: {
   const [autopilot, setAutopilot] = useState<ChatApiSuccess["autopilot"]>(undefined);
 
   const sessionIdRef = useRef<string | null>(null);
+  /** Counts "New chat" presses, so a saved conversation still loading is dropped instead of restored. */
+  const resetCountRef = useRef(0);
   const hasHydratedRef = useRef(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const inputId = `assistant-chat-input-${mode}`;
@@ -145,6 +147,7 @@ export function AssistantChat(props: {
       /** noop — private browsing / disabled storage just means no resume */
     }
     if (!stored) return;
+    const resetsAtStart = resetCountRef.current;
 
     // Show the earlier conversation after a reload. Failure just means a blank chat.
     const params = new URLSearchParams({ mode, sessionId: stored });
@@ -157,6 +160,8 @@ export function AssistantChat(props: {
         const restored: Bubble[] = body.messages
           .filter((message) => (message.role === "user" || message.role === "assistant") && message.content.trim())
           .map((message) => ({ id: makeId("hi"), role: message.role as BubbleRole, body: message.content.trim() }));
+        // "New chat" was pressed while this loaded: the earlier conversation must not come back.
+        if (resetCountRef.current !== resetsAtStart) return;
         // Only fill an empty chat, so a message sent while this loaded isn't overwritten.
         setMsgs((prev) => (prev.length === 0 ? restored : prev));
       })
@@ -288,6 +293,7 @@ export function AssistantChat(props: {
   /** Forgets the saved conversation on this device and starts an empty one (the transcript stays on the server). */
   function startNewChat() {
     if (busy) return;
+    resetCountRef.current += 1;
     sessionIdRef.current = null;
     try {
       window.localStorage.removeItem(storageKeyFor(mode));

@@ -309,6 +309,47 @@ describe("blank model replies", () => {
     }
   });
 
+  it("keeps asking the next question when the model records details but writes nothing", async () => {
+    const { runAssistantTurn } = await import("./chat-agent");
+    const { setAiProviderForTests } = await import("./provider");
+    const captures = [{ leadType: "buyer" }, { zip: "93291" }, { name: "Ana Ruiz" }, { phone: "5595550100" }];
+    let turn = 0;
+    let calledThisTurn = false;
+    setAiProviderForTests({
+      name: "fake",
+      async generate() {
+        if (calledThisTurn) return { text: "", toolCalls: [], stopReason: "end_turn" };
+        calledThisTurn = true;
+        return { text: "", toolCalls: [{ toolName: "capture_lead_qualification", input: captures[turn] }], stopReason: "tool_use" };
+      },
+    });
+    try {
+      const replies: string[] = [];
+      let sessionId: string | undefined;
+      for (; turn < captures.length; turn++) {
+        calledThisTurn = false;
+        const result = await runAssistantTurn({ mode: "public_site", sessionId, userMessage: `answer ${turn}` });
+        sessionId = result.sessionId;
+        replies.push(result.reply);
+      }
+      assert.match(replies[0], /ZIP code/);
+      assert.match(replies[1], /name/);
+      assert.match(replies[2], /email or phone/);
+      assert.match(replies[3], /contact you/);
+    } finally {
+      setAiProviderForTests(undefined);
+    }
+  });
+
+  it("sends the dashboard's ask-again line once, then the support line", async () => {
+    const { fallbackReply } = await import("./chat-agent");
+    const at = new Date().toISOString();
+    const first = fallbackReply(session({ mode: "mlo_dashboard" }));
+    const second = fallbackReply(session({ mode: "mlo_dashboard", messages: [{ id: "m1", role: "assistant", content: first, createdAt: at }] }));
+    assert.match(first, /ask it again/);
+    assert.match(second, /support@ypnus\.com/);
+  });
+
   it("starts over on the backup lines once the model answers again", async () => {
     const { fallbackReply } = await import("./chat-agent");
     const at = new Date().toISOString();

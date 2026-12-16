@@ -827,14 +827,14 @@ const BACKUP_LINES: ReadonlySet<string> = new Set([
   STUCK_LINE,
 ]);
 
-/** How many of the chat's latest Cerebro replies, in a row, were backup lines rather than the model's own words. */
-export function backupLineStreak(session: ChatSessionRecord): number {
-  let streak = 0;
+/** The chat's latest Cerebro replies that were, in a row, backup lines rather than the model's own words. */
+export function backupLineStreak(session: ChatSessionRecord): string[] {
+  const streak: string[] = [];
   for (let i = session.messages.length - 1; i >= 0; i--) {
     const message = session.messages[i];
     if (message.role !== "assistant") continue;
     if (!BACKUP_LINES.has(message.content)) break;
-    streak++;
+    streak.push(message.content);
   }
   return streak;
 }
@@ -858,17 +858,18 @@ function intakeQuestion(session: ChatSessionRecord): string {
  * Used only when the model returned no text at all. Instead of a dead-end "one moment", asks for
  * the next missing piece of a borrower's details (or offers help), so the chat keeps moving.
  *
- * The question depends only on what the chat has captured, so while the model keeps returning
- * nothing it would be the same sentence every turn, whatever the visitor answers (a visitor was
- * stuck on "Are you a loan officer..." this way). So a backup line is never sent twice running:
- * the second blank answer asks the visitor to rephrase, and from the third on Cerebro says it is
- * having trouble and gives the support address.
+ * The question depends only on what the chat has captured. A model that records details but
+ * writes nothing still moves the chat on: each turn gets the next question. But when nothing is
+ * being captured, it would be the same sentence every turn, whatever the visitor answers (a
+ * visitor was stuck on "Are you a loan officer..." this way). So a line already sent in the
+ * current run of backup lines is not sent again: Cerebro asks the visitor to rephrase instead,
+ * and after that says it is having trouble and gives the support address.
  */
 export function fallbackReply(session: ChatSessionRecord): string {
-  const streak = backupLineStreak(session);
-  if (streak >= 2) return STUCK_LINE;
-  if (!CUSTOMER_FACING_MODES.includes(session.mode)) return ASK_AGAIN_LINE;
-  return streak === 1 ? ASK_AGAIN_LINE : intakeQuestion(session);
+  const sent = new Set(backupLineStreak(session));
+  const next = CUSTOMER_FACING_MODES.includes(session.mode) ? intakeQuestion(session) : ASK_AGAIN_LINE;
+  if (!sent.has(next)) return next;
+  return sent.has(ASK_AGAIN_LINE) ? STUCK_LINE : ASK_AGAIN_LINE;
 }
 
 function inferLoanProgram(leadType: ChatCapturedFields["leadType"]): LoanProgram {
@@ -1267,7 +1268,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
     if (!text.trim()) {
       // Diagnostics only (no message text): a blank answer is replaced by a backup line below.
       console.warn(
-        `[chat-agent] blank model reply provider=${provider.name} mode=${session.mode} backupStreak=${backupLineStreak(session)} ` +
+        `[chat-agent] blank model reply provider=${provider.name} mode=${session.mode} backupStreak=${backupLineStreak(session).length} ` +
           `history=${history.length} tools=${actionCalls.map((call) => call.toolName).join(",") || "none"}`,
       );
     }

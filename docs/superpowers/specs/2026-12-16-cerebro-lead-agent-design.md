@@ -1,6 +1,6 @@
 # Cerebro lead agent: design
 
-Date: 2026-12-16. Status: approved by the owner on 2026-12-16. Step 1 of the build order is built; steps 2 to 4 are not.
+Date: 2026-12-16. Status: approved by the owner on 2026-12-16. Steps 1 and 2 of the build order are built; steps 3 and 4 are not.
 
 ## Intent
 
@@ -244,6 +244,20 @@ Each step is its own pull request, with tests, and changes nothing a borrower re
 - Where the run record and the saved weights live in the data store.
 - How the held-back comparison is measured, as long as the learned score is adopted only when it
   orders leads better.
+
+## Decisions made while building step 2
+
+- A pick needs a fresh event, or a warm or hot readiness score with no contact recorded in the
+  last seven days. A cold borrower with no event is never picked.
+- "Fresh" means the event is at most three days old; a loan milestone stays on the list for seven.
+- No second lead draft for the same borrower within seven days, whatever happened to the first,
+  so a dismissed draft is not written again the next morning.
+- The five-a-day cap counts every lead draft queued for the officer that day, across runs.
+- A booked call is a pick with nothing to send. A due milestone never gets a draft from this run.
+- The day-7 snapshot is taken any time from day 7 to day 14 with that day's values, and its date
+  and points-table version are stored.
+- The run record holds lead ids and reasons, no name or contact detail, keeps the last 60 runs
+  per officer, and loses a borrower's picks when that borrower is erased.
 
 ## Open after this ships
 

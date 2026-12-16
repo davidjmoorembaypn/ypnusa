@@ -284,3 +284,64 @@ describe("fallbackReply", () => {
     assert.equal(result.captureCalls.length, 1);
   });
 });
+
+describe("blank model replies", () => {
+  const blank = { name: "fake", async generate() { return { text: "", toolCalls: [], stopReason: "end_turn" }; } };
+
+  it("never sends the same backup line twice in a row, and stops asking after two", async () => {
+    const { runAssistantTurn } = await import("./chat-agent");
+    const { setAiProviderForTests } = await import("./provider");
+    setAiProviderForTests(blank);
+    try {
+      const first = await runAssistantTurn({ mode: "public_site", userMessage: "hi" });
+      const second = await runAssistantTurn({ mode: "public_site", sessionId: first.sessionId, userMessage: "I'm a loan officer" });
+      const third = await runAssistantTurn({ mode: "public_site", sessionId: first.sessionId, userMessage: "a loan officer!" });
+      const fourth = await runAssistantTurn({ mode: "public_site", sessionId: first.sessionId, userMessage: "hello?" });
+      assert.match(first.reply, /Are you a loan officer/);
+      assert.notEqual(second.reply, first.reply);
+      assert.notEqual(third.reply, second.reply);
+      assert.doesNotMatch(second.reply, /Are you a loan officer/);
+      assert.doesNotMatch(third.reply, /Are you a loan officer/);
+      assert.match(third.reply, /support@ypnus\.com/);
+      assert.equal(fourth.reply, third.reply);
+    } finally {
+      setAiProviderForTests(undefined);
+    }
+  });
+
+  it("starts over on the backup lines once the model answers again", async () => {
+    const { fallbackReply } = await import("./chat-agent");
+    const at = new Date().toISOString();
+    const first = fallbackReply(session());
+    const messages = [
+      { id: "m1", role: "assistant" as const, content: first, createdAt: at },
+      { id: "m2", role: "user" as const, content: "a loan officer", createdAt: at },
+      { id: "m3", role: "assistant" as const, content: "Welcome! Which ZIP code do you serve?", createdAt: at },
+      { id: "m4", role: "user" as const, content: "93720", createdAt: at },
+    ];
+    assert.equal(fallbackReply(session({ messages })), first);
+  });
+
+  it("does not ask a known loan officer whether they are a loan officer", async () => {
+    const { fallbackReply } = await import("./chat-agent");
+    assert.doesNotMatch(fallbackReply(session({ audience: "officer" })), /Are you a loan officer/);
+  });
+
+  it("keeps the tools declared, switched off, on the answer after the last tool round", async () => {
+    const { runWithTools } = await import("./chat-agent");
+    const tools = toolsForMode("public_site");
+    const calls: Array<{ toolChoice?: string; tools: number }> = [];
+    const provider: Parameters<typeof runWithTools>[0] = {
+      name: "fake",
+      async generate(request) {
+        calls.push({ toolChoice: request.toolChoice, tools: request.tools?.length ?? 0 });
+        return request.toolChoice === "none"
+          ? { text: "Here is what I found.", toolCalls: [], stopReason: "end_turn" }
+          : { text: "", toolCalls: [{ toolName: "mortgage_guide", input: { question: "What is PMI?" } }], stopReason: "tool_use" };
+      },
+    };
+    const result = await runWithTools(provider, "sys", [{ role: "user", content: "what is PMI?" }], tools, session(), () => {});
+    assert.equal(result.text, "Here is what I found.");
+    assert.deepEqual(calls.at(-1), { toolChoice: "none", tools: tools.length });
+  });
+});

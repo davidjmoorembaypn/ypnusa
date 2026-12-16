@@ -550,7 +550,15 @@ export async function runWithTools(
   if (remaining() < MIN_ROUND_MS) {
     return { text: lastText || OUT_OF_TIME_REPLY, captureCalls, actionCalls: allActionCalls };
   }
-  const final = await provider.generate({ system, messages, timeoutMs: Math.min(MAX_CALL_MS, remaining()) });
+  // Tools stay declared and switched off: Gemini returns an empty answer when a tool it wants is missing.
+  const final = await provider.generate({
+    system,
+    messages,
+    tools: availableTools,
+    toolChoice: "none",
+    timeoutMs: Math.min(MAX_CALL_MS, remaining()),
+    ...(options.maxTokens ? { maxTokens: options.maxTokens } : {}),
+  });
   return { text: final.text, captureCalls, actionCalls: allActionCalls };
 }
 
@@ -796,24 +804,71 @@ function rerouteLinkedLead(session: ChatSessionRecord): void {
   queueLeadForOfficer(route.officer.id, leadId);
 }
 
+const AUDIENCE_QUESTION = "Happy to help. Are you a loan officer, or are you buying, selling or refinancing a home?";
+const OPEN_QUESTION = "Thanks. What can I help you with today?";
+const ZIP_QUESTION = "Thanks! What's the ZIP code of the home, or the area you're looking in?";
+const NAME_QUESTION = "Got it. What's your name?";
+const CONTACT_QUESTION = "Thanks. What's the best email or phone number to reach you?";
+const CONSENT_QUESTION = "May a local loan officer contact you by phone, text or email about this? You can say no.";
+const ALL_SET_LINE = "Thanks, you're all set. A local loan officer will reach out. Is there anything else I can help with?";
+const ASK_AGAIN_LINE = "Sorry, that one didn't come through on my end. Could you ask it again, maybe in different words?";
+/** Third blank answer in a row: stop asking and point to a person, so nobody is kept going in circles. */
+const STUCK_LINE =
+  "I'm having trouble answering in this chat right now, and I don't want to keep you going in circles. Your messages are saved. Please email support@ypnus.com and a person will pick it up.";
+const BACKUP_LINES: ReadonlySet<string> = new Set([
+  AUDIENCE_QUESTION,
+  OPEN_QUESTION,
+  ZIP_QUESTION,
+  NAME_QUESTION,
+  CONTACT_QUESTION,
+  CONSENT_QUESTION,
+  ALL_SET_LINE,
+  ASK_AGAIN_LINE,
+  STUCK_LINE,
+]);
+
+/** How many of the chat's latest Cerebro replies, in a row, were backup lines rather than the model's own words. */
+export function backupLineStreak(session: ChatSessionRecord): number {
+  let streak = 0;
+  for (let i = session.messages.length - 1; i >= 0; i--) {
+    const message = session.messages[i];
+    if (message.role !== "assistant") continue;
+    if (!BACKUP_LINES.has(message.content)) break;
+    streak++;
+  }
+  return streak;
+}
+
+/** The next missing piece of a borrower's details, or an offer of help. */
+function intakeQuestion(session: ChatSessionRecord): string {
+  const f = session.capturedFields;
+  if (!f.leadType) {
+    // A chat already known to be a loan officer's is never asked who they are again.
+    return session.audience === "officer" ? OPEN_QUESTION : AUDIENCE_QUESTION;
+  }
+  if (f.leadType === "other") return OPEN_QUESTION;
+  if (!f.zip) return ZIP_QUESTION;
+  if (!f.name) return NAME_QUESTION;
+  if (!f.email && !f.phone) return CONTACT_QUESTION;
+  if (f.consent !== true) return CONSENT_QUESTION;
+  return ALL_SET_LINE;
+}
+
 /**
  * Used only when the model returned no text at all. Instead of a dead-end "one moment", asks for
  * the next missing piece of a borrower's details (or offers help), so the chat keeps moving.
+ *
+ * The question depends only on what the chat has captured, so while the model keeps returning
+ * nothing it would be the same sentence every turn, whatever the visitor answers (a visitor was
+ * stuck on "Are you a loan officer..." this way). So a backup line is never sent twice running:
+ * the second blank answer asks the visitor to rephrase, and from the third on Cerebro says it is
+ * having trouble and gives the support address.
  */
 export function fallbackReply(session: ChatSessionRecord): string {
-  if (!CUSTOMER_FACING_MODES.includes(session.mode)) return "Sorry, that one didn't come through on my end. Could you ask it again, maybe in different words?";
-  const f = session.capturedFields;
-  if (!f.leadType) {
-    return "Happy to help. Are you a loan officer, or are you buying, selling or refinancing a home?";
-  }
-  if (f.leadType === "other") return "Thanks. What can I help you with today?";
-  if (!f.zip) return "Thanks! What's the ZIP code of the home, or the area you're looking in?";
-  if (!f.name) return "Got it. What's your name?";
-  if (!f.email && !f.phone) return "Thanks. What's the best email or phone number to reach you?";
-  if (f.consent !== true) {
-    return "May a local loan officer contact you by phone, text or email about this? You can say no.";
-  }
-  return "Thanks, you're all set. A local loan officer will reach out. Is there anything else I can help with?";
+  const streak = backupLineStreak(session);
+  if (streak >= 2) return STUCK_LINE;
+  if (!CUSTOMER_FACING_MODES.includes(session.mode)) return ASK_AGAIN_LINE;
+  return streak === 1 ? ASK_AGAIN_LINE : intakeQuestion(session);
 }
 
 function inferLoanProgram(leadType: ChatCapturedFields["leadType"]): LoanProgram {
@@ -1209,6 +1264,13 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       input.mode === "public_site" ? { maxTokens: 4096 } : input.mode === "mlo_dashboard" ? { thinking: "deep" } : {},
     );
 
+    if (!text.trim()) {
+      // Diagnostics only (no message text): a blank answer is replaced by a backup line below.
+      console.warn(
+        `[chat-agent] blank model reply provider=${provider.name} mode=${session.mode} backupStreak=${backupLineStreak(session)} ` +
+          `history=${history.length} tools=${actionCalls.map((call) => call.toolName).join(",") || "none"}`,
+      );
+    }
     reply = preparation && (!text.trim() || text === OUT_OF_TIME_REPLY) ? preparation : text.trim() || fallbackReply(session);
     if (actionCalls.some((call) => call.toolName === "request_human_handoff")) {
       handoffPhone = resolveHandoffPhone();

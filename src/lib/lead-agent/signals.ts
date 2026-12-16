@@ -1,6 +1,6 @@
 import { dueMilestone } from "../past-client-checkins";
 import { isTestLead } from "../test-leads";
-import { hasBookedCall, type LeadContext } from "./context";
+import type { LeadContext } from "./context";
 
 /**
  * Signals: things that happened to one lead, worked out from records the platform already holds.
@@ -120,28 +120,37 @@ export function signalsForLead(ctx: LeadContext, now: Date): LeadSignal[] {
   const prequalAt = ms(lead.prequalRequest?.requestedAt);
   if (isFresh(prequalAt, nowMs)) add("asked_for_prequal", prequalAt);
 
-  for (const appointment of ctx.appointments) {
-    if (appointment.status === "cancelled") continue;
-    const start = ms(appointment.start);
-    if (start === undefined) continue;
-    const createdAt = ms(appointment.createdAt);
-    if (start > nowMs && isFresh(createdAt, nowMs)) add("booked", createdAt);
-    const sinceStart = nowMs - start;
-    const noContactSince = contactAt === undefined || contactAt <= start;
-    if (stage === "new_lead" && sinceStart > DAY_MS && sinceStart <= MISSED_CALL_MAX_DAYS * DAY_MS && noContactSince) {
-      add("missed_call", start);
-    }
-  }
+  // Calls: at most one "booked" and one "missed_call" per lead, each for the latest call of its
+  // kind. A call still ahead means the borrower rebooked, so an older missed call is not raised.
+  const calls = ctx.appointments
+    .filter((item) => item.status !== "cancelled")
+    .map((item) => ({ start: ms(item.start), createdAt: ms(item.createdAt) }))
+    .filter((item): item is { start: number; createdAt: number | undefined } => item.start !== undefined);
+  const callAhead = calls.some((item) => item.start > nowMs);
+  const bookedAt = calls
+    .filter((item) => item.start > nowMs && isFresh(item.createdAt, nowMs))
+    .map((item) => item.createdAt as number)
+    .sort((x, y) => y - x)[0];
+  if (bookedAt !== undefined) add("booked", bookedAt);
+  const missedAt = calls
+    .filter((item) => {
+      const sinceStart = nowMs - item.start;
+      const noContactSince = contactAt === undefined || contactAt <= item.start;
+      return sinceStart > DAY_MS && sinceStart <= MISSED_CALL_MAX_DAYS * DAY_MS && noContactSince;
+    })
+    .map((item) => item.start)
+    .sort((x, y) => y - x)[0];
+  if (stage === "new_lead" && !callAhead && missedAt !== undefined) add("missed_call", missedAt);
 
-  // gone_quiet: nothing from the borrower for a week (or since the lead came in), no call still
-  // ahead or just missed to explain it, and no contact recorded this week.
+  // gone_quiet: nothing from the borrower for a week (or since the lead came in), no call ahead,
+  // just held or just missed to explain it, and no contact recorded this week.
   const createdAt = ms(lead.createdAt);
-  if (createdAt !== undefined && !signals.some((signal) => signal.type === "missed_call" || signal.type === "booked")) {
+  const callJustPassed = calls.some((item) => item.start <= nowMs && nowMs - item.start <= DAY_MS);
+  if (createdAt !== undefined && !callAhead && !callJustPassed && !signals.some((signal) => signal.type === "missed_call")) {
     const lastActivity = Math.max(createdAt, lastBorrowerMessage ?? createdAt);
     const quietFor = nowMs - lastActivity;
     const contactedThisWeek = contactAt !== undefined && nowMs - contactAt < QUIET_DAYS * DAY_MS;
-    const callAhead = hasBookedCall(ctx) && ctx.appointments.some((item) => item.status !== "cancelled" && (ms(item.start) ?? 0) > nowMs);
-    if (quietFor >= QUIET_DAYS * DAY_MS && quietFor <= QUIET_MAX_DAYS * DAY_MS && !contactedThisWeek && !callAhead) {
+    if (quietFor >= QUIET_DAYS * DAY_MS && quietFor <= QUIET_MAX_DAYS * DAY_MS && !contactedThisWeek) {
       add("gone_quiet", lastActivity + QUIET_DAYS * DAY_MS);
     }
   }

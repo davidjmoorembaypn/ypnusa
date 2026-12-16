@@ -274,3 +274,36 @@ export function todaysLeadRun(db: Pick<DbShape, "leadAgentRuns">, officer: LoanO
   const today = localDay(now, officerTimeZone(officer));
   return db.leadAgentRuns.filter((item) => item.officerId === officer.id && item.ranOn === today).at(-1);
 }
+
+export interface LeadRunView {
+  id: string;
+  createdAt: string;
+  /** One line for the list, e.g. "3 picks, 2 drafts for your approval, from 14 borrowers (rule-based score)". */
+  summary: string;
+  picks: Array<{ borrower: string; reason: string; note: string }>;
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/**
+ * An officer's own lead runs for the Activity page, newest first, with first names only.
+ * Empty while the setting is off.
+ */
+export function leadRunsViewFor(db: Pick<DbShape, "leadAgentRuns" | "borrowerLeads">, officer: Pick<LoanOfficerRecord, "id">, limit: number): LeadRunView[] {
+  if (!leadAgentEnabled()) return [];
+  const firstName = new Map(db.borrowerLeads.filter((lead) => lead.assignedLoId === officer.id).map((lead) => [lead.id, lead.answers?.name?.trim().split(/\s+/)[0] || "A borrower"]));
+  return db.leadAgentRuns
+    .filter((item) => item.officerId === officer.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit)
+    .map((item) => ({
+      id: item.id,
+      createdAt: item.createdAt,
+      summary: [
+        plural(item.picks.length, "pick"),
+        item.draftsQueued ? `${plural(item.draftsQueued, "draft")} for your approval` : "no new drafts",
+        `from ${plural(item.leadsLooked, "borrower")} (${item.scoreKind === "learned" ? "learned score" : "rule-based score"})`,
+      ].join(", "),
+      picks: item.picks.map((pick) => ({ borrower: firstName.get(pick.leadId) ?? "A borrower", reason: pick.reason, note: pick.note })),
+    }));
+}

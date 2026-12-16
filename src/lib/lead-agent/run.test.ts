@@ -10,7 +10,7 @@ process.env.LOANPILOT_DATA_DIR = dataDir;
 import { decideDispatch } from "../cerebro-dispatch";
 import { readDb, writeDb } from "../db";
 import type { BorrowerLeadRecord, CerebroQueuedActionRecord, LoanOfficerRecord, RevenueSubscriptionRecord } from "../types";
-import { leadAgentEnabled, MAX_DRAFTS_PER_DAY, planLeadRun, runDueLeadRuns, runLeadAgentForOfficer } from "./run";
+import { leadAgentEnabled, leadRunsViewFor, MAX_DRAFTS_PER_DAY, planLeadRun, runDueLeadRuns, runLeadAgentForOfficer } from "./run";
 import { actionRecord, appointmentRecord, chatRecord, crmRecord, DAY_MS, daysAgo, leadRecord, message } from "./test-fixtures";
 
 // 8:00 AM Pacific on 16 Dec 2026, inside the morning window.
@@ -291,5 +291,40 @@ describe("the daily lead run", () => {
     const withBoth = run("chat")!.picks[0].score;
     seed({ leads: [hotLead("a")] });
     assert.ok(withBoth > run("chat")!.picks[0].score);
+  });
+});
+
+describe("lead runs on the Activity page", () => {
+  beforeEach(() => {
+    process.env.CEREBRO_LEAD_AGENT_ENABLED = "true";
+    seed({ leads: [hotLead("a", {}, { name: "Zelda Quartermain" }), hotLead("gone")] });
+  });
+  after(() => {
+    delete process.env.CEREBRO_LEAD_AGENT_ENABLED;
+  });
+
+  it("lists runs newest first with first names, reasons and next steps", () => {
+    run("chat");
+    run("chat", new Date(NOW.getTime() + 60_000));
+    writeDb((db) => {
+      db.borrowerLeads = db.borrowerLeads.filter((lead) => lead.id !== "gone");
+    });
+    const view = leadRunsViewFor(readDb(), officer(), 20);
+    assert.equal(view.length, 2);
+    assert.ok(view[0].createdAt > view[1].createdAt);
+    assert.equal(view[1].summary, "2 picks, 2 drafts for your approval, from 2 borrowers (rule-based score)");
+    assert.equal(view[0].summary, "2 picks, no new drafts, from 2 borrowers (rule-based score)");
+    const zelda = view[1].picks.find((pick) => pick.borrower === "Zelda")!;
+    assert.match(zelda.reason, /^Asked for a prequalification/);
+    assert.equal(zelda.note, "An email draft is waiting for your approval.");
+    assert.ok(view[1].picks.some((pick) => pick.borrower === "A borrower"));
+    assert.ok(!JSON.stringify(view).includes("Quartermain"));
+  });
+
+  it("shows nothing while the setting is off, and nothing from another officer", () => {
+    run("chat");
+    assert.deepEqual(leadRunsViewFor(readDb(), officer({ id: "lo_other" }), 20), []);
+    delete process.env.CEREBRO_LEAD_AGENT_ENABLED;
+    assert.deepEqual(leadRunsViewFor(readDb(), officer(), 20), []);
   });
 });

@@ -101,6 +101,27 @@ describe("signalsForLead", () => {
     assert.ok(!types({ lead: oldLead(4), crm: crmRecord("a"), appointments: [longAgo] }).includes("missed_call"));
   });
 
+  it("gives one booked and one missed_call however many calls there are", () => {
+    const twoAhead = [appointmentRecord("a"), appointmentRecord("a", { id: "second", createdAt: daysAgo(0.5) })];
+    const booked = signalsForLead(ctxOf({ appointments: twoAhead }), NOW);
+    assert.deepEqual(booked.map((signal) => signal.type), ["booked"]);
+    assert.equal(booked[0].occurredAt, daysAgo(0.5));
+    const twoPast = [pastCall({ start: daysAgo(6), end: daysAgo(6) }), pastCall({ id: "later" })];
+    const missed = signalsForLead(ctxOf({ lead: oldLead(4), crm: crmRecord("a"), appointments: twoPast }), NOW);
+    assert.deepEqual(missed.map((signal) => signal.type), ["missed_call"]);
+    assert.equal(missed[0].occurredAt, daysAgo(3));
+  });
+
+  it("drops missed_call once the borrower has a new call ahead", () => {
+    const rebooked = [pastCall(), appointmentRecord("a", { id: "rebook" })];
+    assert.deepEqual(types({ lead: oldLead(4), crm: crmRecord("a"), appointments: rebooked }), ["booked"]);
+  });
+
+  it("does not call a lead quiet in the day after a call's time", () => {
+    const justHeld = pastCall({ start: daysAgo(0.5), end: daysAgo(0.5) });
+    assert.deepEqual(types({ lead: oldLead(10), appointments: [justHeld] }), []);
+  });
+
   it("gone_quiet: seven days with nothing from the borrower and no contact recorded", () => {
     const chat = chatRecord("a", [message("user", daysAgo(9)), message("assistant", daysAgo(9))]);
     const signals = signalsForLead(ctxOf({ lead: oldLead(10), crm: crmRecord("a", { status: "contacted" }), chat }), NOW);

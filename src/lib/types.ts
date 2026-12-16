@@ -754,7 +754,7 @@ export interface CerebroQueuedActionRecord {
   updatedAt: string;
   loId: string;
   borrowerLeadId: string;
-  kind: "callback_request" | "follow_up_draft" | "nudge_draft" | "rate_alert_draft" | "prequal_request" | "prequal_letter_draft" | "review_request_draft" | "past_client_checkin_draft" | "social_post_draft" | "marketing_email_draft";
+  kind: "callback_request" | "follow_up_draft" | "nudge_draft" | "rate_alert_draft" | "prequal_request" | "prequal_letter_draft" | "review_request_draft" | "past_client_checkin_draft" | "lead_pick_draft" | "social_post_draft" | "marketing_email_draft";
   /** sent: Cerebro emailed it. held: waiting on something (see holdReason), retried later. */
   status: "awaiting_approval" | "approved" | "dismissed" | "sent" | "held";
   sentAt?: string;
@@ -786,6 +786,45 @@ export interface CerebroQueuedActionRecord {
   source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change";
   /** On a past-client check-in: which one ("6mo", "1yr"...), so each is drafted once. */
   checkInMilestone?: string;
+  /** On a lead pick (lead_pick_draft): why Cerebro picked this borrower, shown above the draft. */
+  pickReason?: string;
+}
+
+/** One borrower Cerebro picked for an officer to contact, with the reason. Holds no name or contact detail. */
+export interface LeadAgentPick {
+  leadId: string;
+  /** Readiness score, 0 to 100, at the time of the run. */
+  score: number;
+  band: "hot" | "warm" | "nurture";
+  /** The event that put the borrower on the list, when there was one. */
+  signal?: "returned" | "asked_for_rates" | "asked_for_prequal" | "booked" | "missed_call" | "gone_quiet" | "loan_milestone";
+  /** Plain words for the officer: what happened and the score, e.g. "Asked for a prequalification 1 day ago. Readiness 70 (rule-based score)." */
+  reason: string;
+  /** draft: an email is waiting for approval. call: nothing to send, call them. none: nothing for the officer to do now. */
+  nextStep: "draft" | "call" | "none";
+  /** What to do next, in plain words. */
+  note: string;
+  /** The queue item this pick points at: its own draft, or a past-client check-in. */
+  actionId?: string;
+}
+
+/**
+ * One run of Cerebro's lead agent for one loan officer (src/lib/lead-agent/run.ts): up to five
+ * borrowers worth contacting today. Shown on /dashboard/activity and in the morning email.
+ */
+export interface LeadAgentRunRecord {
+  id: string;
+  officerId: string;
+  /** The officer's local day (YYYY-MM-DD). The daily run happens once per day. */
+  ranOn: string;
+  createdAt: string;
+  /** daily: the morning run. chat: the officer asked Cerebro to run it now. */
+  trigger: "daily" | "chat";
+  /** Which kind of readiness score ranked the leads, so it is never called machine learning while it is fixed points. */
+  scoreKind: "rule_based" | "learned";
+  leadsLooked: number;
+  picks: LeadAgentPick[];
+  draftsQueued: number;
 }
 
 /**
@@ -1103,6 +1142,7 @@ export interface DbShape {
   starterKits: StarterKitRecord[];
   officerProspects: OfficerProspectRecord[];
   cerebroActions: CerebroQueuedActionRecord[];
+  leadAgentRuns: LeadAgentRunRecord[];
   siteOverrides: SiteOverrideRecord[];
   siteOptimizer: SiteOptimizerState;
   mloDrip: MloDripState;

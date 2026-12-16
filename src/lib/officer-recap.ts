@@ -3,8 +3,10 @@ import { needsOfficer } from "./cerebro-queue";
 import { HOUSE_OFFICER_ID, houseOfficerRecord, isDemoOfficer } from "./crm";
 import { listCerebroActions, readDb, writeDb } from "./db";
 import { escapeHtml, sendEmail } from "./email";
+import { leadAgentEnabled, runDueLeadRuns, todaysLeadRun } from "./lead-agent/run";
 import { getPublicBusinessProfile } from "./local-seo";
 import { LOAN_STAGE_LABEL, loanStageOf } from "./loan-stage";
+import { localDay, localHour } from "./officer-local-time";
 import { MARKETING_SITE_URL } from "./site";
 import { isSelfLead, isTestLead } from "./test-leads";
 import type { LoanOfficerRecord } from "./types";
@@ -36,6 +38,8 @@ export interface OfficerRecap {
   stageChanges: Array<{ borrower: string; stage: string }>;
   waitingForYou: Array<{ borrower: string; what: string }>;
   appointmentsToday: Array<{ borrower: string; start: string }>;
+  /** Today's picks from Cerebro's lead run (src/lib/lead-agent/run.ts). Empty while that setting is off. */
+  picks: Array<{ borrower: string; reason: string }>;
 }
 
 function firstName(name: string | undefined): string {
@@ -51,17 +55,10 @@ const WAITING_LABEL: Record<string, string> = {
   prequal_letter_draft: "prequal letter to review",
   review_request_draft: "review request to approve",
   past_client_checkin_draft: "past client check-in to approve",
+  lead_pick_draft: "Cerebro's pick: email to approve",
   social_post_draft: "weekly social post to review",
   marketing_email_draft: "weekly email to review",
 };
-
-function localDay(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-}
-
-function localHour(date: Date, timeZone: string): number {
-  return Number(new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(date));
-}
 
 export function buildOfficerRecap(officer: LoanOfficerRecord, now: Date = new Date()): OfficerRecap {
   const db = readDb();
@@ -96,6 +93,9 @@ export function buildOfficerRecap(officer: LoanOfficerRecord, now: Date = new Da
       .filter((item) => item.loId === officer.id && mineIds.has(item.borrowerLeadId) && item.status !== "cancelled" && localDay(new Date(item.start), timeZone) === today)
       .sort((a, b) => a.start.localeCompare(b.start))
       .map((item) => ({ borrower: leadName.get(item.borrowerLeadId) ?? "A borrower", start: item.start })),
+    picks: leadAgentEnabled()
+      ? (todaysLeadRun(db, officer, now)?.picks ?? []).filter((pick) => mineIds.has(pick.leadId)).map((pick) => ({ borrower: leadName.get(pick.leadId) ?? "A borrower", reason: pick.reason }))
+      : [],
   };
 }
 
@@ -105,7 +105,8 @@ export function recapIsEmpty(recap: OfficerRecap): boolean {
     !recap.cerebroEmailsSent &&
     !recap.stageChanges.length &&
     !recap.waitingForYou.length &&
-    !recap.appointmentsToday.length
+    !recap.appointmentsToday.length &&
+    !recap.picks.length
   );
 }
 
@@ -117,6 +118,7 @@ export function renderOfficerRecap(recap: OfficerRecap, officer: LoanOfficerReco
   const parts: string[] = [];
   const waiting = recap.waitingForYou.length;
   if (waiting) parts.push(section(`Waiting for you (${waiting})`, list(recap.waitingForYou.slice(0, 10).map((item) => `${item.borrower}: ${item.what}`))));
+  if (recap.picks.length) parts.push(section("Cerebro's picks today", list(recap.picks.map((item) => `${item.borrower}: ${item.reason}`))));
   if (recap.appointmentsToday.length) parts.push(section("Today's appointments", list(recap.appointmentsToday.map((item) => `${time(item.start)} with ${item.borrower}`))));
   if (recap.newBorrowers.length) parts.push(section(`New borrowers (${recap.newBorrowers.length})`, list(recap.newBorrowers.slice(0, 10))));
   if (recap.stageChanges.length) parts.push(section("Loan updates", list(recap.stageChanges.slice(0, 10).map((item) => `${item.borrower}: now ${item.stage}`))));
@@ -150,7 +152,16 @@ function recapOfficers(): LoanOfficerRecord[] {
  * Sends each officer's morning catch-up once, at or after 7 AM their time, on days with something
  * in it. Recorded only when the mail provider accepted it. Returns how many went out.
  */
-export async function sendDueOfficerRecaps(now: Date = new Date(), send: typeof sendEmail = sendEmail): Promise<number> {
+export async function sendDueOfficerRecaps(now: Date = new Date(), send: typeof sendEmail = sendEmail, runLeads: (now: Date) => number = runDueLeadRuns): Promise<number> {
+  // Cerebro's lead run comes first, from this one place, because both timers that send catch-ups
+  // call this function: an officer's email never goes out before their picks for the day are
+  // made. It covers officers who turned the email off too. Off unless its own setting is on, and
+  // a failure there never stops the catch-ups.
+  try {
+    runLeads(now);
+  } catch (error) {
+    console.error("[officer-recap] lead run failed", error instanceof Error ? error.message : error);
+  }
   let sent = 0;
   for (const officer of recapOfficers()) {
     try {

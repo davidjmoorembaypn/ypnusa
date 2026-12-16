@@ -21,6 +21,7 @@ export const QUEUE_KIND_LABEL: Record<CerebroQueuedActionRecord["kind"], string>
   prequal_letter_draft: "Prequalification letter",
   review_request_draft: "Review request",
   past_client_checkin_draft: "Past client check-in",
+  lead_pick_draft: "Cerebro's pick",
   social_post_draft: "Weekly social post",
   marketing_email_draft: "Weekly email to past prospects",
 };

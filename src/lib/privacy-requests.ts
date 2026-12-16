@@ -218,6 +218,10 @@ export function erasePrivacyData(input: PrivacyLookup): PrivacyEraseResult {
       }
       (db as unknown as Record<string, unknown[]>)[name] = keep;
     }
+    // Cerebro's lead runs (src/lib/lead-agent/run.ts) hold no name or contact detail, only the
+    // lead id and the reason it was picked. Those go with the borrower.
+    const erased = new Set(match.leadIds);
+    for (const run of db.leadAgentRuns) run.picks = run.picks.filter((pick) => !erased.has(pick.leadId));
   });
 
   const total = PRIVACY_COLLECTIONS.reduce((sum, name) => sum + removed[name], 0);

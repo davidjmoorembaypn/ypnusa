@@ -814,7 +814,7 @@ const ALL_SET_LINE = "Thanks, you're all set. A local loan officer will reach ou
 const ASK_AGAIN_LINE = "Sorry, that one didn't come through on my end. Could you ask it again, maybe in different words?";
 /** Third blank answer in a row: stop asking and point to a person, so nobody is kept going in circles. */
 const STUCK_LINE =
-  "I'm having trouble answering in this chat right now, and I don't want to keep you going in circles. Your messages are saved. Please email support@ypnus.com and a person will pick it up.";
+  "I'm having trouble answering in this chat right now, and I don't want to keep you going in circles. Please email support@ypnus.com and a person will help.";
 const BACKUP_LINES: ReadonlySet<string> = new Set([
   AUDIENCE_QUESTION,
   OPEN_QUESTION,

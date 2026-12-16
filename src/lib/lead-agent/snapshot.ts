@@ -1,7 +1,8 @@
 import { isDemoOfficer } from "../crm";
-import { writeDb } from "../db";
+import { readDb, writeDb } from "../db";
 import { leadScoreGroups } from "../scoring/lead-score";
 import { isTestLead } from "../test-leads";
+import type { BorrowerLeadRecord, DbShape } from "../types";
 import { hasBookedCall, leadContext } from "./context";
 
 /**
@@ -23,17 +24,28 @@ export interface SnapshotSummary {
   recorded: number;
 }
 
+type SnapshotSource = Pick<DbShape, "loanOfficers" | "borrowerLeads">;
+
+/** Leads that should get their snapshot now: unsnapshotted, 7 to 14 days old, and real. */
+function dueLeads(db: SnapshotSource, now: Date): BorrowerLeadRecord[] {
+  const officers = new Map(db.loanOfficers.map((officer) => [officer.id, officer]));
+  return db.borrowerLeads.filter((lead) => {
+    if (lead.readinessSnapshot) return false;
+    const age = now.getTime() - Date.parse(lead.createdAt);
+    if (!(age >= SNAPSHOT_MIN_AGE_DAYS * DAY_MS && age <= SNAPSHOT_MAX_AGE_DAYS * DAY_MS)) return false;
+    const officer = officers.get(lead.assignedLoId);
+    // A lead whose officer has no record here (the house account) is still a real lead.
+    return !((officer && isDemoOfficer(officer)) || isTestLead(lead));
+  });
+}
+
 export function recordDueSnapshots(now: Date = new Date()): SnapshotSummary {
+  // This runs on every five-minute tick and is due only a few times a day. A write rewrites the
+  // whole store, so look first and write only when a lead is due.
+  if (dueLeads(readDb(), now).length === 0) return { recorded: 0 };
   let recorded = 0;
   writeDb((db) => {
-    const officers = new Map(db.loanOfficers.map((officer) => [officer.id, officer]));
-    for (const lead of db.borrowerLeads) {
-      if (lead.readinessSnapshot) continue;
-      const age = now.getTime() - Date.parse(lead.createdAt);
-      if (!(age >= SNAPSHOT_MIN_AGE_DAYS * DAY_MS && age <= SNAPSHOT_MAX_AGE_DAYS * DAY_MS)) continue;
-      const officer = officers.get(lead.assignedLoId);
-      // A lead whose officer has no record here (the house account) is still a real lead.
-      if ((officer && isDemoOfficer(officer)) || isTestLead(lead)) continue;
+    for (const lead of dueLeads(db, now)) {
       const ctx = leadContext(db, lead);
       const groups = leadScoreGroups({ lead, chat: ctx.chat, hasAppointment: hasBookedCall(ctx), now });
       lead.readinessSnapshot = {

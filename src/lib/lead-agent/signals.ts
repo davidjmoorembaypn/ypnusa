@@ -100,13 +100,18 @@ export function signalsForLead(ctx: LeadContext, now: Date): LeadSignal[] {
   const lastBorrowerMessage = borrowerTimes.length ? Math.max(...borrowerTimes) : undefined;
   const contactAt = ms(officerContactAt(ctx));
 
-  // returned: a fresh borrower message whose previous message in the chat is at least a week older.
+  // returned: among the fresh messages, a borrower message whose previous message in the chat is at
+  // least a week older. Walking back through every fresh message keeps the signal when the
+  // borrower carried on talking after coming back.
   for (let i = messages.length - 1; i > 0; i -= 1) {
-    if (messages[i].role !== "user") continue;
     const at = ms(messages[i].createdAt);
+    if (!isFresh(at, nowMs)) break;
+    if (messages[i].role !== "user") continue;
     const before = ms(messages[i - 1].createdAt);
-    if (isFresh(at, nowMs) && before !== undefined && at - before >= QUIET_DAYS * DAY_MS) add("returned", at);
-    break;
+    if (before !== undefined && at - before >= QUIET_DAYS * DAY_MS) {
+      add("returned", at);
+      break;
+    }
   }
 
   const ratesAt = ms(lead.rateAlerts?.optedInAt);

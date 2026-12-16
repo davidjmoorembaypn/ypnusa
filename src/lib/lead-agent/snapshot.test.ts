@@ -59,6 +59,16 @@ describe("recordDueSnapshots", () => {
     assert.equal(stored("old")?.readinessSnapshot, undefined);
   });
 
+  it("does not rewrite the store when no lead is due", () => {
+    seed([leadRecord("young", { createdAt: daysAgo(6) }), leadRecord("t", { createdAt: daysAgo(8) }, { name: "Test Borrower" })]);
+    const file = path.join(dataDir, "store.json");
+    const before = fs.statSync(file, { bigint: true });
+    assert.deepEqual(recordDueSnapshots(NOW), { recorded: 0 });
+    const after = fs.statSync(file, { bigint: true });
+    assert.equal(after.mtimeNs, before.mtimeNs);
+    assert.equal(after.ino, before.ino);
+  });
+
   it("never overwrites a snapshot", () => {
     seed([leadRecord("a", { createdAt: daysAgo(8) })]);
     recordDueSnapshots(NOW);

@@ -1,6 +1,6 @@
 # Cerebro lead agent: design
 
-Date: 2026-12-16. Status: waiting for the owner's approval. Nothing here is built.
+Date: 2026-12-16. Status: approved by the owner on 2026-12-16. Step 1 of the build order is built; steps 2 to 4 are not.
 
 ## Intent
 

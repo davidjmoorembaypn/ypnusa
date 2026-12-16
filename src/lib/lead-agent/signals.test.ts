@@ -39,6 +39,15 @@ describe("signalsForLead", () => {
     assert.equal(signals[0].occurredAt, daysAgo(1));
   });
 
+  it("still counts a return when the borrower kept talking after coming back", () => {
+    const replied = chatRecord("a", [message("user", daysAgo(12)), message("user", daysAgo(1)), message("assistant", daysAgo(0.9)), message("user", daysAgo(0.8))]);
+    const signals = signalsForLead(ctxOf({ lead: oldLead(12), chat: replied }), NOW);
+    assert.deepEqual(signals.map((signal) => signal.type), ["returned"]);
+    assert.equal(signals[0].occurredAt, daysAgo(1));
+    const twoInARow = chatRecord("a", [message("assistant", daysAgo(12)), message("user", daysAgo(1)), message("user", daysAgo(0.9))]);
+    assert.deepEqual(types({ lead: oldLead(12), chat: twoInARow }), ["returned"]);
+  });
+
   it("does not call a continuing conversation a return", () => {
     const chat = chatRecord("a", [message("user", daysAgo(2)), message("assistant", daysAgo(2)), message("user", daysAgo(1))]);
     assert.ok(!types({ chat }).includes("returned"));

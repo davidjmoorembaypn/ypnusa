@@ -14,6 +14,12 @@ import { hasBookedCall, leadContext } from "./context";
  * no ZIP code, name or contact detail. Recency is left out because at day 7 it is the same for
  * every lead.
  */
+/**
+ * Which points table the snapshot was taken with. A snapshot is written once and never redone, so
+ * raise this whenever the points in scoring/lead-score.ts change: the learned score must not mix
+ * snapshots taken under different tables.
+ */
+export const SNAPSHOT_VERSION = 1;
 export const SNAPSHOT_MIN_AGE_DAYS = 7;
 /** A lead older than this is never snapshotted: too much has already happened to it. */
 export const SNAPSHOT_MAX_AGE_DAYS = 14;
@@ -49,6 +55,7 @@ export function recordDueSnapshots(now: Date = new Date()): SnapshotSummary {
       const ctx = leadContext(db, lead);
       const groups = leadScoreGroups({ lead, chat: ctx.chat, hasAppointment: hasBookedCall(ctx), now });
       lead.readinessSnapshot = {
+        version: SNAPSHOT_VERSION,
         takenAt: now.toISOString(),
         timeline: groups.timeline,
         engagement: groups.engagement,

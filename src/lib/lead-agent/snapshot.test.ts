@@ -10,7 +10,7 @@ process.env.LOANPILOT_DATA_DIR = dataDir;
 import { readDb, writeDb } from "../db";
 import { leadScoreGroups } from "../scoring/lead-score";
 import type { BorrowerLeadRecord, LoanOfficerRecord } from "../types";
-import { recordDueSnapshots, recordDueSnapshotsSafely } from "./snapshot";
+import { recordDueSnapshots, recordDueSnapshotsSafely, SNAPSHOT_VERSION } from "./snapshot";
 import { appointmentRecord, chatRecord, crmRecord, DAY_MS, daysAgo, leadRecord, message, NOW } from "./test-fixtures";
 
 function officer(overrides: Partial<LoanOfficerRecord> = {}): LoanOfficerRecord {
@@ -41,6 +41,7 @@ describe("recordDueSnapshots", () => {
     const db = readDb();
     const groups = leadScoreGroups({ lead, chat: db.chatSessions[0], hasAppointment: true, now: NOW });
     assert.deepEqual(stored("a")?.readinessSnapshot, {
+      version: SNAPSHOT_VERSION,
       takenAt: NOW.toISOString(),
       timeline: groups.timeline,
       engagement: groups.engagement,
@@ -95,10 +96,14 @@ describe("recordDueSnapshots", () => {
     assert.deepEqual(recordDueSnapshots(NOW), { recorded: 0 });
   });
 
+  it("stamps the snapshot with version 1 of the points table", () => {
+    assert.equal(SNAPSHOT_VERSION, 1);
+  });
+
   it("stores no ZIP code, name or contact detail", () => {
     seed([leadRecord("a", { createdAt: daysAgo(8) }, { zip: "93291" })]);
     recordDueSnapshots(NOW);
-    assert.deepEqual(Object.keys(stored("a")?.readinessSnapshot ?? {}).sort(), ["booked", "engagement", "reachable", "readiness", "takenAt", "timeline"]);
+    assert.deepEqual(Object.keys(stored("a")?.readinessSnapshot ?? {}).sort(), ["booked", "engagement", "reachable", "readiness", "takenAt", "timeline", "version"]);
   });
 });
 

@@ -177,9 +177,10 @@ export interface BorrowerLeadRecord {
   prequalRequest?: PrequalRequest;
   /**
    * The lead's readiness points by group when it was seven days old, kept for the learned score
-   * (src/lib/lead-agent/snapshot.ts). Written once, never shown, and holds no personal detail.
+   * (src/lib/lead-agent/snapshot.ts). Written once and holds no personal detail. Not shown in the
+   * app; it is part of the lead record, so an admin privacy export of that borrower includes it.
    */
-  readinessSnapshot?: { takenAt: string; timeline: number; engagement: number; booked: number; reachable: number; readiness: number };
+  readinessSnapshot?: { version: number; takenAt: string; timeline: number; engagement: number; booked: number; reachable: number; readiness: number };
 }
 
 export interface PrequalRequest {

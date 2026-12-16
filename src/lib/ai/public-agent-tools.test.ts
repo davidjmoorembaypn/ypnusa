@@ -350,6 +350,26 @@ describe("blank model replies", () => {
     assert.match(second, /support@ypnus\.com/);
   });
 
+  it("keeps to the support line in a saved chat that ends on the support line as first released", async () => {
+    const { fallbackReply } = await import("./chat-agent");
+    const at = new Date().toISOString();
+    const earlier =
+      "I'm having trouble answering in this chat right now, and I don't want to keep you going in circles. Your messages are saved. Please email support@ypnus.com and a person will pick it up.";
+    const question = fallbackReply(session({}));
+    const reply = fallbackReply(
+      session({
+        messages: [
+          { id: "m1", role: "assistant", content: question, createdAt: at },
+          { id: "m2", role: "user", content: "a buyer", createdAt: at },
+          { id: "m3", role: "assistant", content: earlier, createdAt: at },
+          { id: "m4", role: "user", content: "hello?", createdAt: at },
+        ],
+      }),
+    );
+    assert.match(reply, /support@ypnus\.com/);
+    assert.doesNotMatch(reply, /messages are saved/);
+  });
+
   it("starts over on the backup lines once the model answers again", async () => {
     const { fallbackReply } = await import("./chat-agent");
     const at = new Date().toISOString();

@@ -815,6 +815,9 @@ const ASK_AGAIN_LINE = "Sorry, that one didn't come through on my end. Could you
 /** Third blank answer in a row: stop asking and point to a person, so nobody is kept going in circles. */
 const STUCK_LINE =
   "I'm having trouble answering in this chat right now, and I don't want to keep you going in circles. Please email support@ypnus.com and a person will help.";
+/** The support line as first released. Never sent now, but saved chats can end on it, so it still counts as a backup line. */
+const EARLIER_STUCK_LINE =
+  "I'm having trouble answering in this chat right now, and I don't want to keep you going in circles. Your messages are saved. Please email support@ypnus.com and a person will pick it up.";
 const BACKUP_LINES: ReadonlySet<string> = new Set([
   AUDIENCE_QUESTION,
   OPEN_QUESTION,
@@ -825,6 +828,7 @@ const BACKUP_LINES: ReadonlySet<string> = new Set([
   ALL_SET_LINE,
   ASK_AGAIN_LINE,
   STUCK_LINE,
+  EARLIER_STUCK_LINE,
 ]);
 
 /** The chat's latest Cerebro replies that were, in a row, backup lines rather than the model's own words. */
@@ -869,7 +873,7 @@ export function fallbackReply(session: ChatSessionRecord): string {
   const sent = new Set(backupLineStreak(session));
   const next = CUSTOMER_FACING_MODES.includes(session.mode) ? intakeQuestion(session) : ASK_AGAIN_LINE;
   if (!sent.has(next)) return next;
-  return sent.has(ASK_AGAIN_LINE) ? STUCK_LINE : ASK_AGAIN_LINE;
+  return sent.has(ASK_AGAIN_LINE) || sent.has(STUCK_LINE) || sent.has(EARLIER_STUCK_LINE) ? STUCK_LINE : ASK_AGAIN_LINE;
 }
 
 function inferLoanProgram(leadType: ChatCapturedFields["leadType"]): LoanProgram {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { BorrowerAnswers, ChatMessageRecord } from "../types";
-import { bandForScore, scoreLead, type LeadScoreInput } from "./lead-score";
+import { bandForScore, leadScoreGroups, scoreLead, type LeadScoreInput } from "./lead-score";
 
 const NOW = new Date("2026-11-16T12:00:00Z");
 
@@ -111,5 +111,37 @@ describe("scoreLead", () => {
     for (const text of ["not sure", "0", "$0", "none yet", "gift from parents", "", undefined]) {
       assert.equal(statesDownPayment(text), false, String(text));
     }
+  });
+});
+
+describe("leadScoreGroups", () => {
+  const input: LeadScoreInput = {
+    lead: lead(
+      {
+        timeline: "lt_30",
+        phone: "5595550100",
+        email: "sam@example.com",
+        contactConsent: true,
+        estimatedCreditBand: "740-850",
+        estimatedDownPaymentUsd: 20000,
+        purchaseRefiIntent: "purchase",
+      },
+      { prequalRequest: { requestedAt: NOW.toISOString(), docsReady: ["paystubs"] } },
+    ),
+    chat: chat(7),
+    hasAppointment: true,
+    now: NOW,
+  };
+
+  it("groups sum to the score", () => {
+    const groups = leadScoreGroups(input);
+    assert.equal(Object.values(groups).reduce((total, points) => total + points, 0), scoreLead(input).score);
+    assert.deepEqual(groups, { timeline: 25, engagement: 20, booked: 15, reachable: 15, readiness: 15, recency: 10 });
+  });
+
+  it("gives zero for every group a bare lead earns nothing in", () => {
+    const bare = { lead: lead({}, { createdAt: "2026-01-01T00:00:00Z" }), now: NOW };
+    assert.deepEqual(leadScoreGroups(bare), { timeline: 0, engagement: 0, booked: 0, reachable: 0, readiness: 0, recency: 0 });
+    assert.equal(scoreLead(bare).score, 0);
   });
 });

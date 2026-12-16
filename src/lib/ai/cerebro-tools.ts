@@ -70,6 +70,9 @@ export const MLO_TOOL_NAMES = new Set([
   "list_appointments",
   "cancel_appointment",
   "catch_up",
+  "todays_leads",
+  "work_my_leads",
+  "my_results",
   ...OFFICER_FOLLOW_UP_TOOL_NAMES,
   ...LOCAL_SEO_TOOL_NAMES,
 ]);
@@ -240,6 +243,27 @@ export const CATCH_UP_TOOL: AiToolDefinition = {
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
 };
 
+export const TODAYS_LEADS_TOOL: AiToolDefinition = {
+  name: "todays_leads",
+  description:
+    "Cerebro's picks for today: up to five of the officer's own borrowers most worth contacting, each with the plain reason, the next step, and whether an email draft waits for their approval. Call when they ask who to call or contact today, who is hot, or what their best leads are. It reads today's list; it does not start a new run.",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+};
+
+export const WORK_MY_LEADS_TOOL: AiToolDefinition = {
+  name: "work_my_leads",
+  description:
+    "Run Cerebro's lead picks now for this officer: looks at their own borrowers, picks up to five worth contacting, and queues email drafts that wait for the officer's approval (nothing is sent). At most once an hour, and never more than five lead drafts a day. Call only when they ask to run it now, refresh their picks, or work their leads again.",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+};
+
+export const MY_RESULTS_TOOL: AiToolDefinition = {
+  name: "my_results",
+  description:
+    "This officer's last 30 days with Cerebro, as counts from their own account: new borrowers, emails Cerebro sent, how many new borrowers it emailed and how soon, calls booked, drafts waiting for approval, borrowers picked, loans closed. Call when they ask what Cerebro has done for them, whether it is worth it, or for their numbers.",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+};
+
 export const MLO_TOOLS: AiToolDefinition[] = [
   GET_MY_PIPELINE_TOOL,
   RUN_WEBSITE_AUTOPILOT_TOOL,
@@ -254,6 +278,9 @@ export const MLO_TOOLS: AiToolDefinition[] = [
   LIST_APPOINTMENTS_TOOL,
   CANCEL_APPOINTMENT_TOOL,
   CATCH_UP_TOOL,
+  TODAYS_LEADS_TOOL,
+  WORK_MY_LEADS_TOOL,
+  MY_RESULTS_TOOL,
   ...OFFICER_FOLLOW_UP_TOOLS,
   ...LOCAL_SEO_TOOLS,
 ];
@@ -830,6 +857,30 @@ async function runMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string
         if (!officer) return JSON.stringify({ error: "no_officer_profile" });
         const { buildOfficerRecap } = await import("@/lib/officer-recap");
         return JSON.stringify(buildOfficerRecap(officer));
+      }
+      case "todays_leads":
+      case "work_my_leads": {
+        const { leadsAnswerFor, LEADS_NOT_SWITCHED_ON } = await import("@/lib/lead-agent/chat");
+        const { leadAgentEnabled } = await import("@/lib/lead-agent/run");
+        // Checked before the plan: no upgrade pitch for something nobody has yet.
+        if (!leadAgentEnabled()) return JSON.stringify(LEADS_NOT_SWITCHED_ON);
+        // Part of a paid plan, like the morning run itself.
+        if (ctx.paidPlan !== true) return upgradeRequiredResult("paid_only");
+        const officer = findOfficer(ctx);
+        if (!officer) return JSON.stringify({ error: "no_officer_profile" });
+        return JSON.stringify(leadsAnswerFor(officer, new Date(), call.toolName === "work_my_leads"));
+      }
+      case "my_results": {
+        const officer = findOfficer(ctx);
+        if (!officer) return JSON.stringify({ error: "no_officer_profile" });
+        const { buildValueSummary, valueSummaryLines } = await import("@/lib/value-summary");
+        const summary = buildValueSummary(readDb(), officer);
+        return JSON.stringify({
+          ...summary,
+          lines: valueSummaryLines(summary),
+          howToReply:
+            "Give the lines as they are. These are counts from the officer's own account, not estimates: do not add hours or money saved, and do not say Cerebro closed a loan. If lines is empty, say there is nothing to report for the last 30 days yet.",
+        });
       }
       case "run_follow_ups":
       case "draft_rate_alerts":

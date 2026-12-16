@@ -275,6 +275,9 @@ export function startCerebroDispatchSchedule(): void {
       const { sendDueOfficerRecaps } = await import("./officer-recap");
       const recaps = await sendDueOfficerRecaps();
       if (recaps) console.log(`[cerebro-dispatch] sent ${recaps} morning catch-up email(s)`);
+      const { sendDueValueSummaries } = await import("./value-summary");
+      const summaries = await sendDueValueSummaries();
+      if (summaries) console.log(`[cerebro-dispatch] sent ${summaries} monthly summary email(s)`);
       if (result.sent || result.toOfficer) console.log(`[cerebro-dispatch] sent ${result.sent}, held ${result.held}, back to officer ${result.toOfficer}`);
     } catch (error) {
       console.error("[cerebro-dispatch] pass failed", error instanceof Error ? error.message : error);

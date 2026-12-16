@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/auth";
 import { officerForEmail } from "@/lib/cerebro-queue";
 import { listCerebroActions, listAutopilotRuns, readDb } from "@/lib/db";
 import { leadRunsViewFor } from "@/lib/lead-agent/run";
+import { buildValueSummary, valueSummaryLines } from "@/lib/value-summary";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -112,6 +113,10 @@ export default async function CerebroActivityPage() {
   // Cerebro's daily lead picks, most recent first, cap 14. Empty unless that feature is switched on.
   const leadRuns = leadRunsViewFor(db, officer, 14);
 
+  // This officer's own counts for the last 30 days.
+  const valueSummary = buildValueSummary(db, officer);
+  const valueLines = valueSummaryLines(valueSummary);
+
   const totalEvents = actions.length + followUps.length + autopilotRuns.length + leadRuns.length;
 
   return (
@@ -130,6 +135,18 @@ export default async function CerebroActivityPage() {
             Everything Cerebro drafted, sent, held, or changed on your behalf.
           </p>
         </header>
+
+        {valueLines.length > 0 && (
+          <section aria-labelledby="value-heading" className="rounded-2xl border border-violet-200 bg-violet-50 p-5">
+            <h2 id="value-heading" className="text-lg font-semibold">Your last {valueSummary.days} days with Cerebro</h2>
+            <p className="mt-1 text-sm text-slate-700">Counted from your own account.</p>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-800">
+              {valueLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {totalEvents === 0 ? (
           <section className="rounded-2xl border border-slate-200 bg-white p-6">

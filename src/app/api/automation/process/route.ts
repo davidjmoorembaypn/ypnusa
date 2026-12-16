@@ -4,6 +4,7 @@ import { processMloDrip } from "@/lib/mlo-drip";
 import { sendDueOfficerRecaps } from "@/lib/officer-recap";
 import { runCerebroWeeklyMarketing } from "@/lib/cerebro-weekly-run";
 import { runPastClientCheckIns } from "@/lib/past-client-checkins";
+import { recordDueSnapshotsSafely } from "@/lib/lead-agent/snapshot";
 import { runDueMonthlyWebsiteChecks } from "@/lib/website-seo/monthly";
 import { fetchPageSpeed } from "@/lib/website-seo/run";
 import { jsonError, jsonOk, logApiError, requireSecret } from "@/lib/http";
@@ -40,6 +41,12 @@ export async function POST(request: Request) {
     // the officer's approval only. Off unless PAST_CLIENT_CHECKINS_ENABLED=true
     // (src/lib/past-client-checkins.ts).
     const pastClientCheckIns = runPastClientCheckIns();
+    // Day-7 readiness snapshot on each new lead, kept for the learned lead score. It sends and
+    // shows nothing and has no setting; a failure is logged and never fails the run
+    // (src/lib/lead-agent/snapshot.ts).
+    const leadSnapshots = recordDueSnapshotsSafely(new Date(), undefined, (error) =>
+      logApiError("/api/automation/process lead-snapshots", error),
+    );
     // Monthly website SEO re-check: at most one officer's site per run, 8 AM to 6 PM Pacific,
     // with a short score email (src/lib/website-seo/monthly.ts). Never fails the whole run.
     const websiteSeoMonthly = await runDueMonthlyWebsiteChecks(new Date(), undefined, {
@@ -48,7 +55,7 @@ export async function POST(request: Request) {
       logApiError("/api/automation/process website-seo-monthly", error);
       return 0;
     });
-    return jsonOk({ ...summary, crmDeliveries: crm, mloDrip, officerRecaps, weeklyRun, pastClientCheckIns, websiteSeoMonthly });
+    return jsonOk({ ...summary, crmDeliveries: crm, mloDrip, officerRecaps, weeklyRun, pastClientCheckIns, leadSnapshots, websiteSeoMonthly });
   } catch (error) {
     logApiError("/api/automation/process", error);
     return jsonError("Automation processing failed.", 500, "AUTOMATION_PROCESS_FAILED");

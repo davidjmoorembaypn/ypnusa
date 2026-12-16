@@ -10,7 +10,7 @@ process.env.LOANPILOT_DATA_DIR = dataDir;
 import { readDb, writeDb } from "../db";
 import { leadScoreGroups } from "../scoring/lead-score";
 import type { BorrowerLeadRecord, LoanOfficerRecord } from "../types";
-import { recordDueSnapshots } from "./snapshot";
+import { recordDueSnapshots, recordDueSnapshotsSafely } from "./snapshot";
 import { appointmentRecord, chatRecord, crmRecord, DAY_MS, daysAgo, leadRecord, message, NOW } from "./test-fixtures";
 
 function officer(overrides: Partial<LoanOfficerRecord> = {}): LoanOfficerRecord {
@@ -89,5 +89,24 @@ describe("recordDueSnapshots", () => {
     seed([leadRecord("a", { createdAt: daysAgo(8) }, { zip: "93291" })]);
     recordDueSnapshots(NOW);
     assert.deepEqual(Object.keys(stored("a")?.readinessSnapshot ?? {}).sort(), ["booked", "engagement", "reachable", "readiness", "takenAt", "timeline"]);
+  });
+});
+
+describe("recordDueSnapshotsSafely", () => {
+  it("returns the count when the snapshot step works", () => {
+    assert.equal(recordDueSnapshotsSafely(NOW, () => ({ recorded: 3 })), 3);
+  });
+
+  it("returns 0 instead of throwing when the snapshot step fails", () => {
+    const logged: unknown[] = [];
+    const count = recordDueSnapshotsSafely(
+      NOW,
+      () => {
+        throw new Error("store unavailable");
+      },
+      (error) => logged.push(error),
+    );
+    assert.equal(count, 0);
+    assert.equal(logged.length, 1);
   });
 });

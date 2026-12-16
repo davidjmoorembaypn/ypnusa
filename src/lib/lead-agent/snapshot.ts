@@ -49,3 +49,20 @@ export function recordDueSnapshots(now: Date = new Date()): SnapshotSummary {
   });
   return { recorded };
 }
+
+/**
+ * For the automation tick: the snapshot must never fail the run that sends follow-ups. Returns
+ * how many snapshots were recorded, or 0 when the step failed (the error goes to `onError`).
+ */
+export function recordDueSnapshotsSafely(
+  now: Date = new Date(),
+  record: (now: Date) => SnapshotSummary = recordDueSnapshots,
+  onError: (error: unknown) => void = (error) => console.error("[lead-agent] day-7 snapshot failed", error),
+): number {
+  try {
+    return record(now).recorded;
+  } catch (error) {
+    onError(error);
+    return 0;
+  }
+}

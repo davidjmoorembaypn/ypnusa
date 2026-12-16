@@ -175,6 +175,11 @@ export interface BorrowerLeadRecord {
   rateAlerts?: { channel: "text" | "email"; optedInAt: string; optedOutAt?: string };
   /** What the borrower shared toward a prequal letter (self-reported ranges, never SSN or account numbers). */
   prequalRequest?: PrequalRequest;
+  /**
+   * The lead's readiness points by group when it was seven days old, kept for the learned score
+   * (src/lib/lead-agent/snapshot.ts). Written once, never shown, and holds no personal detail.
+   */
+  readinessSnapshot?: { takenAt: string; timeline: number; engagement: number; booked: number; reachable: number; readiness: number };
 }
 
 export interface PrequalRequest {

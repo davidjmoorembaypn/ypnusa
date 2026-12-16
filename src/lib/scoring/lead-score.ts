@@ -144,17 +144,54 @@ export function bandForScore(score: number): LeadScore["band"] {
   return "nurture";
 }
 
-export function scoreLead(input: LeadScoreInput): LeadScore {
+/** The reasons behind a score, kept by group so the groups and the total always come from one place. */
+function groupedReasons(input: LeadScoreInput): Record<keyof LeadScoreGroups, LeadScoreReason[]> {
   const now = input.now ?? new Date();
-  const reasons: LeadScoreReason[] = [];
   const timeline = timelinePoints(input.lead.answers.timeline);
-  if (timeline) reasons.push(timeline);
-  reasons.push(...engagementReasons(input));
-  if (input.hasAppointment) reasons.push({ label: "Booked a call", points: 15 });
-  reasons.push(...reachableReasons(input));
-  reasons.push(...readinessReasons(input));
   const recency = recencyReason(input.lead.createdAt, now);
-  if (recency) reasons.push(recency);
+  return {
+    timeline: timeline ? [timeline] : [],
+    engagement: engagementReasons(input),
+    booked: input.hasAppointment ? [{ label: "Booked a call", points: 15 }] : [],
+    reachable: reachableReasons(input),
+    readiness: readinessReasons(input),
+    recency: recency ? [recency] : [],
+  };
+}
+
+export interface LeadScoreGroups {
+  timeline: number;
+  engagement: number;
+  booked: number;
+  reachable: number;
+  readiness: number;
+  recency: number;
+}
+
+/** The same points scoreLead adds up, by group. The groups always sum to scoreLead(input).score. */
+export function leadScoreGroups(input: LeadScoreInput): LeadScoreGroups {
+  const grouped = groupedReasons(input);
+  const total = (reasons: LeadScoreReason[]) => reasons.reduce((sum, reason) => sum + Math.max(0, reason.points), 0);
+  return {
+    timeline: total(grouped.timeline),
+    engagement: total(grouped.engagement),
+    booked: total(grouped.booked),
+    reachable: total(grouped.reachable),
+    readiness: total(grouped.readiness),
+    recency: total(grouped.recency),
+  };
+}
+
+export function scoreLead(input: LeadScoreInput): LeadScore {
+  const grouped = groupedReasons(input);
+  const reasons: LeadScoreReason[] = [
+    ...grouped.timeline,
+    ...grouped.engagement,
+    ...grouped.booked,
+    ...grouped.reachable,
+    ...grouped.readiness,
+    ...grouped.recency,
+  ];
 
   const positive = reasons.filter((reason) => reason.points > 0).sort((a, b) => b.points - a.points);
   const score = Math.max(0, Math.min(100, positive.reduce((total, reason) => total + reason.points, 0)));

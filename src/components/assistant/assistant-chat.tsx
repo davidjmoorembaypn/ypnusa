@@ -285,6 +285,28 @@ export function AssistantChat(props: {
     }
   }
 
+  /** Forgets the saved conversation on this device and starts an empty one (the transcript stays on the server). */
+  function startNewChat() {
+    if (busy) return;
+    sessionIdRef.current = null;
+    try {
+      window.localStorage.removeItem(storageKeyFor(mode));
+    } catch {
+      /** noop */
+    }
+    setMsgs([]);
+    setDraft("");
+    setLastFailed(null);
+    setCapturedFields({});
+    setSummary(undefined);
+    setLeadScore(undefined);
+    setRecommendedAction(undefined);
+    setStatus(undefined);
+    setBorrowerLeadId(undefined);
+    setCrmLeadId(undefined);
+    setAutopilot(undefined);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const message = draft.trim();
@@ -304,6 +326,16 @@ export function AssistantChat(props: {
     <div className={light ? "bg-white p-4 text-slate-900" : "rounded-3xl border border-white/10 bg-slate-950 p-4 shadow-2xl shadow-black/20 sm:p-6"}>
       <div className="flex items-start justify-between gap-3">
         <h3 className={`text-lg font-semibold ${light ? "text-slate-900" : "text-white"}`}>{title}</h3>
+        {msgs.length > 0 ? (
+          <button
+            type="button"
+            onClick={startNewChat}
+            disabled={busy}
+            className={`ml-auto min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold underline underline-offset-4 disabled:opacity-50 ${light ? "text-slate-700 hover:text-slate-900" : "text-white/70 hover:text-white"}`}
+          >
+            New chat
+          </button>
+        ) : null}
         {status ? (
           <span className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${light ? "border-slate-300 bg-slate-50 text-slate-700" : "border-white/15 bg-white/5 text-white/60"}`}>
             {status}

@@ -362,14 +362,14 @@ describe("runWithTools", () => {
     assert.match(toolResultContent, /"phone":"\+1-559-512-0372"/);
   });
 
-  it("stops after MAX_TOOL_ROUNDS and forces a final tool-less answer", async () => {
+  it("stops after MAX_TOOL_ROUNDS and forces a final answer with tools switched off", async () => {
     const call: AiToolCall = { toolName: "find_explainer_video", input: { topic: "x" } };
     let calls = 0;
     const provider: AiProvider = {
       name: "fake",
       async generate(request) {
         calls++;
-        if (request.tools === undefined) return toolCallResult([], "final answer, no more tools offered");
+        if (request.toolChoice === "none") return toolCallResult([], "final answer, no more tools offered");
         return toolCallResult([call]); // always wants another round
       },
     };

@@ -29,6 +29,17 @@ Cerebro show, in plain numbers from the platform's own records, what it did for 
      (ships off). Not sent to demo accounts, to an officer who turned the morning email off, or
      when there is nothing in it.
 
+## Decisions made in review
+
+- The heading is "Your last 30 days with Cerebro", not "What Cerebro did for you": new borrowers,
+  booked calls and closed loans are counts on the account, not Cerebro's doing.
+- "Emails sent" counts emails only (no text messages, no local demo sends). An email is never
+  also counted as a draft: the drafts line is what waits for approval now.
+- The speed line names how many new borrowers it covers ("emailed 3 of 10 new borrowers").
+- The monthly email goes to live paid plans only, once per address, and the month is claimed
+  before sending so the two schedulers cannot both send it.
+- The once-an-hour limit counts every run, the morning one included.
+
 ## Rules
 
 - Every figure is a count from this app's records. No estimate of hours or money saved, and no

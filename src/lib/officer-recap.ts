@@ -142,7 +142,7 @@ export function renderOfficerRecap(recap: OfficerRecap, officer: LoanOfficerReco
 }
 
 /** Officers who get the morning email: every real account plus the owner's house book, unless turned off. */
-function recapOfficers(): LoanOfficerRecord[] {
+export function recapOfficers(): LoanOfficerRecord[] {
   return readDb()
     .loanOfficers.filter((officer) => !isDemoOfficer(officer))
     .map((officer) => (officer.id === HOUSE_OFFICER_ID ? { ...officer, email: houseOfficerRecord().email } : officer))

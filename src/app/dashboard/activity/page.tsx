@@ -113,7 +113,7 @@ export default async function CerebroActivityPage() {
   // Cerebro's daily lead picks, most recent first, cap 14. Empty unless that feature is switched on.
   const leadRuns = leadRunsViewFor(db, officer, 14);
 
-  // "What Cerebro did for you": this officer's own counts for the last 30 days.
+  // This officer's own counts for the last 30 days.
   const valueSummary = buildValueSummary(db, officer);
   const valueLines = valueSummaryLines(valueSummary);
 
@@ -138,8 +138,8 @@ export default async function CerebroActivityPage() {
 
         {valueLines.length > 0 && (
           <section aria-labelledby="value-heading" className="rounded-2xl border border-violet-200 bg-violet-50 p-5">
-            <h2 id="value-heading" className="text-lg font-semibold">What Cerebro did for you</h2>
-            <p className="mt-1 text-sm text-slate-700">The last {valueSummary.days} days, counted from your own account.</p>
+            <h2 id="value-heading" className="text-lg font-semibold">Your last {valueSummary.days} days with Cerebro</h2>
+            <p className="mt-1 text-sm text-slate-700">Counted from your own account.</p>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-800">
               {valueLines.map((line) => (
                 <li key={line}>{line}</li>

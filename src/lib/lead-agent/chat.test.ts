@@ -62,6 +62,7 @@ describe("asking Cerebro who to contact", () => {
     delete process.env.CEREBRO_LEAD_AGENT_ENABLED;
     assert.equal((await call("todays_leads")).error, "not_switched_on");
     assert.equal((await call("work_my_leads")).error, "not_switched_on");
+    assert.equal((await call("todays_leads", { ...paid, paidPlan: false })).error, "not_switched_on", "no upgrade pitch for a feature nobody has yet");
     assert.deepEqual(readDb().leadAgentRuns, []);
   });
 
@@ -102,8 +103,22 @@ describe("asking Cerebro who to contact", () => {
     assert.match(again.note, /already ran in the last hour/i);
     assert.equal(again.picks.length, 1);
     assert.equal(readDb().leadAgentRuns.length, 1);
-    assert.equal((leadsAnswerFor(dana, new Date(NOW.getTime() + 61 * 60_000), true) as { ranNow: boolean }).ranNow, true);
+    const later = leadsAnswerFor(dana, new Date(NOW.getTime() + 61 * 60_000), true) as { ranNow: boolean; picks: Array<{ draftId?: string }> };
+    assert.equal(later.ranNow, true);
+    assert.ok(later.picks[0].draftId, "the draft still waiting can be approved from the newer list");
     assert.equal(readDb().cerebroActions.filter((item) => item.kind === "lead_pick_draft").length, 1, "still one draft for that borrower");
+  });
+
+  it("counts the morning run toward the hour, and a run just before midnight too", () => {
+    writeDb((db) => {
+      db.leadAgentRuns.push({ id: "m", officerId: "lo_1", ranOn: "2026-12-16", createdAt: new Date(NOW.getTime() - 5 * 60_000).toISOString(), trigger: "daily", scoreKind: "rule_based", leadsLooked: 1, draftsQueued: 0, picks: [] });
+    });
+    assert.equal((leadsAnswerFor(dana, NOW, true) as { ranNow: boolean }).ranNow, false);
+    writeDb((db) => {
+      db.leadAgentRuns = [{ id: "n", officerId: "lo_1", ranOn: "2026-12-16", createdAt: "2026-12-17T07:30:00Z", trigger: "chat", scoreKind: "rule_based", leadsLooked: 1, draftsQueued: 0, picks: [] }];
+    });
+    assert.equal((leadsAnswerFor(dana, new Date("2026-12-17T08:10:00Z"), true) as { ranNow: boolean }).ranNow, false);
+    assert.equal(readDb().leadAgentRuns.length, 1);
   });
 
   it("my_results adds up the officer's own last 30 days", async () => {
@@ -111,7 +126,7 @@ describe("asking Cerebro who to contact", () => {
     const answer = await call("my_results");
     assert.equal(answer.days, 30);
     assert.equal(answer.newBorrowers, 1);
-    assert.ok(answer.lines.includes("Cerebro prepared 1 draft for you"));
+    assert.ok(answer.lines.includes("Cerebro has 1 draft waiting for your approval"));
     assert.match(answer.howToReply, /counts/i);
   });
 

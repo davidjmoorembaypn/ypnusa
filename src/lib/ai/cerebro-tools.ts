@@ -260,7 +260,7 @@ export const WORK_MY_LEADS_TOOL: AiToolDefinition = {
 export const MY_RESULTS_TOOL: AiToolDefinition = {
   name: "my_results",
   description:
-    "What Cerebro did for this officer in the last 30 days, as counts from their own account: new borrowers, emails Cerebro sent, how soon its first email went out, calls booked, drafts prepared, borrowers picked, loans closed. Call when they ask what Cerebro has done for them, whether it is worth it, or for their numbers.",
+    "This officer's last 30 days with Cerebro, as counts from their own account: new borrowers, emails Cerebro sent, how many new borrowers it emailed and how soon, calls booked, drafts waiting for approval, borrowers picked, loans closed. Call when they ask what Cerebro has done for them, whether it is worth it, or for their numbers.",
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
 };
 
@@ -860,11 +860,14 @@ async function runMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string
       }
       case "todays_leads":
       case "work_my_leads": {
+        const { leadsAnswerFor, LEADS_NOT_SWITCHED_ON } = await import("@/lib/lead-agent/chat");
+        const { leadAgentEnabled } = await import("@/lib/lead-agent/run");
+        // Checked before the plan: no upgrade pitch for something nobody has yet.
+        if (!leadAgentEnabled()) return JSON.stringify(LEADS_NOT_SWITCHED_ON);
         // Part of a paid plan, like the morning run itself.
         if (ctx.paidPlan !== true) return upgradeRequiredResult("paid_only");
         const officer = findOfficer(ctx);
         if (!officer) return JSON.stringify({ error: "no_officer_profile" });
-        const { leadsAnswerFor } = await import("@/lib/lead-agent/chat");
         return JSON.stringify(leadsAnswerFor(officer, new Date(), call.toolName === "work_my_leads"));
       }
       case "my_results": {

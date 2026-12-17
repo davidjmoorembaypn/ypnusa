@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
-import { JsonLd, TERRITORIES_REVIEWED_ON, spokeArticleJsonLd } from "@/components/territories/json-ld";
+import { JsonLd, founderReviewedGuides, guideDate, spokeArticleJsonLd } from "@/components/territories/json-ld";
 import { SourcesNote, TerritoryShell, primaryButton, textLink } from "@/components/territories/shell";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { marketingMetadata } from "@/lib/seo";
@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   return indexableSpokePaths().has(page.path) ? metadata : { ...metadata, robots: { index: false, follow: true } };
 }
 
-const checkedLabel = new Date(`${TERRITORIES_REVIEWED_ON}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+const dateLabel = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 
 export default async function TerritoryGuidePage({ params }: { params: Promise<Params> }) {
   const page = await resolve(params);
@@ -55,6 +55,9 @@ export default async function TerritoryGuidePage({ params }: { params: Promise<P
   const facts = cityFacts(city);
   const first = facts.zips[0];
   const others = SPOKE_SLUGS.filter((spoke) => spoke !== page.spoke).map((spoke) => spokePage(city, spoke));
+  // The founder's byline and "Reviewed" date go only on guides he has read.
+  const reviewed = founderReviewedGuides(city.slug);
+  const date = guideDate(city.slug);
 
   return (
     <TerritoryShell>
@@ -76,7 +79,7 @@ export default async function TerritoryGuidePage({ params }: { params: Promise<P
           </p>
           <h1 className="mt-3 text-balance text-3xl font-semibold leading-tight sm:text-4xl">{page.h1}</h1>
           <p className="mt-3 text-sm text-slate-700">
-            {page.readMinutes} min read &middot; Reviewed <time dateTime={TERRITORIES_REVIEWED_ON}>{checkedLabel}</time>
+            {page.readMinutes} min read &middot; {reviewed ? "Reviewed" : "Published"} <time dateTime={date}>{dateLabel(date)}</time>
           </p>
 
           <section aria-labelledby="takeaways" className="mt-8 rounded-2xl border border-slate-300 bg-[#f8fafc] p-6">
@@ -195,7 +198,7 @@ export default async function TerritoryGuidePage({ params }: { params: Promise<P
             <p className="mt-2 text-sm leading-relaxed text-slate-700">{page.method}</p>
           </section>
 
-          <AuthorReviewerCard path={page.path} pageName={page.h1} pageId={`${MARKETING_SITE_URL}${page.path}#article`} pageType="Article" className="mt-10" />
+          {reviewed ? <AuthorReviewerCard path={page.path} pageName={page.h1} pageId={`${MARKETING_SITE_URL}${page.path}#article`} pageType="Article" className="mt-10" /> : null}
 
           <nav aria-label={`More ${city.city} guides`} className="mt-10 border-t border-slate-200 pt-8">
             <h2 className="text-lg font-semibold">More {city.city} guides</h2>

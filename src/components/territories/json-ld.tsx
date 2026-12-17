@@ -1,3 +1,4 @@
+import { TOWN_GUIDES_PUBLISHED_ON, TOWNS_AWAITING_FOUNDER_REVIEW } from "@/content/territories/ca-central-valley-towns";
 import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
 import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript, monthlyOfferPriceSpecification } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -5,6 +6,11 @@ import type { CityPage, SpokePage } from "@/lib/territories";
 
 /** Date the figures on the territory pages were last checked against their sources. */
 export const TERRITORIES_REVIEWED_ON = "2026-12-15";
+
+/** False for a town whose guides the founder has not read yet: no byline, no "Reviewed" date. */
+export const founderReviewedGuides = (citySlug: string) => !TOWNS_AWAITING_FOUNDER_REVIEW.includes(citySlug);
+/** The date a town's guides carry: the founder's review date, or the day they were published. */
+export const guideDate = (citySlug: string) => (founderReviewedGuides(citySlug) ? TERRITORIES_REVIEWED_ON : TOWN_GUIDES_PUBLISHED_ON);
 
 /**
  * The public plans as offers, with prices read from the price list so they cannot drift from
@@ -63,10 +69,11 @@ export function spokeArticleJsonLd(page: SpokePage) {
     mainEntityOfPage: url,
     inLanguage: "en-US",
     wordCount: page.words,
-    datePublished: TERRITORIES_REVIEWED_ON,
-    dateModified: TERRITORIES_REVIEWED_ON,
-    // The founder read the guides and asked for his byline on 2026-12-15.
-    author: { "@id": FOUNDER_ID },
+    datePublished: guideDate(page.city.slug),
+    dateModified: guideDate(page.city.slug),
+    // The founder read the first 28 guides and asked for his byline on 2026-12-15. Guides he has
+    // not read yet are credited to the company.
+    author: { "@id": founderReviewedGuides(page.city.slug) ? FOUNDER_ID : ORGANIZATION_ID },
     publisher: { "@id": ORGANIZATION_ID },
     audience: { "@type": "BusinessAudience", audienceType: "Licensed mortgage loan officers" },
     about: { "@type": "City", name: `${page.city.city}, California` },

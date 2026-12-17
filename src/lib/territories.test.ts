@@ -16,6 +16,8 @@ import {
   territorySitemapPaths,
 } from "@/lib/territories";
 import { jaccard, shingles } from "@/content/metro-areas";
+import { TERRITORIES_REVIEWED_ON, founderReviewedGuides, guideDate, spokeArticleJsonLd } from "@/components/territories/json-ld";
+import { FOUNDER_ID, ORGANIZATION_ID } from "@/lib/seo";
 
 // Fixed dates so the limit year under test is explicit.
 const IN_2026 = new Date("2026-12-15T12:00:00-08:00");
@@ -151,6 +153,17 @@ describe("territory guides", () => {
       assert.ok(worst.score <= UNIQUENESS_THRESHOLD, `${page.path} shares ${Math.round(worst.score * 100)}% of its phrases with ${worst.other}`);
     }
     assert.equal(indexableSpokePaths().size, spokes.length);
+  });
+
+  it("puts the founder's byline and review date only on guides he has read", () => {
+    for (const page of spokes) {
+      const article = spokeArticleJsonLd(page);
+      const awaiting = ["tulare", "dinuba", "reedley"].includes(page.city.slug);
+      assert.equal(founderReviewedGuides(page.city.slug), !awaiting, page.path);
+      assert.equal(article.author["@id"], awaiting ? ORGANIZATION_ID : FOUNDER_ID, page.path);
+      assert.equal(article.datePublished, awaiting ? "2026-12-16" : TERRITORIES_REVIEWED_ON, page.path);
+      assert.equal(guideDate(page.city.slug), article.dateModified, page.path);
+    }
   });
 
   it("lists all 52 addresses for the sitemap, once each", () => {

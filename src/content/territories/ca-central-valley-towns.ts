@@ -15,6 +15,15 @@
  */
 import type { SpokeCopy, TerritoryCity } from "./types";
 
+/**
+ * The founder's "Written & Reviewed by" card and author credit went on the first 28 guides because
+ * he read them (2026-12-15). He has not read these towns' guides yet, so they are published under
+ * the company's name with their own date and without his card. When he has read a town's guides,
+ * remove its slug from this list; nothing else needs to change.
+ */
+export const TOWNS_AWAITING_FOUNDER_REVIEW: readonly string[] = ["tulare", "dinuba", "reedley"];
+export const TOWN_GUIDES_PUBLISHED_ON = "2026-12-16";
+
 export const TOWN_CITIES: readonly TerritoryCity[] = [
   {
     slug: "tulare",

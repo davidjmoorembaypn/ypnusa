@@ -3,6 +3,7 @@
  * same order as ca-central-valley-spokes.ts. Written per city because the paragraphs are: a
  * heading has to describe the paragraph under it. Change a paragraph, check its heading.
  */
+import { TOWN_SPOKE_HEADINGS } from "./ca-central-valley-towns";
 import type { SpokeCopy } from "./types";
 
 const RESPA = "The calculator, and the RESPA line";
@@ -50,4 +51,5 @@ export const SPOKE_HEADINGS: Readonly<Record<string, SpokeCopy>> = {
     "realtor-referral-networking": ["The referral network is the town", "The files that test a lender", "Reachable when it counts", RESPA],
     "zip-code-lead-economics": ["One plan, one ZIP code, the whole town", "The break-even count", "Be clear-eyed about volume", "As part of a larger footprint"],
   },
+  ...TOWN_SPOKE_HEADINGS,
 };

@@ -13,6 +13,7 @@
  *   copy, and run the tests. src/lib/territories.test.ts fails a page that shares too much text
  *   with another.
  */
+import { TOWN_CITIES } from "./ca-central-valley-towns";
 import type { CountyLimits, TerritoryCity } from "./types";
 
 export const LIMIT_SOURCES = {
@@ -195,7 +196,7 @@ export const CA_CENTRAL_VALLEY: readonly TerritoryCity[] = [
     nearby: ["Lodi", "Manteca", "Lathrop", "Tracy"],
     cardBlurb: "The highest loan sizes on the list, and an FHA limit of its own.",
     intro:
-      "Stockton is the San Joaquin County seat and the closest of these seven markets to the Bay Area. Loan sizes show it: the county's average purchase loan was {purchaseAvg} in 2024, the highest of the six counties here, and its FHA limit for {limitYear} is {fhaLimit}, well above the limit in the counties to the south.",
+      "Stockton is the San Joaquin County seat and the closest of these markets to the Bay Area. Loan sizes show it: the county's average purchase loan was {purchaseAvg} in 2024, the highest of the six counties here, and its FHA limit for {limitYear} is {fhaLimit}, well above the limit in the counties to the south.",
     local: [
       "Stockton lending is commuter lending. A large share of buyers work in the Tri-Valley, the East Bay or Silicon Valley and ride the ACE train or drive the Altamont to get there. They sold or left something more expensive, they have larger down payments, and they finance conventionally: {convPct}% of county loans in 2024 were conventional, the highest share on this list, and FHA was only {fhaPct}%.",
       "That makes the higher FHA limit matter in a specific way. In most Valley counties an FHA buyer runs out of room around the mid-$500,000s. Here the limit is {fhaLimit}, so a buyer with a smaller down payment can still reach north and west Stockton. It is the one county on this list where a loan officer needs to quote a different FHA ceiling than the one next door.",
@@ -271,6 +272,8 @@ export const CA_CENTRAL_VALLEY: readonly TerritoryCity[] = [
       },
     ],
   },
+  // Tulare, Dinuba and Reedley: see ca-central-valley-towns.ts.
+  ...TOWN_CITIES,
 ];
 
 export function getTerritoryCity(slug: string): TerritoryCity | undefined {

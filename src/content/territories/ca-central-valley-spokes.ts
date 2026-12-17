@@ -6,6 +6,7 @@
  * (see spokeTokens in src/lib/territories.ts), so a figure cannot drift from its source.
  * Nothing here promises leads, loans, income or approval, and nothing quotes a rate.
  */
+import { TOWN_SPOKE_COPY } from "./ca-central-valley-towns";
 import type { SpokeCopy } from "./types";
 
 export const SPOKE_COPY: Readonly<Record<string, SpokeCopy>> = {
@@ -185,10 +186,11 @@ export const SPOKE_COPY: Readonly<Record<string, SpokeCopy>> = {
       "You can give agents the free embeddable mortgage calculator from YPN USA to place on their sites, with your name and NMLS number on it. Keep everything else to service. RESPA Section 8 prohibits anything of value for referrals, and in a town where people do favors for each other as a matter of course, it is worth asking your compliance officer where the line sits before a favor becomes a problem.",
     ],
     "zip-code-lead-economics": [
-      "A Kingsburg territory is the simplest one in this series to describe: one plan, one ZIP code, the whole town. There is no choosing among neighborhoods. Whoever holds {topZip} on YPN USA is the only loan officer that borrowers from YPN USA pages for that ZIP code are routed to.",
+      "A Kingsburg territory is simple to describe: one plan, one ZIP code, the whole town. There is no choosing among neighborhoods. Whoever holds {topZip} on YPN USA is the only loan officer that borrowers from YPN USA pages for that ZIP code are routed to.",
       "For the arithmetic, the only loan figures available are for {county}, where the average purchase loan in 2024 was {purchaseAvg}. At an example commission of one percent that is about {grossPerLoan} gross per closing. Plans cost {pricePro}, {priceGrowth} or {priceExclusive} a month, or {annualPro}, {annualGrowth} or {annualExclusive} a year, which {loansPro}, {loansGrowth} or {loansExclusive} average closings would cover. This is break-even arithmetic and not a forecast.",
       "Be clear-eyed about volume. A ZIP code of {zipPop} people where {topZipOwner}% of homes are owner-occupied does not turn over quickly, and inquiries will be fewer than in a city ZIP code several times its size. A Kingsburg territory makes sense as a low fixed cost for a loan officer who lives nearby and wants to be the known name in town. It makes less sense as a source of volume.",
       "It can also work as part of a larger footprint. Additional ZIP codes can be added to a paid plan as paid add-ons, subject to availability, and Selma, Reedley and Dinuba are next door. A loan officer who already serves those towns may find that holding {topZip} completes a territory they are working anyway. Check each ZIP code separately, since each one is open or held on its own.",
     ],
   },
+  ...TOWN_SPOKE_COPY,
 };

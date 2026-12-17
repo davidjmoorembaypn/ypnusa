@@ -1,3 +1,4 @@
+import { TOWN_FOUNDER_REVIEWED_ON, TOWN_GUIDES_PUBLISHED_ON } from "@/content/territories/ca-central-valley-towns";
 import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
 import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript, monthlyOfferPriceSpecification } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -5,6 +6,13 @@ import type { CityPage, SpokePage } from "@/lib/territories";
 
 /** Date the figures on the territory pages were last checked against their sources. */
 export const TERRITORIES_REVIEWED_ON = "2026-12-15";
+
+/** False for a town whose guides the founder has not read yet: no byline, no "Reviewed" date. */
+export const founderReviewedGuides = (citySlug: string) => !(citySlug in TOWN_FOUNDER_REVIEWED_ON) || TOWN_FOUNDER_REVIEWED_ON[citySlug] !== null;
+/** The day a town's guides were first published. It never moves when a review is recorded later. */
+export const guidePublishedOn = (citySlug: string) => (citySlug in TOWN_FOUNDER_REVIEWED_ON ? TOWN_GUIDES_PUBLISHED_ON : TERRITORIES_REVIEWED_ON);
+/** The date shown on a guide: the day the founder read it, or the day it was published if he has not. */
+export const guideDate = (citySlug: string) => (citySlug in TOWN_FOUNDER_REVIEWED_ON ? (TOWN_FOUNDER_REVIEWED_ON[citySlug] ?? TOWN_GUIDES_PUBLISHED_ON) : TERRITORIES_REVIEWED_ON);
 
 /**
  * The public plans as offers, with prices read from the price list so they cannot drift from
@@ -63,10 +71,11 @@ export function spokeArticleJsonLd(page: SpokePage) {
     mainEntityOfPage: url,
     inLanguage: "en-US",
     wordCount: page.words,
-    datePublished: TERRITORIES_REVIEWED_ON,
-    dateModified: TERRITORIES_REVIEWED_ON,
-    // The founder read the guides and asked for his byline on 2026-12-15.
-    author: { "@id": FOUNDER_ID },
+    datePublished: guidePublishedOn(page.city.slug),
+    dateModified: guideDate(page.city.slug),
+    // The founder read the first 28 guides and asked for his byline on 2026-12-15. Guides he has
+    // not read yet are credited to the company.
+    author: { "@id": founderReviewedGuides(page.city.slug) ? FOUNDER_ID : ORGANIZATION_ID },
     publisher: { "@id": ORGANIZATION_ID },
     audience: { "@type": "BusinessAudience", audienceType: "Licensed mortgage loan officers" },
     about: { "@type": "City", name: `${page.city.city}, California` },

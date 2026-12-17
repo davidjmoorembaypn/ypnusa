@@ -15,7 +15,7 @@ import type { SessionPayload } from "./session";
 /** Each gated feature and the pricing-table row that decides it. */
 const FEATURE_ROW = {
   live_lead_delivery: "Live lead delivery",
-  borrower_messaging: "Cerebro emails opted-in borrowers for you and drafts your texts",
+  borrower_messaging: "Cerebro emails opted-in borrowers for you",
   calendar_and_crm: "Calendar booking + CRM mirroring",
   zip_page: "Local page for your ZIP code",
   portable_website: "Portable MLO website",

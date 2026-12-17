@@ -21,6 +21,7 @@
  * suggestions (src/lib/zip-availability.ts), and these pages must not change what it suggests.
  */
 import data from "@/content/hot-markets.json";
+import { CA_CITY_MARKETS, CEREBRO_LINES } from "@/content/california-city-markets";
 import { MLO_MARKETS, type HotMarketFacts, type MloMarket } from "@/content/mlo-markets";
 import { METRO_AREAS, metroAreaData, metroAreaPath, type MetroArea } from "@/content/metro-areas";
 import { averageLoan, formatCount, formatDollars } from "@/content/market-report";
@@ -87,16 +88,12 @@ export function rankedByPurposeGrowth(): Array<{ metro: MetroArea; growth: Purpo
 /** How many metro areas were ranked. */
 export const HOT_MARKET_POOL = Object.keys(LATEST).length;
 
-const ORDINALS = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th", "13th", "14th", "15th"];
+const ordinal = (n: number) => {
+  const tens = n % 100;
+  return `${n}${tens >= 11 && tens <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+};
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v}%`;
 const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
-
-/** The three things Cerebro is already described as doing on these pages, worded three ways. */
-const CEREBRO_LINES = [
-  "Cerebro captures the borrower's goal, timeline and price range up front and routes them to you, so you spend your time on the conversations that can close.",
-  "Cerebro answers borrowers on your local page at any hour, qualifies each inquiry and hands the ready ones to you with a summary of the conversation.",
-  "Cerebro answers and qualifies borrowers around the clock, then flags who needs a call from you and drafts local posts for your review.",
-];
 
 /** How many of the ranked metros saw purchase loans alone grow 10% or more. */
 const DOUBLE_DIGIT_PURCHASE = () => rankedByPurposeGrowth().filter((r) => r.growth.purchaseGrowth >= 10).length;
@@ -105,14 +102,14 @@ function introFor(city: string, metro: MetroArea, g: PurposeGrowth, rank: number
   const place = `the ${metro.name} metro area`;
   const prev = formatCount(g.loansPrev);
   const now = formatCount(g.loansNow);
-  const standing = rank === 1 ? "the fastest growth" : `the ${ORDINALS[rank]} fastest growth`;
+  const standing = rank === 1 ? "the fastest growth" : `the ${ordinal(rank)} fastest growth`;
   const pool = `among the ${HOT_MARKET_POOL} largest metro areas in the federal loan data`;
   const lead = [
     `Lenders in ${place} closed ${now} purchase and refinance loans in ${HOT_MARKET_YEAR}, up from ${prev} the year before. That ${g.growth}% rise is ${standing} ${pool}.`,
     `Purchase and refinance lending in ${place} grew ${g.growth}% in a year: ${prev} loans in ${HOT_MARKET_PREV_YEAR}, ${now} in ${HOT_MARKET_YEAR}. It is ${standing} ${pool}.`,
-    `${city} ranks ${ORDINALS[rank]} for purchase and refinance growth ${pool}. Closed loans in ${place} went from ${prev} to ${now}, up ${g.growth}%.`,
+    `${city} ranks ${ordinal(rank)} for purchase and refinance growth ${pool}. Closed loans in ${place} went from ${prev} to ${now}, up ${g.growth}%.`,
     `${now} purchase and refinance loans closed in ${place} in ${HOT_MARKET_YEAR}, against ${prev} in ${HOT_MARKET_PREV_YEAR}. At ${g.growth}%, the ${city} area had ${standing} ${pool}.`,
-    `In one year, ${place} added ${formatCount(g.loansNow - g.loansPrev)} purchase and refinance loans (${prev} to ${now}). The ${g.growth}% gain puts the ${city} area ${ORDINALS[rank]} ${pool}.`,
+    `In one year, ${place} added ${formatCount(g.loansNow - g.loansPrev)} purchase and refinance loans (${prev} to ${now}). The ${g.growth}% gain puts the ${city} area ${ordinal(rank)} ${pool}.`,
   ][rank % 5];
   const ypn = [
     `On YPN USA, one loan officer per ZIP code gets a local page for ${city} borrowers and Cerebro answering them 24/7.`,
@@ -196,11 +193,13 @@ function sampleZips(metro: MetroArea, city: string, stateCode: string): ZipPlace
 
 const turns: Record<HotMarketDriver, number> = { purchase: 0, refinanceOnly: 0, refinance: 0, both: 0 };
 
-function buildHotMarket(entry: (typeof data.markets)[number], index: number): MloMarket {
+function buildHotMarket(entry: { metroSlug: string; city: string; stateCode: string; stateName: string }, index: number): MloMarket {
   const metro = METRO_AREAS.find((m) => m.slug === entry.metroSlug);
   const growth = metro ? purposeGrowth(metro) : null;
   if (!metro || !growth) throw new Error(`hot-markets.json: ${entry.metroSlug} is not one of the metro areas with figures`);
   const rank = index + 1;
+  // Only the 15 in hot-markets.json may be called "fastest-growing"; any other metro states its rank.
+  const top = rank <= data.markets.length;
   const zips = sampleZips(metro, entry.city, entry.stateCode);
   // Lakewood-New Brunswick, NJ has only two: one ZIP code where people live in each named place.
   if (zips.length < 2) throw new Error(`hot-markets.json: fewer than 2 residential ZIP codes found for ${entry.metroSlug}`);
@@ -228,7 +227,9 @@ function buildHotMarket(entry: (typeof data.markets)[number], index: number): Ml
     title: `${entry.city}, ${entry.stateCode} Loan Officers: Exclusive ZIP Codes | YPN USA`,
     description: `${entry.city}-area purchase and refinance loans rose ${growth.growth}% in ${HOT_MARKET_YEAR} (HMDA). One YPN USA loan officer per ZIP code, with Cerebro answering borrowers 24/7.`,
     cardBlurb: `${entry.city}-area purchase and refinance loans up ${growth.growth}% in ${HOT_MARKET_YEAR}${nearby.length ? `. Includes ${list(nearby)}` : ""}.`,
-    h1: `${entry.city} loan officers: claim your ZIP code in one of the fastest-growing loan markets`,
+    h1: top
+      ? `${entry.city} loan officers: claim your ZIP code in one of the fastest-growing loan markets`
+      : `${entry.city} loan officers: claim your ZIP code where purchase and refinance loans rose ${growth.growth}%`,
     intro: introFor(entry.city, metro, growth, rank),
     whyHere: whyHereFor(entry.city, growth, rank, turns[driverOf(growth)]++),
     latitude: mean((z) => z.lat),
@@ -240,8 +241,19 @@ function buildHotMarket(entry: (typeof data.markets)[number], index: number): Ml
 /** The 15 fastest-growing purchase and refinance markets, fastest first. */
 export const HOT_MARKETS: readonly MloMarket[] = data.markets.map(buildHotMarket);
 
-/** Every /loan-officers/<slug> page: the hand-written markets (Visalia first), then these. */
-export const LOAN_OFFICER_MARKETS: readonly MloMarket[] = [...MLO_MARKETS, ...HOT_MARKETS];
+/**
+ * California metro areas in the top half of the ranking that are not among the 15 above, so they
+ * had no page of their own. Built the same way, with their real rank and never the words
+ * "fastest-growing". Fresno is left out: it has a city page in california-city-markets.ts.
+ */
+export const CA_METRO_MARKETS: readonly MloMarket[] = rankedByPurposeGrowth().flatMap((r, index) => {
+  const rank = index + 1;
+  if (!r.metro.slug.endsWith("-ca") || rank <= data.markets.length || rank > HOT_MARKET_POOL / 2) return [];
+  return [buildHotMarket({ metroSlug: r.metro.slug, city: r.metro.places[0], stateCode: "CA", stateName: "California" }, index)];
+});
+
+/** Every /loan-officers/<slug> page: the hand-written markets (Visalia first), then the generated ones. */
+export const LOAN_OFFICER_MARKETS: readonly MloMarket[] = [...MLO_MARKETS, ...HOT_MARKETS, ...CA_METRO_MARKETS, ...CA_CITY_MARKETS];
 
 /** The fastest-growing market page built on this metro report, if there is one. */
 export function hotMarketForMetroPath(metroReportPath: string): MloMarket | undefined {

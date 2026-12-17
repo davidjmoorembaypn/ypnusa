@@ -70,6 +70,24 @@ const CITIES: ReadonlyArray<{ city: string; county: string }> = [
   { city: "Wasco", county: "kern-county-ca" },
 ];
 
+export const MIN_TOWN_POPULATION = 15_000;
+
+/**
+ * Smaller incorporated Central Valley towns, a second list with its own ranking so the pages above
+ * keep their wording. Alphabetical. Left out on purpose: towns where a state prison is a large part
+ * of the Census count, unincorporated places, and any county that would pass five pages.
+ */
+const TOWNS: ReadonlyArray<{ city: string; county: string }> = [
+  { city: "Arvin", county: "kern-county-ca" },
+  { city: "Kerman", county: "fresno-county-ca" },
+  { city: "Lindsay", county: "tulare-county-ca" },
+  { city: "Livingston", county: "merced-county-ca" },
+  { city: "Parlier", county: "fresno-county-ca" },
+  { city: "Ripon", county: "san-joaquin-county-ca" },
+  { city: "Shafter", county: "kern-county-ca" },
+  { city: "Taft", county: "kern-county-ca" },
+];
+
 /** One ZIP code where the Census counts residents. A figure the Census did not publish is null. */
 export interface CityZipRow {
   zip: string;
@@ -99,7 +117,10 @@ export interface CityMarketFacts {
   avgPurchaseLoan: number;
   /** 1 = highest Census home value among the cities on this list, comparing each city's most populous ZIP code. */
   homeValueRank: number;
+  /** How many places are on this page's own list: the cities, or the smaller towns. */
   cityCount: number;
+  /** True for a page on the smaller-towns list. */
+  town: boolean;
 }
 
 export interface CityMarket extends MloMarket {
@@ -137,12 +158,12 @@ interface Draft {
   main: MainRow;
 }
 
-function draftFor(entry: (typeof CITIES)[number]): Draft {
+function draftFor(entry: (typeof CITIES)[number], minimum: number): Draft {
   const county = getReportCounty(entry.county);
   if (!county) throw new Error(`california-city-markets: no loan report for ${entry.county}`);
   const rows = zipRowsFor(entry.city);
   const population = rows.reduce((sum, r) => sum + r.population, 0);
-  if (population < MIN_CITY_POPULATION) throw new Error(`california-city-markets: ${entry.city} has ${population} people in its ZIP codes`);
+  if (population < minimum) throw new Error(`california-city-markets: ${entry.city} has ${population} people in its ZIP codes`);
   const main = rows[0];
   if (main.homeValue === null || main.ownerSharePct === null || main.income === null) throw new Error(`california-city-markets: no Census figures for ${entry.city}'s most populous ZIP code`);
   return { city: entry.city, county, rows, main: main as MainRow };
@@ -157,8 +178,15 @@ function mixOf(f: CityMarketFacts, cashOutAndImprovementPct: number): Mix {
   return "purchase";
 }
 
-function build(draft: Draft, index: number, drafts: Draft[]): CityMarket {
+/**
+ * `drafts` is the page's own list, which its ranking covers. `earlier` is the list published ahead of
+ * it (none for the cities): it only moves the wording on, so no two pages in a county read alike.
+ */
+function build(draft: Draft, position: number, drafts: Draft[], earlier: Draft[] = []): CityMarket {
   const { city, county, rows, main } = draft;
+  const town = earlier.length > 0;
+  const index = position + earlier.length;
+  const everyone = [...earlier, ...drafts];
   const { year, previousYear, now, before } = countyReportPeriod(county);
   const population = rows.reduce((sum, r) => sum + r.population, 0);
   const byValue = [...drafts].sort((a, b) => b.main.homeValue - a.main.homeValue);
@@ -178,34 +206,45 @@ function build(draft: Draft, index: number, drafts: Draft[]): CityMarket {
     avgPurchaseLoan: averageLoan(now.purposes.purchase),
     homeValueRank: byValue.findIndex((d) => d.city === city) + 1,
     cityCount: drafts.length,
+    town,
   };
   const equityPct = sharePercent(now.purposes.cashOutRefinance.count + now.purposes.homeImprovement.count, now.total.count);
   const mix = mixOf(facts, equityPct);
   // Cities in one county share every county figure, so each gets a different sentence about them:
   // `turn` counts the county's earlier cities, shifted by county so first cities differ too.
-  const counties = [...new Set(drafts.map((d) => d.county.slug))];
-  const turn = drafts.slice(0, index).filter((d) => d.county.slug === county.slug).length + counties.indexOf(county.slug);
+  const counties = [...new Set(everyone.map((d) => d.county.slug))];
+  const turn = everyone.slice(0, index).filter((d) => d.county.slug === county.slug).length + counties.indexOf(county.slug);
 
   const value = formatDollars(main.homeValue);
   const income = formatDollars(main.income);
   const people = formatCount(population);
   const zipWord = rows.length === 1 ? "one ZIP code" : `${rows.length} ZIP codes`;
-  const others = drafts.filter((d) => d.county.slug === county.slug && d.city !== city).map((d) => d.city);
+  const others = everyone.filter((d) => d.county.slug === county.slug && d.city !== city).map((d) => d.city);
   const values = rows.flatMap((r) => (r.homeValue === null ? [] : [r.homeValue]));
   const low = Math.min(...values);
   const high = Math.max(...values);
   // Said on every page that quotes the rank, so nobody reads it as a citywide average.
-  const basis = "going by each city's most populous ZIP code";
+  const basis = town ? "going by each town's most populous ZIP code" : "going by each city's most populous ZIP code";
+  const onList = town ? `${facts.cityCount} smaller Central Valley towns on this list` : `${facts.cityCount} Central Valley cities on this list`;
+  const mainZip = town && rows.length === 1 ? `${city}'s ZIP code` : `${city}'s most populous ZIP code`;
   const moved = `${facts.countyChangePct >= 0 ? "up" : "down"} ${Math.abs(facts.countyChangePct)}%`;
   const standing =
     facts.homeValueRank === 1
-      ? `the highest of the ${facts.cityCount} Central Valley cities on this list, ${basis}`
+      ? `the highest of the ${onList}, ${basis}`
       : facts.homeValueRank === facts.cityCount
-        ? `the lowest of the ${facts.cityCount} Central Valley cities on this list, ${basis}`
-        : `${ordinal(facts.homeValueRank)} highest of the ${facts.cityCount} Central Valley cities on this list, ${basis}`;
+        ? `the lowest of the ${onList}, ${basis}`
+        : `${ordinal(facts.homeValueRank)} highest of the ${onList}, ${basis}`;
 
+  const townPlace = [
+    `Everyone in ${city}, ${people} people, lives in ZIP code ${main.zip}, and ${main.ownerSharePct}% of its households own their home. The Census median home value is ${value}, ${standing}.`,
+    `ZIP code ${main.zip} is ${city}'s, with ${people} people living in it. The Census reports a median home value of ${value} there, ${standing}.`,
+    `${city} is small enough that ZIP code ${main.zip} holds all ${people} of its residents. Homes there have a Census median value of ${value}, ${standing}.`,
+    `${people} residents and a single lived-in ZIP code, ${main.zip}: that is ${city}. Its Census median home value of ${value} is ${standing}.`,
+  ][position % 4];
   const place =
-    rows.length === 1
+    town && rows.length === 1
+      ? townPlace
+      : rows.length === 1
       ? [
           `${city} has just one ZIP code, ${main.zip}, home to ${people} people. The Census puts the median home value there at ${value}, ${standing}.`,
           `All of ${city} sits in ZIP code ${main.zip}, where ${people} people live and ${main.ownerSharePct}% of households own their home. Its Census median home value is ${value}, ${standing}.`,
@@ -239,18 +278,18 @@ function build(draft: Draft, index: number, drafts: Draft[]): CityMarket {
     ],
     fha: [
       `FHA made up ${facts.fhaPct}% of those loans and VA ${facts.vaPct}%. With a median household income of ${income} in ${main.zip}, it pays to have a clear answer on low-down-payment options ready in ${city}.`,
-      `${facts.fhaPct}% of the county's loans were FHA. In ${city}'s most populous ZIP code the Census median household income is ${income}, so be ready for first conversations about how much down payment is really needed.`,
+      `${facts.fhaPct}% of the county's loans were FHA. In ${mainZip} the Census median household income is ${income}, so be ready for first conversations about how much down payment is really needed.`,
       `Government-backed lending is a real share of the business: FHA ${facts.fhaPct}%, VA ${facts.vaPct}%. A loan officer working ${main.zip} should expect buyers who want that explained before anything else.`,
       `About one county loan in every ${Math.round(100 / facts.fhaPct)} was FHA (${facts.fhaPct}%), with VA at ${facts.vaPct}%. A ${city} page should cover minimum-down options plainly.`,
     ],
     equity: [
       `Cash-out refinances and home improvement loans together were ${equityPct}% of the county's loans, so people who already own, ${main.ownerSharePct}% of households in ${main.zip}, are a large part of the market around ${city}.`,
-      `Owners borrow against their homes here: ${equityPct}% of county loans were cash-out refinances or home improvement loans. In ${city}'s most populous ZIP code ${main.ownerSharePct}% of households own.`,
+      `Owners borrow against their homes here: ${equityPct}% of county loans were cash-out refinances or home improvement loans. In ${mainZip} ${main.ownerSharePct}% of households own.`,
       `${equityPct}% of the county's loans went to cash-out refinances and home improvement, not purchases. With ${main.ownerSharePct}% of ${main.zip} households owning their home, ${city} has many of those borrowers.`,
     ],
     purchase: [
       `Purchases were ${facts.purchaseSharePct}% of those loans, at an average purchase loan of ${formatDollars(facts.avgPurchaseLoan)}. In ${main.zip} the Census median household income is ${income} and ${main.ownerSharePct}% of households own.`,
-      `Buyers drive this county: ${facts.purchaseSharePct}% of its loans were home purchases, averaging ${formatDollars(facts.avgPurchaseLoan)}. ${city}'s most populous ZIP code has a median household income of ${income}.`,
+      `Buyers drive this county: ${facts.purchaseSharePct}% of its loans were home purchases, averaging ${formatDollars(facts.avgPurchaseLoan)}. ${mainZip} has a median household income of ${income}.`,
       `Home purchases took ${facts.purchaseSharePct}% of the county's loans and the average purchase loan was ${formatDollars(facts.avgPurchaseLoan)}, against a Census median home value of ${value} in ${city}'s ${main.zip}.`,
       `The average purchase loan in the county was ${formatDollars(facts.avgPurchaseLoan)}, and purchases were ${facts.purchaseSharePct}% of all loans. ${main.ownerSharePct}% of households in ${main.zip} own their home.`,
       `Most of what closes in the county is a purchase (${facts.purchaseSharePct}% of loans, ${formatDollars(facts.avgPurchaseLoan)} on average). ${city}'s ${main.zip} pairs a median household income of ${income} with a ${main.ownerSharePct}% owner share.`,
@@ -279,13 +318,14 @@ function build(draft: Draft, index: number, drafts: Draft[]): CityMarket {
   };
 }
 
-function buildAll(): CityMarket[] {
-  const drafts = CITIES.map(draftFor);
-  return drafts.map((draft, index) => build(draft, index, drafts));
-}
+const CITY_DRAFTS = CITIES.map((entry) => draftFor(entry, MIN_CITY_POPULATION));
+const TOWN_DRAFTS = TOWNS.map((entry) => draftFor(entry, MIN_TOWN_POPULATION));
 
 /** The Central Valley city pages, alphabetical. */
-export const CA_CITY_MARKETS: readonly CityMarket[] = buildAll();
+export const CA_CITY_MARKETS: readonly CityMarket[] = CITY_DRAFTS.map((draft, index) => build(draft, index, CITY_DRAFTS));
+
+/** The smaller Central Valley town pages, alphabetical. */
+export const CA_TOWN_MARKETS: readonly CityMarket[] = TOWN_DRAFTS.map((draft, index) => build(draft, index, TOWN_DRAFTS, CITY_DRAFTS));
 
 export const cityMarketFacts = (market: MloMarket): CityMarketFacts | undefined => (market as Partial<CityMarket>).local;
 

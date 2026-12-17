@@ -21,7 +21,7 @@
  * suggestions (src/lib/zip-availability.ts), and these pages must not change what it suggests.
  */
 import data from "@/content/hot-markets.json";
-import { CA_CITY_MARKETS, CEREBRO_LINES } from "@/content/california-city-markets";
+import { CA_CITY_MARKETS, CA_TOWN_MARKETS, CEREBRO_LINES } from "@/content/california-city-markets";
 import { MLO_MARKETS, type HotMarketFacts, type MloMarket } from "@/content/mlo-markets";
 import { METRO_AREAS, metroAreaData, metroAreaPath, type MetroArea } from "@/content/metro-areas";
 import { averageLoan, formatCount, formatDollars } from "@/content/market-report";
@@ -253,7 +253,7 @@ export const CA_METRO_MARKETS: readonly MloMarket[] = rankedByPurposeGrowth().fl
 });
 
 /** Every /loan-officers/<slug> page: the hand-written markets (Visalia first), then the generated ones. */
-export const LOAN_OFFICER_MARKETS: readonly MloMarket[] = [...MLO_MARKETS, ...HOT_MARKETS, ...CA_METRO_MARKETS, ...CA_CITY_MARKETS];
+export const LOAN_OFFICER_MARKETS: readonly MloMarket[] = [...MLO_MARKETS, ...HOT_MARKETS, ...CA_METRO_MARKETS, ...CA_CITY_MARKETS, ...CA_TOWN_MARKETS];
 
 /** The fastest-growing market page built on this metro report, if there is one. */
 export function hotMarketForMetroPath(metroReportPath: string): MloMarket | undefined {

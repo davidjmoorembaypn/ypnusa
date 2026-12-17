@@ -12,7 +12,7 @@ const STEPS: ReadonlyArray<{ title: string; body: string }> = [
   },
   {
     title: "Convert borrowers faster",
-    body: "Cerebro emails routine follow-ups to borrowers who agreed to be contacted, on its own after its compliance checks or after your OK if you prefer, and drafts texts for you to send, so you handle the conversations that need a licensed loan officer.",
+    body: "Cerebro follows up with borrowers who agreed to be contacted, by email and text, after its compliance checks. No inquiry goes cold while you're at a signing, and your time goes to the conversations that need a licensed loan officer.",
   },
 ];
 

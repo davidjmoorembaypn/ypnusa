@@ -448,6 +448,12 @@ export interface ChatCapturedFields {
   consent?: boolean;
   /** 5-digit ZIP code of the property or search area. Routes the lead to that ZIP code's paying loan officer. */
   zip?: string;
+  /** The loan program the borrower named or asked about. */
+  program?: LoanProgram;
+  /** The borrower's price range or budget in their own words, e.g. "around $380,000". */
+  priceRange?: string;
+  /** How soon the borrower wants to move. The first three values are the ones the readiness score gives points for. */
+  timeline?: "lt_30" | "1_3_months" | "3_6_months" | "6_plus_months" | "unsure";
 }
 
 export interface ChatSessionRecord {
@@ -877,6 +883,12 @@ export interface ConsentRecord {
   source: string;
   /** The exact consent wording the borrower saw, when there was one (encrypted at rest). */
   textShown?: string;
+  /** A short fingerprint of that wording, so every lead who agreed to the same version can be found. */
+  textVersion?: string;
+  /** The page, embed or funnel the consent was given on, as the capture point reported it. */
+  capturedOn?: string;
+  /** The ZIP code the borrower gave with it. */
+  zip?: string;
   at: string;
   /** Ledger ordering for a direct choice after a clock-skewed entry. The event time stays in at. */
   precedenceAt?: string;

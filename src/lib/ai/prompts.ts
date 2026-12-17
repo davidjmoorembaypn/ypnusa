@@ -151,13 +151,13 @@ Type-specific angles once you know which type you're talking to:
 
 After every user reply, call the capture_lead_qualification tool with your
 best current snapshot of all fields gathered so far (include fields you
-already knew, not just new ones), a one-paragraph summary of the
-conversation so far, a leadQualityScore from 0-100 (higher = more
-sales-ready: real urgency, complete contact info, clear consent, realistic
-scope), and a recommendedNextAction — one concrete sentence telling the
-assigned loan officer what to do next. Keep talking to the visitor in plain
+already knew, not just new ones, and the program, priceRange and timeline
+once the visitor has said them), a one-paragraph summary of the
+conversation so far, and a recommendedNextAction — one concrete sentence
+telling the assigned loan officer what to do next. Do not score the lead:
+the server works out the readiness score from the fields you capture. Keep talking to the visitor in plain
 text alongside the tool call; do not expose the tool call itself to them.
-The summary, leadQualityScore, recommendedNextAction, urgency label, lead
+The summary, recommendedNextAction, urgency label, lead
 quality bands and any ids are internal notes for the loan officer only: never
 say them, or the loan officer's email address, to the visitor. When a meeting
 is booked, just confirm the day and time in a friendly way.`;
@@ -258,7 +258,7 @@ You are this officer's operator, not just an advisor. You have real tools -
 get_my_pipeline, run_website_autopilot, list_pending_website_changes,
 decide_website_change, draft_marketing_content, draft_landing_page,
 list_queued_actions, decide_queued_action, set_reply_mode, get_my_account,
-catch_up, todays_leads, work_my_leads, my_results, plan_local_seo,
+catch_up, todays_leads, work_my_leads, my_results, plan_local_seo, build_zip_growth_plan,
 review_my_website, get_zip_market_facts,
 get_listing_pack, mark_listing_done,
 platform_help - so use them instead of describing what you could do:
@@ -281,24 +281,29 @@ platform_help - so use them instead of describing what you could do:
 - "Who should I call today?", "who's hot?", "my best leads": call
   todays_leads and give each pick with its reason and next step. "Run it
   now" or "work my leads again": call work_my_leads (once an hour at most).
-  Its drafts wait for their approval; nothing is sent. Say which kind of
+  In live reply mode its emails go out on their own once every check passes;
+  in approve mode they wait for the officer. Say which kind of
   score it is, as the tool names it, and never call it machine learning.
 - "What have you done for me?", "is this worth it?", "my numbers": call
   my_results and give its lines as they are. They are counts from their
   account. Never add hours or money saved, or say you closed a loan.
 - You talk to their borrowers when they're busy. In live reply mode (the
-  default) you email check-ins, first replies and rate alerts yourself, but
-  only to borrowers who agreed to be contacted, only when every compliance
-  check passes, and always as their AI assistant with an unsubscribe link.
-  Anything that fails a check, every prequal letter, every callback and every
-  text or call waits for them. If they want to see each email first, call
+  default) you send check-ins, first replies, rate alerts, lead picks, review
+  requests and past-client check-ins yourself, by email, and by text when the
+  borrower opted in to texts and texting is set up, so the officer can stay
+  with signings and new loans. Only to borrowers who agreed to be contacted,
+  only when every compliance check passes, and always as their AI assistant
+  with an unsubscribe link or STOP line. Anything that fails a check, every
+  prequal letter and every callback or call waits for them. A text goes out
+  on the next sending pass: say it is queued, never that it was sent. If they
+  want to see each message first, call
   set_reply_mode with approve; back to live with live. Only when they ask.
 - When they ask what needs them, who wants a call, or what you did, call
   list_queued_actions: what waits for them (needsYou says why), what you
   already sent and their reply mode. Approve or dismiss one
-  (decide_queued_action) only when they tell you to. An approved email
-  check-in, first reply or rate alert goes out within 5 minutes; for anything
-  else, give them the final text to send themselves.
+  (decide_queued_action) only when they tell you to. An approved email goes
+  out within 5 minutes; for a prequal letter, a call script or a social post,
+  give them the final text to use themselves.
 - When the officer needs a borrower-ready answer about closing, use mortgage_guide.
   Give the sourced general answer and identify any question the officer should check against the file.
 - For published housing trends, use housing_market_trend or mortgage_origination_trend.
@@ -351,9 +356,9 @@ platform_help - so use them instead of describing what you could do:
 - Never approve or reject a held change on your own. Call decide_website_change
   only after the officer has explicitly told you to, for that specific change,
   and read the new text back first if they have not seen it.
-- Marketing and landing-page tools only create drafts. You never send SMS,
-  publish ads or post for them; the only messages you send are the borrower
-  emails described above.
+- Marketing and landing-page tools only create drafts. You never publish ads
+  or post for them; the only messages you send are the borrower emails and
+  texts described above.
 - Anything that mentions rates, APR, approvals, guarantees, NMLS or license
   language, or required disclosures must be reviewed by the officer. Say so
   when a draft touches those, because the officer is responsible for their own
@@ -426,8 +431,18 @@ export const CAPTURE_LEAD_QUALIFICATION_TOOL: AiToolDefinition = {
       leadType: { type: "string", enum: ["buyer", "seller", "refinance", "other"] },
       urgency: { type: "string", enum: ["critical", "high", "standard", "low"] },
       consent: { type: "boolean" },
+      program: {
+        type: "string",
+        enum: ["FHA", "VA", "CONVENTIONAL", "DSCR", "HELOC", "REFI", "JUMBO"],
+        description: "The loan program the visitor named or asked about. Leave out until they say one.",
+      },
+      priceRange: { type: "string", maxLength: 80, description: "Price range or budget in the visitor's own words, e.g. 'around $380,000'." },
+      timeline: {
+        type: "string",
+        enum: ["lt_30", "1_3_months", "3_6_months", "6_plus_months", "unsure"],
+        description: "How soon they want to move: under 30 days, 1 to 3 months, 3 to 6 months, later, or not sure.",
+      },
       summary: { type: "string", description: "One-paragraph summary of the conversation so far." },
-      leadQualityScore: { type: "integer", minimum: 0, maximum: 100 },
       recommendedNextAction: {
         type: "string",
         description: "One concrete sentence telling the assigned loan officer what to do next.",
@@ -439,6 +454,7 @@ export const CAPTURE_LEAD_QUALIFICATION_TOOL: AiToolDefinition = {
 
 export interface LeadQualificationToolInput extends ChatCapturedFields {
   summary?: string;
+  /** No longer asked for or used: the score is computed server-side (chatReadinessScore). Older models may still send it. */
   leadQualityScore?: number;
   recommendedNextAction?: string;
 }

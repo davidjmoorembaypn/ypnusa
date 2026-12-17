@@ -22,7 +22,18 @@ import type {
   QualificationSummary,
 } from "@/lib/types";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
-import { isPricingTierId, PUBLIC_PRICING_TIERS, type PricingTierId, MONEY_BACK_TERMS } from "@/lib/pricing";
+import {
+  isPricingTierId,
+  MONEY_BACK_TERMS,
+  PREPAID_5Y,
+  PREPAID_5Y_REFUND_WINDOW_DAYS,
+  PREPAID_5Y_YEARS,
+  PUBLIC_MONTHLY_PRICE_CENTS,
+  PUBLIC_PRICING_TIERS,
+  TRIAL_DAYS,
+  type CurrentPaidTierId,
+  type PricingTierId,
+} from "@/lib/pricing";
 import { checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { executeMloTool, MLO_TOOL_NAMES, MLO_TOOLS, type MloToolContext } from "./cerebro-tools";
 import { findExplainerVideo } from "./explainer-videos";
@@ -63,6 +74,10 @@ import { generateWebsiteAutopilotPlan, runWebsiteAutopilot, type WebsiteAutopilo
 import { alertOfficerOfNewChat } from "@/lib/push-alerts";
 import { queueLeadForOfficer } from "@/lib/integrations/crm/link";
 import { CONTACT_CONSENT_QUESTION } from "@/lib/sms-program";
+import { scoreLead } from "@/lib/scoring/lead-score";
+import { guardAssistantReply } from "./reply-guard";
+import { checkToolInput } from "./tool-input";
+import { argumentsHash, newChatAuditId, recordChatAudit, type ToolAuditOutcome } from "./tool-audit";
 import {
   appendBorrowerMessageIfTakenOver,
   chatHandlerFirstName,
@@ -244,16 +259,22 @@ export const OPEN_ZIP_REPLY_HINT =
 
 /**
  * Plan facts beyond the monthly list in pricing.ts, as the owner set them. Text only: the
- * links live on /pricing (pay-now and prepaid checkout URLs belong to checkout.ts).
- * TODO: read the prepaid prices from pricing.ts once its PREPAID_5Y data lands.
+ * links live on /pricing (pay-now and prepaid checkout URLs belong to checkout.ts). Every
+ * price, the trial length and the refund window come from pricing.ts, so Cerebro can never
+ * quote a figure the pricing page does not show.
  */
+const wholeDollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString("en-US")}`;
+/** "Pro $99, Growth $199, Exclusive $299" from a price per paid plan, in the pricing page's order. */
+const planPriceList = (cents: (tierId: CurrentPaidTierId) => number) =>
+  PUBLIC_PRICING_TIERS.filter((tier) => tier.priceMonthlyCents > 0)
+    .map((tier) => `${tier.name} ${wholeDollars(cents(tier.id as CurrentPaidTierId))}`)
+    .join(", ");
+
 export const PRICING_POLICY = {
   zipLock: ZIP_LOCK_NOTE,
-  payNow:
-    "Pay now & lock my ZIP code today: no trial, same monthly prices (Pro $99, Growth $199, Exclusive $299). The ZIP code locks as soon as the payment goes through.",
-  prepaid5Year:
-    "5-year prepaid, one-time payment: Pro $3,999, Growth $7,999, Exclusive $11,999 (about a third off paying monthly). The ZIP code is locked for 5 years from payment. Full refund within 30 days of purchase, no refunds after that; a refund releases the ZIP code.",
-  trial: "15-day trial: try the tools first. The trial does not lock the ZIP code.",
+  payNow: `Pay now & lock my ZIP code today: no trial, same monthly prices (${planPriceList((tierId) => PUBLIC_MONTHLY_PRICE_CENTS[tierId])}). The ZIP code locks as soon as the payment goes through.`,
+  prepaid5Year: `${PREPAID_5Y_YEARS}-year prepaid, one-time payment: ${planPriceList((tierId) => PREPAID_5Y[tierId].priceCents)} (about a third off paying monthly). The ZIP code is locked for ${PREPAID_5Y_YEARS} years from payment. Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase, no refunds after that; a refund releases the ZIP code.`,
+  trial: `${TRIAL_DAYS}-day trial: try the tools first. The trial does not lock the ZIP code.`,
   moneyBack: MONEY_BACK_TERMS,
   value:
     "Illustration only, never a promise: one extra closed loan pays for YPN many times over. The payback calculator on the pricing page lets them run their own numbers.",
@@ -408,6 +429,57 @@ async function executeActionTool(
   }
 }
 
+function outcomeOf(output: string): ToolAuditOutcome {
+  try {
+    const error = (JSON.parse(output) as { error?: unknown }).error;
+    if (error === "not_available") return "not_available";
+    if (typeof error === "string" && error.startsWith("Unknown tool")) return "unknown_tool";
+    if (error === "That lookup failed. Answer without it.") return "failed";
+  } catch {
+    // Not JSON: a plain-text result from a tool that ran.
+  }
+  return "ran";
+}
+
+/**
+ * The one way the chat runs a tool: the arguments are checked against the tool's declared schema
+ * first (src/lib/ai/tool-input.ts), a call that fails the check is not run and the model is told
+ * what to fix, and every call, run or refused, is written to the tool audit log
+ * (src/lib/ai/tool-audit.ts). Never throws.
+ */
+export async function runActionTool(call: AiToolCall, session: ChatSessionRecord, ctx: MloToolContext = {}): Promise<string> {
+  const started = Date.now();
+  const definition = toolsForMode(session.mode).find((tool) => tool.name === call.toolName);
+  const input = call.input && typeof call.input === "object" ? call.input : {};
+  let outcome: ToolAuditOutcome;
+  let output: string;
+  let problems: string[] | undefined;
+  const check = definition ? checkToolInput(definition, input) : null;
+  if (check && !check.ok) {
+    outcome = "invalid_arguments";
+    problems = check.problems;
+    output = JSON.stringify({ error: "invalid_arguments", problems, note: "Nothing was done. Fix the arguments and call the tool again, or ask the visitor for what is missing." });
+  } else {
+    output = await executeActionTool(check ? { ...call, input: check.input } : call, session, ctx);
+    outcome = outcomeOf(output);
+  }
+  await recordChatAudit({
+    id: newChatAuditId(),
+    timestamp: nowIso(),
+    kind: "tool",
+    sessionId: session.id,
+    mode: session.mode,
+    ...(session.mode === "mlo_dashboard" && ctx.userId ? { userId: ctx.userId } : {}),
+    tool: call.toolName.replace(/[^a-z0-9_]/gi, "").slice(0, 80),
+    outcome,
+    argumentNames: Object.keys(input).sort().slice(0, 30),
+    argumentsHash: argumentsHash(input),
+    durationMs: Date.now() - started,
+    ...(problems ? { problems } : {}),
+  });
+  return output;
+}
+
 const MAX_TOOL_ROUNDS = 5;
 /**
  * Wall-clock budget for one whole turn (every model round plus tool runs). Apache's
@@ -541,7 +613,7 @@ export async function runWithTools(
 
     if (result.text.trim()) messages.push({ role: "assistant", content: result.text.trim() });
     const toolOutputs = await Promise.all(
-      actionCalls.map(async (call) => wrapToolData(call.toolName, await executeActionTool(call, session, ctx))),
+      actionCalls.map(async (call) => wrapToolData(call.toolName, await runActionTool(call, session, ctx))),
     );
     messages.push({ role: "user", content: toolOutputs.join("\n") });
   }
@@ -727,6 +799,9 @@ function mergeCapturedFields(
   if (input.leadType !== undefined) next.leadType = input.leadType;
   if (input.urgency !== undefined) next.urgency = input.urgency;
   if (input.consent !== undefined) next.consent = input.consent;
+  if (input.program !== undefined && LOAN_PROGRAMS.includes(input.program)) next.program = input.program;
+  if (input.timeline !== undefined && CHAT_TIMELINES.includes(input.timeline)) next.timeline = input.timeline;
+  if (typeof input.priceRange === "string" && input.priceRange.trim()) next.priceRange = input.priceRange.trim().slice(0, 80);
   if (input.zip !== undefined) {
     const zip = normalizeZip(input.zip);
     if (isValidZip(zip)) next.zip = zip;
@@ -737,9 +812,8 @@ function mergeCapturedFields(
   if (zipChanged || stateChanged) rerouteLinkedLead(session);
 
   if (typeof input.summary === "string" && input.summary.trim()) session.summary = input.summary.trim();
-  if (typeof input.leadQualityScore === "number" && Number.isFinite(input.leadQualityScore)) {
-    session.leadScore = Math.max(0, Math.min(100, Math.round(input.leadQualityScore)));
-  }
+  // The readiness score is worked out here from the captured fields, never taken from the model.
+  session.leadScore = chatReadinessScore(session);
   if (typeof input.recommendedNextAction === "string" && input.recommendedNextAction.trim()) {
     session.recommendedAction = input.recommendedNextAction.trim();
   }
@@ -880,6 +954,33 @@ function inferLoanProgram(leadType: ChatCapturedFields["leadType"]): LoanProgram
   return leadType === "refinance" ? "REFI" : "CONVENTIONAL";
 }
 
+const LOAN_PROGRAMS: readonly LoanProgram[] = ["FHA", "VA", "CONVENTIONAL", "DSCR", "HELOC", "REFI", "JUMBO"];
+const CHAT_TIMELINES: readonly NonNullable<ChatCapturedFields["timeline"]>[] = ["lt_30", "1_3_months", "3_6_months", "6_plus_months", "unsure"];
+
+/** What the chat captured, in the shape the intake form and the scorer use. Nothing is invented. */
+function chatAnswers(f: ChatCapturedFields): BorrowerAnswers {
+  return {
+    // The program the borrower named wins; otherwise the old inference from the lead type.
+    loanProgram: f.program ?? inferLoanProgram(f.leadType),
+    name: f.name,
+    email: f.email,
+    phone: f.phone,
+    zip: f.zip,
+    contactConsent: f.consent,
+    purchaseRefiIntent: f.leadType === "refinance" ? "refinance" : f.leadType === "buyer" ? "purchase" : "unsure",
+    ...(f.timeline ? { timeline: f.timeline } : {}),
+  };
+}
+
+/**
+ * The 0-100 readiness score for a borrower chat: the same fixed points every other lead gets
+ * (src/lib/scoring/lead-score.ts), from the fields captured so far and the chat itself. The same
+ * fields always give the same number; the model has no say in it.
+ */
+export function chatReadinessScore(session: Pick<ChatSessionRecord, "createdAt" | "capturedFields" | "messages">, now: Date = new Date()): number {
+  return scoreLead({ lead: { createdAt: session.createdAt, answers: chatAnswers(session.capturedFields) }, chat: session, now }).score;
+}
+
 function inferLeadQuality(score: number | undefined): LeadQuality {
   if (score === undefined) return "developing";
   if (score >= 80) return "prime";
@@ -919,16 +1020,9 @@ export function linkQualifiedLead(session: ChatSessionRecord): void {
   if (session.borrowerLeadId || session.crmLeadId) return;
 
   const f = session.capturedFields;
-  const answers: BorrowerAnswers = {
-    loanProgram: inferLoanProgram(f.leadType),
-    name: f.name,
-    email: f.email,
-    phone: f.phone,
-    zip: f.zip,
-    contactConsent: f.consent,
-    purchaseRefiIntent:
-      f.leadType === "refinance" ? "refinance" : f.leadType === "buyer" ? "purchase" : "unsure",
-  };
+  const answers: BorrowerAnswers = chatAnswers(f);
+  // Scored here as well, so a session linked without a capture call still carries the fixed-points score.
+  session.leadScore = chatReadinessScore(session);
 
   const qualification: QualificationSummary = {
     programScores: { overallScore: session.leadScore },
@@ -936,7 +1030,10 @@ export function linkQualifiedLead(session: ChatSessionRecord): void {
     urgency: f.urgency ?? "standard",
     recommendedNextStep:
       session.recommendedAction ?? "Follow up with the lead captured via the AI assistant.",
-    rationale: [session.summary ?? "Captured via the ypnus.com lead-qualification assistant."],
+    rationale: [
+      session.summary ?? "Captured via the ypnus.com lead-qualification assistant.",
+      ...(f.priceRange ? [`Price range the borrower gave: ${f.priceRange}`] : []),
+    ],
   };
 
   // Routes to the paying loan officer who holds the borrower's ZIP code, or the house book.
@@ -1277,6 +1374,21 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       );
     }
     reply = preparation && (!text.trim() || text === OUT_OF_TIME_REPLY) ? preparation : text.trim() || fallbackReply(session);
+    // The gate on what is said, whatever the model wrote (src/lib/ai/reply-guard.ts).
+    const guarded = guardAssistantReply(reply, session.mode);
+    if (guarded.blocked.length > 0) {
+      console.warn(`[chat-agent] reply blocked mode=${session.mode} rules=${guarded.blocked.join(",")}`);
+      reply = guarded.reply;
+      await recordChatAudit({
+        id: newChatAuditId(),
+        timestamp: nowIso(),
+        kind: "reply_blocked",
+        sessionId: session.id,
+        mode: session.mode,
+        ...(session.mode === "mlo_dashboard" && input.userId ? { userId: input.userId } : {}),
+        rules: guarded.blocked,
+      });
+    }
     if (actionCalls.some((call) => call.toolName === "request_human_handoff")) {
       handoffPhone = resolveHandoffPhone();
     }

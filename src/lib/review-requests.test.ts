@@ -42,7 +42,7 @@ describe("review requests when a loan closes", async () => {
   const { readDb, writeDb } = await import("./db");
   const { updateTrackedBorrower, updateTrackerSettings } = await import("./borrower-tracker");
   const { cleanReviewUrl } = await import("./review-requests");
-  const { decideDispatch } = await import("./cerebro-dispatch");
+  const { decideDispatch, SELF_SEND_SINCE } = await import("./cerebro-dispatch");
   const { cerebroSendsIt } = await import("./cerebro-queue");
   const { checkMarketingCompliance } = await import("./ai/marketing-compliance");
 
@@ -99,16 +99,24 @@ describe("review requests when a loan closes", async () => {
     assert.equal(reviewDrafts("lead_close_no_email").length, 0);
   });
 
-  it("never sends a review request on its own, and sends it once the officer approves", () => {
+  it("a review request written before automatic sending waits for the officer; a new one goes out on its own", () => {
     const db = readDb();
-    const draft = reviewDrafts("lead_close_b")[0];
     const theLead = db.borrowerLeads.find((item) => item.id === "lead_close_b");
     const theOfficer = { ...officer, cerebroReplyMode: "live" as const };
-    const noon = new Date("2026-12-03T20:00:00Z");
-    assert.equal(decideDispatch(draft, theLead, theOfficer, db, noon).action, "skip");
-    const approved = { ...draft, status: "approved" as const, approvedAt: noon.toISOString() };
+    const noon = new Date("2026-12-21T20:00:00Z");
+    // Written while review requests still waited for a click: that promise is kept.
+    const old = { ...reviewDrafts("lead_close_b")[0], createdAt: "2026-12-03T20:00:00Z" };
+    assert.equal(decideDispatch(old, theLead, theOfficer, db, noon).action, "skip");
+    const approved = { ...old, status: "approved" as const, approvedAt: noon.toISOString() };
     const decision = decideDispatch(approved, theLead, theOfficer, db, noon);
     assert.equal(decision.action, "send");
     assert.equal(decision.action === "send" && decision.to, "taylor@borrower-mail.com");
+    // Written since: the officer does nothing, even though the loan is Closed.
+    const fresh = { ...old, createdAt: SELF_SEND_SINCE };
+    const auto = decideDispatch(fresh, theLead, theOfficer, db, noon);
+    assert.equal(auto.action, "send");
+    assert.equal(auto.action === "send" && auto.sentWithoutReview, true);
+    // An officer who asked to approve first still does.
+    assert.equal(decideDispatch(fresh, theLead, { ...officer, cerebroReplyMode: "approve" as const }, db, noon).action, "skip");
   });
 });

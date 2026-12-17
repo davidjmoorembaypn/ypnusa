@@ -189,6 +189,26 @@ describe("automatic self-serve demo email", async () => {
     }
   });
 
+  it("sends no equity acknowledgement to an address that unsubscribed", async () => {
+    const { logCrmActivity } = await import("./crm");
+    const { recordOptOutAllChannels } = await import("./consent");
+    const leadId = logCrmActivity(
+      { loanProgram: "FHA", name: "Lee Owner", email: "lee-out@example.com", zip: "93618", contactConsent: true },
+      { programScores: {}, leadQuality: "strong", urgency: "high", recommendedNextStep: "Call", rationale: [] },
+      readDb().loanOfficers[0].id,
+    ).borrowerLeadId;
+    recordOptOutAllChannels(leadId, "unsubscribe_link");
+    appendPropertyEvaluation({ id: "equity-out", createdAt: new Date().toISOString(), name: "Lee Owner", email: "Lee-Out@example.com", zip: "93618", estimatedHomeValueUsd: 400000, currentMortgageBalanceUsd: 200000, estimatedEquityUsd: 200000, illustrativeCashOutUsd: 120000, estimatedLtvPct: 50, contactConsent: true, source: "equity_snapshot", status: "new" });
+    process.env.FORM_FOLLOWUP_ENABLED = "true";
+    try {
+      const mail = recorder({ sent: true });
+      assert.equal(await sendEquityAckEmail("equity-out", mail.send), false);
+      assert.equal(mail.sent.length, 0);
+    } finally {
+      delete process.env.FORM_FOLLOWUP_ENABLED;
+    }
+  });
+
   it("acknowledges an equity review request once, only while switched on", async () => {
     const base = { createdAt: new Date().toISOString(), name: "Sam Borrower", zip: "93618", estimatedHomeValueUsd: 400000, currentMortgageBalanceUsd: 200000, estimatedEquityUsd: 200000, illustrativeCashOutUsd: 120000, estimatedLtvPct: 50, contactConsent: true as const, source: "equity_snapshot", status: "new" as const };
     appendPropertyEvaluation({ ...base, id: "equity-1", email: "sam@example.com" });

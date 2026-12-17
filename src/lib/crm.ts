@@ -329,7 +329,12 @@ export function logCrmActivity(
     consented: answers.contactConsent === true,
     email: answers.email,
     phone: answers.phone,
-    capture: consent ?? { source: funnelSource ? `unspecified:${funnelSource}` : "unspecified" },
+    // Evidence kept with the consent: where it was given and the ZIP code given with it.
+    capture: {
+      ...(consent ?? { source: funnelSource ? `unspecified:${funnelSource}` : "unspecified" }),
+      capturedOn: consent?.capturedOn ?? funnelSource,
+      zip: consent?.zip ?? answers.zip,
+    },
   });
 
   return { borrowerLeadId: borrowerId, crmLeadId: crm.id, assignedLoId, notes };

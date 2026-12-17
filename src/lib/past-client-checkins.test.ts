@@ -155,7 +155,7 @@ describe("past client check-ins", () => {
     assert.equal(runPastClientCheckIns(now).drafted, MAX_CHECK_INS_PER_OFFICER);
   });
 
-  it("is never emailed until the officer approves it, and then goes out once", async () => {
+  it("one written before automatic sending is not emailed until the officer approves it, and then goes out once", async () => {
     seed([leadRecord("lead_send")], [crmRecord("lead_send")]);
     runPastClientCheckIns(now);
     const draft = readDb().cerebroActions[0];

@@ -7,6 +7,7 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
+import { TRIAL_DAYS } from "@/lib/pricing";
 import { AUTHOR_NAME, NMLS_ID } from "@/lib/author";
 import type { ComparisonGuide, GuideImage, GuideOption } from "@/content/comparison-guides";
 
@@ -292,7 +293,7 @@ export function ComparisonGuidePage({ guide, origin = MARKETING_SITE_URL }: { gu
               <p className="mt-3 text-slate-700">
                 YPN USA has a free plan with Cerebro and the AI borrower intake assistant, no card needed. Paid plans start at $99 a month
                 and each includes one ZIP code that no other YPN USA loan officer can claim. Checking is free and does not reserve the
-                ZIP code.
+                ZIP code, and neither does a free account or the {TRIAL_DAYS}-day trial: it locks at your first payment on a paid plan.
               </p>
               <p className="mt-4 flex flex-wrap gap-4 text-sm font-semibold text-[#13254a]">
                 <Link href="/pricing" className="underline">

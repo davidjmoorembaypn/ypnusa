@@ -271,6 +271,35 @@ async function deliverWebhook(
   return { provider: "webhook", messageId: await responseMessageId(response) };
 }
 
+/** The texting account from the server's settings, or null when texting is not set up. */
+function textingAccount(): { accountSid: string; authToken: string; fromNumber: string } | null {
+  const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim();
+  const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+  const fromNumber = process.env.TWILIO_FROM_NUMBER?.trim();
+  return accountSid && authToken && fromNumber ? { accountSid, authToken, fromNumber } : null;
+}
+
+/** Whether a texting provider is set up on this server. */
+export function textingConfigured(): boolean {
+  return textingAccount() !== null;
+}
+
+/**
+ * Sends one already-checked text through the texting provider. The caller has done the consent,
+ * opt-out, quiet-hours, advertising and licensing checks (src/lib/cerebro-dispatch.ts); this only
+ * delivers. Never throws: a failure comes back as a reason.
+ */
+export async function sendTextMessage(to: string, body: string): Promise<{ sent: boolean; reason?: string; messageId?: string }> {
+  const account = textingAccount();
+  if (!account) return { sent: false, reason: "texting is not set up" };
+  try {
+    const delivery = await postTwilio(to, body, account.accountSid, account.authToken, account.fromNumber);
+    return { sent: true, messageId: delivery.messageId };
+  } catch (error) {
+    return { sent: false, reason: error instanceof Error ? error.message.slice(0, 200) : "unknown error" };
+  }
+}
+
 async function deliverTwilio(
   job: ScheduledFollowUpRecord,
   body: string,
@@ -278,7 +307,11 @@ async function deliverTwilio(
   authToken: string,
   fromNumber: string,
 ): Promise<OutreachDeliveryResult> {
-  const form = new URLSearchParams({ To: job.recipient, From: fromNumber, Body: body });
+  return postTwilio(job.recipient, body, accountSid, authToken, fromNumber);
+}
+
+async function postTwilio(to: string, body: string, accountSid: string, authToken: string, fromNumber: string): Promise<OutreachDeliveryResult> {
+  const form = new URLSearchParams({ To: to, From: fromNumber, Body: body });
   const response = await fetch(
     `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`,
     {

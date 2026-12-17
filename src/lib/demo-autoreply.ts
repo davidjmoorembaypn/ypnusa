@@ -1,3 +1,4 @@
+import { emailOptedOut } from "@/lib/consent";
 import { readDb, StoreNotDurableError, writeDb, writeDbDurably } from "@/lib/db";
 import { buildEmbedSnippet } from "@/lib/embed-branding";
 import { escapeHtml, sendEmail } from "@/lib/email";
@@ -332,6 +333,8 @@ export async function sendEquityAckEmail(evaluationId: string, send: Send = send
     const record = readDb().propertyEvaluations.find((item) => item.id === evaluationId);
     if (!record || record.contactConsent !== true) return false;
     if (record.ackEmailSentAt) return true;
+    // Someone who unsubscribed under this address gets nothing more, this note included.
+    if (emailOptedOut(readDb(), record.email)) return false;
     const email = buildEquityAckEmail(record.name);
     const result = await send({ to: record.email, subject: email.subject, html: email.html, replyTo: getPublicBusinessProfile().email, fromName: "David Moore at YPN USA" });
     writeDb((db) => {

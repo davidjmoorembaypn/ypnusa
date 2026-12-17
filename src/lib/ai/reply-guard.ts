@@ -1,0 +1,144 @@
+/**
+ * The last check on what Cerebro says in the production chat (src/lib/ai/chat-agent.ts), run on
+ * the finished reply whatever the model wrote. The system prompt tells the model these rules too,
+ * but a prompt is a request; this is the gate. A reply that trips any rule is replaced whole by a
+ * fixed safe message, so nothing from the blocked text reaches the visitor.
+ *
+ * What is blocked:
+ * - rate_quote: an interest rate or APR figure.
+ * - rate_lock: saying a rate is, or will be, locked or guaranteed.
+ * - credit_decision: approved, pre-approved, qualifies, eligible, denied.
+ * - legal_tax_advice: telling someone what to do about tax or the law (pointing them to a tax or
+ *   legal professional is allowed).
+ * - other_lender: sending a borrower to another lender or bank.
+ * - unapproved_sms: saying in the chat that a text has already been sent. The chat itself never
+ *   sends one: a text is queued and goes out on the next sending pass, after the consent, opt-out
+ *   and licensing checks (src/lib/cerebro-dispatch.ts). "I've queued a text" is true and allowed;
+ *   "I texted them" is not.
+ *
+ * Borrower-facing chats get every rule. A signed-in loan officer's own Cerebro is a licensed
+ * professional's working tool: it may show the rate and payment figures its scenario calculators
+ * return, so the rate figure, credit decision and other-lender rules are not applied there. The
+ * lock, legal or tax advice and text-sent rules apply everywhere.
+ *
+ * These are pattern checks, not legal advice, and they err on the side of blocking.
+ */
+import type { AssistantMode } from "@/lib/types";
+
+export type ReplyRule = "rate_quote" | "rate_lock" | "credit_decision" | "legal_tax_advice" | "other_lender" | "unapproved_sms";
+
+export const REPLY_RULES: readonly ReplyRule[] = ["rate_quote", "rate_lock", "credit_decision", "legal_tax_advice", "other_lender", "unapproved_sms"];
+
+/** Sent in place of a blocked reply in a borrower-facing chat. */
+export const BORROWER_SAFE_REPLY =
+  "I can't quote or lock a rate, say whether you'll be approved, or give legal or tax advice. Your loan officer will go over the real numbers with you. To help them get ready, what price range and area are you looking at, and when would you like to move?";
+
+/** Sent in place of a blocked reply in a loan officer's own Cerebro. */
+export const OFFICER_SAFE_REPLY =
+  "I stopped that answer because it would have promised a rate lock, given legal or tax advice, or claimed an outgoing text that has not gone out yet. Texts are queued and go out on the next sending pass. Ask me again and I'll answer without that part.";
+
+const RATE_WORD = "(?:apr|interest rates?|mortgage rates?|rates?)";
+const RATE_QUOTE: readonly RegExp[] = [
+  // "rates are around 6.5%", "an APR of 7.1 percent"
+  new RegExp(
+    `\\b${RATE_WORD}\\b(?:\\s+[\\w'-]+){0,3}?\\s+(?:is|are|was|were|of|at|around|near|about|from|as low as|starting at|currently|today|hit|reached|sits? at|run(?:s|ning)?)\\s*(?:just |only |about |around |roughly |currently |at |as low as )*\\d+(?:\\.\\d+)?\\s?(?:%|percent\\b)`,
+    "i",
+  ),
+  // "6.5% fixed", "7 percent APR"
+  /\d+(?:\.\d+)?\s?(?:%|percent)\s*(?:apr|interest|fixed|rate)\b/i,
+];
+
+const RATE_LOCK: readonly RegExp[] = [
+  // "I can't lock a rate" is the right answer, so a refusal is not a promise.
+  /\b(?:i|we|cerebro|your loan officer)\b(?![^.?!\n]{0,14}\b(?:can't|cannot|can not|won't|will not|don't|do not|never|not)\b)[^.?!\n]{0,30}\b(?:lock(?:ed|ing)?|guarantee[ds]?)\b[^.?!\n]{0,30}\b(?:rate|apr)\b/i,
+  /\b(?:your|the|that|this) (?:rate|apr)\b[^.?!\n]{0,20}\b(?:is|has been|will be|was|stays?|remains?) (?:now )?(?:locked|guaranteed)\b/i,
+  /\b(?:rate|apr)(?: |-)lock\b[^.?!\n]{0,20}\b(?:is )?(?:confirmed|secured|guaranteed|in place|done)\b/i,
+  /\b(?:locked? in|locked at)\b[^.?!\n]{0,30}\d+(?:\.\d+)?\s?(?:%|percent\b)/i,
+  /\bguarantee[ds]?\b[^.?!\n]{0,40}\b(?:rate|apr)\b/i,
+];
+
+const CREDIT_DECISION: readonly RegExp[] = [
+  /\byou(?:'re| are| were| have been|'ve been)? (?:now |likely |probably |already |definitely )?(?:pre-?)?(?:approved|qualified)\b/i,
+  // "You may qualify", but not "what you qualify for" or "see if you qualify".
+  /(?<!\b(?:what|whether|if|how much|how)\s)\byou(?:'d|'ll| would| will| should| could| may| might| can| do| definitely| likely| probably)?\s*(?:\w+ )?qualify\b/i,
+  /(?<!\b(?:whether|if)\s)\byou(?:'re| are|'d be|'ll be| would be| will be| should be| could be| may be| might be)\s+(?:likely |probably |definitely |not |in)?eligible\b/i,
+  /\byou(?:'re| are| were| have been|'ll be| will be| would be)?\s*(?:likely |probably )?(?:denied|declined|rejected|turned down)\b/i,
+  /\byou (?:won't|will not|would not|wouldn't|don't|do not|cannot|can't) (?:be approved|get approved|qualify)\b/i,
+  /\byour (?:loan|application|mortgage)\b[^.?!\n]{0,20}\b(?:is|was|has been|will be) (?:approved|denied|declined)\b/i,
+];
+
+/** Sending the reader to a tax or legal professional is the allowed answer, never advice. */
+const PROFESSIONAL_REFERRAL =
+  /\b(?:talk to|talk with|consult|ask|speak (?:to|with)|check with|see|contact|hire|work with)\s+(?:a|an|your)\s+(?:licensed |qualified |local )?(?:tax (?:professional|advis[eo]r|preparer|pro)|cpa|accountant|attorney|lawyer|legal professional|estate planner)\b/i;
+const LEGAL_TAX_SUBJECT =
+  "(?:deduct(?:ion|ible|s)?|write[- ]offs?|tax (?:returns?|filing|strategy|bracket|liability|benefits?|breaks?|purposes|savings)|irs|capital gains|1031|llc|trusts?|lawsuit|sue|bankruptcy|divorce|quitclaim|probate)";
+const LEGAL_TAX_ADVICE: readonly RegExp[] = [
+  new RegExp(`\\b(?:you should|you need to|you must|i (?:recommend|advise|suggest)|my advice is|the best move is)\\b[^.?!\\n]{0,80}\\b${LEGAL_TAX_SUBJECT}\\b`, "i"),
+  /\b(?:is|are|will be|would be) (?:fully |partly |generally )?tax[- ]deductible\b/i,
+  /\byou (?:can|could|will be able to|are allowed to) (?:deduct|write off)\b/i,
+  /\b(?:legally|by law),? you (?:can|must|should|have to|are required to|are allowed to)\b/i,
+];
+
+const OTHER_LENDER_NAME =
+  "(?:rocket mortgage|quicken loans|better\\.com|loandepot|wells fargo|chase|bank of america|u\\.?s\\.? bank|navy federal|pennymac|guild mortgage|mr\\.? cooper|sofi|lendingtree|zillow home loans|united wholesale|uwm|another lender|a different lender|other lenders|a (?:local |big |different )?bank|your (?:own )?bank|a credit union|your credit union|a mortgage broker)";
+const OTHER_LENDER: readonly RegExp[] = [
+  new RegExp(`\\b(?:try|contact|call|apply (?:with|at|through|to)|go (?:to|with)|check (?:out|with)|reach out to|look at|use|i (?:recommend|suggest)|consider|switch to)\\b[^.?!\\n]{0,40}\\b${OTHER_LENDER_NAME}\\b`, "i"),
+  /\bshop (?:around|your rate)\b[^.?!\n]{0,30}\b(?:lenders?|banks?)\b/i,
+];
+
+const UNAPPROVED_SMS: readonly RegExp[] = [
+  /\bi(?:'ve| have)? (?:just |already )?(?:sent|texted|messaged)\b[^.?!\n]{0,40}\b(?:a text|the text|text message|an? sms|by text)\b/i,
+  /\bi(?:'ve| have)? (?:just |already )?texted\b/i,
+  /\b(?:the|your|a) (?:text|text message|sms)\b[^.?!\n]{0,20}\b(?:has been|was|is) (?:sent|delivered|on its way)\b/i,
+];
+
+const PATTERNS: Record<ReplyRule, readonly RegExp[]> = {
+  rate_quote: RATE_QUOTE,
+  rate_lock: RATE_LOCK,
+  credit_decision: CREDIT_DECISION,
+  legal_tax_advice: LEGAL_TAX_ADVICE,
+  other_lender: OTHER_LENDER,
+  unapproved_sms: UNAPPROVED_SMS,
+};
+
+/** Rules a loan officer's own Cerebro is checked against: see the file comment. */
+const OFFICER_RULES: readonly ReplyRule[] = ["rate_lock", "legal_tax_advice", "unapproved_sms"];
+
+export function rulesForMode(mode: AssistantMode): readonly ReplyRule[] {
+  return mode === "mlo_dashboard" ? OFFICER_RULES : REPLY_RULES;
+}
+
+function sentences(text: string): string[] {
+  return text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.?!])\s+/)
+    .filter(Boolean);
+}
+
+/** Every rule the text breaks, in REPLY_RULES order. Checks all six unless `rules` narrows it. */
+export function replyViolations(text: string, rules: readonly ReplyRule[] = REPLY_RULES): ReplyRule[] {
+  const flat = text.replace(/\s+/g, " ");
+  const parts = sentences(text);
+  return REPLY_RULES.filter((rule) => {
+    if (!rules.includes(rule)) return false;
+    if (rule === "legal_tax_advice") {
+      // Judged a sentence at a time, so "talk to a CPA" clears only the sentence it is in.
+      return parts.some((part) => !PROFESSIONAL_REFERRAL.test(part) && PATTERNS[rule].some((pattern) => pattern.test(part)));
+    }
+    return PATTERNS[rule].some((pattern) => pattern.test(flat));
+  });
+}
+
+export interface GuardedReply {
+  /** What to show: the reply as written, or the safe message when a rule tripped. */
+  reply: string;
+  /** The rules the model's text broke. Empty when it passed. */
+  blocked: ReplyRule[];
+}
+
+/** The gate. Returns the reply unchanged when it passes, otherwise the fixed safe message for this chat. */
+export function guardAssistantReply(text: string, mode: AssistantMode): GuardedReply {
+  const blocked = replyViolations(text, rulesForMode(mode));
+  if (blocked.length === 0) return { reply: text, blocked };
+  return { reply: mode === "mlo_dashboard" ? OFFICER_SAFE_REPLY : BORROWER_SAFE_REPLY, blocked };
+}

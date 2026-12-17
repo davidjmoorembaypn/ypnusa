@@ -76,7 +76,7 @@ import { queueLeadForOfficer } from "@/lib/integrations/crm/link";
 import { CONTACT_CONSENT_QUESTION } from "@/lib/sms-program";
 import { scoreLead } from "@/lib/scoring/lead-score";
 import { guardAssistantReply } from "./reply-guard";
-import { HARDSHIP_SAFE_REPLY, ensureNextStep, hardshipOverreach, sessionHardship, turnDirective } from "./next-step";
+import { ensureNextStep, hardshipOverreach, hardshipReplacement, missingBorrowerField, sessionHardship, turnDirective } from "./next-step";
 import { findOpenNeighbors } from "@/lib/zip-neighbors";
 import { checkToolInput } from "./tool-input";
 import { argumentsHash, newChatAuditId, recordChatAudit, type ToolAuditOutcome } from "./tool-audit";
@@ -286,7 +286,7 @@ export const PRICING_POLICY = {
  * check_territory_availability. Adds the lock rule and the Pro checkout / pricing links to
  * an open ZIP code, and recognises a ZIP code the signed-in officer already holds.
  */
-async function executeTerritoryCheck(zip: string, viewerEmail?: string): Promise<string> {
+async function executeTerritoryCheck(zip: string, viewerEmail?: string, suggestNearby = false): Promise<string> {
   const result = checkLedgerTerritory(zip);
   if (!result.valid) return JSON.stringify({ available: false, message: result.message });
 
@@ -303,7 +303,7 @@ async function executeTerritoryCheck(zip: string, viewerEmail?: string): Promise
     // Think one step ahead: a loan officer told "taken" wants to know what is open nearby.
     let nearbyOpen: Awaited<ReturnType<typeof findOpenNeighbors>>["neighbors"] = [];
     try {
-      nearbyOpen = (await findOpenNeighbors(result.zip, { limit: 3, maxCandidates: 15 })).neighbors;
+      if (suggestNearby) nearbyOpen = (await findOpenNeighbors(result.zip, { limit: 3, maxCandidates: 15 })).neighbors;
     } catch (error) {
       console.warn("[chat-agent] nearby open ZIP lookup failed", error instanceof Error ? error.name : "error");
     }
@@ -385,7 +385,8 @@ async function executeActionTool(
     }
     if (call.toolName === "check_territory_availability") {
       const zip = typeof call.input.zip === "string" ? call.input.zip : "";
-      return await executeTerritoryCheck(zip, session.mode === "mlo_dashboard" ? ctx.userEmail : undefined);
+      // Nearby open ZIP codes are for the public chat only: on a borrower page the ZIP code is for routing.
+      return await executeTerritoryCheck(zip, session.mode === "mlo_dashboard" ? ctx.userEmail : undefined, session.mode === "public_site");
     }
     if (OFFICER_RESEARCH_NAMES.has(call.toolName)) {
       if (session.mode !== "mlo_dashboard") return JSON.stringify({ error: "not_available" });
@@ -1419,12 +1420,14 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       // detail, and a borrower's reply never stops at a dead end.
       if (sessionHardship(session).length > 0 && (guarded.blocked.length > 0 || hardshipOverreach(reply))) {
         if (guarded.blocked.length === 0) console.warn(`[chat-agent] hardship reply replaced mode=${session.mode}`);
-        reply = HARDSHIP_SAFE_REPLY;
+        // The full message goes out once; after that a short line and the next intake question.
+        const missing = missingBorrowerField(session.capturedFields);
+        reply = hardshipReplacement(session, missing === "zip" || missing === "name" || missing === "contact" ? intakeQuestion(session) : undefined);
       }
       reply = ensureNextStep(reply, {
         session,
         nextQuestion: intakeQuestion(session),
-        allSetLine: ALL_SET_LINE,
+        neverAppend: [ALL_SET_LINE, CONSENT_QUESTION],
         handedOff: handoffPhone !== undefined,
       });
     }

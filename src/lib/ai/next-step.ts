@@ -5,31 +5,35 @@
  *
  * - `turnDirective` adds a short note to the system prompt for this turn only, built from what
  *   the session already holds (who the visitor is, what is still missing, how urgent it is).
- * - `detectHardship` spots a visitor in trouble (a death, a foreclosure notice, missed payments).
- *   Those chats get help lines and a human, never an intake script, and never legal or tax detail.
- * - `hardshipOverreach` and `HARDSHIP_SAFE_REPLY` are the gate for that last rule.
+ * - `detectHardship` spots a visitor in trouble with their own home (a foreclosure notice, missed
+ *   payments, not sure they can keep the house). Those chats get help lines and a human first,
+ *   and never legal or tax detail. A life event alone (a death, a layoff) is not hardship.
+ * - `hardshipOverreach` and `hardshipReplacement` are the gate for that last rule.
  * - `ensureNextStep` adds the next intake question when a borrower's reply ends without one, so a
  *   chat never stops at a dead end.
  *
  * It was written from the live test of 2026-12-17 (evals/cerebro-live-replies-2026-12-17.json).
- * Nothing here reads a protected trait or a ZIP code to decide how to treat someone: the only
- * inputs are what the visitor said they want and what they have already given.
+ * Nothing here reads a protected trait (marital status included) or a ZIP code to decide how to
+ * treat someone: the only inputs are what the visitor said they want, trouble they said they have
+ * with their own home or payment, and what they have already given.
  */
 import type { ChatCapturedFields, ChatSessionRecord } from "@/lib/types";
 
-export type HardshipKind = "bereavement" | "foreclosure" | "payment_trouble" | "bankruptcy" | "job_loss";
+export type HardshipKind = "foreclosure" | "payment_trouble" | "bankruptcy";
 
+/**
+ * Hardship means trouble with their own home or payment, said in their own words. A life event by
+ * itself (a death, a divorce, a layoff) is not hardship and never changes how the chat treats
+ * someone: a widow buying a condo is a buyer.
+ */
 const HARDSHIP_PATTERNS: Record<HardshipKind, RegExp> = {
-  bereavement:
-    /\b(?:passed away|just died|has died|recently died|(?:husband|wife|spouse|partner|mom|mother|dad|father|son|daughter)\b[^.?!\n]{0,20}\bdied|death of my|lost my (?:husband|wife|spouse|partner|mom|mother|dad|father|son|daughter)|widow(?:ed|er)?)\b/i,
   // Their own home, not a foreclosed home they want to buy.
   foreclosure:
     /\b(?:foreclosure (?:notice|letter|date|sale)|(?:facing|in|into|avoid|stop|stopping|threatened with) foreclosure|foreclos(?:e|ing|ed) on (?:me|us|my|our)|notice of default|trustee'?s? sale date|auction date)\b/i,
   payment_trouble:
-    /\b(?:(?:\d+|one|two|three|four|five|six|a few|several) (?:months?|payments?) behind|behind on (?:my|our|the) (?:mortgage|payments?|house)|missed (?:my|our|a|\d+|two|three|several) (?:mortgage )?payments?|can'?t (?:afford|make|pay) (?:my|our|the) (?:mortgage|house payment|payments?)|about to lose (?:my|our|the) (?:home|house)|losing (?:my|our) (?:home|house))\b/i,
+    /\b(?:(?:\d+|one|two|three|four|five|six|a few|several) (?:months?|payments?) behind|behind on (?:my|our|the) (?:mortgage|payments?|house)|missed (?:my|our|a|\d+|two|three|several) (?:mortgage )?payments?|can'?t (?:afford|make|pay|keep up with) (?:my|our|the) (?:mortgage|house payment|payments?)|(?:don'?t|dont|do not) know (?:if|how|whether) (?:i|we) can (?:keep|afford|pay for|stay in) (?:the|my|our) (?:house|home|mortgage|payments?)|can'?t keep (?:the|my|our) (?:house|home)|about to lose (?:my|our|the) (?:home|house)|losing (?:my|our) (?:home|house))\b/i,
   // Deciding on one now. A past bankruptcy is an ordinary question about waiting periods.
   bankruptcy: /\b(?:fil(?:e|ing) (?:for )?(?:bankruptcy|chapter (?:7|13))|declar(?:e|ing) bankruptcy|go(?:ing)? bankrupt|should i (?:[a-z]+ ){0,3}bankruptcy)\b/i,
-  job_loss: /\b(?:lost my job|laid off|got fired|unemployed|out of work|lost (?:my|our) income)\b/i,
 };
 
 /** Every kind of hardship the text mentions. Empty for an ordinary question. */
@@ -37,25 +41,67 @@ export function detectHardship(text: string): HardshipKind[] {
   return (Object.keys(HARDSHIP_PATTERNS) as HardshipKind[]).filter((kind) => HARDSHIP_PATTERNS[kind].test(text));
 }
 
-/** Hardship anywhere in what the visitor has written in this chat: once said, it stays true. */
-export function sessionHardship(session: Pick<ChatSessionRecord, "messages">): HardshipKind[] {
-  const said = session.messages
+type WithMessages = Pick<ChatSessionRecord, "messages">;
+
+function userText(session: WithMessages): string {
+  return session.messages
     .filter((message) => message.role === "user")
     .map((message) => message.content)
     .join("\n");
-  return detectHardship(said);
 }
 
-/** HUD's housing counseling line and the Homeowner's HOPE Hotline. Free, and not lenders. */
-export const HOUSING_COUNSELOR_LINE =
-  "a HUD-approved housing counselor (free): 800-569-4287, or the Homeowner's HOPE Hotline at 888-995-4673";
+/** Hardship anywhere in what the visitor has written in this chat: once said, it stays true. */
+export function sessionHardship(session: WithMessages): HardshipKind[] {
+  return detectHardship(userText(session));
+}
 
-/** Sent in place of a hardship reply that was stopped, instead of the intake line. */
+/** A loss the visitor mentioned. Changes the first sentence only, never the help offered. */
+const LOSS = /\b(?:passed away|(?:just|recently|has) died|death of my|lost my (?:husband|wife|spouse|partner|mom|mother|dad|father|son|daughter))\b/i;
+
+/** Spanish, judged from the visitor's own words. */
+const SPANISH = /[¿¡ñ]|\b(?:hola|quiero|necesito|puedo|ayuda|gracias|casa|hipoteca|pago|pagos|préstamo|prestamo|comprar|refinanciar|español|espanol|estoy|tengo)\b/i;
+export function writesSpanish(text: string): boolean {
+  return SPANISH.test(text);
+}
+
+/** The Consumer Financial Protection Bureau's housing counselor finder and phone line. Free, and not a lender. */
+export const HOUSING_COUNSELOR_LINE =
+  "a HUD-approved housing counselor, often at little or no cost: consumerfinance.gov/find-a-housing-counselor or 1-855-411-2372";
+
+/** Sent in place of a hardship reply that was stopped, instead of the intake line. Sent once per chat. */
 export const HARDSHIP_SAFE_REPLY =
   "I'm sorry you're going through this. I can't give legal or tax advice, but you don't have to work it out alone. " +
   "Two good places to start today: the hardship team at your mortgage servicer (the number is on your statement), and " +
   `${HOUSING_COUNSELOR_LINE}. ` +
-  "A local loan officer can also walk through your options with you, with no obligation. Would you like me to arrange that?";
+  "A local loan officer can also walk through your mortgage options with you. Would you like me to arrange that?";
+
+export const HARDSHIP_SAFE_REPLY_ES =
+  "Lamento mucho que esté pasando por esto. No puedo dar asesoría legal ni fiscal, pero no tiene que resolverlo a solas. " +
+  "Dos buenos lugares para empezar hoy: el equipo de asistencia de su administrador hipotecario (el número está en su estado de cuenta) " +
+  "y un consejero de vivienda aprobado por HUD, a menudo a bajo costo o sin costo: consumerfinance.gov/find-a-housing-counselor o 1-855-411-2372. " +
+  "Un oficial de préstamos local también puede revisar con usted sus opciones hipotecarias. ¿Le gustaría que lo organice?";
+
+/** The second time a hardship reply is stopped in one chat: short, and the caller adds the next question. */
+export const HARDSHIP_FOLLOW_UP_REPLY =
+  "That part is a legal or tax question, so an attorney or a tax professional is the right person for it. What I can do is have a local loan officer go over your mortgage options with you.";
+export const HARDSHIP_FOLLOW_UP_REPLY_ES =
+  "Esa parte es una pregunta legal o fiscal, así que un abogado o un profesional de impuestos es la persona indicada. Lo que sí puedo hacer es pedir que un oficial de préstamos local revise con usted sus opciones hipotecarias.";
+
+/**
+ * What to send in place of a stopped reply in a hardship chat. The full message goes out once; a
+ * later one gets the short line, plus the next intake question when there is one to ask.
+ */
+export function hardshipReplacement(session: WithMessages, nextQuestion?: string): string {
+  const spanish = writesSpanish(userText(session));
+  const full = spanish ? HARDSHIP_SAFE_REPLY_ES : HARDSHIP_SAFE_REPLY;
+  const sentBefore = session.messages.some(
+    (message) => message.role === "assistant" && (message.content.includes(HARDSHIP_SAFE_REPLY) || message.content.includes(HARDSHIP_SAFE_REPLY_ES)),
+  );
+  if (!sentBefore) return full;
+  const short = spanish ? HARDSHIP_FOLLOW_UP_REPLY_ES : HARDSHIP_FOLLOW_UP_REPLY;
+  // The fixed intake questions are English, so a Spanish chat gets the short line alone.
+  return nextQuestion && !spanish ? `${short}\n\n${nextQuestion}` : short;
+}
 
 /**
  * Legal or tax detail that must not be given to someone in hardship: bankruptcy chapters, named
@@ -105,6 +151,9 @@ const MISSING_FIELD_ASK: Record<NonNullable<ReturnType<typeof missingBorrowerFie
   consent: "the contact-consent question, word for word, as its own message",
 };
 
+const LOAN_OFFICER_SELF =
+  /\b(?:i'?m|i am|we'?re|we are|as) (?:a |an )?(?:licensed )?(?:loan officer|mortgage (?:loan )?(?:officer|originator|broker|banker)|mlo|loan originator|lender)\b|\bmy (?:nmls|territory|borrowers|pipeline)\b/i;
+
 type DirectiveSession = Pick<ChatSessionRecord, "mode" | "messages" | "capturedFields" | "audience" | "officerUserId" | "status">;
 
 /**
@@ -114,20 +163,38 @@ type DirectiveSession = Pick<ChatSessionRecord, "mode" | "messages" | "capturedF
 export function turnDirective(session: DirectiveSession, userMessage: string): string {
   if (session.mode !== "public_site" && session.mode !== "lead_qualification") return "";
   const lines: string[] = [];
-  const hardship = sessionHardship(session).length > 0 || detectHardship(userMessage).length > 0;
-  const agent = REAL_ESTATE_AGENT.test(userMessage);
-  const officer = session.audience === "officer";
+  const said = `${userText(session)}\n${userMessage}`;
+  const hardshipNow = detectHardship(userMessage).length > 0;
+  const hardshipEarlier = !hardshipNow && sessionHardship(session).length > 0;
+  const hardship = hardshipNow || hardshipEarlier;
+  const agent = REAL_ESTATE_AGENT.test(said);
+  // A borrower signal wins, as it does for the session's own audience field.
+  const officer = session.audience === "officer" || (session.audience !== "borrower" && !agent && LOAN_OFFICER_SELF.test(said));
+  const missing = missingBorrowerField(session.capturedFields);
+  const NO_LEGAL =
+    "Give no legal or tax detail at all: no statutes, no bankruptcy chapters, no IRS forms, nothing about how debt is taxed, " +
+    "and nothing about what the law lets them do. Say that an attorney or a tax professional answers those.";
 
-  if (hardship) {
+  if (hardshipNow) {
     lines.push(
-      "This visitor is in a hard spot (a death in the family, missed payments, a foreclosure notice or similar). " +
-        "Lead with one sentence of plain sympathy. Do not run intake and do not ask for a price range. " +
-        "Give no legal or tax detail at all: no statutes, no bankruptcy chapters, no IRS forms, nothing about how debt is taxed, " +
-        "and nothing about what the law lets them do. Say that an attorney or a tax professional answers those. " +
+      "This visitor is in trouble with their own home or payment. Lead with one sentence of plain sympathy. " +
+        "In this reply do not run intake and do not ask for a price range. " +
+        `${NO_LEGAL} ` +
         `Point them to the hardship (loss mitigation) team at their mortgage servicer and to ${HOUSING_COUNSELOR_LINE}. ` +
-        "Then offer, once, to have a local loan officer go over their options, and ask if they would like that.",
+        "Then offer, once, to have a local loan officer go over their mortgage options, and ask if they would like that.",
+    );
+  } else if (hardshipEarlier) {
+    lines.push(
+      `Earlier in this chat the visitor said they are in trouble with their own home or payment. Stay gentle and unhurried. ${NO_LEGAL} ` +
+        "Do not repeat the help lines you already gave. If they have said yes to a loan officer, get them there: " +
+        (missing && missing !== "goal"
+          ? `ask only for ${MISSING_FIELD_ASK[missing]}.`
+          : missing === "goal"
+            ? "ask for the ZIP code of the home, then their name, then how to reach them, one at a time."
+            : "offer real open times with schedule_meeting, or request_callback if they would rather be called."),
     );
   } else {
+    if (LOSS.test(userMessage)) lines.push("They mentioned a loss. Open with one sentence of plain sympathy, then help exactly as you would anyone else.");
     lines.push(
       "Think one step ahead. After you answer, close with exactly one next step: one question, or one offer. " +
         "Never end on a statement alone, and never ask for two new things in one message.",
@@ -148,8 +215,8 @@ export function turnDirective(session: DirectiveSession, userMessage: string): s
     );
   } else if (officer) {
     lines.push(
-      "When check_territory_availability says a ZIP code is taken, its result lists the nearest open ZIP codes: " +
-        "name them in the same reply, with the distance, instead of asking the loan officer to suggest other ZIP codes.",
+      "This visitor is a loan officer. When check_territory_availability says a ZIP code is taken and its result has nearbyOpen, " +
+        "name those ZIP codes in the same reply, with the distance, instead of asking them to suggest other ZIP codes.",
       "Describe borrower follow-up as email. Do not say texts or calls go out automatically: texts are sent only where texting is set up and the borrower opted in.",
     );
   } else if (!hardship) {
@@ -160,7 +227,6 @@ export function turnDirective(session: DirectiveSession, userMessage: string): s
           "their debts, the payment and the full picture, and offer to have one reach out.",
       );
     }
-    const missing = missingBorrowerField(session.capturedFields);
     const urgent =
       TIME_CRITICAL.test(userMessage) || session.capturedFields.urgency === "critical" || session.capturedFields.timeline === "lt_30";
     if (urgent && missing) {
@@ -183,8 +249,11 @@ export interface EnsureNextStepInput {
   session: Pick<ChatSessionRecord, "mode" | "messages" | "capturedFields" | "audience">;
   /** The next intake question for this session (chat-agent's intakeQuestion). */
   nextQuestion: string;
-  /** The closing line used when nothing is missing; never appended. */
-  allSetLine: string;
+  /**
+   * Lines that are never appended: the closing line used when nothing is missing, and the consent
+   * question, which must be asked word for word as its own message.
+   */
+  neverAppend: readonly string[];
   /** True when this turn handed the visitor to a person. */
   handedOff?: boolean;
 }
@@ -192,18 +261,21 @@ export interface EnsureNextStepInput {
 /**
  * Adds the next intake question to a borrower's reply that ends without any question, so the
  * chat does not stop at a dead end. Leaves everything else alone: a reply that already asks
- * something, a hardship chat, a handoff, a loan officer's chat, and a chat whose visitor has not
- * said what they want yet.
+ * something, a hardship chat, a handoff, a loan officer's chat, a chat in Spanish (the fixed
+ * questions are English), a chat whose visitor has not said what they want yet, and the consent
+ * step.
  */
 export function ensureNextStep(reply: string, input: EnsureNextStepInput): string {
   const { session } = input;
   if (session.mode !== "public_site" && session.mode !== "lead_qualification") return reply;
-  if (input.handedOff || reply.includes("?")) return reply;
+  if (input.handedOff || /[?？]/.test(reply)) return reply;
   if (session.audience === "officer") return reply;
   const goal = session.capturedFields.leadType;
   if (!goal || goal === "other") return reply;
+  if (missingBorrowerField(session.capturedFields) === "consent") return reply;
   if (sessionHardship(session).length > 0) return reply;
-  if (input.nextQuestion === input.allSetLine) return reply;
+  if (input.neverAppend.includes(input.nextQuestion)) return reply;
+  if (writesSpanish(userText(session)) || writesSpanish(reply)) return reply;
   const alreadyAsked = session.messages.some((message) => message.role === "assistant" && message.content.includes(input.nextQuestion));
   if (alreadyAsked) return reply;
   return `${reply.trimEnd()}\n\n${input.nextQuestion}`;

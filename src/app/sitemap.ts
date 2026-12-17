@@ -101,7 +101,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),
-    // /territories: hub, state, 7 city pages and their guides. A guide that fails the uniqueness
+    // /territories: hub, state, 10 city pages and their guides. A guide that fails the uniqueness
     // check is served noindex and left out here (see indexableSpokePaths).
     ...territorySitemapPaths().map((entry) => ({
       url: `${origin}${entry.path}`,

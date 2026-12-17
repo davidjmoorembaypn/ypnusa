@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FaqAccordion } from "@/components/homepage/faq-accordion";
@@ -132,7 +133,24 @@ export default async function CityTerritoryPage({ params }: { params: Promise<Pa
                 </p>
               ))}
               <p className="mt-4 text-sm text-slate-700">
-                Nearby towns with their own ZIP codes: {city.nearby.join(", ")}. Full county tables:{" "}
+                Nearby towns with their own ZIP codes:{" "}
+                {city.nearby.map((name, index) => {
+                  // A nearby town that has its own page here is linked, so neighbouring markets connect.
+                  const neighbour = CA_CENTRAL_VALLEY.find((other) => other.city === name);
+                  return (
+                    <Fragment key={name}>
+                      {index > 0 ? ", " : ""}
+                      {neighbour ? (
+                        <Link href={cityPath(neighbour)} className={textLink}>
+                          {name}
+                        </Link>
+                      ) : (
+                        name
+                      )}
+                    </Fragment>
+                  );
+                })}
+                . Full county tables:{" "}
                 <Link href={`/research/${city.reportSlug}`} className={textLink}>
                   {city.county} loan data report
                 </Link>

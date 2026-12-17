@@ -6,6 +6,7 @@
  * (see spokeTokens in src/lib/territories.ts), so a figure cannot drift from its source.
  * Nothing here promises leads, loans, income or approval, and nothing quotes a rate.
  */
+import { TOWN_SPOKE_COPY } from "./ca-central-valley-towns";
 import type { SpokeCopy } from "./types";
 
 export const SPOKE_COPY: Readonly<Record<string, SpokeCopy>> = {
@@ -191,4 +192,5 @@ export const SPOKE_COPY: Readonly<Record<string, SpokeCopy>> = {
       "It can also work as part of a larger footprint. Additional ZIP codes can be added to a paid plan as paid add-ons, subject to availability, and Selma, Reedley and Dinuba are next door. A loan officer who already serves those towns may find that holding {topZip} completes a territory they are working anyway. Check each ZIP code separately, since each one is open or held on its own.",
     ],
   },
+  ...TOWN_SPOKE_COPY,
 };

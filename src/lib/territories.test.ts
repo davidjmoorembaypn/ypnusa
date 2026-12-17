@@ -30,8 +30,8 @@ const spokes = allSpokePages(IN_2026);
 const county = (slug: string) => REPORT_COUNTIES.find((item) => item.slug === slug)!.years[LATEST_YEAR];
 
 describe("territory cities", () => {
-  it("covers the seven Central Valley cities, each with real residential ZIP codes and a county with limits", () => {
-    assert.deepEqual(cities.map((city) => city.slug), ["visalia", "clovis", "bakersfield", "modesto", "stockton", "merced", "kingsburg"]);
+  it("covers the ten Central Valley markets, each with real residential ZIP codes and a county with limits", () => {
+    assert.deepEqual(cities.map((city) => city.slug), ["visalia", "clovis", "bakersfield", "modesto", "stockton", "merced", "kingsburg", "tulare", "dinuba", "reedley"]);
     const seen = new Set<string>();
     for (const city of cities) {
       const facts = cityFacts(city, IN_2026);
@@ -76,6 +76,25 @@ describe("territory cities", () => {
     for (const city of cities.filter((item) => item.slug !== "clovis")) {
       for (const now of [IN_2026, IN_2027]) assert.ok(cityFacts(city, now).topZip.medianHomeValue < cityFacts(city, now).limits.fha, city.slug);
     }
+  });
+
+  it("keeps the comparisons the Tulare, Dinuba and Reedley copy makes true to the data", () => {
+    const town = (slug: string) => cities.find((city) => city.slug === slug)!;
+    for (const now of [IN_2026, IN_2027]) {
+      // One ZIP code each, so a single paid plan covers the town.
+      for (const slug of ["tulare", "dinuba", "reedley"]) assert.equal(cityFacts(town(slug), now).zips.length, 1, slug);
+      // Dinuba and Reedley: the same limits on both sides of the Tulare and Fresno county line.
+      assert.deepEqual(cityFacts(town("dinuba"), now).limits, cityFacts(town("reedley"), now).limits);
+    }
+    // Dinuba and Reedley: the town's median home value is under the county's average purchase loan.
+    assert.ok(cityFacts(town("dinuba"), IN_2026).topZip.medianHomeValue < averageLoan(county("tulare-county-ca").purposes.purchase));
+    assert.ok(cityFacts(town("reedley"), IN_2026).topZip.medianHomeValue < averageLoan(county("fresno-county-ca").purposes.purchase));
+    // Dinuba: also under the county's average FHA loan. Tulare: FHA is more than a quarter of county loans.
+    assert.ok(cityFacts(town("dinuba"), IN_2026).topZip.medianHomeValue < averageLoan(county("tulare-county-ca").loanTypes.fha));
+    assert.ok(sharePercent(county("tulare-county-ca").loanTypes.fha.count, county("tulare-county-ca").total.count) > 25);
+    // Tulare: most homes are owner-occupied. Visalia has three ZIP codes on its page.
+    assert.ok(cityFacts(town("tulare"), IN_2026).topZip.ownerSharePct > 50);
+    assert.equal(town("visalia").zips.length, 3);
   });
 
   it("writes city pages with short titles, descriptions and clean copy, in both limit years", () => {
@@ -134,10 +153,10 @@ describe("territory guides", () => {
     assert.equal(indexableSpokePaths().size, spokes.length);
   });
 
-  it("lists all 37 addresses for the sitemap, once each", () => {
+  it("lists all 52 addresses for the sitemap, once each", () => {
     const paths = territorySitemapPaths().map((entry) => entry.path);
-    assert.equal(paths.length, 37);
-    assert.equal(new Set(paths).size, 37);
+    assert.equal(paths.length, 52);
+    assert.equal(new Set(paths).size, 52);
     assert.ok(paths.includes("/territories/ca/kingsburg/zip-code-lead-economics"));
   });
 });

@@ -3,6 +3,7 @@
  * Same rules as ca-central-valley-spokes.ts: each city's wording is its own, numbers are {tokens},
  * and nothing promises leads, loans, income or approval.
  */
+import { TOWN_SPOKE_COPY_MORE } from "./ca-central-valley-towns";
 import type { SpokeCopy } from "./types";
 
 export const SPOKE_COPY_MORE: Readonly<Record<string, SpokeCopy>> = {
@@ -132,4 +133,5 @@ export const SPOKE_COPY_MORE: Readonly<Record<string, SpokeCopy>> = {
       "Decide beforehand what would make you keep it. For a loan officer who lives nearby, the answer may be as plain as being the name that appears when a newcomer looks for a lender in Kingsburg. For one who is based in Fresno and rarely drives south, it may not be worth holding at all, and a Fresno or Clovis ZIP code would fit better. The cost is small either way. The more useful question is whether you intend to be part of the town.",
     ],
   },
+  ...TOWN_SPOKE_COPY_MORE,
 };

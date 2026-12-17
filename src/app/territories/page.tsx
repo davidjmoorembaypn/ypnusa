@@ -11,7 +11,7 @@ import { CA_CENTRAL_VALLEY, CA_STATE, TERRITORIES_PATH, cityPage, cityPath, stat
 
 const TITLE = "Loan Officer ZIP Code Territories by Market";
 const DESCRIPTION =
-  "Exclusive ZIP code territories for licensed mortgage loan officers, starting with seven Central Valley, California markets. Real loan data for each.";
+  "Exclusive ZIP code territories for licensed mortgage loan officers, starting with ten Central Valley, California markets. Real loan data for each.";
 
 export const revalidate = 86400;
 
@@ -62,7 +62,7 @@ export default function TerritoriesHubPage() {
         <div className={wrap}>
           <h2 className={h2}>California Central Valley corridor</h2>
           <p className="mt-3 max-w-3xl text-slate-700">
-            Seven markets along Highway 99, from Stockton to Bakersfield. Loan counts are for each city&rsquo;s county in {LATEST_YEAR}, from
+            Ten markets along and near Highway 99, from Stockton to Bakersfield. Loan counts are for each city&rsquo;s county in {LATEST_YEAR}, from
             federal HMDA data. They are closed loans, not leads.
           </p>
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

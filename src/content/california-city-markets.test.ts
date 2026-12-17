@@ -31,9 +31,19 @@ test("every figure on a city page is the Census or county report figure", () => 
       assert.equal(known.get(row.zip)?.city, m.city, `${m.slug} ${row.zip}`);
       assert.equal(known.get(row.zip)?.state, "CA");
       assert.equal(row.population, estimateZipDemand(row.zip)?.population);
-      assert.equal(row.homeValue, zipMarket(row.zip)?.medianHomeValue);
-      assert.equal(row.ownerSharePct, zipMarket(row.zip)?.ownerSharePct);
-      assert.equal(row.income, zipMarket(row.zip)?.medianHouseholdIncome);
+      assert.equal(row.homeValue, zipMarket(row.zip)?.medianHomeValue ?? null);
+      assert.equal(row.ownerSharePct, zipMarket(row.zip)?.ownerSharePct ?? null);
+      assert.equal(row.income, zipMarket(row.zip)?.medianHouseholdIncome ?? null);
+    }
+    // The page counts the city's ZIP codes, so the table must hold every one where anybody lives.
+    const lived = [...known.values()].filter((z) => z.state === "CA" && z.city === m.city && (estimateZipDemand(z.zip)?.population ?? 0) > 0);
+    assert.deepEqual(f.zipRows.map((r) => r.zip).sort(), lived.map((z) => z.zip).sort(), m.slug);
+    const text = cityMarketPageText(m);
+    const oneZip = /has just one ZIP code|sits in ZIP code|ZIP code [0-9]{5} covers|takes in all of them/;
+    if (f.zipRows.length === 1) assert.match(text, oneZip, m.slug);
+    else {
+      assert.doesNotMatch(text, oneZip, m.slug);
+      assert.ok(text.includes(`${f.zipRows.length} ZIP codes`), m.slug);
     }
     for (const zip of m.zipCodes) assert.ok(f.zipRows.some((r) => r.zip === zip), `${m.slug} ${zip}`);
     const county = REPORT_COUNTIES.find((c) => c.name === m.county)!;
@@ -68,6 +78,7 @@ test("city copy says only what the figures support", () => {
     if (/No other county in the Central Valley loan report has a VA share this high/.test(text)) {
       for (const other of vaShares) if (other.name !== m.county) assert.ok(other.va < f.vaPct, `${m.slug}: ${other.name} VA ${other.va}`);
     }
+    if (/Central Valley cities on this list/.test(text)) assert.match(text, /going by each city's most populous ZIP code/, m.slug);
     if (/the highest of the/.test(text)) assert.equal(f.homeValueRank, 1, m.slug);
     if (/the lowest of the/.test(text)) assert.equal(f.homeValueRank, CA_CITY_MARKETS.length, m.slug);
     const share = text.match(/About one county loan in every (\d+) was FHA/);

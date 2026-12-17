@@ -505,9 +505,9 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
                       <tr key={row.zip} className="border-t border-slate-200">
                         <th scope="row" className="px-4 py-3 font-semibold text-[#13254a]">{row.zip}</th>
                         <td className="px-4 py-3 text-slate-800">{formatCount(row.population)}</td>
-                        <td className="px-4 py-3 text-slate-800">{formatDollars(row.homeValue)}</td>
-                        <td className="px-4 py-3 text-slate-800">{row.ownerSharePct}%</td>
-                        <td className="px-4 py-3 text-slate-800">{formatDollars(row.income)}</td>
+                        <td className="px-4 py-3 text-slate-800">{row.homeValue === null ? "Not published" : formatDollars(row.homeValue)}</td>
+                        <td className="px-4 py-3 text-slate-800">{row.ownerSharePct === null ? "Not published" : `${row.ownerSharePct}%`}</td>
+                        <td className="px-4 py-3 text-slate-800">{row.income === null ? "Not published" : formatDollars(row.income)}</td>
                       </tr>
                     ))}
                   </tbody>

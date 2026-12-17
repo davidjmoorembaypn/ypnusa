@@ -44,8 +44,6 @@ export const CEREBRO_LINES = [
 ];
 
 export const MIN_CITY_POPULATION = 25_000;
-/** ZIP codes with fewer people than this are left off: PO boxes, single buildings and rural routes. */
-const MIN_ZIP_POPULATION = 2_000;
 const MAX_ZIPS_SHOWN = 6;
 
 /** City and the slug of its county in the loan report. Alphabetical. */
@@ -72,18 +70,19 @@ const CITIES: ReadonlyArray<{ city: string; county: string }> = [
   { city: "Wasco", county: "kern-county-ca" },
 ];
 
+/** One ZIP code where the Census counts residents. A figure the Census did not publish is null. */
 export interface CityZipRow {
   zip: string;
   population: number;
   /** Census median value of owner-occupied homes. */
-  homeValue: number;
-  ownerSharePct: number;
-  income: number;
+  homeValue: number | null;
+  ownerSharePct: number | null;
+  income: number | null;
 }
 
 /** What the "by the numbers" section of a city page shows. */
 export interface CityMarketFacts {
-  /** Every ZIP code of the city with Census figures, most populous first. */
+  /** Every ZIP code of the city where the Census counts residents, most populous first. PO-box ZIP codes have none. */
   zipRows: CityZipRow[];
   population: number;
   countyName: string;
@@ -98,7 +97,7 @@ export interface CityMarketFacts {
   fhaPct: number;
   vaPct: number;
   avgPurchaseLoan: number;
-  /** 1 = highest Census home value (most populous ZIP code) among the cities on this list. */
+  /** 1 = highest Census home value among the cities on this list, comparing each city's most populous ZIP code. */
   homeValueRank: number;
   cityCount: number;
 }
@@ -121,17 +120,21 @@ function zipRowsFor(city: string): Array<CityZipRow & { lat: number; lon: number
     .filter((z) => z.state === "CA" && z.city === city)
     .flatMap((z) => {
       const population = estimateZipDemand(z.zip)?.population ?? 0;
+      if (population <= 0) return [];
       const market = zipMarket(z.zip);
-      if (population < MIN_ZIP_POPULATION || !market?.medianHomeValue || !market.medianHouseholdIncome || market.ownerSharePct === null) return [];
-      return [{ zip: z.zip, population, homeValue: market.medianHomeValue, ownerSharePct: market.ownerSharePct, income: market.medianHouseholdIncome, lat: z.lat, lon: z.lon }];
+      return [{ zip: z.zip, population, homeValue: market?.medianHomeValue ?? null, ownerSharePct: market?.ownerSharePct ?? null, income: market?.medianHouseholdIncome ?? null, lat: z.lat, lon: z.lon }];
     })
     .sort((a, b) => b.population - a.population || a.zip.localeCompare(b.zip));
 }
 
+type Row = ReturnType<typeof zipRowsFor>[number];
+/** The city's most populous ZIP code, which every page's copy is written around; it must have all three Census figures. */
+type MainRow = Row & { homeValue: number; ownerSharePct: number; income: number };
 interface Draft {
   city: string;
   county: ReportCounty;
-  rows: ReturnType<typeof zipRowsFor>;
+  rows: Row[];
+  main: MainRow;
 }
 
 function draftFor(entry: (typeof CITIES)[number]): Draft {
@@ -140,7 +143,9 @@ function draftFor(entry: (typeof CITIES)[number]): Draft {
   const rows = zipRowsFor(entry.city);
   const population = rows.reduce((sum, r) => sum + r.population, 0);
   if (population < MIN_CITY_POPULATION) throw new Error(`california-city-markets: ${entry.city} has ${population} people in its ZIP codes`);
-  return { city: entry.city, county, rows };
+  const main = rows[0];
+  if (main.homeValue === null || main.ownerSharePct === null || main.income === null) throw new Error(`california-city-markets: no Census figures for ${entry.city}'s most populous ZIP code`);
+  return { city: entry.city, county, rows, main: main as MainRow };
 }
 
 /** What a loan officer in this city mostly meets, from the county's loan mix. Decides one paragraph. */
@@ -153,11 +158,10 @@ function mixOf(f: CityMarketFacts, cashOutAndImprovementPct: number): Mix {
 }
 
 function build(draft: Draft, index: number, drafts: Draft[]): CityMarket {
-  const { city, county, rows } = draft;
+  const { city, county, rows, main } = draft;
   const { year, previousYear, now, before } = countyReportPeriod(county);
-  const main = rows[0];
   const population = rows.reduce((sum, r) => sum + r.population, 0);
-  const byValue = [...drafts].sort((a, b) => b.rows[0].homeValue - a.rows[0].homeValue);
+  const byValue = [...drafts].sort((a, b) => b.main.homeValue - a.main.homeValue);
   const facts: CityMarketFacts = {
     zipRows: rows.map(({ zip, population: p, homeValue, ownerSharePct, income }) => ({ zip, population: p, homeValue, ownerSharePct, income })),
     population,
@@ -187,20 +191,23 @@ function build(draft: Draft, index: number, drafts: Draft[]): CityMarket {
   const people = formatCount(population);
   const zipWord = rows.length === 1 ? "one ZIP code" : `${rows.length} ZIP codes`;
   const others = drafts.filter((d) => d.county.slug === county.slug && d.city !== city).map((d) => d.city);
-  const low = Math.min(...rows.map((r) => r.homeValue));
-  const high = Math.max(...rows.map((r) => r.homeValue));
+  const values = rows.flatMap((r) => (r.homeValue === null ? [] : [r.homeValue]));
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  // Said on every page that quotes the rank, so nobody reads it as a citywide average.
+  const basis = "going by each city's most populous ZIP code";
   const moved = `${facts.countyChangePct >= 0 ? "up" : "down"} ${Math.abs(facts.countyChangePct)}%`;
   const standing =
     facts.homeValueRank === 1
-      ? `the highest of the ${facts.cityCount} Central Valley cities on this list`
+      ? `the highest of the ${facts.cityCount} Central Valley cities on this list, ${basis}`
       : facts.homeValueRank === facts.cityCount
-        ? `the lowest of the ${facts.cityCount} Central Valley cities on this list`
-        : `${ordinal(facts.homeValueRank)} highest of the ${facts.cityCount} Central Valley cities on this list`;
+        ? `the lowest of the ${facts.cityCount} Central Valley cities on this list, ${basis}`
+        : `${ordinal(facts.homeValueRank)} highest of the ${facts.cityCount} Central Valley cities on this list, ${basis}`;
 
   const place =
     rows.length === 1
       ? [
-          `${city} has a single ZIP code, ${main.zip}, home to ${people} people. The Census puts the median home value there at ${value}, ${standing}.`,
+          `${city} has just one ZIP code, ${main.zip}, home to ${people} people. The Census puts the median home value there at ${value}, ${standing}.`,
           `All of ${city} sits in ZIP code ${main.zip}, where ${people} people live and ${main.ownerSharePct}% of households own their home. Its Census median home value is ${value}, ${standing}.`,
           `ZIP code ${main.zip} covers ${city} and its ${people} residents. Homes there carry a Census median value of ${value}, which is ${standing}.`,
           `${people} people live in ${city}, and one ZIP code, ${main.zip}, takes in all of them. The median home value the Census reports for it is ${value}, ${standing}.`,
@@ -251,7 +258,7 @@ function build(draft: Draft, index: number, drafts: Draft[]): CityMarket {
   };
   const read = mixLine[mix][turn % mixLine[mix].length];
 
-  const mean = (pick: (r: Draft["rows"][number]) => number) => Math.round((rows.reduce((sum, r) => sum + pick(r), 0) / rows.length) * 10000) / 10000;
+  const mean = (pick: (r: Row) => number) => Math.round((rows.reduce((sum, r) => sum + pick(r), 0) / rows.length) * 10000) / 10000;
   return {
     slug: slugOf(city),
     city,

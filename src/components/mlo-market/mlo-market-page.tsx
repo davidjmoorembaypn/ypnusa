@@ -10,14 +10,17 @@ import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { MLO_MARKETS, marketFaq, type MloMarket } from "@/content/mlo-markets";
+import { CA_CITY_MARKETS, cityMarketFacts } from "@/content/california-city-markets";
+import { MARKET_LABEL } from "@/lib/zip-market";
 import {
+  CA_METRO_MARKETS,
   HOT_MARKETS,
   HOT_MARKET_POOL,
   HOT_MARKET_PREV_YEAR,
   HOT_MARKET_SOURCE,
   HOT_MARKET_YEAR,
 } from "@/content/hot-markets";
-import { formatCount } from "@/content/market-report";
+import { formatCount, formatDollars } from "@/content/market-report";
 
 const signedPct = (v: number) => `${v > 0 ? "+" : ""}${v}%`;
 
@@ -280,6 +283,39 @@ function HubPage({ origin }: { origin: string }) {
               </Link>
               .
             </p>
+            <h3 id="california" className="mt-12 scroll-mt-28 text-2xl font-semibold text-[#13254a]">
+              California&rsquo;s Central Valley, city by city
+            </h3>
+            <p className="mt-3 max-w-3xl text-slate-700">
+              {CA_CITY_MARKETS.length} Central Valley cities, each with its ZIP codes, Census home values and its county&rsquo;s loan
+              figures. Other Valley cities have pages under{" "}
+              <Link href="/territories/ca" className="font-semibold text-[#13254a] underline">
+                California territories
+              </Link>
+              .
+            </p>
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {CA_CITY_MARKETS.map((m) => (
+                <li key={m.slug} className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h4 className="text-lg font-semibold text-[#13254a]">
+                    <Link href={`/loan-officers/${m.slug}`} className="underline-offset-2 hover:underline">
+                      {m.city}, {m.stateCode} loan officers
+                    </Link>
+                  </h4>
+                  <p className="mt-2 text-sm text-slate-700">{m.cardBlurb}</p>
+                </li>
+              ))}
+            </ul>
+            <h3 className="mt-10 text-lg font-semibold text-[#13254a]">More California metro areas</h3>
+            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {CA_METRO_MARKETS.map((m) => (
+                <li key={m.slug}>
+                  <Link href={`/loan-officers/${m.slug}`} className="font-semibold text-[#13254a] underline underline-offset-2">
+                    {m.city}, {m.stateCode} ({signedPct(m.hot?.growth ?? 0)}, #{m.hot?.rank} of {HOT_MARKET_POOL})
+                  </Link>
+                </li>
+              ))}
+            </ul>
             <h3 className="mt-10 text-lg font-semibold text-[#13254a]">More markets</h3>
             <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
               {MORE_MARKET_LINKS.map((l) => (
@@ -304,6 +340,7 @@ function HubPage({ origin }: { origin: string }) {
 function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
   const path = `/loan-officers/${market.slug}`;
   const hot = market.hot;
+  const local = cityMarketFacts(market);
   const url = `${origin}${path}`;
   const faq = marketFaq(market);
   const crumbs: BreadcrumbItem[] = homeTrail(
@@ -400,11 +437,24 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
                 {market.city} purchase and refinance loans, {HOT_MARKET_PREV_YEAR} to {HOT_MARKET_YEAR}
               </h2>
               <p className="mt-3 max-w-3xl text-slate-700">
-                Figures for the {hot.metroName} metro area, {hot.rank === 1 ? "the fastest-growing" : `number ${hot.rank}`} of the{" "}
-                <Link href="/loan-officers#fastest-growing" className="font-semibold text-[#13254a] underline">
-                  {HOT_MARKETS.length} fastest-growing purchase and refinance markets
-                </Link>
-                .
+                {hot.rank > HOT_MARKETS.length ? (
+                  <>
+                    Figures for the {hot.metroName} metro area, which ranks {hot.rank} of {HOT_MARKET_POOL} large metro areas for purchase
+                    and refinance growth. See the{" "}
+                    <Link href="/loan-officers#fastest-growing" className="font-semibold text-[#13254a] underline">
+                      {HOT_MARKETS.length} fastest-growing markets
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  <>
+                    Figures for the {hot.metroName} metro area, {hot.rank === 1 ? "the fastest-growing" : `number ${hot.rank}`} of the{" "}
+                    <Link href="/loan-officers#fastest-growing" className="font-semibold text-[#13254a] underline">
+                      {HOT_MARKETS.length} fastest-growing purchase and refinance markets
+                    </Link>
+                    .
+                  </>
+                )}
               </p>
               <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {[
@@ -430,14 +480,75 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
           </section>
         ) : null}
 
+        {local ? (
+          <section className="border-t border-slate-200 py-14">
+            <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+              <h2 className="text-3xl font-semibold text-[#13254a]">{market.city} by the numbers</h2>
+              <p className="mt-3 max-w-3xl text-slate-700">
+                {local.zipRows.length === 1 ? "The city's ZIP code" : `The city's ${local.zipRows.length} ZIP codes`} where people live,
+                most populous first, and what {local.countyName} lenders closed in {local.year}.
+              </p>
+              <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                <table className="w-full min-w-[34rem] text-left text-sm">
+                  <caption className="sr-only">{market.city} ZIP codes: population, home value, owner share and income</caption>
+                  <thead className="bg-slate-100 text-xs uppercase tracking-wide text-slate-700">
+                    <tr>
+                      <th scope="col" className="px-4 py-3">ZIP code</th>
+                      <th scope="col" className="px-4 py-3">Population</th>
+                      <th scope="col" className="px-4 py-3">Median home value</th>
+                      <th scope="col" className="px-4 py-3">Households that own</th>
+                      <th scope="col" className="px-4 py-3">Median household income</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {local.zipRows.map((row) => (
+                      <tr key={row.zip} className="border-t border-slate-200">
+                        <th scope="row" className="px-4 py-3 font-semibold text-[#13254a]">{row.zip}</th>
+                        <td className="px-4 py-3 text-slate-800">{formatCount(row.population)}</td>
+                        <td className="px-4 py-3 text-slate-800">{formatDollars(row.homeValue)}</td>
+                        <td className="px-4 py-3 text-slate-800">{row.ownerSharePct}%</td>
+                        <td className="px-4 py-3 text-slate-800">{formatDollars(row.income)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-3 max-w-3xl text-xs leading-5 text-slate-700">{MARKET_LABEL}</p>
+              <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  [`${local.countyName} home loans, ${local.year}`, formatCount(local.countyLoans), `${formatCount(local.countyLoansPrev)} in ${local.previousYear} (${signedPct(local.countyChangePct)})`],
+                  ["Home purchases", `${local.purchaseSharePct}%`, `of the county's loans, averaging ${formatDollars(local.avgPurchaseLoan)}`],
+                  ["FHA loans", `${local.fhaPct}%`, "of the county's loans"],
+                  ["VA loans", `${local.vaPct}%`, "of the county's loans"],
+                ].map(([label, value, note]) => (
+                  <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <dt className="text-sm font-semibold text-slate-700">{label}</dt>
+                    <dd className="mt-1 text-3xl font-bold text-[#13254a]">{value}</dd>
+                    <dd className="mt-1 text-sm text-slate-700">{note}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-5 max-w-3xl text-xs leading-5 text-slate-700">
+                Loan figures are for all of {local.countyName}, not {market.city} alone. They count closed loans; they are not lead
+                counts or a forecast. Source: {HOT_MARKET_SOURCE}.
+              </p>
+              <p className="mt-4 text-sm">
+                <Link href={local.countyReportPath} className="font-semibold text-[#13254a] underline">
+                  Full loan report for {local.countyName}
+                </Link>
+              </p>
+            </div>
+          </section>
+        ) : null}
+
         <section className="border-y border-slate-200 bg-slate-50 py-12">
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
             <h2 className="text-2xl font-semibold text-[#13254a]">
-              {hot ? `Sample ${market.city}-area ZIP codes to check` : `${market.city} ZIP codes loan officers claim`}
+              {hot ? `Sample ${market.city}-area ZIP codes to check` : local ? `${market.city} ZIP codes to check` : `${market.city} ZIP codes loan officers claim`}
             </h2>
             <p className="mt-3 text-slate-700">
               Check any of these, or the ZIP code you work most, to see if it is still open.
-              {market.nearby.length ? ` Nearby communities: ${market.nearby.join(", ")}.` : ""}
+              {market.nearby.length ? ` ${local ? `Also in ${local.countyName}` : "Nearby communities"}: ${market.nearby.join(", ")}.` : ""}
             </p>
             <ul className="mt-5 flex flex-wrap gap-2">
               {market.zipCodes.map((zip) => (

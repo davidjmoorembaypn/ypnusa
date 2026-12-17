@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { INDEXABLE_POSTS, TOPIC_CLUSTERS } from "@/lib/seo/clusters";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { MARKETING_SITE_URL } from "@/lib/site";
+import { cityMarketFacts } from "@/content/california-city-markets";
 import { HOT_MARKET_DATA_FETCHED_ON, LOAN_OFFICER_MARKETS } from "@/content/hot-markets";
 import { REPORT_COUNTIES, countyReportPeriod } from "@/content/market-report";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
@@ -67,6 +68,8 @@ const SITEMAP_EXCLUDED_TOP_SLUGS = new Set([
 // reflects a real revision date instead of every sitemap regeneration.
 // Same rule for marketing pages: a lastmod that changes on every request is ignored by crawlers.
 const MARKETING_LAST_MODIFIED = new Date("2026-10-15T00:00:00.000Z");
+/** The Central Valley city pages under /loan-officers went live on this day. */
+const CA_CITY_PAGES_ADDED_ON = new Date("2026-12-16");
 /** Pages added or rewritten for the Nov 2026 SEO plan (home, /cerebro, /teams, /roi, /loan-officers, pillars, /book). */
 const SEO_PLAN_LAST_MODIFIED = new Date("2026-11-08T00:00:00.000Z");
 const ACQUISITION_PAGES_LAST_MODIFIED = new Date("2026-12-04T00:00:00.000Z");
@@ -97,7 +100,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/loan-officers`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     ...LOAN_OFFICER_MARKETS.map((market) => ({
       url: `${origin}/loan-officers/${market.slug}`,
-      lastModified: market.hot ? new Date(HOT_MARKET_DATA_FETCHED_ON) : MARKETING_LAST_MODIFIED,
+      lastModified: market.hot ? new Date(HOT_MARKET_DATA_FETCHED_ON) : cityMarketFacts(market) ? CA_CITY_PAGES_ADDED_ON : MARKETING_LAST_MODIFIED,
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),

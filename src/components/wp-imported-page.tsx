@@ -187,6 +187,7 @@ const EXTRA_HUB_LINKS: Readonly<Record<string, { heading: string; links: { href:
     links: [
       ...COMPARE_PAGES.map((p) => ({ href: p.path, label: p.h1 })),
       ...COMPARISON_GUIDES.map((g) => ({ href: g.path, label: g.h1 })),
+      ...WP_VS_PAGES.map((p) => ({ href: `/vs/${p.slug}`, label: cleanTitle(p.title) })),
       { href: "/vs", label: "All platform comparisons" },
     ],
   },

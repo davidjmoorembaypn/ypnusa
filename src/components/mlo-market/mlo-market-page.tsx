@@ -308,7 +308,7 @@ function HubPage({ origin }: { origin: string }) {
             </ul>
             <h3 className="mt-10 text-lg font-semibold text-[#13254a]">Smaller Central Valley towns</h3>
             <p className="mt-3 max-w-3xl text-slate-700">
-              {CA_TOWN_MARKETS.length} towns of {formatCount(MIN_TOWN_POPULATION)} people or more, each with its ZIP codes, Census home
+              {CA_TOWN_MARKETS.length} towns with {formatCount(MIN_TOWN_POPULATION)} or more people in their ZIP codes, each with those ZIP codes, Census home
               values and its county&rsquo;s loan figures.
             </p>
             <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

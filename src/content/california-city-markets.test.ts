@@ -22,7 +22,7 @@ test("no city has two loan-officer pages", () => {
   for (const m of CA_METRO_MARKETS) assert.ok(!elsewhere.has(m.city) && !PLACES.some((c) => c.city === m.city), m.city);
   assert.equal(new Set(LOAN_OFFICER_MARKETS.map((m) => m.slug)).size, LOAN_OFFICER_MARKETS.length);
   assert.equal(CA_CITY_MARKETS.length, 20);
-  assert.equal(CA_TOWN_MARKETS.length, 8);
+  assert.equal(CA_TOWN_MARKETS.length, 7);
   for (const m of CA_CITY_MARKETS) assert.equal(cityMarketFacts(m)!.town, false, m.slug);
   for (const m of CA_TOWN_MARKETS) assert.equal(cityMarketFacts(m)!.town, true, m.slug);
 });
@@ -53,7 +53,7 @@ test("every figure on a city page is the Census or county report figure", () => 
     const lived = [...known.values()].filter((z) => z.state === "CA" && z.city === m.city && (estimateZipDemand(z.zip)?.population ?? 0) > 0);
     assert.deepEqual(f.zipRows.map((r) => r.zip).sort(), lived.map((z) => z.zip).sort(), m.slug);
     const text = cityMarketPageText(m);
-    const oneZip = /has just one ZIP code|sits in ZIP code|ZIP code [0-9]{5} covers|takes in all of them|lives in ZIP code|ZIP code [0-9]{5} is [A-Z][a-z]+'s|holds all [0-9,]+ of its residents|a single lived-in ZIP code/;
+    const oneZip = /has just one ZIP code|sits in ZIP code|ZIP code [0-9]{5} covers|takes in all of them|ZIP code [0-9]{5} takes in [A-Z][a-z]+ and the country around it|'s ZIP code is [0-9]{5}|which is [A-Z][a-z]+ plus the land around it|and you get ZIP code [0-9]{5}/;
     if (f.zipRows.length === 1) assert.match(text, oneZip, m.slug);
     else {
       assert.doesNotMatch(text, oneZip, m.slug);
@@ -91,6 +91,9 @@ test("city copy says only what the figures support", () => {
     const text = cityMarketPageText(m);
     assert.doesNotMatch(text, NEVER, m.slug);
     if (f.town) {
+      // A ZIP code reaches past the town limits, so its head count is never given as the town's.
+      assert.doesNotMatch(text, new RegExp(`(in|of) ${m.city}, [0-9,]+ people|[0-9,]+ people live in ${m.city}\\b|${m.city}('s| has) [0-9,]+ (people|residents)`), m.slug);
+      assert.match(text, /country around it|outside the town limits|land around it|just outside town/, m.slug);
       assert.doesNotMatch(text, /Central Valley cities on this list|each city's/, m.slug);
       assert.ok(text.includes(`${CA_TOWN_MARKETS.length} smaller Central Valley towns on this list, going by each town's most populous ZIP code`), m.slug);
       if (f.zipRows.length === 1) assert.doesNotMatch(text, /most populous ZIP code(?! has| is)[^.]*\b(income|own)/, m.slug);

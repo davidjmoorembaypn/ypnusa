@@ -70,12 +70,14 @@ const CITIES: ReadonlyArray<{ city: string; county: string }> = [
   { city: "Wasco", county: "kern-county-ca" },
 ];
 
+/** People in the town's ZIP codes, which reach past the town limits. Never quoted as the town's own population. */
 export const MIN_TOWN_POPULATION = 15_000;
 
 /**
  * Smaller incorporated Central Valley towns, a second list with its own ranking so the pages above
- * keep their wording. Alphabetical. Left out on purpose: towns where a state prison is a large part
- * of the Census count, unincorporated places, and any county that would pass five pages.
+ * keep their wording. Alphabetical. Left out on purpose: towns with a state or federal prison in the
+ * ZIP code's Census count (Corcoran, Avenal, Coalinga, Chowchilla, Taft), unincorporated places, and
+ * any county that would pass five pages.
  */
 const TOWNS: ReadonlyArray<{ city: string; county: string }> = [
   { city: "Arvin", county: "kern-county-ca" },
@@ -85,7 +87,6 @@ const TOWNS: ReadonlyArray<{ city: string; county: string }> = [
   { city: "Parlier", county: "fresno-county-ca" },
   { city: "Ripon", county: "san-joaquin-county-ca" },
   { city: "Shafter", county: "kern-county-ca" },
-  { city: "Taft", county: "kern-county-ca" },
 ];
 
 /** One ZIP code where the Census counts residents. A figure the Census did not publish is null. */
@@ -236,10 +237,10 @@ function build(draft: Draft, position: number, drafts: Draft[], earlier: Draft[]
         : `${ordinal(facts.homeValueRank)} highest of the ${onList}, ${basis}`;
 
   const townPlace = [
-    `Everyone in ${city}, ${people} people, lives in ZIP code ${main.zip}, and ${main.ownerSharePct}% of its households own their home. The Census median home value is ${value}, ${standing}.`,
-    `ZIP code ${main.zip} is ${city}'s, with ${people} people living in it. The Census reports a median home value of ${value} there, ${standing}.`,
-    `${city} is small enough that ZIP code ${main.zip} holds all ${people} of its residents. Homes there have a Census median value of ${value}, ${standing}.`,
-    `${people} residents and a single lived-in ZIP code, ${main.zip}: that is ${city}. Its Census median home value of ${value} is ${standing}.`,
+    `ZIP code ${main.zip} takes in ${city} and the country around it, ${people} people in all, and ${main.ownerSharePct}% of its households own their home. The Census median home value is ${value}, ${standing}.`,
+    `${city}'s ZIP code is ${main.zip}, and ${people} people live in it, counting the area outside the town limits. The Census reports a median home value of ${value} there, ${standing}.`,
+    `${people} people live in ZIP code ${main.zip}, which is ${city} plus the land around it. Homes there have a Census median value of ${value}, ${standing}.`,
+    `Look up ${city} and you get ZIP code ${main.zip}, whose ${people} residents include those just outside town. Its Census median home value of ${value} is ${standing}.`,
   ][position % 4];
   const place =
     town && rows.length === 1

@@ -70,6 +70,7 @@ const SITEMAP_EXCLUDED_TOP_SLUGS = new Set([
 const MARKETING_LAST_MODIFIED = new Date("2026-10-15T00:00:00.000Z");
 /** The Central Valley city pages under /loan-officers went live on this day. */
 const CA_CITY_PAGES_ADDED_ON = new Date("2026-12-16");
+const CA_TOWN_PAGES_ADDED_ON = new Date("2026-12-17");
 /** Pages added or rewritten for the Nov 2026 SEO plan (home, /cerebro, /teams, /roi, /loan-officers, pillars, /book). */
 const SEO_PLAN_LAST_MODIFIED = new Date("2026-11-08T00:00:00.000Z");
 const ACQUISITION_PAGES_LAST_MODIFIED = new Date("2026-12-04T00:00:00.000Z");
@@ -100,7 +101,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/loan-officers`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     ...LOAN_OFFICER_MARKETS.map((market) => ({
       url: `${origin}/loan-officers/${market.slug}`,
-      lastModified: market.hot ? new Date(HOT_MARKET_DATA_FETCHED_ON) : cityMarketFacts(market) ? CA_CITY_PAGES_ADDED_ON : MARKETING_LAST_MODIFIED,
+      lastModified: market.hot ? new Date(HOT_MARKET_DATA_FETCHED_ON) : cityMarketFacts(market)?.town ? CA_TOWN_PAGES_ADDED_ON : cityMarketFacts(market) ? CA_CITY_PAGES_ADDED_ON : MARKETING_LAST_MODIFIED,
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),

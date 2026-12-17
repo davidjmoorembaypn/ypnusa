@@ -10,7 +10,7 @@ import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { MLO_MARKETS, marketFaq, type MloMarket } from "@/content/mlo-markets";
-import { CA_CITY_MARKETS, cityMarketFacts } from "@/content/california-city-markets";
+import { CA_CITY_MARKETS, CA_TOWN_MARKETS, MIN_TOWN_POPULATION, cityMarketFacts } from "@/content/california-city-markets";
 import { MARKET_LABEL } from "@/lib/zip-market";
 import {
   CA_METRO_MARKETS,
@@ -306,6 +306,23 @@ function HubPage({ origin }: { origin: string }) {
                 </li>
               ))}
             </ul>
+            <h3 className="mt-10 text-lg font-semibold text-[#13254a]">Smaller Central Valley towns</h3>
+            <p className="mt-3 max-w-3xl text-slate-700">
+              {CA_TOWN_MARKETS.length} towns with {formatCount(MIN_TOWN_POPULATION)} or more people in their ZIP codes, each with those ZIP codes, Census home
+              values and its county&rsquo;s loan figures.
+            </p>
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {CA_TOWN_MARKETS.map((m) => (
+                <li key={m.slug} className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <h4 className="text-lg font-semibold text-[#13254a]">
+                    <Link href={`/loan-officers/${m.slug}`} className="underline-offset-2 hover:underline">
+                      {m.city}, {m.stateCode} loan officers
+                    </Link>
+                  </h4>
+                  <p className="mt-2 text-sm text-slate-700">{m.cardBlurb}</p>
+                </li>
+              ))}
+            </ul>
             <h3 className="mt-10 text-lg font-semibold text-[#13254a]">More California metro areas</h3>
             <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
               {CA_METRO_MARKETS.map((m) => (
@@ -485,7 +502,7 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
             <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
               <h2 className="text-3xl font-semibold text-[#13254a]">{market.city} by the numbers</h2>
               <p className="mt-3 max-w-3xl text-slate-700">
-                {local.zipRows.length === 1 ? "The city's ZIP code" : `The city's ${local.zipRows.length} ZIP codes`} where people live,
+                {local.zipRows.length === 1 ? `The ${local.town ? "town" : "city"}'s ZIP code` : `The ${local.town ? "town" : "city"}'s ${local.zipRows.length} ZIP codes`} where people live,
                 most populous first, and what {local.countyName} lenders closed in {local.year}.
               </p>
               <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">

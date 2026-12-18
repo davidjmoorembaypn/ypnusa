@@ -54,8 +54,9 @@ export async function handleGbpAction(officer: LoanOfficerRecord | undefined, bo
   if (!officer) return refuse(400, "Finish your profile setup first.");
 
   if (action === "disconnect") {
-    await disconnectGbp(officer.id);
-    return { status: 200, json: { ok: true } };
+    const outcome = await disconnectGbp(officer.id);
+    if (!outcome.saved) return refuse(500, "We couldn't remove the connection just now. Try again in a minute.");
+    return { status: 200, json: { ok: true, revokedAtGoogle: outcome.revokedAtGoogle } };
   }
   const answer = <T,>(result: GbpResult<T>, key: string): GbpActionAnswer =>
     result.ok ? { status: 200, json: { ok: true, [key]: result.value } } : refuse(400, result.error);
@@ -70,8 +71,10 @@ export async function handleGbpAction(officer: LoanOfficerRecord | undefined, bo
     const draft = text(body?.text, 5000);
     const problems = gbpPublishProblems(draft, officer);
     if (problems.length) return refuse(400, `Fix this before it goes on Google: ${problems[0]}`);
-    if (action === "post") return answer(await publishGbpPost(officer, draft), "post");
-    return answer(await publishGbpReviewReply(officer, text(body?.reviewId, 220), draft), "reply");
+    // The profile named beside the tick box; refused if a different one has been chosen since.
+    const shown = text(body?.target, 200);
+    if (action === "post") return answer(await publishGbpPost(officer, shown, draft), "post");
+    return answer(await publishGbpReviewReply(officer, shown, text(body?.reviewId, 220), draft), "reply");
   }
   return refuse(400, "Unknown action.");
 }

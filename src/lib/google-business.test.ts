@@ -289,10 +289,33 @@ describe("review fixes", () => {
     mockGoogle([[/localPosts$/, 200, { state: "LIVE" }]]);
     assert.equal((await publishGbpPost(officer, T, "Open Saturday")).ok, true);
     const saved = fresh(officer.id);
-    assert.match(saved.gbpLastPostKey ?? "", /^[0-9a-f]{64}$/);
+    assert.equal(saved.gbpRecentPosts?.length, 1);
+    assert.match(saved.gbpRecentPosts?.[0].key ?? "", /^[0-9a-f]{64}$/);
     assert.ok(!JSON.stringify(saved).includes("Open Saturday"));
     // Ten minutes later the same words are allowed again.
     assert.equal((await publishGbpPost(saved, T, "Open Saturday", Date.now() + 11 * 60_000)).ok, true);
+  });
+
+  it("keeps the first post's guard when a second post goes out or is refused", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([[/localPosts$/, 200, { state: "LIVE" }]]);
+    assert.equal((await publishGbpPost(officer, T, "First post")).ok, true);
+    assert.equal((await publishGbpPost(officer, T, "Second post")).ok, true);
+    mockGoogle([[/localPosts$/, 400, { error: { message: "Invalid post" } }]]);
+    assert.equal((await publishGbpPost(officer, T, "Third post")).ok, false);
+    calls = [];
+    mockGoogle([[/localPosts$/, 200, { state: "LIVE" }]]);
+    for (const words of ["First post", "Second post"]) {
+      const again = await publishGbpPost(officer, T, words);
+      assert.ok(!again.ok && /already sent/.test(again.error), words);
+    }
+    assert.deepEqual(calls, []);
+    // The refused one was never up, so it may be sent again; the others stay guarded.
+    assert.equal((await publishGbpPost(officer, T, "Third post")).ok, true);
+    assert.equal(fresh(officer.id).gbpRecentPosts?.length, 3);
+    // Past the window the old fingerprints are dropped, not kept forever.
+    assert.equal((await publishGbpPost(officer, T, "Later post", Date.now() + 11 * 60_000)).ok, true);
+    assert.equal(fresh(officer.id).gbpRecentPosts?.length, 1);
   });
 
   it("leaves Google's grant alone when Google Calendar is connected with it", async () => {
@@ -344,6 +367,23 @@ describe("when the disk does not take a write", () => {
     const result = await chooseGbpLocation(officer, "accounts/111", "locations/333");
     assert.ok(!result.ok && /couldn't save that choice/.test(result.error));
     assert.equal(fresh(officer.id).gbpLocation, "locations/222");
+  });
+
+  it("does not send a post whose duplicate guard could not be saved", async () => {
+    const officer = await connectedOfficer();
+    mockGoogle([[/localPosts$/, 200, { state: "LIVE" }]]);
+    assert.equal((await publishGbpPost(officer, T, "Sent earlier")).ok, true);
+    calls = [];
+    useGbpDurableWriterForTests(diskFull);
+    const result = await publishGbpPost(officer, T, "Not recorded");
+    assert.ok(!result.ok && /was not sent/.test(result.error));
+    assert.deepEqual(calls, []);
+    // Nothing is left behind for the post that was not sent, and the earlier guard is untouched.
+    assert.equal(fresh(officer.id).gbpRecentPosts?.length, 1);
+    useGbpDurableWriterForTests();
+    const earlier = await publishGbpPost(officer, T, "Sent earlier");
+    assert.ok(!earlier.ok && /already sent/.test(earlier.error));
+    assert.equal((await publishGbpPost(officer, T, "Not recorded")).ok, true);
   });
 
   it("still removes the connection from use and cancels it at Google when disconnecting", async () => {

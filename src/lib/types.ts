@@ -142,9 +142,8 @@ export interface LoanOfficerRecord {
   gbpAccount?: string;
   gbpLocation?: string;
   gbpLocationTitle?: string;
-  /** Fingerprint and time of the last post sent, so the same post is not sent twice by a retry. No post text. */
-  gbpLastPostKey?: string;
-  gbpLastPostAt?: string;
+  /** Fingerprint and time of each post sent in the last few minutes, so a retry does not send one twice. No post text. */
+  gbpRecentPosts?: Array<{ key: string; at: string }>;
   /**
    * Entitlement snapshot for server-to-server contexts (automation/lead-delivery
    * jobs) that have no logged-in session to read a tier claim from — see

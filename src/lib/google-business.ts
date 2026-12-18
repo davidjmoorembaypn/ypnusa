@@ -131,8 +131,7 @@ export async function completeGbpConnection(loId: string, code: string): Promise
     gbpAccount: undefined,
     gbpLocation: undefined,
     gbpLocationTitle: undefined,
-    gbpLastPostKey: undefined,
-    gbpLastPostAt: undefined,
+    gbpRecentPosts: undefined,
   });
   if (!saved) return fail("We couldn't save the connection just now. Try again in a minute.");
   accessCache.set(loId, { token: tokens.access_token, expiresAt: Date.now() + (tokens.expires_in ?? 3000) * 1000 });
@@ -141,9 +140,9 @@ export async function completeGbpConnection(loId: string, code: string): Promise
 
 type ConnectionFields = Pick<
   LoanOfficerRecord,
-  "gbpRefreshToken" | "gbpConnectedAt" | "gbpAccount" | "gbpLocation" | "gbpLocationTitle" | "gbpLastPostKey" | "gbpLastPostAt"
+  "gbpRefreshToken" | "gbpConnectedAt" | "gbpAccount" | "gbpLocation" | "gbpLocationTitle" | "gbpRecentPosts"
 >;
-const CONNECTION_KEYS = ["gbpRefreshToken", "gbpConnectedAt", "gbpAccount", "gbpLocation", "gbpLocationTitle", "gbpLastPostKey", "gbpLastPostAt"] as const;
+const CONNECTION_KEYS = ["gbpRefreshToken", "gbpConnectedAt", "gbpAccount", "gbpLocation", "gbpLocationTitle", "gbpRecentPosts"] as const;
 
 let durableWrite: typeof writeDbDurably = writeDbDurably;
 
@@ -339,30 +338,44 @@ function sameTarget(officer: LoanOfficerRecord, shown: string): boolean {
 }
 
 // A post can't be taken back by a retry, so the same text to the same profile is refused for a
-// while. The last post's fingerprint is kept on the officer's record, so a restart or a page reload
-// does not forget it, and it is checked and set in one locked write so two presses can't both pass.
+// while. The fingerprint of every post sent in that time is kept on the officer's record, so a
+// restart or a page reload does not forget one, and a second post does not erase the first one's
+// guard. It is checked and set in one locked write so two presses can't both pass.
 const SAME_POST_WINDOW_MS = 10 * 60 * 1000;
 
-function reservePost(loId: string, key: string, now: number): boolean {
-  let reserved = false;
-  writeDb((db) => {
-    const record = db.loanOfficers.find((item) => item.id === loId);
-    if (!record) return;
-    const at = record.gbpLastPostAt ? Date.parse(record.gbpLastPostAt) : 0;
-    if (record.gbpLastPostKey === key && now - at <= SAME_POST_WINDOW_MS) return;
-    record.gbpLastPostKey = key;
-    record.gbpLastPostAt = new Date(now).toISOString();
-    reserved = true;
-  });
-  return reserved;
+type Reservation = "reserved" | "duplicate" | "not_saved";
+
+/**
+ * Records the post before it is sent, and confirms the record reached the disk. If it did not, the
+ * record is taken back and the post is not sent: a guard a restart would lose is not a guard.
+ */
+function reservePost(loId: string, key: string, now: number): Reservation {
+  let outcome: Reservation = "duplicate";
+  const at = new Date(now).toISOString();
+  try {
+    durableWrite((db) => {
+      const record = db.loanOfficers.find((item) => item.id === loId);
+      if (!record) return;
+      const recent = (record.gbpRecentPosts ?? []).filter((post) => now - Date.parse(post.at) <= SAME_POST_WINDOW_MS);
+      if (recent.some((post) => post.key === key)) return;
+      record.gbpRecentPosts = [...recent, { key, at }];
+      outcome = "reserved";
+    });
+  } catch (error) {
+    console.error(`[google-business] post not recorded for ${loId}`, error instanceof Error ? error.message : error);
+    releasePost(loId, key, at);
+    return "not_saved";
+  }
+  return outcome;
 }
 
-function releasePost(loId: string, key: string): void {
+/** Forgets one post's fingerprint and leaves the others. With `at`, only the entry made at that moment. */
+function releasePost(loId: string, key: string, at?: string): void {
   writeDb((db) => {
     const record = db.loanOfficers.find((item) => item.id === loId);
-    if (!record || record.gbpLastPostKey !== key) return;
-    record.gbpLastPostKey = undefined;
-    record.gbpLastPostAt = undefined;
+    if (!record?.gbpRecentPosts) return;
+    const kept = record.gbpRecentPosts.filter((post) => post.key !== key || (at !== undefined && post.at !== at));
+    record.gbpRecentPosts = kept.length ? kept : undefined;
   });
 }
 
@@ -380,7 +393,9 @@ export async function publishGbpPost(officer: LoanOfficerRecord, shownTarget: st
   if (!summary) return fail("There is nothing to post.");
   if (summary.length > GBP_POST_MAX) return fail(`That post is too long. Keep it under ${GBP_POST_MAX} characters.`);
   const key = createHash("sha256").update(`${where}\n${summary}`).digest("hex");
-  if (!reservePost(officer.id, key, now)) return fail("You already sent this exact post a moment ago. Check your profile before sending it again.");
+  const reservation = reservePost(officer.id, key, now);
+  if (reservation === "duplicate") return fail("You already sent this exact post a moment ago. Check your profile before sending it again.");
+  if (reservation === "not_saved") return fail("We couldn't record this post just now, so it was not sent. Try again in a minute.");
   const created = await google<{ state?: string; searchUrl?: string }>(officer, `${V4_BASE}/${where}/localPosts`, {
     method: "POST",
     body: { languageCode: "en-US", summary, topicType: "STANDARD" },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { GBP_POST_TOPICS } from "@/lib/gbp-kit-topics";
 import { Card, ErrorNote } from "./dashboard-shell";
 
@@ -359,16 +359,28 @@ function GoogleReviews({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Counts loads, so an answer that arrives after a reply was published is dropped: it was read
+  // before the reply went up and would put the old list back over it.
+  const loadNumber = useRef(0);
+
   async function load() {
+    const mine = ++loadNumber.current;
     setBusy(true);
     setError(null);
     try {
-      setReviews((await googleProfile<{ reviews: GoogleReview[] }>({ action: "reviews" })).reviews);
+      const { reviews: latest } = await googleProfile<{ reviews: GoogleReview[] }>({ action: "reviews" });
+      if (mine === loadNumber.current) setReviews(latest);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Google didn't accept that.");
+      if (mine === loadNumber.current) setError(e instanceof Error ? e.message : "Google didn't accept that.");
     } finally {
-      setBusy(false);
+      if (mine === loadNumber.current) setBusy(false);
     }
+  }
+
+  function replyPublished(reviewId: string, sent: string) {
+    loadNumber.current += 1;
+    setBusy(false);
+    setReviews((list) => (list ?? []).map((item) => (item.reviewId === reviewId ? { ...item, existingReply: sent } : item)));
   }
 
   return (
@@ -407,8 +419,7 @@ function GoogleReviews({
                   note: review.existingReply ? "This replaces the reply that is there now." : undefined,
                   body: { action: "reply", reviewId: review.reviewId, target: targetId },
                   // So a second reply to the same review warns that it replaces this one.
-                  onPublished: (sent) =>
-                    setReviews((list) => (list ?? []).map((item) => (item.reviewId === review.reviewId ? { ...item, existingReply: sent } : item))),
+                  onPublished: (sent) => replyPublished(review.reviewId, sent),
                 }}
               >
                 {null}

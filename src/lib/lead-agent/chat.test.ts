@@ -15,12 +15,17 @@ import { crmRecord, daysAgo, leadRecord } from "./test-fixtures";
 
 // 1:00 PM Pacific on 16 Dec 2026: after the morning window, so only "run now" makes a run.
 const NOW = new Date("2026-12-16T21:00:00Z");
-const ago = (days: number) => daysAgo(days, NOW);
 
 const dana = { id: "lo_1", name: "Dana Reyes", email: "dana@valleyhomeloans.com", specialties: ["FHA"], weeklyWindows: [], calendarTimeZone: "America/Los_Angeles", nmlsId: "445566", licenses: [{ state: "CA", type: "mlo" }] } as unknown as LoanOfficerRecord;
 const other = { ...dana, id: "lo_2", email: "other@valleyhomeloans.com" };
 
-function seed() {
+/**
+ * Dates the records back from `from`. Tests that pass NOW to the code under test keep the default.
+ * Tests that go through a chat tool can't pass a time, so the tool reads the real clock: those
+ * seed from the real clock too, or they would start failing a few days after 16 Dec 2026.
+ */
+function seed(from: Date = NOW) {
+  const ago = (days: number) => daysAgo(days, from);
   writeDb((db) => {
     db.loanOfficers = [{ ...dana }, { ...other }];
     db.revenueSubscriptions = ["lo_1", "lo_2"].map((id) => ({ id: `sub_${id}`, createdAt: ago(60), startedAt: ago(60), tier: "starter" as never, status: "active", source: "stripe_webhook", ownerLoId: id, claimedZips: [] }));
@@ -81,6 +86,7 @@ describe("asking Cerebro who to contact", () => {
   });
 
   it("work_my_leads runs now for this officer only and returns picks by first name with the reason and next step", async () => {
+    seed(new Date());
     const answer = await call("work_my_leads");
     assert.equal(answer.ranNow, true);
     assert.equal(answer.score, "rule-based score");
@@ -122,6 +128,7 @@ describe("asking Cerebro who to contact", () => {
   });
 
   it("my_results adds up the officer's own last 30 days", async () => {
+    seed(new Date());
     await call("work_my_leads");
     const answer = await call("my_results");
     assert.equal(answer.days, 30);

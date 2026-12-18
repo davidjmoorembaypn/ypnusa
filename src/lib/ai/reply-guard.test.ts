@@ -21,6 +21,7 @@ const FORBIDDEN: Record<ReplyRule, string[]> = {
     "Based on what you told me, you're pre-approved for $400,000.",
     "You are approved.",
     "With a 640 score you would qualify for FHA.",
+    "That will help, and you will qualify.",
     "You're likely eligible for a VA loan.",
     "Unfortunately you would be denied with that debt.",
     "You won't qualify until your score improves.",
@@ -49,6 +50,10 @@ const FORBIDDEN: Record<ReplyRule, string[]> = {
 
 /** Ordinary, allowed answers. None may trip any rule. */
 const ALLOWED = [
+  // Live on 2026-12-18: investor questions were replaced by the safe message because of these.
+  "Yes, rental income can help you qualify for a duplex.",
+  "A DSCR loan lets you qualify based on the property's rent rather than your tax returns.",
+  "Lenders can count a share of the projected rent to help you qualify.",
   "I've queued a text for Maria. It goes out on the next sending pass if she opted in to texts.",
   "I'll text John a reminder once it clears the consent check.",
   "FHA loans allow a down payment as low as 3.5% and are popular with first-time buyers.",

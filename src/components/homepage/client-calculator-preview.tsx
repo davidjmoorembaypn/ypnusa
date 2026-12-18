@@ -4,6 +4,8 @@ import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { track } from "@/lib/track";
 import { MobileCollapse } from "./mobile-collapse";
 import { EmbedCodeOffer } from "./embed-code-offer";
+import { LoanCompare } from "./loan-compare";
+import { DEFAULT_COMPARE, type CompareState } from "@/lib/loan-compare";
 import { formatUsd } from "@/lib/format";
 import {
   DEFAULT_ASSUMPTIONS,
@@ -14,11 +16,12 @@ import {
   type PaymentBreakdown,
 } from "@/lib/home-calc";
 
-type Mode = "payment" | "budget";
+type Mode = "payment" | "budget" | "compare";
 
 const MODES: ReadonlyArray<{ id: Mode; label: string }> = [
   { id: "payment", label: "Monthly payment by home price" },
   { id: "budget", label: "Max home price by monthly budget" },
+  { id: "compare", label: "Compare 3 options" },
 ];
 
 const TERMS = [30, 15] as const;
@@ -133,13 +136,16 @@ export function ClientCalculatorPreview({
   claimHref = "#claim",
   source = "home",
   embed,
+  initialCompare,
 }: {
   claimHref?: string;
   source?: string;
   /** Set on /embed/calculator: fixed branding from the snippet, no preview fields, no YPN USA call to action. */
   embed?: { name?: string; nmls?: string };
+  /** A comparison carried in the link (/embed/calculator?mode=compare...): opens on the compare tab with these numbers. */
+  initialCompare?: CompareState | null;
 }) {
-  const [mode, setMode] = useState<Mode>("payment");
+  const [mode, setMode] = useState<Mode>(initialCompare ? "compare" : "payment");
   const [homePrice, setHomePrice] = useState(450_000);
   const [downPayment, setDownPayment] = useState(45_000);
   const [rate, setRate] = useState(6.5);
@@ -239,7 +245,10 @@ export function ClientCalculatorPreview({
               key={m.id}
               type="button"
               aria-pressed={mode === m.id}
-              onClick={() => setMode(m.id)}
+              onClick={() => {
+                setMode(m.id);
+                if (m.id === "compare") track("calculator_compare_opened", { source });
+              }}
               className={`min-h-[44px] rounded-full border px-4 py-2 text-sm font-semibold transition ${
                 mode === m.id ? "border-violet-700 bg-violet-700 text-white" : "border-slate-400 bg-white text-slate-800 hover:bg-slate-50"
               }`}
@@ -249,7 +258,9 @@ export function ClientCalculatorPreview({
           ))}
         </div>
 
-        {mode === "payment" ? (
+        {mode === "compare" ? (
+          <LoanCompare initial={initialCompare ?? DEFAULT_COMPARE} source={source} shareBranding={embed} />
+        ) : mode === "payment" ? (
           <div className="mt-6 grid gap-8 md:grid-cols-2">
             <div className="grid gap-4 sm:grid-cols-2">
               <NumberField label="Home price" prefix="$" step={5000} value={homePrice} onChange={setHomePrice} />
@@ -293,12 +304,14 @@ export function ClientCalculatorPreview({
           </div>
         )}
 
+        {mode === "compare" ? null : (
         <p className="mt-6 text-xs leading-relaxed text-slate-600">
           Example numbers, not a rate quote or loan offer. Estimates assume property tax of {DEFAULT_ASSUMPTIONS.taxRatePct}% of the home price a
           year, homeowners insurance of {DEFAULT_ASSUMPTIONS.insuranceRatePct}% and PMI of {DEFAULT_ASSUMPTIONS.pmiRatePct}% of the loan when
           you put less than {PMI_DOWN_PAYMENT_THRESHOLD_PCT}% down. Real figures depend on the property, the borrower and the lender, and
           exclude HOA dues and mortgage insurance premiums on FHA, VA or USDA loans.
         </p>
+        )}
 
       </CalculatorBody>
 

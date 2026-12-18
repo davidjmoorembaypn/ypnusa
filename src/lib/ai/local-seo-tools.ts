@@ -4,6 +4,9 @@ import { buildListingPacks, nextListingPack, packFactsForUser, type ListingPack 
 import { LISTING_SITES, readLocalListings, saveLocalListings } from "@/lib/local-listings";
 import { rateLimit } from "@/lib/rate-limit";
 import { isLiveSubscription } from "@/lib/subscription-live";
+import { resolveOfficerEntitlement } from "@/lib/entitlements";
+import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
+import { checkZipForViewer, nearbyOpenZips } from "@/lib/zip-availability";
 import { cleanPlace, contextForUser, presentReport, readLastWebsiteCheck, saveWebsiteCheck, storedReport } from "@/lib/website-seo/officer";
 import { runWebsiteCheck, WebsiteCheckError } from "@/lib/website-seo/run";
 import type { LoanOfficerRecord } from "@/lib/types";
@@ -95,8 +98,20 @@ export const MARK_LISTING_DONE_TOOL: AiToolDefinition = {
   },
 };
 
+export const BUILD_ZIP_GROWTH_PLAN_TOOL: AiToolDefinition = {
+  name: "build_zip_growth_plan",
+  description:
+    "Build the loan officer's growth plan for one ZIP code from live data: whether the ZIP code is theirs, open or held by someone else (from the paid ledger), open ZIP codes nearby, public facts about the area, their plan, their borrower leads there in the last 90 days, and the next steps in order, each naming the Cerebro tool that does it. Call this when they ask how to grow in a ZIP code, which ZIP code to add next, or for a 'ZIP growth plan'. Never promise leads, rankings or closed loans.",
+  inputSchema: {
+    type: "object",
+    properties: { zip: { type: "string", pattern: "^\\d{5}$", description: "Five-digit ZIP code. Leave out for their own ZIP code." } },
+    additionalProperties: false,
+  },
+};
+
 export const LOCAL_SEO_TOOLS: AiToolDefinition[] = [
   PLAN_LOCAL_SEO_TOOL,
+  BUILD_ZIP_GROWTH_PLAN_TOOL,
   REVIEW_MY_WEBSITE_TOOL,
   GET_ZIP_MARKET_FACTS_TOOL,
   GET_LISTING_PACK_TOOL,
@@ -274,6 +289,83 @@ function planLocalSeo(call: AiToolCall, ctx: LocalSeoContext): string {
   });
 }
 
+const GROWTH_LOOKBACK_MS = 90 * 24 * 60 * 60 * 1000;
+
+function buildZipGrowthPlan(call: AiToolCall, ctx: LocalSeoContext): string {
+  const email = ctx.userEmail?.trim().toLowerCase();
+  if (!ctx.userId || !email) return JSON.stringify({ error: "not_signed_in" });
+  const officer = officerFor(ctx);
+  const zips = ownedZips(ctx, officer);
+  const asked = typeof (call.input as { zip?: unknown }).zip === "string" ? (call.input as { zip: string }).zip.trim() : "";
+  const zip = asked || zips[0];
+  if (!zip) {
+    return JSON.stringify({ error: "no_zip", message: "They hold no ZIP code yet. Ask which five-digit ZIP code they want to grow in, then call this again with it." });
+  }
+  const availability = checkZipForViewer({ email }, zip);
+  if (!availability.valid) return JSON.stringify({ zip, error: "invalid_zip", message: "That is not a U.S. ZIP code YPN USA can lock." });
+
+  const status = availability.yours ? "yours" : availability.available ? "open" : "held_by_another_officer";
+  const entitlement = officer ? resolveOfficerEntitlement(officer) : { tier: "free" as const };
+  const plan = PUBLIC_PRICING_TIERS.find((tier) => tier.id === entitlement.tier)?.name ?? "Free";
+  const area = areaProfile(zip);
+  const since = Date.now() - GROWTH_LOOKBACK_MS;
+  const leadsHere = officer
+    ? readDb().borrowerLeads.filter((lead) => lead.assignedLoId === officer.id && lead.answers.zip?.trim() === zip && Date.parse(lead.createdAt) >= since).length
+    : 0;
+  const nearbyOpen = nearbyOpenZips(zip).filter((candidate) => !zips.includes(candidate));
+
+  const steps: PlanStep[] = [];
+  if (status === "held_by_another_officer") {
+    steps.push({
+      step: nearbyOpen.length ? `Pick an open ZIP code nearby instead: ${nearbyOpen.join(", ")}` : "Pick a different ZIP code: this one is held and none nearby is known to be open",
+      why: "Only one loan officer holds a ZIP code at a time, and this one is taken.",
+      doneBy: "check_territory_availability for the one they choose",
+    });
+  } else {
+    if (status === "open") {
+      steps.push({ step: `Lock ZIP code ${zip}`, why: "It is open now. It locks at the first payment on a paid plan; a free account or a trial does not hold it.", doneBy: "officer (pricing page); get_pricing for the exact plans" });
+    }
+    if (!officer?.nmlsId || !(officer.licenses ?? []).length) {
+      steps.push({ step: "Finish your profile: NMLS ID and the states you're licensed in", why: "Cerebro only emails and texts borrowers in states you list a license for, and every message carries your NMLS ID.", doneBy: "officer (dashboard profile)" });
+    }
+    steps.push({ step: `Get found in ${zip} on Google`, why: "Most borrowers start with a local search.", doneBy: "plan_local_seo with this ZIP code, then its steps in order" });
+    steps.push({ step: `Publish a page about ${zip} built on the area's real figures`, why: "A page specific to the area gives borrowers there a reason to contact you.", doneBy: `get_zip_market_facts for ${zip}, then draft_landing_page` });
+    steps.push({ step: "Post about the area every week", why: "Regular local posts keep your Google profile and social pages active.", doneBy: "draft_marketing_content kind gmb_post or social_post (the officer posts it)" });
+    steps.push({ step: "Team up with a local real estate agent", why: "Agents meet buyers before they pick a lender.", doneBy: "draft_marketing_content kind realtor_co_marketing" });
+    steps.push({
+      step: leadsHere ? `Work the ${leadsHere} borrower lead${leadsHere === 1 ? "" : "s"} from ${zip} in the last 90 days` : "Answer every new lead the same day",
+      why: "Speed of reply decides who the borrower talks to first.",
+      doneBy: "todays_leads, then work_my_leads (Cerebro's follow-ups go out on their own in live reply mode)",
+    });
+    if (nearbyOpen.length) {
+      steps.push({ step: `Consider adding a neighboring ZIP code: ${nearbyOpen.join(", ")}`, why: "These are open right now; availability is checked again before any payment.", doneBy: "check_territory_availability, then the officer adds it on the pricing page" });
+    }
+  }
+
+  return JSON.stringify({
+    zip,
+    status,
+    yourZipCodes: zips,
+    plan,
+    nearbyOpenZipCodes: nearbyOpen,
+    leadsFromThisZipLast90Days: leadsHere,
+    area:
+      area.has.county || area.has.households
+        ? {
+            county: area.county?.name ?? area.countyName,
+            state: area.state?.name ?? null,
+            ownerHouseholds: area.households?.owner ?? null,
+            renterHouseholds: area.households?.renter ?? null,
+            renterShare: pct(area.households?.renterShare),
+            movedInPastYear: pct(area.mobilityRate),
+            source: "US Census Bureau public data, built into YPN USA. Say 'about' with these figures; they are estimates.",
+          }
+        : null,
+    steps,
+    note: "Give the steps in order and offer to do the first one Cerebro can do now. These are actions, not results: never promise leads, rankings or closed loans.",
+  });
+}
+
 function packSummary(pack: ListingPack) {
   return {
     site: pack.siteId,
@@ -343,6 +435,8 @@ export async function executeLocalSeoTool(call: AiToolCall, ctx: LocalSeoContext
         return getZipMarketFacts(call);
       case "plan_local_seo":
         return planLocalSeo(call, ctx);
+      case "build_zip_growth_plan":
+        return buildZipGrowthPlan(call, ctx);
       case "get_listing_pack":
         return getListingPack(call, ctx);
       case "mark_listing_done":

@@ -1,7 +1,14 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { chatHandledBy, chatHandlerName, runAssistantTurn, transcriptForSession } from "@/lib/ai/chat-agent";
+import { chatHandledBy, chatHandlerName, countUserMessagesToday, dailyMessageLimit, runAssistantTurn, transcriptForSession } from "@/lib/ai/chat-agent";
+import { appendAudit, newAuditId, promptHash, promptPreview } from "@/lib/cerebro/auditLogger";
+import { loadContextConfig } from "@/lib/cerebro/configLoader";
+import { estimateTokens } from "@/lib/cerebro/model";
+import { planFirstStep } from "@/lib/cerebro/offlinePlanner";
+import { estimateCostUsd } from "@/lib/cerebro/orchestrator";
+import { governedCerebroEnabled, runGovernedTurn } from "@/lib/cerebro/service";
+import { cerebroTierFor } from "@/lib/cerebro/sessionContext";
 import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { emitCerebroPrompt } from "@/lib/events/app-events";
 import { readChatSession } from "@/lib/db";
@@ -114,9 +121,28 @@ export async function POST(request: Request) {
     let userId: string | undefined;
     let userEmail: string | undefined;
     let paidPlan: boolean | undefined;
+    let dashboardSession: Awaited<ReturnType<typeof getSession>> = null;
     if (mode === "mlo_dashboard") {
       const session = await getSession();
       if (!session) return jsonError("Sign in to use the dashboard assistant.", 401, "UNAUTHENTICATED");
+      dashboardSession = session;
+      const cerebroContext = loadContextConfig();
+      // The kill switch (config/cerebro/cerebro-context.json) stops the dashboard assistant before any model call.
+      if (cerebroContext.killSwitch.enabled) {
+        return jsonError(cerebroContext.killSwitch.fallbackMessage, 503, "MAINTENANCE");
+      }
+      // A request to change something (lock or release a ZIP code, change plan, send a text) never
+      // reaches the free-form assistant: it goes through the governed pipeline, which can only
+      // propose it on an approval card. Off until CEREBRO_ADLC_ENABLED=true.
+      if (governedCerebroEnabled()) {
+        const intended = planFirstStep(message).toolCalls[0]?.name;
+        if (intended && cerebroContext.toolRegistry[intended]?.mode === "hitl_required") {
+          const governed = await runGovernedTurn(session, message);
+          const { httpStatus, reply, code, ...cerebro } = governed;
+          if (httpStatus >= 400) return NextResponse.json({ ok: false, error: reply, code, cerebro }, { status: httpStatus });
+          return NextResponse.json({ ok: true, sessionId: sessionId ?? "", reply, capturedFields: {}, status: "active", providerConfigured: true, cerebro });
+        }
+      }
       userId = session.sub;
       userEmail = session.email;
       paidPlan = session.role === "admin" || isPaidEntitlement(resolveEntitlement(session));
@@ -129,6 +155,7 @@ export async function POST(request: Request) {
       if (overBudget) return overBudget;
     }
 
+    const turnStartedAt = Date.now();
     const result = await runAssistantTurn({
       mode,
       visitorKey: mode === "public_site" ? visitorKeyFor(request) : undefined,
@@ -144,10 +171,45 @@ export async function POST(request: Request) {
     // Lead scores, summaries and lead ids are for the loan officer, never a visitor's browser.
     // The dashboard (and an admin previewing the borrower chat) still get them.
     const { summary, leadScore, recommendedAction, borrowerLeadId, crmLeadId, ...publicResult } = result;
+
+    // Governed extras for the dashboard: an audit entry for this turn (so it can be rated) and the
+    // day's remaining messages. A logging failure never fails the chat.
+    let cerebro: Record<string, unknown> | undefined;
+    if (dashboardSession && userId && governedCerebroEnabled()) {
+      try {
+        const auditId = newAuditId();
+        const promptTokens = estimateTokens(message);
+        const completionTokens = estimateTokens(result.reply);
+        const { tier } = cerebroTierFor(dashboardSession);
+        await appendAudit({
+          id: auditId,
+          timestamp: new Date(turnStartedAt).toISOString(),
+          configVersion: loadContextConfig().configVersion,
+          userId,
+          tier,
+          inputPromptHash: promptHash(message),
+          inputPromptPreview: promptPreview(message),
+          toolsProposed: [],
+          toolsExecuted: [],
+          hitlStatus: "none",
+          promptTokens,
+          completionTokens,
+          estimatedCostUsd: estimateCostUsd(process.env.ANTHROPIC_MODEL?.trim() || "claude-sonnet-5-5", promptTokens, completionTokens),
+          latencyMs: Date.now() - turnStartedAt,
+          feedback: null,
+        });
+        const dailyCap = dailyMessageLimit(Boolean(paidPlan));
+        const usedToday = countUserMessagesToday(userId);
+        cerebro = { status: "ok", auditId, citations: [], trace: [], quota: { tier, dailyCap, usedToday, remainingToday: Math.max(0, dailyCap - usedToday) } };
+      } catch (error) {
+        logApiError("/api/assistant/chat audit", error);
+      }
+    }
     const internalAllowed = mode === "mlo_dashboard" || (await getSession())?.role === "admin";
     return NextResponse.json({
       ok: true,
       ...publicResult,
+      ...(cerebro ? { cerebro } : {}),
       ...(internalAllowed ? { summary, leadScore, recommendedAction, borrowerLeadId, crmLeadId } : {}),
     });
   } catch (error) {

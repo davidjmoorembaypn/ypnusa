@@ -45,6 +45,14 @@ const publicAssetCache = "public, max-age=86400, stale-while-revalidate=604800";
  * navigation to a Stripe-hosted Payment Link (src/lib/checkout.ts) — not embedded —
  * so it needs no entry here; the destination's own CSP governs that page.
  *
+ * The list must also cover what those tags fetch once they run, which is not visible in
+ * this repo. Two were missing from 5 to 14 Dec 2026 and the browser silently dropped them:
+ * the Clarity tag loads its recorder from scripts.clarity.ms (and a pixel from c.clarity.ms),
+ * and gtag sends GA4 page views to analytics.google.com. Clarity recorded nothing and GA4
+ * received no hits. Google Ads and DoubleClick endpoints (remarketing, view-through
+ * conversions, Google Signals) are still not allowed; adding them is a privacy decision.
+ * src/lib/csp-analytics.test.ts fails if either origin is dropped again.
+ *
  * script-src and style-src keep 'unsafe-inline': some WordPress-imported blog posts
  * (src/content/wp-import/*.json) carry real inline <script> blocks (e.g. the ZIP
  * checker on the territory-exclusivity post, the ?zip= poller on claim-territory),
@@ -57,14 +65,14 @@ const publicAssetCache = "public, max-age=86400, stale-while-revalidate=604800";
 function contentSecurityPolicy(frameAncestors: string): string {
   return [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms",
     "style-src 'self' 'unsafe-inline'",
     // i.ytimg.com: the click-to-play video on the home page shows YouTube's thumbnail
     // (src/components/youtube-facade.tsx); without it the browser blocks the picture.
     // cdn-b.saashub.com: the SaaSHub listing badge in the footer (src/components/site-footer.tsx).
-    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://i.ytimg.com https://cdn-b.saashub.com",
+    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.clarity.ms https://i.ytimg.com https://cdn-b.saashub.com",
     "font-src 'self' data:",
-    "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms",
+    "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms",
     "frame-src 'self' https://www.youtube-nocookie.com https://www.google.com",
     "worker-src 'self'",
     "object-src 'none'",

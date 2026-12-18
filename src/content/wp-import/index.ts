@@ -142,7 +142,7 @@ export const WP_TOP_PAGES: readonly WpImportedPage[] = (SECTIONS.top ?? [])
   .filter((page) => !(`/${page.slug}` in CONSOLIDATED_PAGES))
   .map((page) => page.slug === "markets" ? {
     ...page,
-    description: "Browse local mortgage markets for loan officers and check ZIP code availability for free with YPN USA.",
+    description: "Browse local mortgage markets for loan officers, see which ZIP codes are still open, and check availability for free before you claim one with YPN USA.",
     // The directory now supplies direct routes. Update the legacy guide's product copy here
     // without changing the rest of the migrated export.
     html: page.html

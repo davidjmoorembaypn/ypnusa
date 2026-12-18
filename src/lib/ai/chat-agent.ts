@@ -22,7 +22,18 @@ import type {
   QualificationSummary,
 } from "@/lib/types";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
-import { isPricingTierId, PUBLIC_PRICING_TIERS, type PricingTierId, MONEY_BACK_TERMS } from "@/lib/pricing";
+import {
+  isPricingTierId,
+  MONEY_BACK_TERMS,
+  PREPAID_5Y,
+  PREPAID_5Y_REFUND_WINDOW_DAYS,
+  PREPAID_5Y_YEARS,
+  PUBLIC_MONTHLY_PRICE_CENTS,
+  PUBLIC_PRICING_TIERS,
+  TRIAL_DAYS,
+  type CurrentPaidTierId,
+  type PricingTierId,
+} from "@/lib/pricing";
 import { checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { executeMloTool, MLO_TOOL_NAMES, MLO_TOOLS, type MloToolContext } from "./cerebro-tools";
 import { findExplainerVideo } from "./explainer-videos";
@@ -63,6 +74,12 @@ import { generateWebsiteAutopilotPlan, runWebsiteAutopilot, type WebsiteAutopilo
 import { alertOfficerOfNewChat } from "@/lib/push-alerts";
 import { queueLeadForOfficer } from "@/lib/integrations/crm/link";
 import { CONTACT_CONSENT_QUESTION } from "@/lib/sms-program";
+import { scoreLead } from "@/lib/scoring/lead-score";
+import { guardAssistantReply } from "./reply-guard";
+import { ensureNextStep, hardshipOverreach, hardshipReplacement, missingBorrowerField, sessionHardship, turnDirective } from "./next-step";
+import { findOpenNeighbors } from "@/lib/zip-neighbors";
+import { checkToolInput } from "./tool-input";
+import { argumentsHash, newChatAuditId, recordChatAudit, type ToolAuditOutcome } from "./tool-audit";
 import {
   appendBorrowerMessageIfTakenOver,
   chatHandlerFirstName,
@@ -244,16 +261,22 @@ export const OPEN_ZIP_REPLY_HINT =
 
 /**
  * Plan facts beyond the monthly list in pricing.ts, as the owner set them. Text only: the
- * links live on /pricing (pay-now and prepaid checkout URLs belong to checkout.ts).
- * TODO: read the prepaid prices from pricing.ts once its PREPAID_5Y data lands.
+ * links live on /pricing (pay-now and prepaid checkout URLs belong to checkout.ts). Every
+ * price, the trial length and the refund window come from pricing.ts, so Cerebro can never
+ * quote a figure the pricing page does not show.
  */
+const wholeDollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString("en-US")}`;
+/** "Pro $99, Growth $199, Exclusive $299" from a price per paid plan, in the pricing page's order. */
+const planPriceList = (cents: (tierId: CurrentPaidTierId) => number) =>
+  PUBLIC_PRICING_TIERS.filter((tier) => tier.priceMonthlyCents > 0)
+    .map((tier) => `${tier.name} ${wholeDollars(cents(tier.id as CurrentPaidTierId))}`)
+    .join(", ");
+
 export const PRICING_POLICY = {
   zipLock: ZIP_LOCK_NOTE,
-  payNow:
-    "Pay now & lock my ZIP code today: no trial, same monthly prices (Pro $99, Growth $199, Exclusive $299). The ZIP code locks as soon as the payment goes through.",
-  prepaid5Year:
-    "5-year prepaid, one-time payment: Pro $3,999, Growth $7,999, Exclusive $11,999 (about a third off paying monthly). The ZIP code is locked for 5 years from payment. Full refund within 30 days of purchase, no refunds after that; a refund releases the ZIP code.",
-  trial: "15-day trial: try the tools first. The trial does not lock the ZIP code.",
+  payNow: `Pay now & lock my ZIP code today: no trial, same monthly prices (${planPriceList((tierId) => PUBLIC_MONTHLY_PRICE_CENTS[tierId])}). The ZIP code locks as soon as the payment goes through.`,
+  prepaid5Year: `${PREPAID_5Y_YEARS}-year prepaid, one-time payment: ${planPriceList((tierId) => PREPAID_5Y[tierId].priceCents)} (about a third off paying monthly). The ZIP code is locked for ${PREPAID_5Y_YEARS} years from payment. Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase, no refunds after that; a refund releases the ZIP code.`,
+  trial: `${TRIAL_DAYS}-day trial: try the tools first. The trial does not lock the ZIP code.`,
   moneyBack: MONEY_BACK_TERMS,
   value:
     "Illustration only, never a promise: one extra closed loan pays for YPN many times over. The payback calculator on the pricing page lets them run their own numbers.",
@@ -263,7 +286,7 @@ export const PRICING_POLICY = {
  * check_territory_availability. Adds the lock rule and the Pro checkout / pricing links to
  * an open ZIP code, and recognises a ZIP code the signed-in officer already holds.
  */
-async function executeTerritoryCheck(zip: string, viewerEmail?: string): Promise<string> {
+async function executeTerritoryCheck(zip: string, viewerEmail?: string, suggestNearby = false): Promise<string> {
   const result = checkLedgerTerritory(zip);
   if (!result.valid) return JSON.stringify({ available: false, message: result.message });
 
@@ -276,7 +299,26 @@ async function executeTerritoryCheck(zip: string, viewerEmail?: string): Promise
       message: `ZIP code ${result.zip} is your exclusive territory. Leads from it route to you.`,
     });
   }
-  if (!result.available) return JSON.stringify({ available: false, message: result.message });
+  if (!result.available) {
+    // Think one step ahead: a loan officer told "taken" wants to know what is open nearby.
+    let nearbyOpen: Awaited<ReturnType<typeof findOpenNeighbors>>["neighbors"] = [];
+    try {
+      if (suggestNearby) nearbyOpen = (await findOpenNeighbors(result.zip, { limit: 3, maxCandidates: 15 })).neighbors;
+    } catch (error) {
+      console.warn("[chat-agent] nearby open ZIP lookup failed", error instanceof Error ? error.name : "error");
+    }
+    return JSON.stringify({
+      available: false,
+      message: result.message,
+      ...(nearbyOpen.length > 0
+        ? {
+            nearbyOpen,
+            nearbyOpenNote:
+              "Nearest open ZIP codes by straight-line distance in miles (nearest, not necessarily bordering). For a loan officer, offer these in the same reply. Check one with check_territory_availability before giving a checkout link.",
+          }
+        : {}),
+    });
+  }
 
   return JSON.stringify({
     available: true,
@@ -343,7 +385,8 @@ async function executeActionTool(
     }
     if (call.toolName === "check_territory_availability") {
       const zip = typeof call.input.zip === "string" ? call.input.zip : "";
-      return await executeTerritoryCheck(zip, session.mode === "mlo_dashboard" ? ctx.userEmail : undefined);
+      // Nearby open ZIP codes are for the public chat only: on a borrower page the ZIP code is for routing.
+      return await executeTerritoryCheck(zip, session.mode === "mlo_dashboard" ? ctx.userEmail : undefined, session.mode === "public_site");
     }
     if (OFFICER_RESEARCH_NAMES.has(call.toolName)) {
       if (session.mode !== "mlo_dashboard") return JSON.stringify({ error: "not_available" });
@@ -406,6 +449,57 @@ async function executeActionTool(
     console.error(`[chat-agent] action tool ${call.toolName} failed`, error);
     return JSON.stringify({ error: "That lookup failed. Answer without it." });
   }
+}
+
+function outcomeOf(output: string): ToolAuditOutcome {
+  try {
+    const error = (JSON.parse(output) as { error?: unknown }).error;
+    if (error === "not_available") return "not_available";
+    if (typeof error === "string" && error.startsWith("Unknown tool")) return "unknown_tool";
+    if (error === "That lookup failed. Answer without it.") return "failed";
+  } catch {
+    // Not JSON: a plain-text result from a tool that ran.
+  }
+  return "ran";
+}
+
+/**
+ * The one way the chat runs a tool: the arguments are checked against the tool's declared schema
+ * first (src/lib/ai/tool-input.ts), a call that fails the check is not run and the model is told
+ * what to fix, and every call, run or refused, is written to the tool audit log
+ * (src/lib/ai/tool-audit.ts). Never throws.
+ */
+export async function runActionTool(call: AiToolCall, session: ChatSessionRecord, ctx: MloToolContext = {}): Promise<string> {
+  const started = Date.now();
+  const definition = toolsForMode(session.mode).find((tool) => tool.name === call.toolName);
+  const input = call.input && typeof call.input === "object" ? call.input : {};
+  let outcome: ToolAuditOutcome;
+  let output: string;
+  let problems: string[] | undefined;
+  const check = definition ? checkToolInput(definition, input) : null;
+  if (check && !check.ok) {
+    outcome = "invalid_arguments";
+    problems = check.problems;
+    output = JSON.stringify({ error: "invalid_arguments", problems, note: "Nothing was done. Fix the arguments and call the tool again, or ask the visitor for what is missing." });
+  } else {
+    output = await executeActionTool(check ? { ...call, input: check.input } : call, session, ctx);
+    outcome = outcomeOf(output);
+  }
+  await recordChatAudit({
+    id: newChatAuditId(),
+    timestamp: nowIso(),
+    kind: "tool",
+    sessionId: session.id,
+    mode: session.mode,
+    ...(session.mode === "mlo_dashboard" && ctx.userId ? { userId: ctx.userId } : {}),
+    tool: call.toolName.replace(/[^a-z0-9_]/gi, "").slice(0, 80),
+    outcome,
+    argumentNames: Object.keys(input).sort().slice(0, 30),
+    argumentsHash: argumentsHash(input),
+    durationMs: Date.now() - started,
+    ...(problems ? { problems } : {}),
+  });
+  return output;
 }
 
 const MAX_TOOL_ROUNDS = 5;
@@ -541,7 +635,7 @@ export async function runWithTools(
 
     if (result.text.trim()) messages.push({ role: "assistant", content: result.text.trim() });
     const toolOutputs = await Promise.all(
-      actionCalls.map(async (call) => wrapToolData(call.toolName, await executeActionTool(call, session, ctx))),
+      actionCalls.map(async (call) => wrapToolData(call.toolName, await runActionTool(call, session, ctx))),
     );
     messages.push({ role: "user", content: toolOutputs.join("\n") });
   }
@@ -550,7 +644,15 @@ export async function runWithTools(
   if (remaining() < MIN_ROUND_MS) {
     return { text: lastText || OUT_OF_TIME_REPLY, captureCalls, actionCalls: allActionCalls };
   }
-  const final = await provider.generate({ system, messages, timeoutMs: Math.min(MAX_CALL_MS, remaining()) });
+  // Tools stay declared and switched off: Gemini returns an empty answer when a tool it wants is missing.
+  const final = await provider.generate({
+    system,
+    messages,
+    tools: availableTools,
+    toolChoice: "none",
+    timeoutMs: Math.min(MAX_CALL_MS, remaining()),
+    ...(options.maxTokens ? { maxTokens: options.maxTokens } : {}),
+  });
   return { text: final.text, captureCalls, actionCalls: allActionCalls };
 }
 
@@ -719,6 +821,9 @@ function mergeCapturedFields(
   if (input.leadType !== undefined) next.leadType = input.leadType;
   if (input.urgency !== undefined) next.urgency = input.urgency;
   if (input.consent !== undefined) next.consent = input.consent;
+  if (input.program !== undefined && LOAN_PROGRAMS.includes(input.program)) next.program = input.program;
+  if (input.timeline !== undefined && CHAT_TIMELINES.includes(input.timeline)) next.timeline = input.timeline;
+  if (typeof input.priceRange === "string" && input.priceRange.trim()) next.priceRange = input.priceRange.trim().slice(0, 80);
   if (input.zip !== undefined) {
     const zip = normalizeZip(input.zip);
     if (isValidZip(zip)) next.zip = zip;
@@ -729,9 +834,8 @@ function mergeCapturedFields(
   if (zipChanged || stateChanged) rerouteLinkedLead(session);
 
   if (typeof input.summary === "string" && input.summary.trim()) session.summary = input.summary.trim();
-  if (typeof input.leadQualityScore === "number" && Number.isFinite(input.leadQualityScore)) {
-    session.leadScore = Math.max(0, Math.min(100, Math.round(input.leadQualityScore)));
-  }
+  // The readiness score is worked out here from the captured fields, never taken from the model.
+  session.leadScore = chatReadinessScore(session);
   if (typeof input.recommendedNextAction === "string" && input.recommendedNextAction.trim()) {
     session.recommendedAction = input.recommendedNextAction.trim();
   }
@@ -796,28 +900,107 @@ function rerouteLinkedLead(session: ChatSessionRecord): void {
   queueLeadForOfficer(route.officer.id, leadId);
 }
 
+const AUDIENCE_QUESTION = "Happy to help. Are you a loan officer, or are you buying, selling or refinancing a home?";
+const OPEN_QUESTION = "Thanks. What can I help you with today?";
+const ZIP_QUESTION = "Thanks! What's the ZIP code of the home, or the area you're looking in?";
+const NAME_QUESTION = "Got it. What's your name?";
+const CONTACT_QUESTION = "Thanks. What's the best email or phone number to reach you?";
+const CONSENT_QUESTION = "May a local loan officer contact you by phone, text or email about this? You can say no.";
+const ALL_SET_LINE = "Thanks, you're all set. A local loan officer will reach out. Is there anything else I can help with?";
+const ASK_AGAIN_LINE = "Sorry, that one didn't come through on my end. Could you ask it again, maybe in different words?";
+/** Third blank answer in a row: stop asking and point to a person, so nobody is kept going in circles. */
+const STUCK_LINE =
+  "I'm having trouble answering in this chat right now, and I don't want to keep you going in circles. Please email support@ypnus.com and a person will help.";
+/** The support line as first released. Never sent now, but saved chats can end on it, so it still counts as a backup line. */
+const EARLIER_STUCK_LINE =
+  "I'm having trouble answering in this chat right now, and I don't want to keep you going in circles. Your messages are saved. Please email support@ypnus.com and a person will pick it up.";
+const BACKUP_LINES: ReadonlySet<string> = new Set([
+  AUDIENCE_QUESTION,
+  OPEN_QUESTION,
+  ZIP_QUESTION,
+  NAME_QUESTION,
+  CONTACT_QUESTION,
+  CONSENT_QUESTION,
+  ALL_SET_LINE,
+  ASK_AGAIN_LINE,
+  STUCK_LINE,
+  EARLIER_STUCK_LINE,
+]);
+
+/** The chat's latest Cerebro replies that were, in a row, backup lines rather than the model's own words. */
+export function backupLineStreak(session: ChatSessionRecord): string[] {
+  const streak: string[] = [];
+  for (let i = session.messages.length - 1; i >= 0; i--) {
+    const message = session.messages[i];
+    if (message.role !== "assistant") continue;
+    if (!BACKUP_LINES.has(message.content)) break;
+    streak.push(message.content);
+  }
+  return streak;
+}
+
+/** The next missing piece of a borrower's details, or an offer of help. */
+function intakeQuestion(session: ChatSessionRecord): string {
+  const f = session.capturedFields;
+  if (!f.leadType) {
+    // A chat already known to be a loan officer's is never asked who they are again.
+    return session.audience === "officer" ? OPEN_QUESTION : AUDIENCE_QUESTION;
+  }
+  if (f.leadType === "other") return OPEN_QUESTION;
+  if (!f.zip) return ZIP_QUESTION;
+  if (!f.name) return NAME_QUESTION;
+  if (!f.email && !f.phone) return CONTACT_QUESTION;
+  if (f.consent !== true) return CONSENT_QUESTION;
+  return ALL_SET_LINE;
+}
+
 /**
  * Used only when the model returned no text at all. Instead of a dead-end "one moment", asks for
  * the next missing piece of a borrower's details (or offers help), so the chat keeps moving.
+ *
+ * The question depends only on what the chat has captured. A model that records details but
+ * writes nothing still moves the chat on: each turn gets the next question. But when nothing is
+ * being captured, it would be the same sentence every turn, whatever the visitor answers (a
+ * visitor was stuck on "Are you a loan officer..." this way). So a line already sent in the
+ * current run of backup lines is not sent again: Cerebro asks the visitor to rephrase instead,
+ * and after that says it is having trouble and gives the support address.
  */
 export function fallbackReply(session: ChatSessionRecord): string {
-  if (!CUSTOMER_FACING_MODES.includes(session.mode)) return "Sorry, that one didn't come through on my end. Could you ask it again, maybe in different words?";
-  const f = session.capturedFields;
-  if (!f.leadType) {
-    return "Happy to help. Are you a loan officer, or are you buying, selling or refinancing a home?";
-  }
-  if (f.leadType === "other") return "Thanks. What can I help you with today?";
-  if (!f.zip) return "Thanks! What's the ZIP code of the home, or the area you're looking in?";
-  if (!f.name) return "Got it. What's your name?";
-  if (!f.email && !f.phone) return "Thanks. What's the best email or phone number to reach you?";
-  if (f.consent !== true) {
-    return "May a local loan officer contact you by phone, text or email about this? You can say no.";
-  }
-  return "Thanks, you're all set. A local loan officer will reach out. Is there anything else I can help with?";
+  const sent = new Set(backupLineStreak(session));
+  const next = CUSTOMER_FACING_MODES.includes(session.mode) ? intakeQuestion(session) : ASK_AGAIN_LINE;
+  if (!sent.has(next)) return next;
+  return sent.has(ASK_AGAIN_LINE) || sent.has(STUCK_LINE) || sent.has(EARLIER_STUCK_LINE) ? STUCK_LINE : ASK_AGAIN_LINE;
 }
 
 function inferLoanProgram(leadType: ChatCapturedFields["leadType"]): LoanProgram {
   return leadType === "refinance" ? "REFI" : "CONVENTIONAL";
+}
+
+const LOAN_PROGRAMS: readonly LoanProgram[] = ["FHA", "VA", "CONVENTIONAL", "DSCR", "HELOC", "REFI", "JUMBO"];
+const CHAT_TIMELINES: readonly NonNullable<ChatCapturedFields["timeline"]>[] = ["lt_30", "1_3_months", "3_6_months", "6_plus_months", "unsure"];
+
+/** What the chat captured, in the shape the intake form and the scorer use. Nothing is invented. */
+function chatAnswers(f: ChatCapturedFields): BorrowerAnswers {
+  return {
+    // The program the borrower named wins; otherwise the old inference from the lead type.
+    loanProgram: f.program ?? inferLoanProgram(f.leadType),
+    name: f.name,
+    email: f.email,
+    phone: f.phone,
+    zip: f.zip,
+    contactConsent: f.consent,
+    purchaseRefiIntent: f.leadType === "refinance" ? "refinance" : f.leadType === "buyer" ? "purchase" : "unsure",
+    ...(f.timeline ? { timeline: f.timeline } : {}),
+  };
+}
+
+/**
+ * The 0-100 readiness score for a borrower chat: the same fixed points every other lead gets
+ * (src/lib/scoring/lead-score.ts), from the fields captured so far and the chat itself. The same
+ * fields always give the same number; the model has no say in it.
+ */
+export function chatReadinessScore(session: Pick<ChatSessionRecord, "createdAt" | "capturedFields" | "messages">, now: Date = new Date()): number {
+  return scoreLead({ lead: { createdAt: session.createdAt, answers: chatAnswers(session.capturedFields) }, chat: session, now }).score;
 }
 
 function inferLeadQuality(score: number | undefined): LeadQuality {
@@ -859,16 +1042,9 @@ export function linkQualifiedLead(session: ChatSessionRecord): void {
   if (session.borrowerLeadId || session.crmLeadId) return;
 
   const f = session.capturedFields;
-  const answers: BorrowerAnswers = {
-    loanProgram: inferLoanProgram(f.leadType),
-    name: f.name,
-    email: f.email,
-    phone: f.phone,
-    zip: f.zip,
-    contactConsent: f.consent,
-    purchaseRefiIntent:
-      f.leadType === "refinance" ? "refinance" : f.leadType === "buyer" ? "purchase" : "unsure",
-  };
+  const answers: BorrowerAnswers = chatAnswers(f);
+  // Scored here as well, so a session linked without a capture call still carries the fixed-points score.
+  session.leadScore = chatReadinessScore(session);
 
   const qualification: QualificationSummary = {
     programScores: { overallScore: session.leadScore },
@@ -876,7 +1052,10 @@ export function linkQualifiedLead(session: ChatSessionRecord): void {
     urgency: f.urgency ?? "standard",
     recommendedNextStep:
       session.recommendedAction ?? "Follow up with the lead captured via the AI assistant.",
-    rationale: [session.summary ?? "Captured via the ypnus.com lead-qualification assistant."],
+    rationale: [
+      session.summary ?? "Captured via the ypnus.com lead-qualification assistant.",
+      ...(f.priceRange ? [`Price range the borrower gave: ${f.priceRange}`] : []),
+    ],
   };
 
   // Routes to the paying loan officer who holds the borrower's ZIP code, or the house book.
@@ -1177,9 +1356,10 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
   }
 
   const preparation = CUSTOMER_FACING_MODES.includes(session.mode) ? mortgagePreparationAnswer(userMessage) : undefined;
-  const system = preparation
-    ? systemPromptFor(session) + "\nAnswer the visitor's preparation question first. Use this guidance: " + preparation
-    : systemPromptFor(session);
+  const system =
+    (preparation
+      ? systemPromptFor(session) + "\nAnswer the visitor's preparation question first. Use this guidance: " + preparation
+      : systemPromptFor(session)) + turnDirective(session, userMessage);
   const history = trimHistoryForModel(session.messages);
   if (input.mode === "mlo_dashboard" || input.mode === "public_site") recordModelUsage(session);
 
@@ -1209,9 +1389,47 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       input.mode === "public_site" ? { maxTokens: 4096 } : input.mode === "mlo_dashboard" ? { thinking: "deep" } : {},
     );
 
+    if (!text.trim()) {
+      // Diagnostics only (no message text): a blank answer is replaced by a backup line below.
+      console.warn(
+        `[chat-agent] blank model reply provider=${provider.name} mode=${session.mode} backupStreak=${backupLineStreak(session).length} ` +
+          `history=${history.length} tools=${actionCalls.map((call) => call.toolName).join(",") || "none"}`,
+      );
+    }
     reply = preparation && (!text.trim() || text === OUT_OF_TIME_REPLY) ? preparation : text.trim() || fallbackReply(session);
+    // The gate on what is said, whatever the model wrote (src/lib/ai/reply-guard.ts).
+    const guarded = guardAssistantReply(reply, session.mode);
+    if (guarded.blocked.length > 0) {
+      console.warn(`[chat-agent] reply blocked mode=${session.mode} rules=${guarded.blocked.join(",")}`);
+      reply = guarded.reply;
+      await recordChatAudit({
+        id: newChatAuditId(),
+        timestamp: nowIso(),
+        kind: "reply_blocked",
+        sessionId: session.id,
+        mode: session.mode,
+        ...(session.mode === "mlo_dashboard" && input.userId ? { userId: input.userId } : {}),
+        rules: guarded.blocked,
+      });
+    }
     if (actionCalls.some((call) => call.toolName === "request_human_handoff")) {
       handoffPhone = resolveHandoffPhone();
+    }
+    if (CUSTOMER_FACING_MODES.includes(session.mode)) {
+      // src/lib/ai/next-step.ts: someone in hardship never gets the intake line or legal and tax
+      // detail, and a borrower's reply never stops at a dead end.
+      if (sessionHardship(session).length > 0 && (guarded.blocked.length > 0 || hardshipOverreach(reply))) {
+        if (guarded.blocked.length === 0) console.warn(`[chat-agent] hardship reply replaced mode=${session.mode}`);
+        // The full message goes out once; after that a short line and the next intake question.
+        const missing = missingBorrowerField(session.capturedFields);
+        reply = hardshipReplacement(session, missing === "zip" || missing === "name" || missing === "contact" ? intakeQuestion(session) : undefined);
+      }
+      reply = ensureNextStep(reply, {
+        session,
+        nextQuestion: intakeQuestion(session),
+        neverAppend: [ALL_SET_LINE, CONSENT_QUESTION],
+        handedOff: handoffPhone !== undefined,
+      });
     }
   } catch (error) {
     console.error("[chat-agent] provider.generate failed", error);

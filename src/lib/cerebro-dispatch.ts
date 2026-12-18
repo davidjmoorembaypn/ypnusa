@@ -6,6 +6,7 @@ import { borrowerFacingOfficer, HOUSE_OFFICER_ID, houseOfficerRecord } from "@/l
 import { claimCerebroActionForSend, readDb, saveCerebroAction } from "@/lib/db";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { followUpsAllowed, stageForLead, stageStopReason } from "@/lib/loan-stage";
+import { sendTextMessage, textingConfigured } from "@/lib/outreach";
 import { BUSINESS_ADDRESS_LINE, BUSINESS_NAME } from "@/lib/business-profile";
 import { unsubscribeHeaders, unsubscribeUrl } from "@/lib/unsubscribe-link";
 import type { BorrowerLeadRecord, CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
@@ -15,9 +16,12 @@ import { isTestLead } from "./test-leads";
  * Sends Cerebro's follow-up emails to borrowers, so a borrower hears back while their loan
  * officer is busy.
  *
- * What goes out: check-ins, rate alerts and first replies (AUTO_SEND_KINDS). An officer in
- * "live" mode (the default) has them sent on their own; in "approve" mode only after they
- * approve. Prequal letters and callback requests never go out on their own.
+ * What goes out: check-ins, rate alerts and first replies (AUTO_SEND_KINDS), and since
+ * SELF_SEND_SINCE also review requests, past-client check-ins and lead picks
+ * (APPROVAL_ONLY_KINDS) and texts, so a busy officer does not have to open a queue. An officer
+ * in "live" mode (the default) has them sent on their own; in "approve" mode only after they
+ * approve. Prequal letters (they state amounts) and callback requests (a person has to dial)
+ * never go out on their own.
  *
  * Every send, in order:
  * 1. The borrower's consent and opt-out record for the channel (src/lib/consent.ts).
@@ -41,8 +45,12 @@ export const AUTO_SEND_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = n
   "rate_alert_draft",
 ]);
 
-/** Sent by Cerebro only after the officer approves; never on their own. */
-export const APPROVAL_ONLY_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = new Set(["review_request_draft", "past_client_checkin_draft"]);
+/**
+ * Kinds that used to wait for the officer's approval every time. From SELF_SEND_SINCE they go
+ * out on their own for an officer in "live" mode, through the same checks as every other send.
+ * One written before that moment was promised to wait, and still does.
+ */
+export const APPROVAL_ONLY_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = new Set(["review_request_draft", "past_client_checkin_draft", "lead_pick_draft"]);
 
 /** Messages that push toward a first conversation, so a booking makes them stale. Rate alerts are not. */
 const BOOKING_SENSITIVE_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = new Set(["follow_up_draft", "nudge_draft"]);
@@ -56,6 +64,32 @@ const NMLS_PLACEHOLDER = "[add your NMLS ID]";
  * items created from this moment on are ever sent without an approval.
  */
 export const LIVE_REPLIES_SINCE = "2026-11-16T12:30:00Z";
+
+/**
+ * From this moment, review requests, past-client check-ins, lead picks and texts are sent
+ * without waiting for the officer. Anything queued earlier keeps the old promise (it waits), so
+ * turning this on never sends a backlog at once. Set it to the release time when this ships.
+ */
+export const SELF_SEND_SINCE = "2026-12-18T00:00:00Z";
+
+/** Written for a borrower whose loan has closed, so the "stop at Closed" rule does not apply. */
+const AFTER_CLOSING_KINDS: ReadonlySet<CerebroQueuedActionRecord["kind"]> = new Set(["review_request_draft", "past_client_checkin_draft"]);
+
+const STOP_LINE = /Reply STOP to opt out/i;
+
+/**
+ * Whether Cerebro itself sends this text: only one written since SELF_SEND_SINCE, and only when a
+ * texting provider is set up. An older text was written for the officer's own phone and stays
+ * theirs. The one rule for both the sender here and the officer's queue (src/lib/cerebro-queue.ts).
+ */
+export function cerebroTextsIt(action: { channel: CerebroQueuedActionRecord["channel"]; createdAt?: string }): boolean {
+  return action.channel === "text" && Boolean(action.createdAt) && Date.parse(action.createdAt as string) >= Date.parse(SELF_SEND_SINCE) && textingConfigured();
+}
+
+/** Opens a text nobody reviewed: who it is from, and that an AI assistant wrote it. */
+export function textSenderLine(officer: Pick<LoanOfficerRecord, "name">): string {
+  return `YPN USA: Cerebro, AI assistant for ${officer.name}.`;
+}
 
 
 export function officerFor(loId: string): LoanOfficerRecord {
@@ -89,7 +123,7 @@ export function emailHtml(body: string, officer: LoanOfficerRecord, borrowerLead
 }
 
 export type DispatchDecision =
-  | { action: "send"; to: string; subject: string; body: string; sentWithoutReview: boolean }
+  | { action: "send"; channel: "email" | "text"; to: string; subject: string; body: string; sentWithoutReview: boolean }
   /** Can clear on its own (quiet hours, no provider yet): retried next pass. */
   | { action: "hold"; reason: string }
   /** Needs the officer: goes back to their approval queue with the reason. */
@@ -117,14 +151,17 @@ export function decideDispatch(
   if (action.status === "dismissed" || action.status === "sent") return { action: "skip" };
   // Weekly marketing copy is for the officer to post or send themselves; it has no borrower.
   if (action.borrowerLeadId.startsWith("weekly-marketing-")) return { action: "skip" };
+  const approved = action.status === "approved" || Boolean(action.approvedAt);
+  const sinceSelfSend = Date.parse(action.createdAt) >= Date.parse(SELF_SEND_SINCE);
   if (APPROVAL_ONLY_KINDS.has(action.kind)) {
-    if (!(action.status === "approved" || action.approvedAt)) return { action: "skip" };
+    // One written while these still waited for the officer goes out only with their approval.
+    if (!approved && !sinceSelfSend) return { action: "skip" };
   } else if (!AUTO_SEND_KINDS.has(action.kind)) return { action: "skip" };
   if (isBeingSent(action, now)) return { action: "skip" };
-  const approved = action.status === "approved" || Boolean(action.approvedAt);
-  // Cerebro cannot send a text or make a call. Once the officer has approved one it is theirs to
-  // send, so it is never put back on hold.
-  if (approved && action.channel !== "email") return { action: "skip" };
+  // Cerebro never makes a call. A text the officer approved before Cerebro could send texts was
+  // theirs to send from their own phone, and may already have gone: it is never sent again.
+  const textsIt = cerebroTextsIt(action);
+  if (approved && action.channel !== "email" && !textsIt) return { action: "skip" };
   const live = replyModeFor(officer) === "live";
   // Waiting on the officer: either they asked to approve first, or it was sent back with a reason.
   if (action.status === "awaiting_approval" && (!live || action.holdReason)) return { action: "skip" };
@@ -133,6 +170,16 @@ export function decideDispatch(
   // Written for another officer before the lead moved (a ZIP code claim or a reroute): never send it.
   if (lead.assignedLoId !== action.loId) return { action: "skip" };
   if (isTestLead(lead)) return { action: "skip" };
+  // One of Cerebro's lead picks is a "let's talk" check-in written for the borrower's situation
+  // on the day it was drafted. Even after the officer approved it, it does not go out once the
+  // loan has moved past the early stages or the borrower has since booked a call.
+  if (action.kind === "lead_pick_draft") {
+    const stage = stageForLead(db.crmLeads, lead.id);
+    if (!followUpsAllowed(stage, "nurture")) return { action: "needs_officer", reason: `Needs your OK: ${stageStopReason(stage)}.` };
+    if (db.appointments.some((item) => item.borrowerLeadId === lead.id && item.status !== "cancelled" && Date.parse(item.end) > now.getTime() && item.createdAt > action.createdAt)) {
+      return { action: "needs_officer", reason: "Needs your OK: the borrower booked a call after this was written." };
+    }
+  }
   // A follow-up or nudge written before the borrower booked a call is out of date: it would ask
   // them to do what they already did. It never goes out on its own.
   if (
@@ -146,7 +193,7 @@ export function decideDispatch(
   }
   // The loan stage the officer set: check-ins and nudges stop once an application is in, and
   // nothing goes to a Closed or Lost lead on its own. An officer's own approval still sends it.
-  if (!approved) {
+  if (!approved && !AFTER_CLOSING_KINDS.has(action.kind)) {
     const stage = stageForLead(db.crmLeads, lead.id);
     if (!followUpsAllowed(stage, action.kind === "rate_alert_draft" ? "requested" : "nurture")) {
       return { action: "needs_officer", reason: `Needs your OK: ${stageStopReason(stage)}.` };
@@ -162,15 +209,20 @@ export function decideDispatch(
     if (contact.reason === "quiet_hours") return { action: "hold", reason: "Outside 8am to 9pm; will retry." };
     return { action: "needs_officer", reason: contact.reason === "opted_out" ? "Needs your OK: the borrower opted out, so it won't be sent." : "Needs your OK: no consent on record to contact them this way." };
   }
-  if (action.channel !== "email") return { action: "hold", reason: "Texts and calls wait until texting is set up." };
-  const to = lead.answers.email?.trim();
-  if (!to) return { action: "needs_officer", reason: "Needs your OK: no email address on the lead." };
+  const isText = action.channel === "text";
+  if (action.channel !== "email" && !textsIt) return { action: "hold", reason: "Texts and calls wait until texting is set up." };
+  const to = (isText ? lead.answers.phone : lead.answers.email)?.trim();
+  if (!to) return { action: "needs_officer", reason: isText ? "Needs your OK: no phone number on the lead." : "Needs your OK: no email address on the lead." };
   if (action.body.includes(NMLS_PLACEHOLDER)) return { action: "needs_officer", reason: "Needs your OK: add your NMLS ID to your profile first." };
 
   const problems = checkMarketingCompliance({ fields: { message: `${action.subject ?? ""}\n${action.body}` }, nmlsId: officer.nmlsId });
   if (problems.length) return { action: "needs_officer", reason: `Needs your OK: ${problems[0]}` };
 
-  const guarded = applyComplianceGuardrails({ text: action.body, channel: "email", officer: complianceOfficerOf(officer), zip: lead.answers.zip });
+  // Every text ends with the opt-out line, whoever wrote it. One nobody reviewed also opens by
+  // saying who it is from and that an AI assistant wrote it, as an unreviewed email does.
+  const opened = isText && !approved && !action.body.startsWith("YPN USA:") ? `${textSenderLine(officer)} ${action.body.trimStart()}` : action.body;
+  const draft = isText && !STOP_LINE.test(opened) ? `${opened.trimEnd()} Reply STOP to opt out.` : opened;
+  const guarded = applyComplianceGuardrails({ text: draft, channel: isText ? "sms" : "email", officer: complianceOfficerOf(officer), zip: lead.answers.zip });
   if (guarded.blocked) return { action: "needs_officer", reason: `Needs your OK: ${describeBlock(guarded.reasons[0], guarded.state)}` };
   const sentWithoutReview = !approved;
   if (sentWithoutReview) {
@@ -180,7 +232,7 @@ export function decideDispatch(
       return { action: "needs_officer", reason: `Needs your OK: list your license for ${guarded.state} in your profile, or approve this one yourself.` };
     }
   }
-  return { action: "send", to, subject: action.subject ?? `A note from ${officer.name}`, body: guarded.text, sentWithoutReview };
+  return { action: "send", channel: isText ? "text" : "email", to, subject: action.subject ?? `A note from ${officer.name}`, body: guarded.text, sentWithoutReview };
 }
 
 export interface DispatchResult {
@@ -190,7 +242,11 @@ export interface DispatchResult {
 }
 
 /** One pass over the queue. Never throws for a single item; each item records why it waited. */
-export async function dispatchCerebroMessages(now = new Date(), send: typeof sendEmail = sendEmail): Promise<DispatchResult> {
+export async function dispatchCerebroMessages(
+  now = new Date(),
+  send: typeof sendEmail = sendEmail,
+  sendText: typeof sendTextMessage = sendTextMessage,
+): Promise<DispatchResult> {
   const listedActions = readDb().cerebroActions;
   const result: DispatchResult = { sent: 0, held: 0, toOfficer: 0 };
   const stamp = now.toISOString();
@@ -223,16 +279,19 @@ export async function dispatchCerebroMessages(now = new Date(), send: typeof sen
     // borrower's new request can't rewrite it, so the email matches the record it is saved as.
     const claimed = claimCerebroActionForSend(action.id, action, stamp, SEND_CLAIM_MS);
     if (!claimed) continue;
-    const outcome = await send({
-      to: decision.to,
-      subject: decision.subject,
-      html: emailHtml(decision.body, officer, action.borrowerLeadId, decision.sentWithoutReview),
-      replyTo: officer.email,
-      fromName: `${officer.name} via YPN USA`,
-      headers: unsubscribeHeaders(action.borrowerLeadId),
-    });
+    const outcome =
+      decision.channel === "text"
+        ? await sendText(decision.to, decision.body)
+        : await send({
+            to: decision.to,
+            subject: decision.subject,
+            html: emailHtml(decision.body, officer, action.borrowerLeadId, decision.sentWithoutReview),
+            replyTo: officer.email,
+            fromName: `${officer.name} via YPN USA`,
+            headers: unsubscribeHeaders(action.borrowerLeadId),
+          });
     if (!outcome.sent) {
-      saveCerebroAction({ ...claimed, sendingAt: undefined, status: "held", holdReason: `Email didn't send: ${outcome.reason ?? "unknown error"}`, updatedAt: stamp });
+      saveCerebroAction({ ...claimed, sendingAt: undefined, status: "held", holdReason: `${decision.channel === "text" ? "Text" : "Email"} didn't send: ${outcome.reason ?? "unknown error"}`, updatedAt: stamp });
       result.held++;
       continue;
     }
@@ -265,6 +324,9 @@ export function startCerebroDispatchSchedule(): void {
       const { sendDueOfficerRecaps } = await import("./officer-recap");
       const recaps = await sendDueOfficerRecaps();
       if (recaps) console.log(`[cerebro-dispatch] sent ${recaps} morning catch-up email(s)`);
+      const { sendDueValueSummaries } = await import("./value-summary");
+      const summaries = await sendDueValueSummaries();
+      if (summaries) console.log(`[cerebro-dispatch] sent ${summaries} monthly summary email(s)`);
       if (result.sent || result.toOfficer) console.log(`[cerebro-dispatch] sent ${result.sent}, held ${result.held}, back to officer ${result.toOfficer}`);
     } catch (error) {
       console.error("[cerebro-dispatch] pass failed", error instanceof Error ? error.message : error);

@@ -11,6 +11,7 @@ import type {
   StarterKitRecord,
   OfficerProspectRecord,
   CerebroQueuedActionRecord,
+  LeadAgentRunRecord,
   ConsentRecord,
   SmsOptInRecord,
   ProcessedKeyRecord,
@@ -243,6 +244,7 @@ const emptyDb = (): DbShape => ({
   starterKits: [],
   officerProspects: [],
   cerebroActions: [],
+  leadAgentRuns: [],
   siteOverrides: [],
   siteOptimizer: {},
   mloDrip: { enrollments: [] },
@@ -315,10 +317,12 @@ function normalize(snapshot: unknown): DbShape {
     starterKits: arrayOrEmpty<StarterKitRecord>(parsed.starterKits),
     officerProspects: arrayOrEmpty<OfficerProspectRecord>(parsed.officerProspects),
     cerebroActions: arrayOrEmpty<CerebroQueuedActionRecord>(parsed.cerebroActions),
+    leadAgentRuns: arrayOrEmpty<LeadAgentRunRecord>(parsed.leadAgentRuns).map((run) => ({ ...run, picks: arrayOrEmpty<LeadAgentRunRecord["picks"][number]>(run.picks) })),
     siteOverrides: arrayOrEmpty<SiteOverrideRecord>(parsed.siteOverrides),
     siteOptimizer: isPlainRecord(parsed.siteOptimizer) ? (parsed.siteOptimizer as SiteOptimizerState) : {},
     mloDrip: {
       ...(isPlainRecord(parsed.mloDrip) && typeof parsed.mloDrip.enabledAt === "string" ? { enabledAt: parsed.mloDrip.enabledAt } : {}),
+      ...(isPlainRecord(parsed.mloDrip) && typeof parsed.mloDrip.formEnabledAt === "string" ? { formEnabledAt: parsed.mloDrip.formEnabledAt } : {}),
       enrollments: arrayOrEmpty<MloDripEnrollmentRecord>(isPlainRecord(parsed.mloDrip) ? parsed.mloDrip.enrollments : undefined).map((item) => ({
         ...item,
         sent: arrayOrEmpty<MloDripEnrollmentRecord["sent"][number]>(item.sent),

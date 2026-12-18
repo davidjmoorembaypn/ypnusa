@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AI_BOOK, AI_BOOK_PRICE_LINE, AMAZON_ASSOCIATE_DISCLOSURE, AUTHOR_NAME, CA_DRE_ID, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AI_BOOK, AI_BOOK_PRICE_LINE, AMAZON_ASSOCIATE_DISCLOSURE, AUTHOR_NAME, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
 
 /**
  * Compact, real-credentials trust signal for conversion pages (homepage,
@@ -25,7 +25,7 @@ export function FounderTrustStrip() {
           <p className="mt-2 text-base text-white/85">
             <span className="font-semibold text-white">{AUTHOR_NAME}</span> &mdash; 25+ years as a
             loan officer, formerly with Wells Fargo and JPMorgan Chase, 2,000+ loans closed, Fresno
-            State MBA, and author of several books on mortgage and real estate. Licensed NMLS #{NMLS_ID} &middot; CA DRE #{CA_DRE_ID}.
+            State MBA, and author of several books on mortgage and real estate. Licensed NMLS #{NMLS_ID}.
           </p>
           <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-white/50 md:justify-start">
             <Link href="/about" className="underline hover:text-white">

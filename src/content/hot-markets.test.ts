@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import data from "@/content/hot-markets.json";
+import { CA_CITY_MARKETS, CA_TOWN_MARKETS } from "@/content/california-city-markets";
 import {
+  CA_METRO_MARKETS,
   HOT_MARKETS,
   HOT_MARKET_POOL,
   LOAN_OFFICER_MARKETS,
@@ -70,7 +72,7 @@ test("Visalia stays first and unranked; slugs are unique and the markets ZIP sug
   assert.equal(LOAN_OFFICER_MARKETS[0].slug, "visalia-ca");
   assert.equal(LOAN_OFFICER_MARKETS[0].hot, undefined);
   assert.equal(new Set(LOAN_OFFICER_MARKETS.map((m) => m.slug)).size, LOAN_OFFICER_MARKETS.length);
-  assert.equal(LOAN_OFFICER_MARKETS.length, MLO_MARKETS.length + 15);
+  assert.equal(LOAN_OFFICER_MARKETS.length, MLO_MARKETS.length + 15 + CA_METRO_MARKETS.length + CA_CITY_MARKETS.length + CA_TOWN_MARKETS.length);
   assert.ok(MLO_MARKETS.every((m) => !m.hot));
   assert.equal(getLoanOfficerMarket("san-jose-ca")?.city, "San Jose");
   assert.equal(getLoanOfficerMarket("lakewood-nj")?.city, "Lakewood");

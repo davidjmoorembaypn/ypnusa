@@ -1,9 +1,9 @@
 /** Public facts about the founder and book, shared by /about, /book and /consultation. */
 
-export const AUTHOR_NAME = "David J. Moore, MBA";
+export const AUTHOR_NAME = "David Jonathan Moore, MBA";
 
 /** Other ways people write his name; schema.org alternateName on the founder node. */
-export const AUTHOR_ALTERNATE_NAMES = ["David Jonathan Moore, MBA", "David Moore, MBA", "David J. Moore"] as const;
+export const AUTHOR_ALTERNATE_NAMES = ["David J. Moore, MBA", "David Moore, MBA", "David J. Moore", "David Jonathan Moore", "davidjmoorembaypn"] as const;
 
 export const BOOK_TITLE = "Top 9 Online Real Estate Leads Even the Gurus Do Not Know About";
 
@@ -41,7 +41,6 @@ export const BUSINESS_EMAIL = "support@ypnus.com";
 
 export const NMLS_ID = "787257";
 export const NMLS_CONSUMER_ACCESS_URL = `https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/${NMLS_ID}`;
-export const CA_DRE_ID = "01852847";
 
 /** Optional external scheduler (Calendly, Google Calendar appointment page, etc.). */
 export const BOOKING_URL = process.env.NEXT_PUBLIC_BOOKING_URL?.trim() || "";
@@ -50,4 +49,53 @@ export const AUTHOR_PROFILES = {
   linkedin: "https://www.linkedin.com/in/davidjmoorembaypninc/",
   facebook: "https://www.facebook.com/DavidjMooreMBA/about/",
   orcid: "https://orcid.org/0009-0008-8069-8897",
+} as const;
+
+/**
+ * David's other public profiles, for schema.org sameAs on the founder node. Each address was
+ * supplied by him and checked live on Dec 15, 2026. Left out until fixed: the Vimeo profile he
+ * listed (returned "not found").
+ */
+export const FOUNDER_OTHER_PROFILES = [
+  "https://www.youtube.com/@DavidJMooreMBA-YPN",
+  "https://www.youtube.com/@DavidJMooreYPNCEO",
+  "https://www.youtube.com/@DavidMoore_MBA",
+  "https://x.com/DavidMo89069997",
+  "https://www.quora.com/profile/David-J-Moore-MBA",
+  "https://gravatar.com/davidmortgage",
+] as const;
+
+/**
+ * The company's own channels, for sameAs on the Organization node. Checked live on Dec 15, 2026.
+ * Left out until its display name is updated: the company X account, which still shows a name
+ * the business no longer uses.
+ */
+export const BUSINESS_OTHER_PROFILES = [
+  "https://www.youtube.com/@ypn-inc-loans-marketing",
+  "https://www.tumblr.com/ypnpro",
+] as const;
+
+/**
+ * What /media lists. Each address was supplied by David and fetched live on Dec 15, 2026.
+ * Titles are ours; they describe what the link is and claim nothing about its content.
+ * Waiting on an address before they can be added: the Real Estate Magazine interviews, the
+ * Pinterest boards, a third book listing and the Vimeo profile.
+ */
+export const MEDIA_ARCHIVE = {
+  featured: {
+    title: "Adam Carolla podcast interview (2018)",
+    note: "David's 2018 interview, on his founder channel.",
+    href: "https://www.youtube.com/watch?v=o4AF5p-CK4c",
+  },
+  videos: [
+    { title: "YPN USA on YouTube", note: "The main channel.", href: "https://www.youtube.com/@DavidJMooreMBA-YPN", cta: "Open the channel" },
+    { title: "Founder channel", note: "Includes the 2018 interview above.", href: "https://www.youtube.com/@DavidJMooreYPNCEO", cta: "Open the channel" },
+    { title: "Mortgage loans, real estate and marketing", note: "The YPN Inc channel.", href: "https://www.youtube.com/@ypn-inc-loans-marketing", cta: "Open the channel" },
+    { title: "More videos from David", note: "A second personal channel.", href: "https://www.youtube.com/@DavidMoore_MBA", cta: "Open the channel" },
+    { title: "7 Ways to Use Video to Sell Your House", note: "An earlier video, on Vimeo.", href: "https://vimeo.com/158976438", cta: "Watch on Vimeo" },
+  ],
+  investor: [
+    { title: "Investing Success", note: "The ToInvested channel on YouTube.", href: "https://www.youtube.com/@Investingsuccess", cta: "Open the channel" },
+    { title: "ToInvested.com", note: "Deal analysis tools for real estate investors.", href: "https://toinvested.com", cta: "Visit the site" },
+  ],
 } as const;

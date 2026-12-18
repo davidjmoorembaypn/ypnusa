@@ -9,14 +9,14 @@ import type { BlogPost } from "@/content/blog";
  * YPN USA claims are limited to what /cerebro and /pricing say today.
  */
 
-const BYLINE = "By David J. Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
+const BYLINE = "By David Jonathan Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
 const DATE = "2026-11-17";
-const AUTHOR = "David J. Moore, MBA";
+const AUTHOR = "David Jonathan Moore, MBA";
 
 /** Shown after every post's FAQ: the call to action and the author link. */
 function closing(cta: string): string {
   return `${cta}
-<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David J. Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years. NMLS #787257, CA DRE #01852847.</p>`;
+<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David Jonathan Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years. NMLS #787257.</p>`;
 }
 
 /** External source link: opens in a new tab, passes no ranking credit. */
@@ -790,7 +790,7 @@ export const CAN_YPNUS_HELP_WITH_MORTGAGE_MARKETING: BlogPost = {
   html: `<p><strong>Short answer:</strong> yes. ypnus.com is YPN USA, a mortgage marketing platform built only for licensed mortgage loan officers. It gives you one ZIP code that no other YPN USA loan officer can claim, local pages for that market, and Cerebro, an AI assistant that answers borrower questions 24/7, qualifies them and hands them to you with a summary. It's marketing technology, not a lender: you stay responsible for licensing, rates and compliance. You can start free with no card.</p>
 
 <h2>What is ypnus.com?</h2>
-<p>ypnus.com is the website of YPN USA, a marketing technology company operated by YPN Inc. It was founded by David J. Moore, MBA, a mortgage loan officer for 25+ years (NMLS #787257). YPN USA sells to loan officers, branch managers and mortgage teams. It does not make loans, broker loans or service loans, and nothing on the site is a commitment to lend. See our <a href="/licensing-disclosures">licensing and disclosures</a>.</p>
+<p>ypnus.com is the website of YPN USA, a marketing technology company operated by YPN Inc. It was founded by David Jonathan Moore, MBA, a mortgage loan officer for 25+ years (NMLS #787257). YPN USA sells to loan officers, branch managers and mortgage teams. It does not make loans, broker loans or service loans, and nothing on the site is a commitment to lend. See our <a href="/licensing-disclosures">licensing and disclosures</a>.</p>
 
 <h2>How does YPN USA help with mortgage marketing?</h2>
 <p>Everything below is live today. Plan limits apply; <a href="/pricing">pricing</a> shows what each plan includes.</p>
@@ -798,7 +798,7 @@ export const CAN_YPNUS_HELP_WITH_MORTGAGE_MARKETING: BlogPost = {
 <li><strong>An exclusive ZIP code within YPN USA.</strong> Each paid plan includes one ZIP code. Borrower inquiries from YPN USA pages for that ZIP code go only to you. It locks at your first payment, first come, first served. <a href="/check-zip">Check if your ZIP code is open</a>.</li>
 <li><strong>Local pages that borrowers can find.</strong> Paid plans include a local page for your ZIP code. Growth and Exclusive add local city pages for your market on a <a href="/features/branded-mlo-website">portable MLO website</a> tied to you, not your company.</li>
 <li><strong>An AI assistant that answers and qualifies.</strong> <a href="/cerebro">Cerebro</a> answers borrower questions at any hour, asks your first questions (purchase or refinance, timeline, price range, area, contact details, with consent), records the conversation and routes the borrower and a summary to you.</li>
-<li><strong>Follow-up that doesn't wait on you.</strong> On paid plans, Cerebro emails borrowers who opted in and drafts your texts for your approval, with calendar booking and CRM mirroring.</li>
+<li><strong>Follow-up that doesn't wait on you.</strong> On paid plans, Cerebro follows up with borrowers who opted in, by email and text, with calendar booking and CRM mirroring.</li>
 <li><strong>Marketing drafts.</strong> Cerebro drafts local social posts, Google Business Profile updates and Realtor co-marketing copy for you to review and edit before anything goes out. Two free tools do the same without an account: the <a href="/tools/social-writer">social media marketing writer</a> and the <a href="/tools/gbp-optimizer">Google Business Profile optimizer</a>.</li>
 <li><strong>A growth plan and market data.</strong> Cerebro builds a plan for your ZIP code from what you tell it about your market. Our <a href="/markets">mortgage market pages</a> and the <a href="/markets/metro">top 100 metro mortgage markets</a> show public HMDA loan data, so you can see how many loans are actually made where you work.</li>
 <li><strong>Teams.</strong> Each loan officer on a team gets their own ZIP code, pages and Cerebro follow-up, so they don't compete for the same borrowers. See <a href="/teams">YPN USA for teams</a>.</li>
@@ -846,7 +846,7 @@ export const CAN_YPNUS_HELP_WITH_MORTGAGE_MARKETING: BlogPost = {
 <ul>
 ${src("https://www.consumerfinance.gov/compliance/compliance-resources/mortgage-resources/real-estate-settlement-procedures-act/real-estate-settlement-procedures-act-faqs/", "CFPB: Real Estate Settlement Procedures Act FAQs")}
 ${src("https://www.fcc.gov/general/telemarketing-and-robocalls", "FCC: Telemarketing and robocalls (TCPA consent rules)")}
-${src("https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257", "NMLS Consumer Access: David J. Moore, NMLS #787257")}
+${src("https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257", "NMLS Consumer Access: David Jonathan Moore, NMLS #787257")}
 </ul>`,
   faq: [
     {

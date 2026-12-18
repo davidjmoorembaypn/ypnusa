@@ -10,14 +10,14 @@ import type { BlogPost } from "@/content/blog";
  * /check-zip and /pricing say today.
  */
 
-const BYLINE = "By David J. Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
+const BYLINE = "By David Jonathan Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
 const DATE = "2026-11-19";
-const AUTHOR = "David J. Moore, MBA";
+const AUTHOR = "David Jonathan Moore, MBA";
 
 /** Shown after the FAQ: the call to action and the author link. */
 function closing(cta: string): string {
   return `${cta}
-<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David J. Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years. NMLS #787257, CA DRE #01852847.</p>`;
+<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David Jonathan Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years. NMLS #787257.</p>`;
 }
 
 /** External source link: opens in a new tab, passes no ranking credit. */
@@ -253,7 +253,7 @@ export const NEW_LOAN_OFFICER_CLIENTS: BlogPost = {
 <p><strong>Do not pay for referrals.</strong> RESPA Section 8 prohibits fees or other things of value for referrals of settlement business. Read <a href="/blog/respa-compliant-realtor-co-marketing-ideas-for-loan-officers">RESPA-compliant co-marketing ideas</a> before you offer an agent anything beyond your own work.</p>
 
 <h2>Week 3: pick a niche you can explain in one sentence</h2>
-<p>A new loan officer cannot out-spend established ones, but can know one group of borrowers better. Pick one or two: first-time buyers, self-employed borrowers, veterans, buyers who need down payment help in your county. Learn the programs and the paperwork for that group, and say it plainly: "I help self-employed buyers in [town] get approved." See <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer marketing</a>, down payment assistance included, for a good starting point.</p>
+<p>A new loan officer cannot out-spend established ones, but can know one group of borrowers better. Pick one or two: first-time buyers, self-employed borrowers, veterans, buyers who need down payment help in your county. Then give that group its own page; there is a <a href="/blog/9-mortgage-landing-page-examples-that-convert-and-why-they-work#first-time-homebuyer-example">first-time homebuyer landing page example you can copy</a>. Learn the programs and the paperwork for that group, and say it plainly: "I help self-employed buyers in [town] get approved." See <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer marketing</a>, down payment assistance included, for a good starting point.</p>
 
 <h2>Week 4: give people somewhere to find you</h2>
 <ul>
@@ -415,16 +415,17 @@ const GOOGLE_SENDERS = "https://support.google.com/mail/answer/81126";
  */
 export const LANDING_PAGE_EXAMPLES: BlogPost = {
   slug: "9-mortgage-landing-page-examples-that-convert-and-why-they-work",
-  title: "Mortgage Landing Page Examples: 9 Page Types for Loan Officers",
-  metaTitle: "Mortgage Landing Page Examples for Loan Officers",
+  title: "Mortgage Landing Page Examples for Loan Officers, With a Template",
+  metaTitle: "Mortgage Landing Page Examples for Loan Officers + Template",
   description:
-    "Nine mortgage landing page types for loan officers, from local pre-approval to niche pages, with what goes on each and the advertising rules to check first.",
+    "Nine mortgage landing page examples for loan officers, plus a first-time homebuyer page to copy: headline, page copy, form labels, confirmation and follow-up.",
   date: DATE,
+  updated: "2026-12-14",
   author: AUTHOR,
   byline: BYLINE,
   readingMinutes: 8,
   cluster: "loan-officer-websites",
-  html: `<p><strong>Short answer:</strong> a mortgage landing page works best when it makes one promise, asks for one action, shows who you are and that you are licensed, and loads fast on a phone. Below are nine page types loan officers use, what belongs on each, and the advertising rules to check before any of them goes live. Which one performs best for you is something to test with your own traffic, not something any article can promise.</p>
+  html: `<p><strong>Short answer:</strong> a mortgage landing page works best when it makes one promise, asks for one action, shows who you are and that you are licensed, and loads fast on a phone. Below are nine page types loan officers use, what belongs on each, a <a href="#first-time-homebuyer-example">first-time homebuyer page written out in full that you can copy</a>, and the advertising rules to check before any of them goes live. Which one performs best for you is something to test with your own traffic, not something any article can promise.</p>
 
 <h2>The pattern behind all nine</h2>
 <ul>
@@ -442,7 +443,7 @@ export const LANDING_PAGE_EXAMPLES: BlogPost = {
 <p><strong>Promise:</strong> a rate quote without a long application. <strong>Watch out:</strong> this is the page most likely to trip advertising rules. If it states a rate, it triggers disclosure rules (see "Rules to check first"). Only promise "no credit impact" if that is true for how you pull credit, and say what the quote assumes.</p>
 
 <h2>3. The first-time buyer page</h2>
-<p><strong>Promise:</strong> a plain-English path from "can I afford this?" to keys. <strong>On the page:</strong> the programs you actually offer, a short checklist and one call to action. Pair it with <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer and down payment assistance marketing</a>.</p>
+<p><strong>Promise:</strong> a plain-English path from "can I afford this?" to keys. <strong>On the page:</strong> the programs you actually offer, a short checklist and one call to action. Pair it with <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer and down payment assistance marketing</a>. This is the page written out in full below: <a href="#first-time-homebuyer-example">copy the first-time homebuyer example</a>.</p>
 
 <h2>4. The refinance or cash-out page</h2>
 <p><strong>Promise:</strong> a review of whether refinancing makes sense for one specific reason, such as shortening the term or using equity. <strong>Why it can work:</strong> it targets a life event instead of everyone. <strong>Watch out:</strong> do not imply a payment or savings figure you cannot back up for that visitor.</p>
@@ -505,6 +506,10 @@ ${src(CFPB_1024_14, "CFPB: 12 CFR 1024.14, prohibition against kickbacks and une
     {
       q: "Should every landing page name a city or ZIP code?",
       a: "A page that names the visitor's city or ZIP code signals relevance faster than a generic one, and it is how local searches are worded. A generic page can still work as a catch-all.",
+    },
+    {
+      q: "Is there a mortgage landing page template I can copy?",
+      a: "Yes. This page includes a first-time homebuyer landing page written out in full: headline, page copy, form labels, a confirmation message and three follow-up emails. Replace the bracketed parts with your own details and have your compliance team approve it before you publish.",
     },
     {
       q: "How fast should a mortgage landing page load?",
@@ -678,7 +683,7 @@ export const EMAIL_FOLLOW_UP_SEQUENCES: BlogPost = {
 
 <h2>What you need to run it</h2>
 <ul>
-<li><strong>A CRM or email tool that starts a sequence when a lead is added</strong>, and connects to your form or landing page. See <a href="/blog/crm-drip-workflows-for-mlo-follow-up">CRM drip workflows</a>.</li>
+<li><strong>A CRM or email tool that starts a sequence when a lead is added</strong>, and connects to your form or landing page. See <a href="/blog/crm-drip-workflows-for-mlo-follow-up">CRM drip workflows</a>, and this <a href="/blog/9-mortgage-landing-page-examples-that-convert-and-why-they-work#first-time-homebuyer-example">landing page example with its confirmation message and follow-up emails</a>.</li>
 <li><strong>Sender authentication.</strong> Google requires all senders to authenticate with SPF or DKIM, and bulk senders (about 5,000 messages a day or more to Gmail) to use SPF, DKIM and DMARC and one-click unsubscribe. A small sender is unlikely to hit that volume, but authentication helps your email reach the inbox anyway.</li>
 <li><strong>A footer compliance has approved</strong> with your name, NMLS ID, postal address and an unsubscribe link.</li>
 </ul>

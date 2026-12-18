@@ -69,6 +69,7 @@ describe("free-account email series for loan officers", () => {
   });
   afterEach(() => {
     delete process.env.MLO_DRIP_ENABLED;
+    delete process.env.FORM_FOLLOWUP_ENABLED;
   });
   after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
 
@@ -319,5 +320,112 @@ describe("the wording of the series", () => {
   it("escapes what it renders", () => {
     const html = renderMloDripEmail({ subject: "s", blocks: [{ p: "<script>alert(1)</script>" }] }, "mdrip_x");
     assert.doesNotMatch(html, /<script>/);
+  });
+});
+
+describe("email series for loan officers who asked for emails on a website form", () => {
+  beforeEach(() => {
+    sent = [];
+    failSends = false;
+    process.env.MLO_DRIP_ENABLED = "true";
+    delete process.env.FORM_FOLLOWUP_ENABLED;
+    writeDb((db) => {
+      db.demoRequests = [];
+      db.accounts = [];
+      db.mloDrip = { enrollments: [] };
+      db.revenueSubscriptions = [];
+      db.agentOnboarding = [];
+    });
+  });
+  afterEach(() => {
+    delete process.env.MLO_DRIP_ENABLED;
+    delete process.env.FORM_FOLLOWUP_ENABLED;
+  });
+
+  function formRequest(email: string, overrides: Record<string, unknown> = {}) {
+    writeDb((db) => {
+      db.demoRequests.push({ id: `demo_${email}_${db.demoRequests.length}`, createdAt: at(0.5).toISOString(), name: "Pat Example", workEmail: email, status: "new", source: "mlo_hub_briefing", emailConsent: true, emailConfirmedAt: at(0.5).toISOString(), ...overrides });
+    });
+  }
+
+  it("does nothing for form sign-ups while form follow-up is off", async () => {
+    formRequest("form@example.com");
+    await run(0);
+    await run(1.6);
+    assert.equal(enrollments().length, 0);
+    assert.equal(sent.length, 0);
+  });
+
+  it("enrolls only form sign-ups that ticked the email box and confirmed the address, on a loan officer form, after switch-on", async () => {
+    delete process.env.MLO_DRIP_ENABLED;
+    process.env.FORM_FOLLOWUP_ENABLED = "true";
+    formRequest("before@example.com", { createdAt: at(-1).toISOString() });
+    await run(0);
+    formRequest("ticked@example.com");
+    formRequest("TICKED@example.com ", { source: "embed_calculator" });
+    formRequest("no-box@example.com", { emailConsent: undefined, consent: true });
+    // Ticked the box but never clicked the confirm link: the address could be anyone's.
+    formRequest("unconfirmed@example.com", { emailConfirmedAt: undefined });
+    formRequest("contact@example.com", { source: "contact_page" });
+    formRequest("claim@example.com", { source: "hero" });
+    account("has-account@example.com");
+    formRequest("has-account@example.com");
+    const summary = await run(1);
+    assert.equal(summary.enabled, true);
+    assert.deepEqual(enrollments().map((item) => [item.email, item.origin]), [["ticked@example.com", "form"]]);
+  });
+
+  it("sends form sign-ups the five emails with wording for someone who has no account", async () => {
+    delete process.env.MLO_DRIP_ENABLED;
+    process.env.FORM_FOLLOWUP_ENABLED = "true";
+    await run(0);
+    formRequest("ticked@example.com");
+    for (const day of [1.6, 3.6, 6.6, 10.6, 14.6, 15]) await run(day);
+    assert.equal(sent.length, 5);
+    assert.equal(sent[0].subject, "What a free YPN USA account includes");
+    assert.match(sent[0].html, /you asked for emails from YPN USA on ypnus\.com/);
+    assert.doesNotMatch(sent[0].html, /Thanks for opening a free YPN USA account|You can still sign in/);
+    assert.equal(sent[4].subject, "A last note from YPN USA");
+    for (const email of sent) {
+      assert.match(email.html, /Unsubscribe from these emails/);
+      assert.match(email.html, /247 N L St/);
+      assert.ok(email.headers?.["List-Unsubscribe"]);
+    }
+    assert.equal(enrollmentFor("ticked@example.com").status, "completed");
+  });
+
+  it("gives one address one series and lets one unsubscribe stop it for good", async () => {
+    process.env.FORM_FOLLOWUP_ENABLED = "true";
+    await run(0);
+    formRequest("both@example.com");
+    await run(1.6);
+    assert.equal(sent.length, 1);
+    // They open an account afterwards: no second enrollment, no second series.
+    account("both@example.com", { createdAt: at(2).toISOString(), lastLoginAt: at(2).toISOString() });
+    await run(3.6);
+    assert.equal(enrollments().length, 1);
+    assert.equal(sent.length, 2);
+
+    const id = enrollmentFor("both@example.com").id;
+    const token = new URL(mloDripUnsubscribeUrl(id)).searchParams.get("t") ?? "";
+    assert.equal(unsubscribeMloDrip(id, token), "unsubscribed");
+    formRequest("both@example.com", { source: "lo_income_calculator" });
+    for (const day of [6.6, 10.6, 14.6]) await run(day);
+    assert.equal(enrollments().length, 1);
+    assert.equal(sent.length, 2);
+  });
+
+  it("pauses form sign-ups when form follow-up is switched off again, without touching accounts", async () => {
+    process.env.FORM_FOLLOWUP_ENABLED = "true";
+    await run(0);
+    formRequest("form@example.com");
+    account("acct@example.com");
+    await run(1.6);
+    await run(1.7);
+    assert.equal(sent.length, 2);
+    delete process.env.FORM_FOLLOWUP_ENABLED;
+    await run(3.6);
+    await run(3.7);
+    assert.deepEqual(sent.slice(2).map((item) => item.to), ["acct@example.com"]);
   });
 });

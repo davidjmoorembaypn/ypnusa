@@ -147,6 +147,20 @@ export const MORTGAGE_GUIDE: KnowledgeTopic[] = [
       "Conventional loans follow Fannie Mae and Freddie Mac rules. FHA loans are insured by the government and are often used by first-time buyers. VA loans are for eligible veterans, service members and some surviving spouses. USDA loans are for eligible homes in rural and some suburban areas. Jumbo loans are for amounts above the conforming limit. Which fits you depends on your situation, so your loan officer will compare them with you.",
   },
   {
+    id: "dscr",
+    title: "DSCR loans for rental property",
+    keywords: ["dscr", "debt service coverage", "investment property", "rental property", "investor loan", "rental income", "airbnb"],
+    answer:
+      "A DSCR loan is for a rental or investment property. Instead of mainly using your personal income, the lender compares the rent the property brings in with its monthly housing cost (the debt service coverage ratio). These loans are not for a home you live in, and the down payment, reserves and pricing differ from a standard home loan and from lender to lender. Whether one fits, and what a lender would need from you, is for your loan officer to go over with you.",
+  },
+  {
+    id: "heloc",
+    title: "HELOCs and home equity loans",
+    keywords: ["heloc", "home equity", "equity line", "line of credit", "second mortgage", "tap equity", "home equity loan"],
+    answer:
+      "A HELOC is a line of credit secured by your home: you borrow against your equity as you need it, usually during a set draw period, then repay. A home equity loan gives one lump sum instead. Both sit behind your first mortgage and use your home as collateral, so missed payments put the home at risk. How much you could borrow depends on your home's value, what you owe and your credit. Your loan officer can compare a HELOC, a home equity loan and a cash-out refinance with you.",
+  },
+  {
     id: "documents",
     title: "Documents you'll usually need",
     keywords: ["documents", "paperwork", "what do i need", "pay stubs", "w2", "tax returns", "bank statements", "self-employed"],

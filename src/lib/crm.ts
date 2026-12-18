@@ -51,14 +51,14 @@ export function isDemoOfficer(officer: Pick<LoanOfficerRecord, "id" | "email">):
 }
 
 /**
- * The owner's own officer record: David J. Moore (NMLS 787257, CA DRE 01852847). Leads in
+ * The owner's own officer record: David Jonathan Moore (NMLS 787257, CA DRE 01852847). Leads in
  * ZIPs nobody has bought land here. HOUSE_LEAD_EMAIL overrides the inbox (default
  * support@ypnus.com).
  */
 export function houseOfficerRecord(): LoanOfficerRecord {
   return {
     id: HOUSE_OFFICER_ID,
-    name: "David J. Moore",
+    name: "David Jonathan Moore",
     nmlsId: "787257",
     // California only: Cerebro won't send to house leads in other states without David's OK.
     licenses: [{ state: "CA", type: "ca_dre", number: "01852847" }],
@@ -329,7 +329,12 @@ export function logCrmActivity(
     consented: answers.contactConsent === true,
     email: answers.email,
     phone: answers.phone,
-    capture: consent ?? { source: funnelSource ? `unspecified:${funnelSource}` : "unspecified" },
+    // Evidence kept with the consent: where it was given and the ZIP code given with it.
+    capture: {
+      ...(consent ?? { source: funnelSource ? `unspecified:${funnelSource}` : "unspecified" }),
+      capturedOn: consent?.capturedOn ?? funnelSource,
+      zip: consent?.zip ?? answers.zip,
+    },
   });
 
   return { borrowerLeadId: borrowerId, crmLeadId: crm.id, assignedLoId, notes };

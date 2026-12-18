@@ -19,7 +19,7 @@ import {
   WP_TERRITORY_PAGES,
 } from "@/content/wp-import";
 import { FOUNDER_ID, faqJsonLd, jsonLdScript, softwareApplicationJsonLd } from "@/lib/seo";
-import { NMLS_CONSUMER_ACCESS_URL, NMLS_ID, CA_DRE_ID } from "@/lib/author";
+import { NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
 import { needsFullPageLoad, prepareWpHtml } from "@/lib/wp-html";
 import { COMPARE_PAGES } from "@/content/compare-pages";
 import { COMPARISON_GUIDES } from "@/content/comparison-guides";
@@ -151,7 +151,7 @@ function AuthorBox({ reviewedDate }: { reviewedDate?: string }) {
         <a href={NMLS_CONSUMER_ACCESS_URL} target="_blank" rel="noopener" className="underline">
           verify
         </a>
-        ) · CA DRE #{CA_DRE_ID} · MBA
+        ) · MBA
         {reviewedDate ? (
           <>
             {" "}
@@ -187,6 +187,7 @@ const EXTRA_HUB_LINKS: Readonly<Record<string, { heading: string; links: { href:
     links: [
       ...COMPARE_PAGES.map((p) => ({ href: p.path, label: p.h1 })),
       ...COMPARISON_GUIDES.map((g) => ({ href: g.path, label: g.h1 })),
+      ...WP_VS_PAGES.map((p) => ({ href: `/vs/${p.slug}`, label: cleanTitle(p.title) })),
       { href: "/vs", label: "All platform comparisons" },
     ],
   },

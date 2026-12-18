@@ -15,7 +15,6 @@ import {
   AI_BOOK_PRICE_LINE,
   AMAZON_ASSOCIATE_DISCLOSURE,
   BOOK_AMAZON_URL,
-  CA_DRE_ID,
   NMLS_CONSUMER_ACCESS_URL,
   NMLS_ID,
 } from "@/lib/author";
@@ -34,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const CREDENTIALS: Array<[string, string]> = [
   ["Education", "MBA, California State University, Fresno"],
   ["Experience", "25+ years as a loan officer, formerly with Wells Fargo and JPMorgan Chase; 2,000+ home loans closed"],
-  ["Licensing", `NMLS #${NMLS_ID} · California DRE #${CA_DRE_ID}`],
+  ["Licensing", `NMLS #${NMLS_ID}`],
   ["Author", `Author of several books on mortgage and real estate, including ${AI_BOOK.shortTitle} (2026)`],
   ["Founder", "YPN USA and ToInvested.com"],
 ];
@@ -85,13 +84,30 @@ export default async function AboutPage() {
           <div>
             <Breadcrumbs items={homeTrail({ name: "About", href: "/about" })} className="mb-6" />
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-300">About the founder</p>
-            <h1 className="mt-3 text-balance text-3xl font-semibold leading-tight sm:text-4xl">
-              {AUTHOR_NAME} — mortgage expert, author &amp; founder of YPN USA
-            </h1>
+            <h1 className="mt-3 text-balance text-3xl font-semibold leading-tight sm:text-4xl">David Jonathan Moore, MBA</h1>
+            <p className="mt-2 text-lg font-semibold text-white">Founder and CEO, YPN INC (YPN USA)</p>
+            <p className="text-sm text-white/70">Dinuba, California</p>
             <p className="mt-5 text-lg text-white/85">
-              With 25+ years as a loan officer, David built YPN USA to give loan officers what he
-              wished he had during his own years in production: exclusive local demand, an AI assistant that
-              never lets a borrower bounce, and a pipeline that belongs to the loan officer, not the employer.
+              I have been a mortgage loan officer for more than 25 years and have closed more than 2,000 loans,
+              including time at Wells Fargo and JPMorgan Chase. I hold an MBA from California State University,
+              Fresno. NMLS #{NMLS_ID}.
+            </p>
+            <p className="mt-4 text-white/80">
+              I started YPN USA because loan officers keep paying for leads that are sold to five other people at
+              the same time. YPN USA works the other way: one loan officer per ZIP code. While you hold a ZIP code,
+              borrower inquiries from YPN USA&rsquo;s pages for that area go to you and nobody else.
+            </p>
+            <p className="mt-4 text-white/80">
+              Cerebro, our AI assistant, answers borrowers at any hour, asks the questions you would ask first, and
+              hands you a prepared conversation. It never quotes a rate and never makes a credit decision. That
+              stays with you.
+            </p>
+            <p className="mt-4 text-white/80">
+              I also write about real estate and mortgage marketing, and I build tools for real estate investors at{" "}
+              <a href="https://toinvested.com" target="_blank" rel="noopener noreferrer" className="text-violet-300 underline hover:text-violet-200">
+                ToInvested.com
+              </a>
+              .
             </p>
 
             <h2 className="mt-12 text-2xl font-semibold">Credentials</h2>
@@ -163,6 +179,7 @@ export default async function AboutPage() {
               <a href={AUTHOR_PROFILES.linkedin} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">LinkedIn</a>
               <a href={AUTHOR_PROFILES.facebook} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Facebook</a>
               <a href={AUTHOR_PROFILES.orcid} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">ORCID</a>
+              <Link href="/media" className="underline hover:text-white">Media and interviews</Link>
             </p>
           </div>
 

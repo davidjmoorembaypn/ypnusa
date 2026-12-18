@@ -163,11 +163,15 @@ describe("toolsForMode", () => {
         "list_appointments",
         "cancel_appointment",
         "catch_up",
+        "todays_leads",
+        "work_my_leads",
+        "my_results",
         "platform_help",
         "run_follow_ups",
         "draft_rate_alerts",
         "draft_prequal_letter",
         "plan_local_seo",
+        "build_zip_growth_plan",
         "review_my_website",
         "get_zip_market_facts",
         "get_listing_pack",
@@ -362,14 +366,14 @@ describe("runWithTools", () => {
     assert.match(toolResultContent, /"phone":"\+1-559-512-0372"/);
   });
 
-  it("stops after MAX_TOOL_ROUNDS and forces a final tool-less answer", async () => {
+  it("stops after MAX_TOOL_ROUNDS and forces a final answer with tools switched off", async () => {
     const call: AiToolCall = { toolName: "find_explainer_video", input: { topic: "x" } };
     let calls = 0;
     const provider: AiProvider = {
       name: "fake",
       async generate(request) {
         calls++;
-        if (request.tools === undefined) return toolCallResult([], "final answer, no more tools offered");
+        if (request.toolChoice === "none") return toolCallResult([], "final answer, no more tools offered");
         return toolCallResult([call]); // always wants another round
       },
     };

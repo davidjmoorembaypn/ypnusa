@@ -1,5 +1,5 @@
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
-import { APPROVAL_ONLY_KINDS, AUTO_SEND_KINDS, isBeingSent } from "@/lib/cerebro-dispatch";
+import { APPROVAL_ONLY_KINDS, AUTO_SEND_KINDS, cerebroTextsIt, isBeingSent } from "@/lib/cerebro-dispatch";
 import { listCerebroActions, readDb, saveCerebroAction } from "@/lib/db";
 import type { CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
 
@@ -21,6 +21,7 @@ export const QUEUE_KIND_LABEL: Record<CerebroQueuedActionRecord["kind"], string>
   prequal_letter_draft: "Prequalification letter",
   review_request_draft: "Review request",
   past_client_checkin_draft: "Past client check-in",
+  lead_pick_draft: "Cerebro's pick",
   social_post_draft: "Weekly social post",
   marketing_email_draft: "Weekly email to past prospects",
 };
@@ -48,6 +49,8 @@ export interface QueueItem {
   preferredWindow?: string;
   /** Why it is waiting, in plain words, when Cerebro sent it back. */
   needsYou?: string;
+  /** On one of Cerebro's lead picks: why this borrower was picked. A note, not a problem to fix. */
+  pickReason?: string;
   subject?: string;
   body: string;
   createdAt: string;
@@ -72,10 +75,11 @@ export interface QueueView {
   waitingToSend: number;
 }
 
-/** Cerebro emails these itself once approved; every other kind is handed to the officer to send. */
-export function cerebroSendsIt(action: Pick<CerebroQueuedActionRecord, "kind" | "channel"> & { borrowerLeadId?: string }): boolean {
+/** Cerebro sends these itself (emails always, texts when texting is set up); every other kind is handed to the officer. */
+export function cerebroSendsIt(action: Pick<CerebroQueuedActionRecord, "kind" | "channel"> & { borrowerLeadId?: string; createdAt?: string }): boolean {
   if (isMarketingDraft(action)) return false;
-  return action.channel === "email" && (AUTO_SEND_KINDS.has(action.kind) || APPROVAL_ONLY_KINDS.has(action.kind));
+  if (!(AUTO_SEND_KINDS.has(action.kind) || APPROVAL_ONLY_KINDS.has(action.kind))) return false;
+  return action.channel === "email" || cerebroTextsIt(action);
 }
 
 /**
@@ -113,6 +117,7 @@ export function queueViewFor(officer: LoanOfficerRecord, now = new Date()): Queu
         preferredWindow: action.preferredWindow,
         // On an item held because Cerebro cannot send it, the hold note is not something to fix.
         needsYou: action.status === "awaiting_approval" ? action.holdReason : undefined,
+        pickReason: action.pickReason,
         subject: action.subject,
         body: action.body,
         createdAt: action.createdAt,

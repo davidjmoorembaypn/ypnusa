@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BUSINESS_LOGO, businessEntityJsonLd } from "./business-profile";
 
-const founder = { "@id": "https://ypnus.com/#person-david-moore", name: "David J. Moore, MBA" };
+const founder = { "@id": "https://ypnus.com/#person-david-moore", name: "David Jonathan Moore, MBA" };
 
 test("organization node carries a crawlable logo of at least 112x112", () => {
   const node = businessEntityJsonLd(founder);
@@ -27,5 +27,10 @@ test("organization node claims no founding date or profiles we have not verified
   assert.deepEqual(node.sameAs, [
     "https://www.linkedin.com/in/davidjmoorembaypninc/",
     "https://www.facebook.com/YPN.Incorporated/",
+    // Supplied by the owner and checked live on Dec 15, 2026 (see BUSINESS_OTHER_PROFILES).
+    "https://www.youtube.com/@ypn-inc-loans-marketing",
+    "https://www.tumblr.com/ypnpro",
   ]);
+  // Held back until fixed: the company X account (old display name) and the Vimeo profile (not found).
+  assert.equal((node.sameAs as string[]).some((url) => /x\.com\/YPN_today|vimeo\.com/.test(url)), false);
 });

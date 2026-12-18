@@ -312,7 +312,7 @@ export function keepHandFilledColumns(fresh: string, previous: string): string {
 
 /** CAN-SPAM footer from docs/BACKLINK_OUTREACH_DRAFTS.md. Goes under every outreach email. */
 export const OUTREACH_FOOTER = [
-  "David J. Moore, MBA, founder, YPN USA (YPN Inc.)",
+  "David Jonathan Moore, MBA, founder, YPN USA (YPN Inc.)",
   "247 N L St, Dinuba, CA 93618",
   'If you\'d rather not hear from me, reply "no thanks" and I won\'t write again.',
 ].join("\n");

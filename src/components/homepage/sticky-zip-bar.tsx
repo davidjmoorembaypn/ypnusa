@@ -78,6 +78,7 @@ export function StickyZipBar({ heroId = "hero" }: { heroId?: string }) {
       syncZipToPageUrl(data.available ? data.zip : null);
       publishZipStatus({ zip: data.zip, available: data.available, city: data.city, state: data.state });
       track("zip_check", { zip: data.zip, available: data.available, source: SOURCE });
+      trackFunnel("zip_check_completed", { source: SOURCE, path: window.location.pathname, available: data.available });
       setEditing(false);
       setZip("");
     } catch {

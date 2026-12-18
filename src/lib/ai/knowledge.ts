@@ -22,6 +22,7 @@ export interface KnowledgeTopic {
   answer: string;
   /** A page on ypnus.com to point to, when there is one. */
   link?: string;
+  sourceUrl?: string;
 }
 
 export const PLATFORM_HELP: KnowledgeTopic[] = [
@@ -104,6 +105,27 @@ export const PLATFORM_HELP: KnowledgeTopic[] = [
 
 export const MORTGAGE_GUIDE: KnowledgeTopic[] = [
   {
+    id: "closing_disclosure",
+    title: "Reviewing the Closing Disclosure and cash to close",
+    keywords: ["closing disclosure", "cash to close", "cash-to-close", "loan estimate changed", "changed fees"],
+    answer: "Compare the Closing Disclosure with your Loan Estimate, especially the loan terms, monthly payment, closing costs and cash to close. Cash to close is the amount due at settlement after deposits, credits and other adjustments. Ask your loan officer to walk through any unexpected difference before signing.",
+    sourceUrl: "https://www.consumerfinance.gov/owning-a-home/closing-disclosure/",
+  },
+  {
+    id: "closing_day",
+    title: "What to bring to closing",
+    keywords: ["bring to closing", "bring to my closing", "closing day", "closing appointment", "closing checklist", "at signing"],
+    answer: "Confirm the appointment and what your settlement agent requires. Have your photo ID, Closing Disclosure, requested documents and questions ready. Confirm the amount and accepted payment method directly with the settlement agent before arranging funds.",
+    sourceUrl: "https://files.consumerfinance.gov/f/documents/cfpb_buying-a-house_mortgage-closing_checklist.pdf",
+  },
+  {
+    id: "closing_wire",
+    title: "Verifying closing wire instructions",
+    keywords: ["wire instructions", "wiring instructions", "wire transfer", "wire fraud", "changed bank details"],
+    answer: "Pause before sending money. Call your settlement contact using a phone number you independently verified earlier to confirm the instructions. If you already sent funds to a suspicious account, contact your bank immediately.",
+    sourceUrl: "https://files.consumerfinance.gov/f/documents/cfpb_buying-a-house_mortgage-closing_checklist.pdf",
+  },
+  {
     id: "process",
     title: "How getting a mortgage works",
     keywords: ["process", "steps", "how does", "how long", "start", "first step", "timeline"],
@@ -123,6 +145,20 @@ export const MORTGAGE_GUIDE: KnowledgeTopic[] = [
     keywords: ["fha", "va", "usda", "conventional", "jumbo", "loan type", "program", "which loan", "first-time", "first time"],
     answer:
       "Conventional loans follow Fannie Mae and Freddie Mac rules. FHA loans are insured by the government and are often used by first-time buyers. VA loans are for eligible veterans, service members and some surviving spouses. USDA loans are for eligible homes in rural and some suburban areas. Jumbo loans are for amounts above the conforming limit. Which fits you depends on your situation, so your loan officer will compare them with you.",
+  },
+  {
+    id: "dscr",
+    title: "DSCR loans for rental property",
+    keywords: ["dscr", "debt service coverage", "investment property", "rental property", "investor loan", "rental income", "airbnb"],
+    answer:
+      "A DSCR loan is for a rental or investment property. Instead of mainly using your personal income, the lender compares the rent the property brings in with its monthly housing cost (the debt service coverage ratio). These loans are not for a home you live in, and the down payment, reserves and pricing differ from a standard home loan and from lender to lender. Whether one fits, and what a lender would need from you, is for your loan officer to go over with you.",
+  },
+  {
+    id: "heloc",
+    title: "HELOCs and home equity loans",
+    keywords: ["heloc", "home equity", "equity line", "line of credit", "second mortgage", "tap equity", "home equity loan"],
+    answer:
+      "A HELOC is a line of credit secured by your home: you borrow against your equity as you need it, usually during a set draw period, then repay. A home equity loan gives one lump sum instead. Both sit behind your first mortgage and use your home as collateral, so missed payments put the home at risk. How much you could borrow depends on your home's value, what you owe and your credit. Your loan officer can compare a HELOC, a home equity loan and a cash-out refinance with you.",
   },
   {
     id: "documents",
@@ -168,6 +204,14 @@ export const MORTGAGE_GUIDE: KnowledgeTopic[] = [
   },
 ];
 
+/** A verified answer for first-meeting questions, even when a model returns only intake fields. */
+export function mortgagePreparationAnswer(message: string): string | undefined {
+  const question = /\?|\b(?:what|which|how|should I|do I need)\b/i.test(message);
+  const preparation = /\b(?:documents?|paperwork)\b.{0,60}\b(?:gather|bring|prepare|need|ready)\b|\b(?:gather|bring|prepare|need|ready)\b.{0,60}\b(?:documents?|paperwork|first (?:call|conversation|meeting))\b/i;
+  if (/\b(?:closing|signing|wire)\b/i.test(message)) return undefined;
+  if (question && preparation.test(message)) return MORTGAGE_GUIDE.find((topic) => topic.id === "documents")?.answer;
+}
+
 function score(topic: KnowledgeTopic, question: string): number {
   const q = question.toLowerCase();
   let points = 0;
@@ -206,7 +250,7 @@ export const PLATFORM_HELP_TOOL: AiToolDefinition = {
 export const MORTGAGE_GUIDE_TOOL: AiToolDefinition = {
   name: "mortgage_guide",
   description:
-    "Look up general home-loan education for a borrower: the mortgage process, prequal vs preapproval, loan types, documents, credit, down payment and closing costs, rates, refinancing, what's in a payment. Call for any general mortgage question from a borrower and answer from what it returns, in plain words. It never covers one person's numbers: hand those to the loan officer.",
+    "Look up home-loan education for a borrower or loan officer drafting a reply, including Closing Disclosure review, cash to close, closing-day preparation, and wire verification: the mortgage process, prequal vs preapproval, loan types, documents, credit, down payment and closing costs, rates, refinancing, what's in a payment. Call for any general mortgage question from a borrower and answer from what it returns, in plain words. It never covers one person's numbers: hand those to the loan officer.",
   inputSchema: {
     type: "object",
     properties: { question: { type: "string", description: "The borrower's question in their words." } },

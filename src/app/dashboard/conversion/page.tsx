@@ -13,9 +13,9 @@ export default async function ConversionDashboardPage() {
 
   return (
     <DashboardShell
-      eyebrow="Platform brain"
+      eyebrow="Advanced tools"
       title="Conversion insights"
-      description="ZIP code demand, life-event likelihood, and CTA output from the personalization and CTA engines that power the homepage territory claim flow."
+      description="ZIP code demand, likely life events, and which calls to action fit a visitor."
     >
       <ConversionInsightsPanel />
     </DashboardShell>

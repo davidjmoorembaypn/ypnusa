@@ -4,12 +4,14 @@ import { SessionBar } from "@/components/session-bar";
 import { requireSession } from "@/lib/auth";
 import { officerForEmail } from "@/lib/cerebro-queue";
 import { listCerebroActions, listAutopilotRuns, readDb } from "@/lib/db";
+import { leadRunsViewFor } from "@/lib/lead-agent/run";
+import { buildValueSummary, valueSummaryLines } from "@/lib/value-summary";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Cerebro activity | YPN USA",
+  title: "Cerebro activity",
   robots: { index: false, follow: false },
 };
 
@@ -34,6 +36,8 @@ const ACTION_LABEL: Record<string, string> = {
   prequal_request: "Prequalification request",
   prequal_letter_draft: "Prequalification letter",
   review_request_draft: "Review request",
+  past_client_checkin_draft: "Past client check-in",
+  lead_pick_draft: "Cerebro's pick",
   social_post_draft: "Weekly social post",
   marketing_email_draft: "Weekly email",
 };
@@ -106,7 +110,14 @@ export default async function CerebroActivityPage() {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 20);
 
-  const totalEvents = actions.length + followUps.length + autopilotRuns.length;
+  // Cerebro's daily lead picks, most recent first, cap 14. Empty unless that feature is switched on.
+  const leadRuns = leadRunsViewFor(db, officer, 14);
+
+  // This officer's own counts for the last 30 days.
+  const valueSummary = buildValueSummary(db, officer);
+  const valueLines = valueSummaryLines(valueSummary);
+
+  const totalEvents = actions.length + followUps.length + autopilotRuns.length + leadRuns.length;
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-12">
@@ -125,12 +136,67 @@ export default async function CerebroActivityPage() {
           </p>
         </header>
 
+        {valueLines.length > 0 && (
+          <section aria-labelledby="value-heading" className="rounded-2xl border border-violet-200 bg-violet-50 p-5">
+            <h2 id="value-heading" className="text-lg font-semibold">Your last {valueSummary.days} days with Cerebro</h2>
+            <p className="mt-1 text-sm text-slate-700">Counted from your own account.</p>
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-800">
+              {valueLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {totalEvents === 0 ? (
           <section className="rounded-2xl border border-slate-200 bg-white p-6">
             <p className="text-slate-700">No activity yet. Cerebro starts working once borrowers come in and your plan is active.</p>
           </section>
         ) : (
           <>
+            {/* Cerebro's lead picks */}
+            {leadRuns.length > 0 && (
+              <section aria-labelledby="picks-heading" className="rounded-2xl border border-slate-200 bg-white p-5">
+                <h2 id="picks-heading" className="text-lg font-semibold">
+                  Cerebro&apos;s picks
+                  <span className="ml-2 text-sm font-normal text-slate-500">({leadRuns.length})</span>
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  The borrowers Cerebro thinks are most worth contacting, and why. Nothing is sent until you approve it.
+                </p>
+                <ul className="mt-3 divide-y divide-slate-100 text-sm">
+                  {leadRuns.map((run) => (
+                    <li key={run.id} className="py-3">
+                      <details>
+                        <summary className="cursor-pointer">
+                          <span className="font-medium">{run.summary}</span>
+                          <span className="ml-2 text-xs text-slate-500">{when(run.createdAt)}</span>
+                        </summary>
+                        {run.picks.length === 0 ? (
+                          <p className="mt-2 text-slate-600">No one stood out this time.</p>
+                        ) : (
+                          <ul className="mt-2 flex flex-col gap-2">
+                            {run.picks.map((pick, index) => (
+                              <li key={index} className="rounded-lg bg-slate-50 px-3 py-2">
+                                <span className="font-medium">{pick.borrower}</span>
+                                <span className="text-slate-700">: {pick.reason}</span>
+                                <span className="block text-xs text-slate-600">{pick.note}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-right text-xs text-slate-400">
+                  <Link href="/dashboard/approvals" className="text-violet-700 hover:text-violet-900">
+                    Review the drafts →
+                  </Link>
+                </p>
+              </section>
+            )}
+
             {/* Drafts & sent messages */}
             {actions.length > 0 && (
               <section aria-labelledby="drafts-heading" className="rounded-2xl border border-slate-200 bg-white p-5">

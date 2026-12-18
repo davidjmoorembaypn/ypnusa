@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { track } from "@/lib/track";
+import { trackFunnel } from "@/lib/funnel-events";
+import { checkoutUrlForTier, freeSignupHref, payNowUrlForTier } from "@/lib/checkout";
+import { OPEN_ZIP_CHECKOUT_NOTE } from "@/lib/claim-copy";
 import { ZipInput } from "@/components/zip-input";
 import { isCompleteZip } from "@/lib/zip-session";
 import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
@@ -62,6 +65,9 @@ export function ZipDemandCheck() {
         return;
       }
       track("check_zip_result", { available: Boolean(data.available) });
+      if (data.valid === true) {
+        trackFunnel("zip_check_completed", { source: "zip_demand", path: window.location.pathname, available: data.available });
+      }
       setState({ kind: "result", data });
     } catch {
       setState({ kind: "error", message: "We could not check that ZIP code. Please try again." });
@@ -156,20 +162,49 @@ function Result({ data }: { data: CheckResponse }) {
         {data.available ? "Open: this ZIP code is still available. " : "Taken: "}
         {data.message}
       </p>
+      {data.available && data.zip ? (
+        <>
+          {/* The same three choices the home page offers for an open ZIP code, so nobody has to
+              open a second page to start. */}
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <a
+              href={payNowUrlForTier("growth", data.zip) ?? checkoutUrlForTier("growth", data.zip)}
+              onClick={() => {
+                track("begin_checkout", { plan: "growth", zip: data.zip, source: "zip_demand", checkout: "pay_now" });
+                trackFunnel("checkout_started", { plan: "growth", checkout: "pay_now", source: "zip_demand" });
+              }}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-amber-400 px-5 py-3 text-center text-sm font-bold text-[#09081b] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 sm:col-span-2"
+            >
+              Lock ZIP code {data.zip} &amp; auto-build my site →
+            </a>
+            <a
+              href={checkoutUrlForTier("growth", data.zip)}
+              onClick={() => {
+                track("begin_checkout", { plan: "growth", zip: data.zip, source: "zip_demand", checkout: "trial" });
+                trackFunnel("checkout_started", { plan: "growth", checkout: "trial", source: "zip_demand" });
+              }}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/40 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              Start 15-day free trial (ZIP locks at first payment)
+            </a>
+            <a
+              href={freeSignupHref("zip", data.zip)}
+              onClick={() => track("sign_up_click", { plan: "free", source: "zip_demand" })}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-full px-5 py-3 text-center text-sm font-semibold text-violet-200 underline underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              Set up my site free first
+            </a>
+          </div>
+          <p className="mt-3 text-xs leading-5 text-white/80">{OPEN_ZIP_CHECKOUT_NOTE}</p>
+        </>
+      ) : null}
       <div className="mt-4 flex flex-wrap gap-3">
-        {data.available ? (
-          <Link
-            href={`/claim-territory?zip=${data.zip}`}
-            className="inline-flex min-h-[48px] items-center rounded-full bg-amber-400 px-5 py-2.5 text-sm font-bold text-[#09081b] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
-          >
-            Claim my exclusive ZIP code
-          </Link>
-        ) : null}
+        {/* An open ZIP code rides along so the pricing buttons lock that ZIP code, not none. */}
         <Link
-          href="/pricing"
+          href={data.available ? `/pricing?zip=${data.zip}` : "/pricing"}
           className="inline-flex min-h-[48px] items-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
-          See plans &amp; pricing
+          {data.available ? "Compare all plans" : "See plans & pricing"}
         </Link>
       </div>
     </div>

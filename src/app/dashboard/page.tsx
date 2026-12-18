@@ -82,6 +82,11 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
         description: "Draft website/profile improvements for your approval — nothing goes live without you.",
       },
       {
+        href: "/dashboard/flyer",
+        title: "Open house flyer",
+        description: "Print a flyer with your details and a QR code that sends buyers to your intake form.",
+      },
+      {
         href: "/dashboard/territories",
         title: "ZIP code availability",
         description: "Which ZIP codes are open and what each one means for you.",
@@ -144,9 +149,19 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
         description: "Your three best actions this week, plus a compliance check for your posts and emails.",
       },
       {
-        href: "/dashboard/intelligence",
+        href: "/dashboard#cerebro-chat",
         title: "Write posts and emails",
-        description: "Marketing copy, Google Business Profile posts, and website page outlines.",
+        description: "Ask Cerebro for a Google Business Profile post, a social post, an email or a text in your voice.",
+      },
+      {
+        href: "/dashboard/google-profile",
+        title: "Google Business Profile kit",
+        description: "This week's post, review replies and your profile description, written for you to copy into Google.",
+      },
+      {
+        href: "/dashboard/market-trend",
+        title: "Market trend for your ZIP code",
+        description: "How home lending changed year over year in the area around your ZIP code: purchase and refinance loans, plus FHA and VA where the records have them.",
       },
       {
         href: "/dashboard/life-events",
@@ -161,6 +176,11 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
     folded: true,
     sections: [
       {
+        href: "/dashboard/intelligence",
+        title: "Quick templates",
+        description: "Fill-in starting drafts for a post, an email or a page outline.",
+      },
+      {
         href: "/dashboard/funnels",
         title: "Funnel Builder",
         description: "Landing page, email sequence, and social posts from one pattern.",
@@ -173,7 +193,7 @@ const SECTION_GROUPS: readonly SectionGroup[] = [
       {
         href: "/dashboard/borrower-intelligence",
         title: "Borrower Intelligence",
-        description: "Borrower persona, confidence, and signup/conversion outcome predictions.",
+        description: "What kind of borrower a visitor is, and how likely they are to sign up.",
       },
       {
         href: "/dashboard/content",
@@ -286,6 +306,7 @@ export default async function DashboardHubPage({
   const newestPlan = session.email ? newestLivePlanForEmail(session.email) : null;
   const welcomePlan = newestPlan && startedRecently(newestPlan.startedAt) ? newestPlan : null;
   const path = leadPath({ ...session, status: entitlement.status });
+  const visibility = computeVisibilityScore({ userId: session.sub, email: session.email });
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 sm:py-12">
@@ -427,6 +448,7 @@ export default async function DashboardHubPage({
             title="Cerebro — your AI marketing assistant"
             placeholder="Ask Cerebro anything about your market, leads, or marketing…"
             starterPrompts={STARTER_PROMPTS}
+            compactWhenEmpty
           />
         </section>
 
@@ -440,17 +462,27 @@ export default async function DashboardHubPage({
           freeActions={FREE_DAILY_ACTIONS}
         />
 
-        <h2 id="grow" className="mt-12 scroll-mt-28 text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">
-          Grow your visibility on Google
-        </h2>
-        <div id="local-checklist" className="scroll-mt-28">
-          <VisibilityScoreCard
-            score={computeVisibilityScore({ userId: session.sub, email: session.email })}
-            chatAnchorId="cerebro-chat"
-          />
-        </div>
-
-        <GbpPlaybookCard />
+        {/* One list first: the lead path at the top is the place to start. The longer Google
+            checklist stays folded until that path is finished, so a new loan officer isn't shown
+            two competing to-do lists. */}
+        <details id="grow" open={path.next === null} className="group mt-10 scroll-mt-28 rounded-3xl border border-slate-200 bg-white">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-5 py-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block text-base font-semibold text-slate-900">Full Google checklist</span>
+              <span className="mt-0.5 block text-sm text-slate-600">
+                {visibility.doneCount} of {visibility.totalCount} done. For after the steps at the top of this page.
+              </span>
+            </span>
+            <span className="text-sm font-semibold text-violet-700 underline group-open:hidden">Show</span>
+            <span className="hidden text-sm font-semibold text-violet-700 underline group-open:inline">Hide</span>
+          </summary>
+          <div className="border-t border-slate-100 px-3 pb-5 sm:px-5">
+            <div id="local-checklist" className="scroll-mt-28">
+              <VisibilityScoreCard score={visibility} chatAnchorId="cerebro-chat" />
+            </div>
+            <GbpPlaybookCard />
+          </div>
+        </details>
 
         <MarketingKitCard userId={session.sub} entitlement={entitlement} isAdmin={isAdmin} />
 
@@ -465,15 +497,15 @@ export default async function DashboardHubPage({
         </h2>
         {groups.map((group) => {
           const grid = (
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-4">
               {group.sections.map((section) => (
                 <Link
                   key={section.href}
                   href={section.href}
-                  className="rounded-3xl border border-slate-200 bg-white p-6 transition hover:border-violet-300 hover:shadow-lg"
+                  className="rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-violet-300 hover:shadow-lg sm:rounded-3xl sm:p-6"
                 >
-                  <h3 className="text-lg font-semibold">{section.title}</h3>
-                  <p className="mt-2 text-sm text-slate-600">{section.description}</p>
+                  <h3 className="text-base font-semibold sm:text-lg">{section.title}</h3>
+                  <p className="mt-1 text-sm text-slate-600 sm:mt-2">{section.description}</p>
                 </Link>
               ))}
             </div>

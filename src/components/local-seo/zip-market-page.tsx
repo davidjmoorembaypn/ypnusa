@@ -4,11 +4,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
 import { ZipTerritoryBanner } from "@/components/local-seo/zip-territory-banner";
+import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
-import { CA_DRE_ID, NMLS_ID } from "@/lib/author";
+import { NMLS_ID } from "@/lib/author";
 import type { ZipDistance } from "@/lib/geo/zip-geo";
 import { localIntakeHref, serializeJsonLd } from "@/lib/local-seo";
 import { zipCanonicalUrl } from "@/lib/zip-index";
+import { zipMarket } from "@/lib/zip-market";
 import { metroAreaForZip } from "@/lib/metro-area-zips";
 import { metroAreaPath } from "@/content/metro-areas";
 
@@ -35,6 +37,8 @@ export function ZipMarketPage({
   const place = city && state ? `${city}, ${state}` : `ZIP code ${zip}`;
   const canonical = zipCanonicalUrl(zip);
   const metro = city && state ? metroAreaForZip({ city, state }) : undefined;
+  // Census medians for the area, with their source line. Shown for every ZIP code the Census covers.
+  const market = toZipMarketView(zipMarket(zip));
   const webPage = {
     "@context": "https://schema.org",
     "@type": "WebPage",
@@ -104,6 +108,13 @@ export function ZipMarketPage({
           </section>
         )}
 
+        {market ? (
+          <section className="mx-auto max-w-3xl px-6 pb-10" aria-label={`Home values and incomes in ${place}`}>
+            <h2 className="text-xl font-semibold">Home values and incomes in {place}</h2>
+            <ZipMarketSnapshot market={market} className="mt-4" />
+          </section>
+        ) : null}
+
         {metro ? (
           <section className="mx-auto max-w-3xl px-6 pb-10">
             <p className="leading-7 text-slate-700">
@@ -119,7 +130,7 @@ export function ZipMarketPage({
         <section className="mx-auto max-w-4xl px-6 pb-14">
           <p className="rounded-2xl bg-slate-50 p-5 text-xs leading-6 text-slate-600 ring-1 ring-slate-200">
             YPN USA (YPN Inc.) is a marketing technology platform for licensed mortgage loan officers. It is not a lender and does not make credit decisions.
-            Nothing here is a rate quote, a loan estimate or a commitment to lend. David J. Moore, MBA &middot; NMLS #{NMLS_ID} &middot; CA DRE #{CA_DRE_ID}{" "}
+            Nothing here is a rate quote, a loan estimate or a commitment to lend. David Jonathan Moore, MBA &middot; NMLS #{NMLS_ID}{" "}
             &middot; Equal Housing Opportunity.{" "}
             <Link href="/licensing-disclosures" className="underline">
               Licensing &amp; disclosures

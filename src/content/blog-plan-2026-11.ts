@@ -7,7 +7,7 @@ import type { BlogPost } from "@/content/blog";
  * FAQPage JSON-LD), so the two can't drift apart.
  */
 
-const BYLINE = "By David J. Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
+const BYLINE = "By David Jonathan Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
 
 export const MORTGAGE_MARKETING_IDEAS: BlogPost = {
   slug: "mortgage-marketing-ideas-for-loan-officers",
@@ -16,7 +16,7 @@ export const MORTGAGE_MARKETING_IDEAS: BlogPost = {
   description:
     "27 free mortgage marketing ideas for loan officers: local search, video, referral partners, past clients and community, from a 25-year loan officer.",
   date: "2026-11-08",
-  author: "David J. Moore, MBA",
+  author: "David Jonathan Moore, MBA",
   byline: BYLINE,
   readingMinutes: 8,
   cluster: "loan-officer-marketing",
@@ -36,7 +36,7 @@ export const MORTGAGE_MARKETING_IDEAS: BlogPost = {
 <li><strong>Answer the 10 questions borrowers ask you most.</strong> Write them down this week. Each one becomes a short video, a blog post and a social post.</li>
 <li><strong>Turn every answer into a Short or a Reel.</strong> Thirty to sixty seconds, one question, captions on. Phone video is fine.</li>
 <li><strong>Publish a monthly local market snapshot.</strong> Inventory, days on market and price trends for your area. If you mention rates or payment terms, include the required disclosures.</li>
-<li><strong>Write a first-time buyer guide.</strong> A plain-language PDF covering credit, down payment, assistance programs and timelines. Use it as a free download on your site.</li>
+<li><strong>Write a first-time buyer guide.</strong> A plain-language PDF covering credit, down payment, assistance programs and timelines. Use it as a free download on your site, on a page built for that one group, like this <a href="/blog/9-mortgage-landing-page-examples-that-convert-and-why-they-work#first-time-homebuyer-example">first-time homebuyer landing page example</a>.</li>
 <li><strong>Post one useful article a week.</strong> Pick a local question ("How much do I need to buy in Visalia?") and answer it honestly. Consistency beats volume.</li>
 <li><strong>Use LinkedIn for referral partners.</strong> Agents, CPAs and planners are there. Share what you're seeing in the market and how you help their clients.</li>
 </ol>
@@ -110,7 +110,7 @@ export const MORTGAGE_CRM_VS_AI_ASSISTANT: BlogPost = {
   description:
     "A loan officer CRM tracks your pipeline; an AI assistant answers borrowers in minutes. What each does, where each falls short, and when you need both.",
   date: "2026-11-08",
-  author: "David J. Moore, MBA",
+  author: "David Jonathan Moore, MBA",
   byline: BYLINE,
   readingMinutes: 6,
   cluster: "ai-lead-automation",
@@ -202,7 +202,7 @@ export const LOAN_OFFICER_LANDING_PAGE_CHECKLIST: BlogPost = {
   description:
     "A plain checklist for a loan officer landing page: one audience, one offer, a short form, fast mobile load, and the NMLS, fair lending and consent details.",
   date: "2026-11-16",
-  author: "David J. Moore, MBA",
+  author: "David Jonathan Moore, MBA",
   byline: BYLINE,
   readingMinutes: 6,
   cluster: "loan-officer-websites",

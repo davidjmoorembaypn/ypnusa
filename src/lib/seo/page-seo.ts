@@ -51,14 +51,19 @@ export const PAGE_SEO = {
       "Enter your average loan size and compensation to see how many extra loans cover a YPN plan. Free, no sign-up needed.",
   },
   about: {
-    title: "David J. Moore, MBA: Mortgage Expert & Author | YPN USA",
+    title: "David Jonathan Moore, MBA: Founder of YPN USA & Author",
     description:
-      "Meet David J. Moore, MBA: 25+ years as a loan officer, 2,000+ home loans closed, ex-Wells Fargo and JPMorgan Chase, author, and founder of YPN USA.",
+      "Meet David Jonathan Moore, MBA: 25+ years as a loan officer, 2,000+ home loans closed, ex-Wells Fargo and JPMorgan Chase, author, and founder of YPN USA.",
+  },
+  media: {
+    title: "Media and Interviews: David Jonathan Moore, MBA | YPN USA",
+    description:
+      "Interviews, video channels and books from David Jonathan Moore, MBA, founder and CEO of YPN USA in Dinuba, California.",
   },
   book: {
-    title: "AI Powered Real Estate by David J. Moore, MBA | YPN USA",
+    title: "AI Powered Real Estate, by David Jonathan Moore | YPN USA",
     description:
-      "David J. Moore's Kindle guide to using AI in real estate and lending. $9.99, or free with Kindle Unlimited. Get it on Amazon.",
+      "David Jonathan Moore's Kindle guide to using AI in real estate and lending. $9.99, or free with Kindle Unlimited. Get it on Amazon.",
   },
   claimTerritory: {
     title: "Claim Your Exclusive ZIP Code | YPN USA",

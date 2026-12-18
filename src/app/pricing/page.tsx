@@ -93,6 +93,7 @@ const PRICING_FAQ = [
 
 const PAID_CARD_TRIAL_NOTE = "Free for 15 days, but the trial does NOT lock your ZIP code. Another loan officer who pays first can take it.";
 
+const NO_ZIP_NOTE = "No ZIP code checked yet. Check yours at the top of this page first, or pick an open one right after checkout.";
 const PAY_NOW_NOTE = "Charged today at the same monthly price, no trial. Your ZIP code locks to you as soon as payment clears.";
 
 const PREPAID_5Y_TERMS = `Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase; no refunds after ${PREPAID_5Y_REFUND_WINDOW_DAYS} days. A refund releases your ZIP code.`;
@@ -192,6 +193,9 @@ export default function PricingPage() {
                             : "border-[#09081b] text-[#09081b] hover:bg-slate-50 focus-visible:ring-violet-500"
                         }`}
                         aria-label={`Pay now & lock my ZIP code today, ${tier.name} plan`}
+                        zipLabel="Pay now & lock ZIP code {zip} today"
+                        noZipNote={NO_ZIP_NOTE}
+                        noZipNoteClassName={`mt-2 text-center text-xs font-semibold leading-snug ${tier.highlight ? "text-amber-200" : "text-amber-800"}`}
                       >
                         Pay now &amp; lock my ZIP code today
                       </PricingCta>
@@ -265,6 +269,9 @@ export default function PricingPage() {
                       tierId={tierId}
                       variant="prepaid_5y"
                       aria-describedby="prepaid-5y-terms"
+                      zipLabel={`Lock ZIP code {zip} for ${PREPAID_5Y_YEARS} years`}
+                      noZipNote={NO_ZIP_NOTE}
+                      noZipNoteClassName="mt-2 text-center text-xs font-semibold leading-snug text-amber-800"
                       className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#09081b] px-6 py-3 text-center text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                     >
                       Lock my ZIP code for {PREPAID_5Y_YEARS} years

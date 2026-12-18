@@ -68,7 +68,7 @@ export function ZipMarketSnapshot({
         </p>
       ) : null}
       <p className={`mt-2 text-[11px] leading-snug ${dark ? "text-white/70" : "text-slate-600"}`}>
-        U.S. Census Bureau ACS 2019-2023 survey medians, not current sale prices. Move figures are an estimate, not a lead count.
+        U.S. Census Bureau ACS 2019-2023 survey medians, not current sale prices.{demandTotal ? " Move figures are an estimate, not a lead count." : ""}
       </p>
     </div>
   );

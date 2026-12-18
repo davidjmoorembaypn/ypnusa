@@ -1,6 +1,7 @@
 import { readDb } from "@/lib/db";
 import { isDemoOfficer } from "@/lib/crm";
 import { escapeHtml, sendEmail } from "@/lib/email";
+import { errorCategory } from "@/lib/http";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { subscriptionRepository } from "@/lib/repositories";
 
@@ -55,9 +56,11 @@ export async function notifyPaymentFailed(
 <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#0f172a;max-width:560px">
   <p style="margin:0 0 14px">Hi ${escapeHtml(firstName)},</p>
   <p style="margin:0 0 14px">
-    Your most recent YPN USA payment did not go through. Your ZIP code territory
-    stays reserved while Stripe retries the charge, but please update your
-    payment method now to avoid any interruption to your service.
+    Your most recent YPN USA payment did not go through. If your ZIP code is
+    already locked to you, it stays yours while Stripe retries the charge. A
+    ZIP code is only locked once a first payment goes through, so a first
+    payment that failed does not hold one. Please update your payment method
+    now to avoid any interruption to your service.
   </p>
   <p style="margin:0 0 18px">
     <a href="${escapeHtml(billingUrl)}"
@@ -83,10 +86,6 @@ export async function notifyPaymentFailed(
     });
   } catch (err) {
     // Swallow — a failed notice must never re-throw into the webhook handler.
-    console.error(
-      "[cerebro-payment-failed] notice failed for subscription",
-      stripeSubscriptionId,
-      err instanceof Error ? err.message : err,
-    );
+    console.error(`[cerebro-payment-failed] notice failed (${errorCategory(err)})`);
   }
 }

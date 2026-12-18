@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readDb, writeDb, writeDbDurably } from "./db";
 import { generateId } from "./id";
 import type { ConsentChannel, ConsentRecord, DbShape } from "./types";
@@ -69,7 +70,7 @@ export function latestConsent(
   let latest: ConsentRecord | undefined;
   for (const record of db.consents) {
     if (record.borrowerLeadId !== borrowerLeadId || record.channel !== channel) continue;
-    if (!latest || record.at >= latest.at) latest = record;
+    if (!latest || (record.precedenceAt ?? record.at) >= (latest.precedenceAt ?? latest.at)) latest = record;
   }
   return latest;
 }
@@ -117,9 +118,17 @@ export function canContact(input: {
 export function recordConsent(input: Omit<ConsentRecord, "id" | "at"> & { at?: string }): ConsentRecord {
   const record: ConsentRecord = { id: generateId("consent"), at: input.at ?? new Date().toISOString(), ...input };
   writeDb((db) => {
-    db.consents.push(record);
+    appendDirectConsent(db, record);
   });
   return record;
+}
+
+/** Direct borrower choices outrank an earlier entry dated ahead of the server clock. */
+function appendDirectConsent(db: Pick<DbShape, "consents">, record: ConsentRecord): void {
+  const prior = latestConsent(db, record.borrowerLeadId, record.channel);
+  const priorOrder = prior?.precedenceAt ?? prior?.at;
+  if (priorOrder && priorOrder > record.at) record.precedenceAt = priorOrder;
+  db.consents.push(record);
 }
 
 /**
@@ -134,6 +143,10 @@ export interface ConsentCapture {
   textShown?: string;
   /** When they agreed. Defaults to now. */
   at?: string;
+  /** The page, embed or funnel it was given on. */
+  capturedOn?: string;
+  /** The ZIP code the borrower gave. */
+  zip?: string;
   /**
    * The channels that wording covers. Defaults to email and text (the two the intake question
    * names). A phone call is only included when the wording asked for it.
@@ -142,6 +155,23 @@ export interface ConsentCapture {
 }
 
 const DEFAULT_CAPTURE_CHANNELS: ConsentChannel[] = ["email", "sms"];
+
+/** The same wording always gives the same version, whatever the spacing or capitals. */
+export function consentTextVersion(textShown: string): string {
+  const normalized = textShown.replace(/\s+/g, " ").trim().toLowerCase();
+  return `v_${createHash("sha256").update(normalized).digest("hex").slice(0, 12)}`;
+}
+
+/**
+ * True when anyone with this email address has opted out of email (an unsubscribe link, STOP, or
+ * an officer marking them). For mail that is not tied to one borrower lead, so an unsubscribe
+ * given on one request is honored on the next.
+ */
+export function emailOptedOut(db: Pick<DbShape, "consents" | "borrowerLeads">, email: string | undefined): boolean {
+  const wanted = email?.trim().toLowerCase();
+  if (!wanted) return false;
+  return db.borrowerLeads.some((lead) => lead.answers.email?.trim().toLowerCase() === wanted && latestConsent(db, lead.id, "email")?.granted === false);
+}
 
 /**
  * The ledger entries for one lead's consent at capture: one grant per channel the wording covers
@@ -156,7 +186,7 @@ export function consentRecordsForCapture(input: {
   capture: ConsentCapture;
 }): ConsentRecord[] {
   if (!input.consented) return [];
-  const at = input.capture.at && !Number.isNaN(Date.parse(input.capture.at)) ? new Date(input.capture.at).toISOString() : new Date().toISOString();
+  const at = partnerConsentTime(input.capture.at, new Date());
   const channels = (input.capture.channels ?? DEFAULT_CAPTURE_CHANNELS).filter((channel) => {
     if (channel === "ai_voice") return false;
     return channel === "email" ? Boolean(input.email?.trim()) : Boolean(input.phone?.trim());
@@ -167,7 +197,9 @@ export function consentRecordsForCapture(input: {
     channel,
     granted: true,
     source: input.capture.source,
-    ...(input.capture.textShown ? { textShown: input.capture.textShown.slice(0, 2000) } : {}),
+    ...(input.capture.textShown ? { textShown: input.capture.textShown.slice(0, 2000), textVersion: consentTextVersion(input.capture.textShown) } : {}),
+    ...(input.capture.capturedOn ? { capturedOn: input.capture.capturedOn.slice(0, 300) } : {}),
+    ...(/^\d{5}$/.test(input.capture.zip?.trim() ?? "") ? { zip: input.capture.zip!.trim() } : {}),
     at,
   }));
 }
@@ -199,7 +231,7 @@ export function recordOptOutAllChannelsDurably(borrowerLeadId: string, source: s
 function pushOptOutAllChannels(db: DbShape, borrowerLeadId: string, source: string): void {
   const at = new Date().toISOString();
   for (const channel of ["sms", "call", "email", "ai_voice"] as const) {
-    db.consents.push({ id: generateId("consent"), borrowerLeadId, channel, granted: false, source, at });
+    appendDirectConsent(db, { id: generateId("consent"), borrowerLeadId, channel, granted: false, source, at });
   }
 }
 

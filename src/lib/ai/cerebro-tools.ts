@@ -70,6 +70,9 @@ export const MLO_TOOL_NAMES = new Set([
   "list_appointments",
   "cancel_appointment",
   "catch_up",
+  "todays_leads",
+  "work_my_leads",
+  "my_results",
   ...OFFICER_FOLLOW_UP_TOOL_NAMES,
   ...LOCAL_SEO_TOOL_NAMES,
 ]);
@@ -133,11 +136,13 @@ export const DECIDE_WEBSITE_CHANGE_TOOL: AiToolDefinition = {
 export const DRAFT_MARKETING_CONTENT_TOOL: AiToolDefinition = {
   name: "draft_marketing_content",
   description:
-    "Draft (never send) marketing copy for the officer to review: a social post, email, ad copy, a Google Business Profile post, or a Google Business Profile description. Returns text only. The server checks the draft against mortgage advertising rules: keep rates, percentages, payment amounts, guarantees, urgency and track-record numbers out of the goal, topic and audience, or it returns needs_changes with what to remove and no draft.",
+    "Draft (never send) marketing copy for the officer to review: a social post, email, ad copy, a Google Business Profile post, a Google Business Profile description, or a co-branded piece with a real estate agent (realtor_co_marketing: give partnerName, and city if known). Returns text only. The server checks the draft against mortgage advertising rules: keep rates, percentages, payment amounts, guarantees, urgency and track-record numbers out of the goal, topic and audience, or it returns needs_changes with what to remove and no draft.",
   inputSchema: {
     type: "object",
     properties: {
-      kind: { type: "string", enum: ["social_post", "email", "ad_copy", "gmb_post", "gmb_description"] },
+      kind: { type: "string", enum: ["social_post", "email", "ad_copy", "gmb_post", "gmb_description", "realtor_co_marketing"] },
+      partnerName: { type: "string", maxLength: 120, description: "For realtor_co_marketing: the real estate agent's name." },
+      partnerBrokerage: { type: "string", maxLength: 120, description: "For realtor_co_marketing: the agent's brokerage, if known." },
       goal: { type: "string", description: "What the content should accomplish, in the officer's words." },
       audience: { type: "string", description: "Who it is for, e.g. first-time buyers in Fresno." },
       channel: { type: "string", enum: ["facebook", "instagram", "linkedin", "email", "sms", "ad"], description: "For social_post/email/ad_copy." },
@@ -157,12 +162,14 @@ export const DRAFT_MARKETING_CONTENT_TOOL: AiToolDefinition = {
 export const DRAFT_LANDING_PAGE_TOOL: AiToolDefinition = {
   name: "draft_landing_page",
   description:
-    "Draft the section-by-section copy of a landing page (hero, offer, proof, CTA) for a stated goal and offer. Returns a draft only - it does not publish anything.",
+    "Draft copy for a landing page or a website page with a specified audience and sections. Returns a draft for review.",
   inputSchema: {
     type: "object",
     properties: {
       goal: { type: "string", description: "e.g. get first-time buyers to book a consultation" },
       offer: { type: "string", description: "e.g. free home-buying game plan session" },
+      audience: { type: "string", description: "Who the requested page serves." },
+      sections: { type: "array", items: { type: "string" }, maxItems: 10, description: "Requested sections in reading order." },
     },
     required: ["goal", "offer"],
     additionalProperties: false,
@@ -238,6 +245,27 @@ export const CATCH_UP_TOOL: AiToolDefinition = {
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
 };
 
+export const TODAYS_LEADS_TOOL: AiToolDefinition = {
+  name: "todays_leads",
+  description:
+    "Cerebro's picks for today: up to five of the officer's own borrowers most worth contacting, each with the plain reason, the next step, and whether an email draft waits for their approval. Call when they ask who to call or contact today, who is hot, or what their best leads are. It reads today's list; it does not start a new run.",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+};
+
+export const WORK_MY_LEADS_TOOL: AiToolDefinition = {
+  name: "work_my_leads",
+  description:
+    "Run Cerebro's lead picks now for this officer: looks at their own borrowers, picks up to five worth contacting, and queues email drafts that wait for the officer's approval (nothing is sent). At most once an hour, and never more than five lead drafts a day. Call only when they ask to run it now, refresh their picks, or work their leads again.",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+};
+
+export const MY_RESULTS_TOOL: AiToolDefinition = {
+  name: "my_results",
+  description:
+    "This officer's last 30 days with Cerebro, as counts from their own account: new borrowers, emails Cerebro sent, how many new borrowers it emailed and how soon, calls booked, drafts waiting for approval, borrowers picked, loans closed. Call when they ask what Cerebro has done for them, whether it is worth it, or for their numbers.",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+};
+
 export const MLO_TOOLS: AiToolDefinition[] = [
   GET_MY_PIPELINE_TOOL,
   RUN_WEBSITE_AUTOPILOT_TOOL,
@@ -252,6 +280,9 @@ export const MLO_TOOLS: AiToolDefinition[] = [
   LIST_APPOINTMENTS_TOOL,
   CANCEL_APPOINTMENT_TOOL,
   CATCH_UP_TOOL,
+  TODAYS_LEADS_TOOL,
+  WORK_MY_LEADS_TOOL,
+  MY_RESULTS_TOOL,
   ...OFFICER_FOLLOW_UP_TOOLS,
   ...LOCAL_SEO_TOOLS,
 ];
@@ -517,6 +548,12 @@ async function draftMarketing(call: AiToolCall, ctx: MloToolContext): Promise<st
     case "gmb_description":
       result = await runAgent({ type: "gmb-optimize-description", profile: gmbProfile });
       break;
+    case "realtor_co_marketing": {
+      const partnerName = str(call.input.partnerName, 120);
+      if (!partnerName) return JSON.stringify({ error: "partnerName is required for realtor_co_marketing: ask which real estate agent this is with." });
+      result = { ok: true as const, data: realtorCoMarketingDraft({ officerName: findOfficer(ctx)?.name, partnerName, partnerBrokerage: str(call.input.partnerBrokerage, 120), city: str(call.input.city, 80), goal, topic }) };
+      break;
+    }
     default:
       return JSON.stringify({ error: "Unknown kind." });
   }
@@ -528,6 +565,7 @@ async function draftMarketing(call: AiToolCall, ctx: MloToolContext): Promise<st
   const problems = marketingDraftProblems(result.data, officer?.nmlsId);
   if (problems.length) return draftNeedsChanges(problems, "goal, topic and audience");
   const disclosed = addMarketingDisclosures(kind, channel, result.data, officer);
+  if (kind === "realtor_co_marketing") disclosed.meta.beforeYouUseIt = REALTOR_CO_MARKETING_CHECKLIST;
   return JSON.stringify({
     draftOnly: true,
     note: "Draft for the officer to review. Not sent or published. It passed the automated advertising check (no rates, payment amounts, guarantees or unverified track record); the officer is still responsible for reviewing it before use.",
@@ -570,12 +608,39 @@ function draftNeedsChanges(problems: string[], inputs: string): string {
   });
 }
 
+/** What the officer and the agent settle themselves before a co-branded piece is used. Shown with every such draft. */
+export const REALTOR_CO_MARKETING_CHECKLIST = [
+  "Each of you pays for your own share of the piece, in line with the space you each get. Check the split with your compliance contact before any money changes hands.",
+  "Add the agent's license number and brokerage details as their state requires.",
+  "Both of you approve the final wording before it is posted, printed or sent.",
+] as const;
+
+/**
+ * A co-branded piece for a loan officer and a real estate agent: both named, each in their own
+ * role, with no rate, payment, promise or referral arrangement. Fixed wording built from the
+ * names and place given, so nothing is invented.
+ */
+export function realtorCoMarketingDraft(input: { officerName?: string; partnerName: string; partnerBrokerage?: string; city?: string; goal: string; topic?: string }) {
+  const officer = input.officerName?.trim() || "Your loan officer";
+  const agent = input.partnerBrokerage ? `${input.partnerName} of ${input.partnerBrokerage}` : input.partnerName;
+  const place = input.city?.trim();
+  const subject = (input.topic ?? input.goal).trim().replace(/[.!?]+$/, "");
+  const headline = place ? `Buying or selling a home in ${place}? Meet your local team` : "Buying or selling a home? Meet your local team";
+  const body =
+    `${subject}.\n\n` +
+    `${agent} helps you find the right home${place ? ` in ${place}` : ""} and guides you through the offer and the sale. ` +
+    `${officer} explains your home loan options and what a lender will ask for, so you know where you stand before you make an offer.\n\n` +
+    "Two local professionals, each doing their own job, in step with each other from the first showing to closing day. Talk to either of us first; you are free to choose any agent and any lender.";
+  return { headline, body, callToAction: "Send either of us a message to start the conversation.", partner: agent };
+}
+
 /** The text field of each draft kind that gets the officer's disclosures. A GBP description gets none (it describes the business, it isn't an ad). */
 const DISCLOSURE_FIELD: Partial<Record<string, string>> = {
   social_post: "body",
   email: "body",
   ad_copy: "primaryText",
   gmb_post: "postText",
+  realtor_co_marketing: "body",
 };
 
 /**
@@ -608,7 +673,11 @@ async function draftLandingPage(call: AiToolCall, ctx: MloToolContext): Promise<
   const goal = str(call.input.goal, 300);
   const offer = str(call.input.offer, 300);
   if (!goal || !offer) return JSON.stringify({ error: "goal and offer are required." });
-  const result = await runAgent({ type: "website-landing-page", goal, offer });
+  const sections = strList(call.input.sections);
+  const audience = str(call.input.audience, 200);
+  const result = sections.length
+    ? await runAgent({ type: "website-page-spec", goal: goal + "\nOffer: " + offer, audience: audience ?? "prospective borrowers", sections })
+    : await runAgent({ type: "website-landing-page", goal, offer });
   if (!result.ok) return JSON.stringify({ error: result.error ?? "Draft failed." });
   const problems = marketingDraftProblems(result.data, findOfficer(ctx)?.nmlsId);
   if (problems.length) return draftNeedsChanges(problems, "goal and offer");
@@ -629,6 +698,7 @@ function listQueued(ctx: MloToolContext): string {
       channel: item.channel,
       preferredWindow: item.preferredWindow ?? null,
       needsYou: item.needsYou ?? null,
+      ...(item.pickReason ? { whyPicked: item.pickReason } : {}),
       subject: item.subject ?? null,
       text: item.body,
       createdAt: item.createdAt,
@@ -719,6 +789,7 @@ function decideQueued(call: AiToolCall, ctx: MloToolContext): string {
     decision,
     editedBody: str(call.input.editedBody, MAX_EDITED_BODY),
     ...(version ? { seenVersion: version } : {}),
+    via: "cerebro_chat",
   });
   if (!result.ok) {
     if (result.code === "NOT_FOUND") return JSON.stringify({ error: "not_found" });
@@ -822,6 +893,30 @@ async function runMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string
         if (!officer) return JSON.stringify({ error: "no_officer_profile" });
         const { buildOfficerRecap } = await import("@/lib/officer-recap");
         return JSON.stringify(buildOfficerRecap(officer));
+      }
+      case "todays_leads":
+      case "work_my_leads": {
+        const { leadsAnswerFor, LEADS_NOT_SWITCHED_ON } = await import("@/lib/lead-agent/chat");
+        const { leadAgentEnabled } = await import("@/lib/lead-agent/run");
+        // Checked before the plan: no upgrade pitch for something nobody has yet.
+        if (!leadAgentEnabled()) return JSON.stringify(LEADS_NOT_SWITCHED_ON);
+        // Part of a paid plan, like the morning run itself.
+        if (ctx.paidPlan !== true) return upgradeRequiredResult("paid_only");
+        const officer = findOfficer(ctx);
+        if (!officer) return JSON.stringify({ error: "no_officer_profile" });
+        return JSON.stringify(leadsAnswerFor(officer, new Date(), call.toolName === "work_my_leads"));
+      }
+      case "my_results": {
+        const officer = findOfficer(ctx);
+        if (!officer) return JSON.stringify({ error: "no_officer_profile" });
+        const { buildValueSummary, valueSummaryLines } = await import("@/lib/value-summary");
+        const summary = buildValueSummary(readDb(), officer);
+        return JSON.stringify({
+          ...summary,
+          lines: valueSummaryLines(summary),
+          howToReply:
+            "Give the lines as they are. These are counts from the officer's own account, not estimates: do not add hours or money saved, and do not say Cerebro closed a loan. If lines is empty, say there is nothing to report for the last 30 days yet.",
+        });
       }
       case "run_follow_ups":
       case "draft_rate_alerts":

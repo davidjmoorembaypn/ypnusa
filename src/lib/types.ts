@@ -109,6 +109,8 @@ export interface LoanOfficerRecord {
   reviewUrl?: string;
   /** The officer's local day (YYYY-MM-DD) the last catch-up email went out, so it goes once a day. */
   lastRecapOn?: string;
+  /** The officer's local month (YYYY-MM) the last "what Cerebro did for you" email went out, so it goes once a month. */
+  lastValueSummaryOn?: string;
   /** ISO week string (YYYY-Www) the last weekly marketing run completed for this officer. */
   lastWeeklyRunOn?: string;
   /** Mirrored from the officer's onboarding profile (AgentOnboardingRecord.officerProfile). */
@@ -131,6 +133,17 @@ export interface LoanOfficerRecord {
   /** Google Calendar refresh token, encrypted at rest (src/lib/google-calendar.ts). Never sent to a browser. */
   googleRefreshToken?: string;
   googleConnectedAt?: string;
+  /**
+   * Google Business Profile connection (src/lib/google-business.ts), separate from the calendar
+   * one. The refresh token is encrypted at rest and never sent to a browser. Unused while
+   * GBP_PUBLISH_ENABLED is off.
+   */
+  gbpRefreshToken?: string;
+  gbpConnectedAt?: string;
+  /** The profile the officer picked: accounts/{id} and locations/{id}, as Google names them. */
+  gbpAccount?: string;
+  gbpLocation?: string;
+  gbpLocationTitle?: string;
   /**
    * Entitlement snapshot for server-to-server contexts (automation/lead-delivery
    * jobs) that have no logged-in session to read a tier claim from — see
@@ -164,6 +177,12 @@ export interface BorrowerLeadRecord {
   rateAlerts?: { channel: "text" | "email"; optedInAt: string; optedOutAt?: string };
   /** What the borrower shared toward a prequal letter (self-reported ranges, never SSN or account numbers). */
   prequalRequest?: PrequalRequest;
+  /**
+   * The lead's readiness points by group when it was seven days old, kept for the learned score
+   * (src/lib/lead-agent/snapshot.ts). Written once and holds no personal detail. Not shown in the
+   * app; it is part of the lead record, so an admin privacy export of that borrower includes it.
+   */
+  readinessSnapshot?: { version: number; takenAt: string; timeline: number; engagement: number; booked: number; reachable: number; readiness: number };
 }
 
 export interface PrequalRequest {
@@ -317,6 +336,15 @@ export interface DemoRequestRecord {
   /** The automatic self-serve demo email: when the mail provider accepted it, and how many tries so far. */
   demoEmailSentAt?: string;
   demoEmailAttempts?: number;
+  /**
+   * The submitter ticked a box agreeing to marketing email (tips, offers, a briefing). Kept apart
+   * from `consent`, which some forms use for phone and text contact. Only this enrolls anyone in
+   * the email series.
+   */
+  emailConsent?: boolean;
+  emailConsentAt?: string;
+  /** When the person clicked the confirm link in our reply, proving the mailbox is theirs. */
+  emailConfirmedAt?: string;
 }
 
 export interface PropertyEvaluationRecord {
@@ -334,6 +362,10 @@ export interface PropertyEvaluationRecord {
   contactConsent: true;
   source: string;
   status: "new" | "contacted";
+  /** When the one acknowledgement email was accepted by the mail provider. */
+  ackEmailSentAt?: string;
+  /** How many sends were tried; a failed first send is retried a few times. */
+  ackEmailAttempts?: number;
 }
 
 export interface RevenueSubscriptionRecord {
@@ -416,6 +448,12 @@ export interface ChatCapturedFields {
   consent?: boolean;
   /** 5-digit ZIP code of the property or search area. Routes the lead to that ZIP code's paying loan officer. */
   zip?: string;
+  /** The loan program the borrower named or asked about. */
+  program?: LoanProgram;
+  /** The borrower's price range or budget in their own words, e.g. "around $380,000". */
+  priceRange?: string;
+  /** How soon the borrower wants to move. The first three values are the ones the readiness score gives points for. */
+  timeline?: "lt_30" | "1_3_months" | "3_6_months" | "6_plus_months" | "unsure";
 }
 
 export interface ChatSessionRecord {
@@ -713,8 +751,10 @@ export interface OfficerProspectRecord {
 }
 
 /**
- * Something Cerebro queued for a loan officer to approve: a borrower's callback request or a
- * drafted follow-up. Never sent automatically; approving only marks it ready for the officer.
+ * Something Cerebro drafted for a loan officer: a borrower's callback request, a follow-up, a
+ * marketing piece. Some email kinds go out on their own in the officer's "live" mode after the
+ * consent and compliance checks (src/lib/cerebro-dispatch.ts); everything else waits for the
+ * officer's approval.
  */
 export interface CerebroQueuedActionRecord {
   id: string;
@@ -722,7 +762,7 @@ export interface CerebroQueuedActionRecord {
   updatedAt: string;
   loId: string;
   borrowerLeadId: string;
-  kind: "callback_request" | "follow_up_draft" | "nudge_draft" | "rate_alert_draft" | "prequal_request" | "prequal_letter_draft" | "review_request_draft" | "social_post_draft" | "marketing_email_draft";
+  kind: "callback_request" | "follow_up_draft" | "nudge_draft" | "rate_alert_draft" | "prequal_request" | "prequal_letter_draft" | "review_request_draft" | "past_client_checkin_draft" | "lead_pick_draft" | "social_post_draft" | "marketing_email_draft";
   /** sent: Cerebro emailed it. held: waiting on something (see holdReason), retried later. */
   status: "awaiting_approval" | "approved" | "dismissed" | "sent" | "held";
   sentAt?: string;
@@ -733,6 +773,16 @@ export interface CerebroQueuedActionRecord {
   sendingAt?: string;
   /** When the officer approved it; kept through holds so a later send knows a person reviewed it. */
   approvedAt?: string;
+  /** The loan officer (their id) who approved or dismissed it, and when and where they did. */
+  decidedBy?: string;
+  decidedAt?: string;
+  decidedVia?: "dashboard" | "cerebro_chat";
+  /**
+   * Cerebro's wording before the officer's first edit, kept so a reviewer can see what changed.
+   * Absent when the officer approved the draft as written.
+   */
+  originalBody?: string;
+  originalSubject?: string;
   /** Why it hasn't gone out yet. On an awaiting_approval item, what the officer needs to do. */
   holdReason?: string;
   /** "social": a post for the officer to put on their own social pages (weekly marketing). */
@@ -742,6 +792,47 @@ export interface CerebroQueuedActionRecord {
   subject?: string;
   body: string;
   source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change";
+  /** On a past-client check-in: which one ("6mo", "1yr"...), so each is drafted once. */
+  checkInMilestone?: string;
+  /** On a lead pick (lead_pick_draft): why Cerebro picked this borrower, shown above the draft. */
+  pickReason?: string;
+}
+
+/** One borrower Cerebro picked for an officer to contact, with the reason. Holds no name or contact detail. */
+export interface LeadAgentPick {
+  leadId: string;
+  /** Readiness score, 0 to 100, at the time of the run. */
+  score: number;
+  band: "hot" | "warm" | "nurture";
+  /** The event that put the borrower on the list, when there was one. */
+  signal?: "returned" | "asked_for_rates" | "asked_for_prequal" | "booked" | "missed_call" | "gone_quiet" | "loan_milestone";
+  /** Plain words for the officer: what happened and the score, e.g. "Asked for a prequalification 1 day ago. Readiness 70 (rule-based score)." */
+  reason: string;
+  /** draft: an email is waiting for approval. call: nothing to send, call them. none: nothing for the officer to do now. */
+  nextStep: "draft" | "call" | "none";
+  /** What to do next, in plain words. */
+  note: string;
+  /** The queue item this pick points at: its own draft, or a past-client check-in. */
+  actionId?: string;
+}
+
+/**
+ * One run of Cerebro's lead agent for one loan officer (src/lib/lead-agent/run.ts): up to five
+ * borrowers worth contacting today. Shown on /dashboard/activity and in the morning email.
+ */
+export interface LeadAgentRunRecord {
+  id: string;
+  officerId: string;
+  /** The officer's local day (YYYY-MM-DD). The daily run happens once per day. */
+  ranOn: string;
+  createdAt: string;
+  /** daily: the morning run. chat: the officer asked Cerebro to run it now. */
+  trigger: "daily" | "chat";
+  /** Which kind of readiness score ranked the leads, so it is never called machine learning while it is fixed points. */
+  scoreKind: "rule_based" | "learned";
+  leadsLooked: number;
+  picks: LeadAgentPick[];
+  draftsQueued: number;
 }
 
 /**
@@ -792,7 +883,15 @@ export interface ConsentRecord {
   source: string;
   /** The exact consent wording the borrower saw, when there was one (encrypted at rest). */
   textShown?: string;
+  /** A short fingerprint of that wording, so every lead who agreed to the same version can be found. */
+  textVersion?: string;
+  /** The page, embed or funnel the consent was given on, as the capture point reported it. */
+  capturedOn?: string;
+  /** The ZIP code the borrower gave with it. */
+  zip?: string;
   at: string;
+  /** Ledger ordering for a direct choice after a clock-skewed entry. The event time stays in at. */
+  precedenceAt?: string;
 }
 
 /**
@@ -1023,11 +1122,15 @@ export interface MloDripEnrollmentRecord {
   statusAt?: string;
   /** Set while one run is sending a step, so a second run cannot send it too. */
   sending?: { step: MloDripStepId; at: string };
+  /** "form": they asked for emails on a website form and have no account yet. Absent: a free account. */
+  origin?: "form";
 }
 
 export interface MloDripState {
   /** First time the series ran switched on. Accounts created before it are never enrolled. */
   enabledAt?: string;
+  /** First time form follow-up ran switched on. Form submissions before it are never enrolled. */
+  formEnabledAt?: string;
   enrollments: MloDripEnrollmentRecord[];
 }
 
@@ -1053,6 +1156,7 @@ export interface DbShape {
   starterKits: StarterKitRecord[];
   officerProspects: OfficerProspectRecord[];
   cerebroActions: CerebroQueuedActionRecord[];
+  leadAgentRuns: LeadAgentRunRecord[];
   siteOverrides: SiteOverrideRecord[];
   siteOptimizer: SiteOptimizerState;
   mloDrip: MloDripState;

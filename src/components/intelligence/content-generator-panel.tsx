@@ -9,22 +9,67 @@ import type { GmbGoal } from "@/lib/agents/gmbAgent";
 import { Card, ErrorNote, GenerateButton } from "./dashboard-shell";
 
 const CHANNELS: PlatformChannel[] = ["facebook", "instagram", "linkedin", "email", "sms", "ad"];
+const CHANNEL_LABEL: Record<PlatformChannel, string> = {
+  facebook: "Facebook",
+  instagram: "Instagram",
+  linkedin: "LinkedIn",
+  email: "Email",
+  sms: "Text message",
+  ad: "Ad",
+};
 const GMB_GOALS: GmbGoal[] = ["update", "promotion", "announcement"];
 
+/** "callToAction" -> "Call to action" */
+function labelFor(key: string): string {
+  const words = key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The draft as plain lines, for reading on screen and for the Copy button. Ids are left out. */
+function draftLines(value: unknown, label?: string): string[] {
+  if (value === null || value === undefined || value === "") return [];
+  if (Array.isArray(value)) {
+    if (value.every((item) => typeof item === "string" || typeof item === "number")) {
+      return value.length ? [`${label ? `${label}: ` : ""}${value.join(", ")}`] : [];
+    }
+    return value.flatMap((item, index) => [`${label ?? "Item"} ${index + 1}`, ...draftLines(item), ""]);
+  }
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .filter(([key]) => key !== "id")
+      .flatMap(([key, inner]) => draftLines(inner, labelFor(key)));
+  }
+  return [`${label ? `${label}: ` : ""}${String(value)}`];
+}
+
 function ResultBlock({ data }: { data: unknown }) {
+  const [copied, setCopied] = useState(false);
   if (!data) return null;
+  const text = draftLines(data).join("\n").trim();
   return (
-    <pre className="mt-4 overflow-x-auto rounded-2xl bg-slate-950 p-4 text-xs leading-6 text-cyan-100">
-      {JSON.stringify(data, null, 2)}
-    </pre>
+    <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+      <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-900">{text}</p>
+      <button
+        type="button"
+        onClick={() => {
+          void navigator.clipboard?.writeText(text).then(() => setCopied(true));
+        }}
+        className="mt-3 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:border-violet-400"
+      >
+        {copied ? "Copied" : "Copy draft"}
+      </button>
+      <p className="mt-3 text-xs text-slate-600">
+        This is a starting draft. Add your name, NMLS ID and required disclosures before you post or send it.
+      </p>
+    </div>
   );
 }
 
 function MarketingGenerator() {
   const marketing = useMarketing();
   const [brandVoice, setBrandVoice] = useState("confident and friendly");
-  const [goal, setGoal] = useState("claim your exclusive ZIP code territory");
-  const [audience, setAudience] = useState("mortgage loan officers");
+  const [goal, setGoal] = useState("book a call to talk through your home loan options");
+  const [audience, setAudience] = useState("home buyers in my area");
   const [channel, setChannel] = useState<PlatformChannel>("facebook");
   const [topic, setTopic] = useState("");
 
@@ -45,7 +90,7 @@ function MarketingGenerator() {
         <select value={channel} onChange={(e) => setChannel(e.target.value as PlatformChannel)}
           className="rounded-full border border-slate-300 px-4 py-2 text-sm focus:border-violet-500 focus:outline-none">
           {CHANNELS.map((c) => (
-            <option key={c} value={c}>{c}</option>
+            <option key={c} value={c}>{CHANNEL_LABEL[c]}</option>
           ))}
         </select>
       </div>
@@ -98,17 +143,17 @@ function GmbGenerator() {
         <select value={goal} onChange={(e) => setGoal(e.target.value as GmbGoal)}
           className="rounded-full border border-slate-300 px-4 py-2 text-sm focus:border-violet-500 focus:outline-none">
           {GMB_GOALS.map((g) => (
-            <option key={g} value={g}>{g}</option>
+            <option key={g} value={g}>{labelFor(g)}</option>
           ))}
         </select>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-3">
         <GenerateButton onClick={() => gmb.post.generate(profile, goal)} loading={gmb.post.loading}>
-          Generate post
+          Write a post
         </GenerateButton>
         <GenerateButton onClick={() => gmb.description.generate(profile)} loading={gmb.description.loading}>
-          Optimize description
+          Write my description
         </GenerateButton>
       </div>
 
@@ -120,14 +165,14 @@ function GmbGenerator() {
 
 function WebsiteBuilderGenerator() {
   const builder = useWebsiteBuilder();
-  const [goal, setGoal] = useState("claim your ZIP code territory");
-  const [audience, setAudience] = useState("loan officers");
-  const [sections, setSections] = useState("hero, features, testimonials, faq");
-  const [offer, setOffer] = useState("50% off your first month");
+  const [goal, setGoal] = useState("book a call to talk through your home loan options");
+  const [audience, setAudience] = useState("home buyers in my area");
+  const [sections, setSections] = useState("hero, loan options, how it works, faq");
+  const [offer, setOffer] = useState("a free 15-minute call");
 
   return (
     <div className="mt-8 border-t border-slate-100 pt-8">
-      <h3 className="text-lg font-semibold">Website / landing page builder</h3>
+      <h3 className="text-lg font-semibold">Website page outline</h3>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <input value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Goal"
           className="rounded-full border border-slate-300 px-4 py-2 text-sm focus:border-violet-500 focus:outline-none" />
@@ -146,10 +191,10 @@ function WebsiteBuilderGenerator() {
           }
           loading={builder.pageSpec.loading}
         >
-          Generate page spec
+          Page outline
         </GenerateButton>
         <GenerateButton onClick={() => builder.landingPage.generate(goal, offer)} loading={builder.landingPage.loading}>
-          Generate landing page
+          Landing page draft
         </GenerateButton>
       </div>
 

@@ -34,4 +34,11 @@ describe("Cerebro answer books", () => {
     assert.equal(parsed.topics[0].id, "loan_types");
     assert.match(parsed.note, /loan officer/);
   });
+
+  it("returns a primary source for Closing Disclosure and wire-verification questions", () => {
+    const disclosure = lookUp(MORTGAGE_GUIDE, "Why did my cash to close change on the Closing Disclosure?").topics[0];
+    assert.equal(disclosure?.id, "closing_disclosure");
+    assert.match(disclosure?.sourceUrl ?? "", /consumerfinance\.gov/);
+    assert.equal(lookUp(MORTGAGE_GUIDE, "How do I verify wire instructions?").topics[0]?.id, "closing_wire");
+  });
 });

@@ -66,7 +66,7 @@ describe("weekly growth plan", () => {
       ),
     );
     for (const href of hrefs) {
-      assert.match(href, /^\/(portal\/nurture|dashboard\/territories|tools\/social-writer|tools\/gbp-optimizer|pricing)$/);
+      assert.match(href, /^\/(portal\/nurture|dashboard\/territories|tools\/social-writer|tools\/gbp-optimizer|dashboard\/google-profile|pricing)$/);
     }
   });
 });

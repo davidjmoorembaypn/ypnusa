@@ -1,5 +1,7 @@
 import { getAiProvider, type AiMessage } from "@/lib/ai/provider";
 import { utcDay } from "@/lib/free-tier";
+import { REPLY_RULES, replyViolations } from "@/lib/ai/reply-guard";
+import { errorCategory } from "@/lib/http";
 
 /**
  * "Try Cerebro live" on the homepage: a visitor plays a borrower for up to DEMO_MAX_TURNS
@@ -71,7 +73,22 @@ const FORBIDDEN: readonly RegExp[] = [
 const CONTACT_DETAIL = /@|\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/;
 
 export function violatesDemoGuardrails(text: string): boolean {
-  return FORBIDDEN.some((pattern) => pattern.test(text));
+  // The demo's own patterns, plus every rule the real borrower chat is held to (reply-guard.ts).
+  return FORBIDDEN.some((pattern) => pattern.test(text)) || replyViolations(text, REPLY_RULES).length > 0;
+}
+
+const EMAIL_ADDRESS = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const PHONE_NUMBER = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
+/** Social Security style (123-45-6789) and long account-style digit runs. */
+const FORMATTED_ID = /\b\d{3}-\d{2}-\d{4}\b|\b\d{9,}\b/g;
+
+/**
+ * Takes common personal details out of what a visitor typed before it goes to the AI provider.
+ * Visitors are told to use made-up details; this is for the ones who do not. It catches the
+ * usual shapes only and is not a guarantee.
+ */
+export function maskPersonalDetails(text: string): string {
+  return text.replace(EMAIL_ADDRESS, "[email removed]").replace(PHONE_NUMBER, "[phone removed]").replace(FORMATTED_ID, "[number removed]");
 }
 
 function cleanField(value: unknown): string | undefined {
@@ -172,11 +189,13 @@ export async function runBorrowerDemo(transcript: unknown): Promise<DemoResult> 
   if (!provider) return { ok: false, reason: "unavailable" };
   if (!takeDailySlot()) return { ok: false, reason: "daily_cap" };
   try {
-    const result = await provider.generate({ system: DEMO_SYSTEM_PROMPT, messages, maxTokens: DEMO_MAX_OUTPUT_TOKENS, timeoutMs: DEMO_TIMEOUT_MS, toolChoice: "none" });
+    const masked = messages.map((message) => ({ ...message, content: maskPersonalDetails(message.content) }));
+    const result = await provider.generate({ system: DEMO_SYSTEM_PROMPT, messages: masked, maxTokens: DEMO_MAX_OUTPUT_TOKENS, timeoutMs: DEMO_TIMEOUT_MS, toolChoice: "none" });
     const { reply, handoff, followUp } = parseDemoAnswer(result.text);
     return { ok: true, reply, handoff, ...(followUp ? { followUp } : {}), turnsLeft: DEMO_MAX_TURNS - borrowerTurns };
   } catch (error) {
-    console.error("[borrower-demo] Model call failed.", error);
+    // The kind of failure only: a provider's error can quote the visitor's words back.
+    console.error(`[borrower-demo] Model call failed (${errorCategory(error)}).`);
     return { ok: false, reason: "unavailable" };
   }
 }

@@ -1,12 +1,12 @@
-import { AUTHOR_ALTERNATE_NAMES, AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE, CA_DRE_ID, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AUTHOR_ALTERNATE_NAMES, AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE, NMLS_CONSUMER_ACCESS_URL, NMLS_ID, FOUNDER_OTHER_PROFILES } from "@/lib/author";
 import { BUSINESS_ADDRESS, BUSINESS_LEGAL_NAME, BUSINESS_NAME, BUSINESS_TELEPHONE } from "@/lib/business-profile";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { FOUNDER_ID, ORGANIZATION_ID } from "@/lib/seo";
 
 /**
- * Person JSON-LD for the founder with his professional licenses as
- * EducationalOccupationalCredential entries, so search and AI answer engines can
- * tie the site's claims to verifiable NMLS and California DRE records.
+ * Person JSON-LD for the founder with his professional license as
+ * an EducationalOccupationalCredential entry, so search and AI answer engines can
+ * tie the site's claims to verifiable NMLS records.
  */
 export function founderCredentialJsonLd() {
   return {
@@ -24,13 +24,6 @@ export function founderCredentialJsonLd() {
         identifier: NMLS_ID,
         url: NMLS_CONSUMER_ACCESS_URL,
         recognizedBy: { "@type": "Organization", name: "Nationwide Multistate Licensing System (NMLS)" },
-      },
-      {
-        "@type": "EducationalOccupationalCredential",
-        name: `California DRE License #${CA_DRE_ID}`,
-        credentialCategory: "license",
-        identifier: CA_DRE_ID,
-        recognizedBy: { "@type": "GovernmentOrganization", name: "California Department of Real Estate" },
       },
     ],
   };
@@ -50,13 +43,13 @@ export function founderPersonJsonLd() {
     jobTitle: "CEO & Founder, YPN USA",
     worksFor: [{ "@id": ORGANIZATION_ID }, { "@type": "Organization", name: "ToInvested.com" }],
     description:
-      "Loan officer for 25+ years with 2,000+ loans closed, formerly with Wells Fargo and JPMorgan Chase. Fresno State MBA. CA DRE #01852847, NMLS #787257.",
+      "Loan officer for 25+ years with 2,000+ loans closed, formerly with Wells Fargo and JPMorgan Chase. Fresno State MBA. NMLS #787257.",
     alumniOf: { "@type": "CollegeOrUniversity", name: "California State University, Fresno" },
     hasCredential: [
       { "@type": "EducationalOccupationalCredential", name: "Master of Business Administration", credentialCategory: "degree" },
       ...base.hasCredential,
     ],
-    sameAs: [NMLS_CONSUMER_ACCESS_URL, AUTHOR_PROFILES.orcid, AUTHOR_PROFILES.linkedin, AUTHOR_PROFILES.facebook],
+    sameAs: [NMLS_CONSUMER_ACCESS_URL, AUTHOR_PROFILES.orcid, AUTHOR_PROFILES.linkedin, AUTHOR_PROFILES.facebook, ...FOUNDER_OTHER_PROFILES],
   };
 }
 

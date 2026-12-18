@@ -1,6 +1,6 @@
 import { BUSINESS_EMAIL, BUSINESS_PHONE_DISPLAY } from "@/lib/author";
 import { isStopKeyword, latestConsent, recordConsent, recordOptOutAllChannels } from "@/lib/consent";
-import { cancelPendingFollowUps, readDb } from "@/lib/db";
+import { cancelPendingFollowUps, flushDbDurably, readDb } from "@/lib/db";
 import { claimKey, isKeyClaimed } from "@/lib/idempotency";
 import { applyLoanOfficerSmsKeyword } from "@/lib/sms-opt-in-store";
 
@@ -82,6 +82,9 @@ export function handleInboundSms(input: { from: string; body: string; messageSid
       if (!optedOutEverywhere(leadId)) recordOptOutAllChannels(leadId, "sms_stop");
       cancelPendingFollowUps(leadId);
     }
+    // A failed disk write can leave the opt-out visible only in memory. Return a retryable
+    // error in that case, before treating this message ID as already handled.
+    flushDbDurably();
     if (input.messageSid) claimKey(IDEMPOTENCY_SCOPE, input.messageSid);
     return { action: "opted_out", leads: leadIds.length };
   }

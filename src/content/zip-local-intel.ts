@@ -1,4 +1,4 @@
-import { CALHFA_PROGRAMS, LOAN_LIMITS, PROPERTY_TAX_CONTEXT, flagshipZip, type CentralValleyCounty } from "@/content/zip-flagship";
+import { CALHFA_PROGRAMS, PROPERTY_TAX_CONTEXT, flagshipZip, loanLimits, type CentralValleyCounty, type LoanLimits } from "@/content/zip-flagship";
 import { zipPlace } from "@/lib/geo/zip-geo";
 import { estimateZipDemand, type ZipDemand } from "@/lib/zip-demand";
 
@@ -18,6 +18,8 @@ export interface ZipLocalIntel {
   /** Set only for ZIP codes in the four checked counties. */
   county: CentralValleyCounty | null;
   demand: ZipDemand;
+  /** Loan limits in force when the page was built (see loanLimits). Only shown with a county. */
+  limits: LoanLimits;
   faqs: Array<{ q: string; a: string }>;
 }
 
@@ -34,7 +36,8 @@ function activityFaq(zip: string, city: string, demand: ZipDemand): { q: string;
   };
 }
 
-export function buildZipLocalIntel(zip: string): ZipLocalIntel | null {
+export function buildZipLocalIntel(zip: string, now: Date = new Date()): ZipLocalIntel | null {
+  const LOAN_LIMITS = loanLimits(now);
   const place = zipPlace(zip);
   const demand = estimateZipDemand(zip);
   if (!place || !demand) return null;
@@ -77,7 +80,7 @@ export function buildZipLocalIntel(zip: string): ZipLocalIntel | null {
   }
   faqs.push(activityFaq(zip, city, demand));
 
-  return { zip, city, state, county, demand, faqs };
+  return { zip, city, state, county, demand, limits: LOAN_LIMITS, faqs };
 }
 
-export { CALHFA_PROGRAMS, LOAN_LIMITS, PROPERTY_TAX_CONTEXT };
+export { CALHFA_PROGRAMS, PROPERTY_TAX_CONTEXT };

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AUTHOR_NAME, CA_DRE_ID, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AUTHOR_NAME, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
 import { jsonLdScript } from "@/lib/seo";
 import { founderPersonJsonLd } from "@/lib/seo/founder-credentials";
 
@@ -36,7 +36,7 @@ export function PostAuthorBox() {
             <a href={NMLS_CONSUMER_ACCESS_URL} target="_blank" rel="noopener noreferrer" className="underline">
               verify
             </a>
-            ) · CA DRE #{CA_DRE_ID}
+            )
           </p>
         </div>
       </div>

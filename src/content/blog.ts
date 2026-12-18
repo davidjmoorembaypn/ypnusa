@@ -3,6 +3,8 @@ export interface BlogPost {
   title: string;
   description: string;
   date: string; // ISO
+  /** ISO date of the last substantial edit, when later than `date` (dateModified in the post's JSON-LD). */
+  updated?: string;
   author: string;
   readingMinutes: number;
   html: string;
@@ -36,7 +38,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
     description:
       "Build a structured, repeatable co-marketing system with 4-6 high-producing real estate agents — the playbook top-producing loan officers use instead of chasing 30 casual referral sources.",
     date: "2026-06-01",
-    author: "David J. Moore, MBA",
+    author: "David Jonathan Moore, MBA",
     readingMinutes: 9,
     html: `<p>If you're waiting for realtors to send you business out of the goodwill of their hearts, you're going to wait a long time.</p>
 
@@ -193,7 +195,7 @@ A: Mortgage leads (buyer leads) go to you. Seller/listing leads go to the realto
 <p><strong>Q: What if the realtor partner sends me unqualified leads?</strong><br>
 A: This is where a strong pre-qualification step pays off — an AI intake assistant that screens leads before they reach you also trains realtors, over time, to understand your target borrower profile.</p>
 
-<p><em>David Moore is a licensed California mortgage professional (DRE #01852847) and the founder of YPN USA, an AI-powered mortgage growth platform for loan officers.</em></p>`,
+<p><em>David Moore is a licensed mortgage loan officer (NMLS #787257) and the founder of YPN USA, an AI-powered mortgage growth platform for loan officers.</em></p>`,
   },
   {
     slug: "how-to-get-realtor-referrals",
@@ -201,7 +203,7 @@ A: This is where a strong pre-qualification step pays off — an AI intake assis
     description:
       "Struggling to build realtor relationships that actually send you deals? This 7-step system shows loan officers how to get realtor referrals consistently in 2026 — without cold calling or awkward drop-ins.",
     date: "2026-06-05",
-    author: "David J. Moore, MBA",
+    author: "David Jonathan Moore, MBA",
     readingMinutes: 10,
     html: `<p>If you ask most loan officers how they get business, the honest answer is: "Mostly referrals from Realtors." And if you ask them how they get those Realtors to refer them, most will shrug and say something vague about "relationship building" or "just staying in touch."</p>
 

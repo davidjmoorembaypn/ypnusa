@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ZipMarketSnapshot, toZipMarketView, type ZipMarketView } from "@/components/zip-market-snapshot";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
+import { OPEN_ZIP_CHECKOUT_NOTE } from "@/lib/claim-copy";
 import { postJson } from "@/lib/client-api";
 import { freeSignupHref, checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
@@ -193,6 +194,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
       if (data.available) syncZipToPageUrl(data.zip);
       publishZipStatus({ zip: data.zip, available: data.available, city: data.city, state: data.state });
       track("zip_check", { zip: data.zip, available: data.available, source });
+      trackFunnel("zip_check_completed", { source, path: window.location.pathname, available: data.available });
       if (!data.available) void loadNeighbors(data.zip);
       void enrichWithIntelligence(data.zip, data.available, data.demand?.total ?? undefined);
     } catch {
@@ -495,7 +497,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             )}
             <p className="mt-2 text-[12px] text-slate-700">
               {check.available
-                ? "Pro plan, $99/mo, cancel anytime. Locking pays the first month and locks your ZIP code today; your borrower page builds from your profile right after. The 15-day trial lets you try the tools first, but someone who pays sooner can take the ZIP code."
+                ? OPEN_ZIP_CHECKOUT_NOTE
                 : "Join the waitlist below and we'll tell you if this ZIP code opens up."}
             </p>
             {activeNudges.length ? (

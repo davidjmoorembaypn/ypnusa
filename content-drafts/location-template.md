@@ -30,6 +30,6 @@
 - **H2: FAQ** (3-5 questions, mirrored as FAQPage JSON-LD)
 - **Related reading:** the county report, the nearest metro page, `/topics/local-seo-for-loan-officers`
 - **Footer disclosure:** YPN Inc. is a marketing technology company, not a lender; not a commitment to
-  lend; NMLS #787257; CA DRE #01852847; Equal Housing Opportunity.
+  lend; NMLS #787257; Equal Housing Opportunity.
 - **Schema:** WebPage + BreadcrumbList + FAQPage. No LocalBusiness: the only real business address is
   the Dinuba, CA headquarters.

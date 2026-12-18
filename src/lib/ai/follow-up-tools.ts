@@ -28,7 +28,7 @@ export const BORROWER_FOLLOW_UP_TOOL_NAMES = new Set(["subscribe_rate_alerts", "
 export const SUBSCRIBE_RATE_ALERTS_TOOL: AiToolDefinition = {
   name: "subscribe_rate_alerts",
   description:
-    "Sign a qualified borrower up to hear from their loan officer when mortgage rates move (useful for someone waiting to buy or refinance). Only after they clearly said yes to rate alerts and to the channel. Their loan officer approves every alert before it goes out. Never quote a rate.",
+    "Sign a qualified borrower up to hear from their loan officer when mortgage rates move (useful for someone waiting to buy or refinance). Only after they clearly said yes to rate alerts and to the channel. Cerebro sends each alert for their loan officer, after the same consent and compliance checks as every other message. Never quote a rate.",
   inputSchema: {
     type: "object",
     properties: {

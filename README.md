@@ -5,12 +5,13 @@ always-on AI agent that captures, qualifies, routes, and nurtures every borrower
 
 | Host | Role |
 | --- | --- |
-| [`ypnus.com`](https://ypnus.com) | WordPress marketing, LO signup, Cerebro, SEO content |
+| [`ypnus.com`](https://ypnus.com) | This app (WordPress retired Nov 2026) — marketing, LO signup, Cerebro, SEO content |
 | [`app.ypnus.com`](https://app.ypnus.com) | **This Next.js app** (territory checker, intake demo, analytics) |
 
 Built with **Next.js 16 (App Router, Turbopack)**, **React 19**, and **Tailwind CSS v4**.
 
-Hostinger restore files for the currently-broken app homepage live in [`hostinger/`](./hostinger/).
+Hostinger restore files for the standby deployment live in [`hostinger/`](./hostinger/); production
+runs on AWS (see [`aws/README.md`](./aws/README.md)).
 
 ## What's inside
 
@@ -67,7 +68,7 @@ All environment variables are optional — see `.env.example`.
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Product app URL for SEO/canonical/sitemap. Defaults to `https://app.ypnus.com`. |
-| `NEXT_PUBLIC_MARKETING_SITE_URL` | WordPress marketing host. Defaults to `https://ypnus.com`. |
+| `NEXT_PUBLIC_MARKETING_SITE_URL` | Marketing site host (`ypnus.com`, served by this same app since WordPress retirement). Defaults to `https://ypnus.com`. |
 | `YPNUS_WP_API_BASE` | Live territory/signup REST base. Defaults to `https://ypnus.com/wp-json/ypnus/v1`. |
 | `LOANPILOT_DATA_DIR` | Directory for the JSON data snapshot. Defaults to `./data`. Point at a writable path (e.g. `/tmp/ypnus`) on read-only hosts. |
 | `SESSION_SECRET` | Signs the `ypnus_session` cookie. Falls back to a secret persisted at `<data dir>/session-secret.key` when unset — fine for local dev, but set this explicitly in production. |
@@ -85,15 +86,14 @@ All environment variables are optional — see `.env.example`.
 
 ## Local SEO deployment
 
-The Next.js service is hosted at `app.ypnus.com`, while the requested local pages are intended for
-`ypnus.com`. Before indexing, configure WordPress/Hostinger to reverse-proxy these paths to this app:
+These local pages are served directly on `ypnus.com` by this app (WordPress is retired; no
+reverse proxy is needed):
 
 - `/mortgage-broker/*`
 - `/zip/*`
 - `/local-seo-sitemap.xml`
 
-Then add `https://ypnus.com/local-seo-sitemap.xml` to the marketing site's sitemap index or Google
-Search Console. Do not submit the app-hosted sitemap as a substitute for that marketing-host route.
+Before indexing, add `https://ypnus.com/local-seo-sitemap.xml` to Google Search Console.
 
 Location pages are intentionally registry-backed. Add a distinct profile with original copy,
 neighborhoods, municipal sources, and dated metric sources before a city or ZIP is generated. Reviews
@@ -113,10 +113,13 @@ Postgres, etc.); a starter schema is in `supabase-leads-schema.sql`.
 
 ## Deploy
 
-### Hostinger Cloud (recommended)
-Production shape: WordPress marketing on `ypnus.com`, this Next.js product app on
-`app.ypnus.com` as a Hostinger **Cloud Node.js web app**. Full checklist:
-[`hostinger/README.md`](./hostinger/README.md).
+### AWS (production)
+Production runs on AWS (Apache reverse-proxying a Next.js standalone build via systemd).
+Full details, including how to get a shell and deploy a new release: [`aws/README.md`](./aws/README.md).
+
+### Hostinger Cloud (standby)
+A standby copy runs as a Hostinger **Cloud Node.js web app**; it is kept current but does
+not serve production traffic. Full checklist: [`hostinger/README.md`](./hostinger/README.md).
 
 Deploys go through GitHub: merge to `main`, `.github/workflows/release-build.yml`
 publishes release `app-build-<sha7>`, then run `scripts/hostinger-install-release.sh`

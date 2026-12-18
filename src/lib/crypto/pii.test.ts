@@ -72,6 +72,7 @@ describe("data file sealing", () => {
   afterEach(() => withKey(undefined));
 
   const snapshot = {
+    sessions: [{ id: "session_1", consentCapture: { textShown: "Consent given by Jane Doe" } }],
     borrowerLeads: [{ id: "lead_1", assignedLoId: "lo_1", answers: { name: "Jane Doe", email: "jane@example.com" } }],
     propertyEvaluations: [{ id: "pe_1", zip: "93277", name: "Jane", email: "jane@example.com", currentMortgageBalanceUsd: 250000 }],
     analyticsEvents: [{ id: "evt_1", type: "page_view" }],
@@ -81,9 +82,10 @@ describe("data file sealing", () => {
     const sealed = sealSnapshot(snapshot);
     const text = JSON.stringify(sealed);
     assert.ok(!text.includes("jane@example.com"));
+    assert.ok(!text.includes("Consent given by Jane Doe"));
     assert.ok(!text.includes("250000"));
     assert.ok(text.includes("lead_1") && text.includes("lo_1") && text.includes("93277") && text.includes("page_view"));
-    assert.deepEqual(inspectSnapshot(sealed), { encrypted: 4, plain: 0, undecryptable: 0 });
+    assert.deepEqual(inspectSnapshot(sealed), { encrypted: 5, plain: 0, undecryptable: 0 });
   });
 
   it("does not mutate the in-memory store", () => {

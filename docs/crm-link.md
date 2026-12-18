@@ -40,4 +40,7 @@ The officer's "Send a test lead" button sends `"event": "test"` with made-up det
 - `leadId` is YPN's id (`lead.id` or `lead.crmLeadId` from the outbound event). Send it with `externalId` once to link your CRM's id; after that `externalId` alone works.
 - It never creates a lead, and only reaches leads routed to that officer.
 - The same `eventId` (or, without one, the same body) is applied once. An update with an older `updatedAt` than the last one is ignored.
+- A `status` is free text and is mapped to a loan stage (for example "Funded" or "Closed Won" to Closed). When it moves the loan to a new stage, the site does what the same move in the dashboard does:
+  - **Closed** drafts a review request in the officer's approval inbox, if they have a review link saved. It is never sent on its own. `applied` then includes `review_request_drafted`.
+  - **Emails to the borrower** (the closing checklist when the loan goes into contract, and the status note at Processing, Underwriting and Clear to close) are queued only when the server setting `CRM_STATUS_BORROWER_EMAILS_ENABLED=true` is set. It is off by default. The usual checks still apply: the officer's in-contract emails are on, the borrower agreed to be contacted, and each email is queued once per lead. `applied` then includes `borrower_emails_queued`.
 - Replies: `200 {"ok":true,"leadId":...,"applied":[...]}`, `401` wrong token, `404` no matching lead, `409` externalId already linked to another lead.

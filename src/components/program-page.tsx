@@ -169,6 +169,22 @@ export function ProgramPage({
         </nav>
       ) : null}
 
+      {content.sources && content.sources.length > 0 ? (
+        <section aria-label="Official sources" className="mt-10">
+          <h2 className="text-lg font-semibold text-white">Official sources</h2>
+          <p className="mt-1 text-sm text-white/70">Check the program rules on the government pages themselves:</p>
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {content.sources.map((source) => (
+              <li key={source.href}>
+                <a href={source.href} target="_blank" rel="noopener noreferrer" className="text-violet-300 underline hover:text-violet-200">
+                  {source.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <AuthorReviewerCard path={path} pageName={content.label} pageId={`${marketingUrl(path)}#webpage`} tone="dark" className="mt-10" />
 
       <SiloNav silo="mortgage" currentPath={path} className="mt-10" />

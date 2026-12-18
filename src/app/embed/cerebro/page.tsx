@@ -1,5 +1,6 @@
 import { AssistantChat } from "@/components/assistant/assistant-chat";
 import { EmbedAttribution } from "@/components/embed/embed-attribution";
+import { LOAN_OFFICER_CHALLENGE_QUESTION, LOAN_OFFICER_CHALLENGE_STARTERS } from "@/lib/site-assistant";
 
 export default function EmbedCerebroPage() {
   return (
@@ -12,6 +13,8 @@ export default function EmbedCerebroPage() {
         title="Cerebro"
         placeholder="Type your ZIP code or biggest challenge…"
         funnelSource="cerebro_homepage_embed"
+        starterPrompts={LOAN_OFFICER_CHALLENGE_STARTERS}
+        starterHeading={LOAN_OFFICER_CHALLENGE_QUESTION}
       />
       <EmbedAttribution tone="dark" />
     </main>

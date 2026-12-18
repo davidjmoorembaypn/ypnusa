@@ -4,7 +4,7 @@ import { DashboardShell } from "@/components/intelligence/dashboard-shell";
 import { ContentGeneratorPanel } from "@/components/intelligence/content-generator-panel";
 
 export const metadata: Metadata = {
-  title: "Content Intelligence",
+  title: "Quick templates",
   robots: { index: false, follow: false },
 };
 
@@ -13,9 +13,9 @@ export default async function IntelligenceDashboardPage() {
 
   return (
     <DashboardShell
-      eyebrow="Platform brain"
-      title="Content generators"
-      description="Deterministic, template-based marketing copy, Google Business Profile content, and website page specs — no external API calls."
+      eyebrow="Advanced tools"
+      title="Quick templates"
+      description="Fill in a few words to get a starting draft for a post, an email, a Google Business Profile update or a page outline. For writing in your own voice, ask Cerebro on your dashboard."
     >
       <ContentGeneratorPanel />
     </DashboardShell>

@@ -299,8 +299,12 @@ export function normalizeWpHtml(html: string): string {
   out = out.replace(/\bapp\.ypnus\.com\b/gi, "ypnus.com");
 
   // Internal links.
-  out = out.replace(/(<a\b[^>]*?\bhref=)(["'])([^"']*)\2/gi, (_m, pre: string, q: string, href: string) => {
-    return `${pre}${q}${normalizeWpHref(href)}${q}`;
+  out = out.replace(/(<a\b[^>]*?\bhref=)(["'])([^"']*)\2([^>]*>)([\s\S]*?<\/a>)/gi, (_m, pre: string, q: string, href: string, attrs: string, inner: string) => {
+    const path = normalizeWpHref(href);
+    const label = inner.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+    const isZipCheck = /^(?:check (?:my |your )?zip\b|check (?:zip code |territory )?availability\b|check-zip\.html$)/i.test(label);
+    const destination = isZipCheck && (path === "/" || path === "/claim-territory") ? "/check-zip" : path;
+    return `${pre}${q}${destination}${q}${attrs}${inner}`;
   });
   // Forms too: WordPress ZIP code forms submitted to the retired check-zip.html page.
   out = out.replace(/(<form\b[^>]*?\baction=)(["'])([^"']*)\2/gi, (_m, pre: string, q: string, href: string) => {

@@ -48,7 +48,7 @@ export function MortgageCalculator() {
 
         <div>
           <label htmlFor="calc-rate" className="block text-sm font-semibold text-slate-700">
-            Interest rate (%)
+            Interest rate (example, %)
           </label>
           <input
             id="calc-rate"
@@ -113,6 +113,9 @@ export function MortgageCalculator() {
         >
           Estimate equity in a current home →
         </Link>
+        <p className="mt-4 text-xs leading-relaxed text-violet-100">
+          Example numbers, not a rate quote or loan offer. Principal and interest only: taxes, insurance and mortgage insurance are not included.
+        </p>
       </div>
     </div>
   );

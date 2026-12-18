@@ -152,7 +152,8 @@ export function CerebroLiveDemo() {
       }
       setTurns([...next, { role: "assistant", content: body.reply }]);
       setHandoff((current) => ({ ...current, ...body.handoff }));
-      if (body.followUp) setFollowUp(body.followUp);
+      // Always replace the draft: when this reply has none that passed the checks, clear the old one.
+      setFollowUp(body.followUp ?? "");
     } catch {
       fail("The live demo isn't answering right now. Try again in a moment.");
     } finally {
@@ -162,7 +163,7 @@ export function CerebroLiveDemo() {
 
   return (
     <div>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2" data-clarity-mask="true">
         <div className="flex flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <h3 className="text-sm font-semibold text-slate-900">Borrower chat</h3>
@@ -257,7 +258,7 @@ export function CerebroLiveDemo() {
           )}
           {finished ? null : (
             <p className="mt-2 text-xs text-slate-600">
-              {MAX_TURNS - asked} of {MAX_TURNS} messages left. Please don&rsquo;t share real contact details.
+              {MAX_TURNS - asked} of {MAX_TURNS} messages left. This is a demo: use made-up details only. Nothing you type is saved, and no real name, phone number, email or Social Security number belongs here.
             </p>
           )}
           <p role="alert" className="text-xs text-rose-700">
@@ -274,7 +275,7 @@ export function CerebroLiveDemo() {
             {HANDOFF_LABELS.map(([key, label]) => (
               <div key={key} className="contents">
                 <dt className="font-medium text-slate-600">{label}</dt>
-                <dd className={`break-words font-semibold ${handoff[key] ? "text-slate-900" : "text-slate-400"}`}>{handoff[key] ?? "Waiting…"}</dd>
+                <dd className={`break-words font-semibold ${handoff[key] ? "text-slate-900" : "text-slate-500"}`}>{handoff[key] ?? "Waiting…"}</dd>
               </div>
             ))}
             <div className="contents">
@@ -297,11 +298,11 @@ export function CerebroLiveDemo() {
           <p className="mt-1 text-[11px] text-slate-500">Readiness counts the details shared so far. It is not a credit decision.</p>
 
           <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">Drafted SMS follow-up</p>
-            <p className={`mt-2 text-sm leading-relaxed ${followUp ? "text-slate-900" : "text-slate-400"}`}>{followUp || "Waiting…"}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">SMS follow-up Cerebro writes</p>
+            <p className={`mt-2 text-sm leading-relaxed ${followUp ? "text-slate-900" : "text-slate-500"}`}>{followUp || "Waiting…"}</p>
             <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950">
               <span aria-hidden className="h-2 w-2 rounded-full bg-amber-600" />
-              Texts always wait for you: Cerebro drafts, you send.
+              Cerebro texts borrowers who opted in, so you can stay with your signings. Prefer to approve each one first? Switch that on anytime.
             </p>
           </div>
         </div>

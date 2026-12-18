@@ -316,6 +316,24 @@ describe("borrower messaging compliance", async () => {
   // ------------------------------------------------------------------ STOP
 
   describe("STOP replies", () => {
+    it("honors STOP over a restored future-dated grant and a subsequent START for texts", () => {
+      const officer = addOfficer();
+      const lead = addLead(officer.id, { phone: "+15595551049" });
+      const future = new Date(Date.now() + 86400_000).toISOString();
+      writeDb((db) => {
+        db.consents.push({ id: generateId("consent"), borrowerLeadId: lead.id, channel: "sms", granted: true, source: "intake_form", at: future });
+      });
+
+      handleInboundSms({ from: "+15595551049", body: "STOP", messageSid: "SM_legacy_future_stop" });
+      const stopped = latestConsent(readDb(), lead.id, "sms");
+      assert.equal(stopped?.granted, false);
+      assert.ok(stopped && stopped.at < future);
+
+      handleInboundSms({ from: "+15595551049", body: "START", messageSid: "SM_legacy_future_start" });
+      assert.equal(latestConsent(readDb(), lead.id, "sms")?.source, "sms_start");
+      assert.equal(latestConsent(readDb(), lead.id, "email")?.granted, false);
+    });
+
     it("STOP opts out every lead with that phone number, however it was typed, and cancels their queue", () => {
       const officer = addOfficer();
       const first = addLead(officer.id, { phone: "(559) 555-0147" });

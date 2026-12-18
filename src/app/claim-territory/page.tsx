@@ -8,7 +8,7 @@ import { TerritoryClaim } from "@/components/territory-claim";
 import { marketingMetadata } from "@/lib/seo";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
-import { AUTHOR_NAME, CA_DRE_ID, NMLS_ID } from "@/lib/author";
+import { AUTHOR_NAME, NMLS_ID } from "@/lib/author";
 
 /**
  * Migrated from ypnus.com's WordPress /claim-territory page (see
@@ -48,7 +48,7 @@ export default function ClaimTerritoryPage() {
           <div className="mt-6 max-w-xl rounded-2xl border border-white/15 bg-white/[0.06] p-4 text-sm text-white/85">
             <p>
               <strong className="text-white">{AUTHOR_NAME}</strong> &middot; 25+ years as a loan officer &middot; 2,000+
-              loans closed &middot; formerly Wells Fargo &amp; JPMorgan Chase &middot; NMLS #{NMLS_ID} &middot; CA DRE #{CA_DRE_ID}
+              loans closed &middot; formerly Wells Fargo &amp; JPMorgan Chase &middot; NMLS #{NMLS_ID}
             </p>
             <p className="mt-1">
               Territory is first-come, first-served. Once your ZIP code is claimed, no other YPN USA loan officer
@@ -83,7 +83,7 @@ export default function ClaimTerritoryPage() {
             </Link>
           </p>
           <p className="mt-10 max-w-2xl border-t border-white/15 pt-6 text-xs leading-6 text-white/75">
-            YPN Inc. &middot; David J. Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity &middot;{" "}
+            YPN Inc. &middot; David Jonathan Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity &middot;{" "}
             <a
               href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257"
               target="_blank"

@@ -5,7 +5,8 @@ import { isDemoOfficer } from "@/lib/crm";
 import { isLiveSubscription } from "@/lib/subscription-live";
 import { generateSocialPost, generateEmail } from "@/lib/agents/marketingAgent";
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
-import { GENERIC_MARKETING_DISCLOSURES } from "@/lib/compliance/guardrails";
+import { complianceOfficerOf } from "@/lib/ai/follow-up-tools";
+import { withMarketingDisclosures } from "@/lib/compliance/guardrails";
 import type { CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
 
 /**
@@ -24,7 +25,7 @@ import type { CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
  * run this ISO calendar week (Mon–Sun). Demo officers are skipped.
  *
  * Compliance: every draft is run through checkMarketingCompliance before it
- * is queued. A draft that fails is dropped silently for this run; the next
+ * is queued, and then gets the officer's own disclosure lines. A draft that fails is dropped silently for this run; the next
  * weekly run tries again.
  */
 
@@ -111,7 +112,7 @@ export async function runCerebroWeeklyMarketing(
             topic: "A short, warm email that asks if they are still thinking about buying or refinancing",
           });
           subject = result.subject;
-          body = `${result.body}\n\n${result.callToAction}\n\n${GENERIC_MARKETING_DISCLOSURES}`;
+          body = `${result.body}\n\n${result.callToAction}`;
         }
 
         // Compliance check — drop silently on fail (re-tried next week).
@@ -120,6 +121,11 @@ export async function runCerebroWeeklyMarketing(
           summary.draftsDropped += 1;
           continue;
         }
+
+        // Only now add the officer's own disclosure lines (name and NMLS ID, company NMLS ID,
+        // state lines, Equal Housing). They go on after the check, which is there to catch an
+        // NMLS number the copy made up, and would reject the company's real one.
+        body = withMarketingDisclosures(body, complianceOfficerOf(officer), draft.kind === "social" ? "social_caption" : "email").text;
 
         const action: CerebroQueuedActionRecord = {
           id: generateId("act"),

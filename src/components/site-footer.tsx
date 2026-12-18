@@ -35,11 +35,13 @@ const MARKETS: FooterLink[] = [
     href: getLocalSeoPath(profile),
     label: `${profile.city}, ${profile.stateCode}`,
   })),
+  { href: "/territories", label: "Territories by market" },
   { href: "/markets", label: "Markets we cover" },
 ];
 
 const COMPANY_LEGAL: FooterLink[] = [
   { href: "/about", label: "About David" },
+  { href: "/media", label: "Media and interviews" },
   { href: "/book", label: "The Book" },
   { href: "/blog", label: "Blog" },
   { href: "/privacy-policy", label: "Privacy" },
@@ -141,7 +143,7 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
             </p>
           </div>
           <p className="max-w-md text-xs leading-5 md:pt-10">
-            Founded by David J. Moore, MBA (Fresno State) — 25+ years as a loan officer, 2,000+
+            Founded by David Jonathan Moore, MBA (Fresno State) — 25+ years as a loan officer, 2,000+
             loans closed, formerly with Wells Fargo and JPMorgan Chase.{" "}
             {SOCIAL.map((item, i) => (
               <span key={item.href}>
@@ -187,7 +189,7 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
       <div className={`border-t ${c.rule}`}>
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs sm:px-6">
           <p>
-            David J. Moore, MBA · NMLS #787257 · California DRE #01852847 · Equal Housing Opportunity · Marketing
+            David Jonathan Moore, MBA · NMLS #787257 · Equal Housing Opportunity · Marketing
             technology only — not a commitment to lend. ·{" "}
             <a
               href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257"
@@ -216,6 +218,26 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
               Find us on Google
             </a>
           </p>
+          {/* Third-party listing badge. The picture comes from SaaSHub (allowed in next.config.ts
+              img-src) and loads only when the footer scrolls into view. */}
+          <a
+            href="https://www.saashub.com/ypnus?utm_source=badge&utm_campaign=badge&utm_content=ypnus&badge_variant=color&badge_kind=approved"
+            target="_blank"
+            rel="noopener"
+            className="mt-2 inline-block self-start"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- remote badge image served by SaaSHub */}
+            <img
+              src="https://cdn-b.saashub.com/img/badges/approved-color.png?v=1"
+              alt="YPN USA is listed and approved on SaaSHub"
+              loading="lazy"
+              decoding="async"
+              width={150}
+              height={50}
+              style={{ maxWidth: 150, height: "auto" }}
+            />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
           <p>© {new Date().getFullYear()} YPN Inc. / YPN USA. All rights reserved.</p>
         </div>
       </div>

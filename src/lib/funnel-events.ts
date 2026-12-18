@@ -11,6 +11,7 @@ import { websiteCheckPartnerCode } from "@/lib/website-check-campaign";
  */
 export const FUNNEL_EVENTS = [
   "landing_view",
+  "zip_check_completed",
   "site_preview_open",
   "signup_started",
   "signup_complete",
@@ -32,7 +33,7 @@ export function parseSignupEntry(value: string | null): SignupEntry | undefined 
 }
 
 /** Only these keys may leave the browser or server on a funnel event. */
-const ALLOWED_KEYS = new Set(["source", "method", "page_type", "path", "plan", "checkout", "step", "billing_reason", "partner"]);
+const ALLOWED_KEYS = new Set(["source", "method", "page_type", "path", "plan", "checkout", "step", "billing_reason", "partner", "available"]);
 const MAX_VALUE_LENGTH = 80;
 /** Looks like an email, or a phone/account-length digit run: never send. */
 const PERSONAL_DATA = /@|\d{7,}/;

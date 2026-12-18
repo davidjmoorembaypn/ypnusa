@@ -73,7 +73,7 @@ export function firstParagraphText(html: string, minLength = 80): string {
 
 /** A byline or date line ("Updated September 26, 2026 · By ..."), not a summary. */
 function isByline(text: string): boolean {
-  // "By" counts only before a capitalized name ("By David J. Moore, MBA"), so prose like
+  // "By" counts only before a capitalized name ("By David Jonathan Moore, MBA"), so prose like
   // "By comparing local options, borrowers..." can still summarize a page.
   return /^(updated|last updated|published|posted)\b/i.test(text) || /^by\s+[A-Z]/.test(text) || /^table of contents\b/i.test(text);
 }

@@ -2,13 +2,16 @@ import type { MetadataRoute } from "next";
 import { INDEXABLE_POSTS, TOPIC_CLUSTERS } from "@/lib/seo/clusters";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { MARKETING_SITE_URL } from "@/lib/site";
-import { MLO_MARKETS } from "@/content/mlo-markets";
-import { REPORT_COUNTIES } from "@/content/market-report";
+import { cityMarketFacts } from "@/content/california-city-markets";
+import { HOT_MARKET_DATA_FETCHED_ON, LOAN_OFFICER_MARKETS } from "@/content/hot-markets";
+import { REPORT_COUNTIES, countyReportPeriod } from "@/content/market-report";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
 import { indexableZips, zipCanonicalUrl } from "@/lib/zip-index";
 import { COMPARE_PAGES } from "@/content/compare-pages";
+import { TERRITORIES_REVIEWED_ON } from "@/components/territories/json-ld";
+import { territorySitemapPaths } from "@/lib/territories";
 import { REPORT_PATH, REPORT_PUBLISHED } from "@/lib/demand-report";
 import {
   BANK_STATEMENT_PATH,
@@ -65,6 +68,9 @@ const SITEMAP_EXCLUDED_TOP_SLUGS = new Set([
 // reflects a real revision date instead of every sitemap regeneration.
 // Same rule for marketing pages: a lastmod that changes on every request is ignored by crawlers.
 const MARKETING_LAST_MODIFIED = new Date("2026-10-15T00:00:00.000Z");
+/** The Central Valley city pages under /loan-officers went live on this day. */
+const CA_CITY_PAGES_ADDED_ON = new Date("2026-12-16");
+const CA_TOWN_PAGES_ADDED_ON = new Date("2026-12-17");
 /** Pages added or rewritten for the Nov 2026 SEO plan (home, /cerebro, /teams, /roi, /loan-officers, pillars, /book). */
 const SEO_PLAN_LAST_MODIFIED = new Date("2026-11-08T00:00:00.000Z");
 const ACQUISITION_PAGES_LAST_MODIFIED = new Date("2026-12-04T00:00:00.000Z");
@@ -93,16 +99,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/features`, lastModified: ACQUISITION_PAGES_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/pricing`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/loan-officers`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
-    ...MLO_MARKETS.map((market) => ({
+    ...LOAN_OFFICER_MARKETS.map((market) => ({
       url: `${origin}/loan-officers/${market.slug}`,
-      lastModified: MARKETING_LAST_MODIFIED,
+      lastModified: market.hot ? new Date(HOT_MARKET_DATA_FETCHED_ON) : cityMarketFacts(market)?.town ? CA_TOWN_PAGES_ADDED_ON : cityMarketFacts(market) ? CA_CITY_PAGES_ADDED_ON : MARKETING_LAST_MODIFIED,
       changeFrequency: "monthly" as const,
       priority: 0.8,
+    })),
+    // /territories: hub, state, 10 city pages and their guides. A guide that fails the uniqueness
+    // check is served noindex and left out here (see indexableSpokePaths).
+    ...territorySitemapPaths().map((entry) => ({
+      url: `${origin}${entry.path}`,
+      lastModified: new Date(`${TERRITORIES_REVIEWED_ON}T00:00:00.000Z`),
+      changeFrequency: "weekly" as const,
+      priority: entry.kind === "city" ? 0.9 : 0.8,
     })),
     { url: `${origin}/research`, lastModified: MARKET_REPORT_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     ...REPORT_COUNTIES.map((county) => ({
       url: `${origin}/research/${county.slug}`,
-      lastModified: MARKET_REPORT_LAST_MODIFIED,
+      lastModified: new Date(countyReportPeriod(county).fetchedOn),
       changeFrequency: "monthly" as const,
       priority: 0.7,
     })),
@@ -116,6 +130,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     })),
     { url: `${origin}/about`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${origin}/media`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.5 },
     { url: `${origin}/book`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/book/ai-real-estate-advantage`, lastModified: new Date("2026-11-24"), priority: 0.7 },
     { url: `${origin}/book/ai-lead-follow-up`, lastModified: new Date("2026-11-24"), priority: 0.7 },
@@ -125,6 +140,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/blog`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "weekly", priority: 0.7 },
     { url: `${origin}/mortgage-loans`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/embed`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${origin}/tools/loan-officers`, lastModified: new Date("2026-12-10"), changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/tools/loan-officer-income-calculator`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/tools/equity`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}/tools/gbp-optimizer`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
@@ -182,7 +198,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     ...INDEXABLE_POSTS.map((post) => ({
       url: `${origin}/blog/${post.slug}`,
-      lastModified: new Date(post.date),
+      lastModified: new Date(post.updated ?? post.date),
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),

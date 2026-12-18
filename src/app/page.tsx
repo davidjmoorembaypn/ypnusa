@@ -19,7 +19,7 @@ import { FOUNDER_ID, faqJsonLd, jsonLdScript, liveHeadline, marketingMetadata, s
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { HOMEPAGE_HEADLINE } from "@/lib/homepage-copy";
-import { AUTHOR_NAME, CA_DRE_ID, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AUTHOR_NAME, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
 import { MONEY_BACK_TERMS } from "@/lib/pricing";
 import { MoneyBackGuarantee } from "@/components/money-back-guarantee";
 import { HomePricing } from "@/components/homepage/home-pricing";
@@ -336,9 +336,9 @@ export default function Home() {
                   </div>
                 ))}
                 <div className="contents">
-                  <dt className="text-slate-700">Licenses</dt>
+                  <dt className="text-slate-700">License</dt>
                   <dd className="font-semibold text-slate-900">
-                    NMLS #{NMLS_ID} &middot; California DRE #{CA_DRE_ID}
+                    NMLS #{NMLS_ID}
                   </dd>
                 </div>
               </dl>

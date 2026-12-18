@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { marketingUrl } from "@/lib/site";
 import type { AssistantMode, ChatCapturedFields } from "@/lib/types";
+import { CitationTrajectoryDrawer } from "@/components/cerebro/citation-trajectory-drawer";
+import { FeedbackAndQuotaBar } from "@/components/cerebro/feedback-and-quota-bar";
+import { HitlApprovalCard } from "@/components/cerebro/hitl-approval-card";
+import type { CerebroTurnMeta } from "@/components/cerebro/types";
 import { RichText } from "./rich-text";
 
 type BubbleRole = "user" | "assistant" | "system";
@@ -12,6 +16,8 @@ interface Bubble {
   id: string;
   role: BubbleRole;
   body: string;
+  /** Sources, trace, approval card and rating for a governed Cerebro turn (dashboard only). */
+  cerebro?: CerebroTurnMeta;
 }
 
 interface ChatApiSuccess {
@@ -26,6 +32,7 @@ interface ChatApiSuccess {
   borrowerLeadId?: string;
   crmLeadId?: string;
   providerConfigured: boolean;
+  cerebro?: CerebroTurnMeta;
   autopilot?: {
     summaryForMlo: string;
     autoAppliedCount: number;
@@ -39,7 +46,9 @@ interface ChatApiFailure {
   ok: false;
   error: string;
   code?: string;
+  cerebro?: CerebroTurnMeta;
 }
+
 
 type ChatApiResponse = ChatApiSuccess | ChatApiFailure;
 
@@ -91,6 +100,10 @@ export function AssistantChat(props: {
   placeholder?: string;
   /** One-tap first messages shown while the conversation is empty. */
   starterPrompts?: readonly string[];
+  /** Keep the message area short until the first message, so an empty chat doesn't fill a phone screen. */
+  compactWhenEmpty?: boolean;
+  /** A question shown above the starter prompts, when they answer one. */
+  starterHeading?: string;
   /** "light" is the public floating widget's white surface; the dashboard and embed stay dark. */
   tone?: "dark" | "light";
 }) {
@@ -117,6 +130,8 @@ export function AssistantChat(props: {
   const [autopilot, setAutopilot] = useState<ChatApiSuccess["autopilot"]>(undefined);
 
   const sessionIdRef = useRef<string | null>(null);
+  /** Counts "New chat" presses, so a saved conversation still loading is dropped instead of restored. */
+  const resetCountRef = useRef(0);
   const hasHydratedRef = useRef(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const inputId = `assistant-chat-input-${mode}`;
@@ -132,6 +147,7 @@ export function AssistantChat(props: {
       /** noop — private browsing / disabled storage just means no resume */
     }
     if (!stored) return;
+    const resetsAtStart = resetCountRef.current;
 
     // Show the earlier conversation after a reload. Failure just means a blank chat.
     const params = new URLSearchParams({ mode, sessionId: stored });
@@ -144,6 +160,8 @@ export function AssistantChat(props: {
         const restored: Bubble[] = body.messages
           .filter((message) => (message.role === "user" || message.role === "assistant") && message.content.trim())
           .map((message) => ({ id: makeId("hi"), role: message.role as BubbleRole, body: message.content.trim() }));
+        // "New chat" was pressed while this loaded: the earlier conversation must not come back.
+        if (resetCountRef.current !== resetsAtStart) return;
         // Only fill an empty chat, so a message sent while this loaded isn't overwritten.
         setMsgs((prev) => (prev.length === 0 ? restored : prev));
       })
@@ -172,10 +190,10 @@ export function AssistantChat(props: {
     [mode],
   );
 
-  function pushBubble(role: BubbleRole, body: string) {
+  function pushBubble(role: BubbleRole, body: string, cerebro?: CerebroTurnMeta) {
     const trimmed = body.trim();
     if (!trimmed) return;
-    setMsgs((prev) => [...prev, { id: makeId(role.slice(0, 2)), role, body: trimmed }]);
+    setMsgs((prev) => [...prev, { id: makeId(role.slice(0, 2)), role, body: trimmed, cerebro }]);
   }
 
   // Lets other widgets on the page (e.g. the Local Visibility Score) hand Cerebro a task.
@@ -224,6 +242,11 @@ export function AssistantChat(props: {
         setAuthRequired(true);
         return;
       }
+      // A refusal from Cerebro's governed checks (plan, limits, maintenance): show the server's own words, with no Retry.
+      if (body && !body.ok && (body.cerebro || body.code === "MAINTENANCE")) {
+        pushBubble("assistant", body.error, body.cerebro);
+        return;
+      }
       if (res.status === 429) {
         // A long Retry-After is a daily or hourly allowance, not a burst limit: say what the server said.
         const retryAfter = Number(res.headers.get("retry-after"));
@@ -244,7 +267,7 @@ export function AssistantChat(props: {
       }
 
       rememberSession(body.sessionId);
-      pushBubble("assistant", body.reply);
+      pushBubble("assistant", body.reply, mode === "mlo_dashboard" ? body.cerebro : undefined);
       setProviderConfigured(body.providerConfigured);
 
       if (mode === "lead_qualification") {
@@ -267,6 +290,29 @@ export function AssistantChat(props: {
     }
   }
 
+  /** Forgets the saved conversation on this device and starts an empty one (the transcript stays on the server). */
+  function startNewChat() {
+    if (busy) return;
+    resetCountRef.current += 1;
+    sessionIdRef.current = null;
+    try {
+      window.localStorage.removeItem(storageKeyFor(mode));
+    } catch {
+      /** noop */
+    }
+    setMsgs([]);
+    setDraft("");
+    setLastFailed(null);
+    setCapturedFields({});
+    setSummary(undefined);
+    setLeadScore(undefined);
+    setRecommendedAction(undefined);
+    setStatus(undefined);
+    setBorrowerLeadId(undefined);
+    setCrmLeadId(undefined);
+    setAutopilot(undefined);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const message = draft.trim();
@@ -286,6 +332,16 @@ export function AssistantChat(props: {
     <div className={light ? "bg-white p-4 text-slate-900" : "rounded-3xl border border-white/10 bg-slate-950 p-4 shadow-2xl shadow-black/20 sm:p-6"}>
       <div className="flex items-start justify-between gap-3">
         <h3 className={`text-lg font-semibold ${light ? "text-slate-900" : "text-white"}`}>{title}</h3>
+        {msgs.length > 0 ? (
+          <button
+            type="button"
+            onClick={startNewChat}
+            disabled={busy}
+            className={`ml-auto min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold underline underline-offset-4 disabled:opacity-50 ${light ? "text-slate-700 hover:text-slate-900" : "text-white/70 hover:text-white"}`}
+          >
+            New chat
+          </button>
+        ) : null}
         {status ? (
           <span className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${light ? "border-slate-300 bg-slate-50 text-slate-700" : "border-white/15 bg-white/5 text-white/60"}`}>
             {status}
@@ -303,7 +359,7 @@ export function AssistantChat(props: {
         <div className="flex min-w-0 flex-col gap-3">
           <div
             ref={scrollerRef}
-            className={`flex h-[55vh] max-h-[34rem] min-h-[14rem] flex-col gap-3 overflow-y-auto rounded-2xl border p-4 ${light ? "border-slate-200 bg-slate-50" : "border-white/10 bg-black/20"}`}
+            className={`flex ${props.compactWhenEmpty && msgs.length === 0 ? "h-24" : "h-[55vh] max-h-[34rem] min-h-[14rem]"} flex-col gap-3 overflow-y-auto rounded-2xl border p-4 ${light ? "border-slate-200 bg-slate-50" : "border-white/10 bg-black/20"}`}
           >
             {msgs.length === 0 ? (
               <p className={`m-auto max-w-xs text-center text-sm ${light ? "text-slate-700" : "text-white/60"}`}>
@@ -312,8 +368,8 @@ export function AssistantChat(props: {
             ) : null}
 
             {msgs.map((bubble) => (
+              <Fragment key={bubble.id}>
               <article
-                key={bubble.id}
                 className={`max-w-[85%] break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                   bubble.role === "assistant"
                     ? light
@@ -332,6 +388,14 @@ export function AssistantChat(props: {
                   bubble.body
                 )}
               </article>
+              {bubble.cerebro ? (
+                <>
+                  {bubble.cerebro.hitl ? <HitlApprovalCard action={bubble.cerebro.hitl} /> : null}
+                  <CitationTrajectoryDrawer citations={bubble.cerebro.citations} trace={bubble.cerebro.trace} />
+                  <FeedbackAndQuotaBar auditId={bubble.cerebro.auditId} quota={bubble.cerebro.quota} />
+                </>
+              ) : null}
+              </Fragment>
             ))}
 
             {busy ? (
@@ -366,7 +430,10 @@ export function AssistantChat(props: {
           ) : null}
 
           {starterPrompts.length > 0 && msgs.length === 0 && !authRequired ? (
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-label={props.starterHeading ?? "Suggested first messages"} className="flex flex-wrap gap-2">
+              {props.starterHeading ? (
+                <p className={`w-full text-sm font-semibold ${light ? "text-slate-900" : "text-white"}`}>{props.starterHeading}</p>
+              ) : null}
               {starterPrompts.map((prompt) => (
                 <button
                   key={prompt}

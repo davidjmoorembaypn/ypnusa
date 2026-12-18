@@ -96,7 +96,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
 
 /** Notifies the business inbox (BUSINESS_EMAIL) of a new lead/demo request. */
 export async function notifyOwnerOfLead(input: {
-  kind: "demo_request" | "demo_request_details" | "lo_alert";
+  kind: "demo_request" | "demo_request_details" | "lo_alert" | "equity_review";
   summaryHtml: string;
   replyTo?: string;
 }): Promise<SendEmailResult> {
@@ -105,7 +105,9 @@ export async function notifyOwnerOfLead(input: {
       ? "New demo request — YPN USA"
       : input.kind === "demo_request_details"
         ? "Demo request details added — YPN USA"
-        : "New borrower lead assigned";
+        : input.kind === "equity_review"
+          ? "New home equity review request — YPN USA"
+          : "New borrower lead assigned";
   return sendEmail({
     to: BUSINESS_EMAIL,
     subject,

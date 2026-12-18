@@ -14,7 +14,7 @@ type Props = { params: Promise<{ id: string }> };
 
 /** A private draft page: never indexed, reachable only by its unguessable link. */
 export const metadata: Metadata = {
-  title: "Your starter kit | YPN USA",
+  title: "Your starter kit",
   robots: { index: false, follow: false },
 };
 

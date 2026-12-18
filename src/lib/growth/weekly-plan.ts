@@ -111,8 +111,8 @@ export function buildWeeklyPlan(input: GrowthPlanInput): PlanAction[] {
     id: "refresh_gbp",
     title: "Refresh your Google Business Profile",
     why: "A current profile helps local borrowers find and trust you. Update it once a month.",
-    href: "/tools/gbp-optimizer",
-    cta: "Optimize profile",
+    href: "/dashboard/google-profile",
+    cta: "Open the profile kit",
     priority: 30,
   });
 

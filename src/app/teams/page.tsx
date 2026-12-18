@@ -180,6 +180,21 @@ export default function TeamsPage() {
                   </li>
                 ))}
               </ol>
+              <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
+                <h3 className="font-semibold text-slate-900">Something to share at your next training session</h3>
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                  Open the{" "}
+                  <Link href="/book/ai-lead-follow-up" className="font-semibold text-violet-700 underline underline-offset-4">
+                    free lead follow-up sample
+                  </Link>{" "}
+                  on screen and walk through its three parts: the first response to a new inquiry, when automation stops and a
+                  person takes over, and how to test and measure the routine. It comes from{" "}
+                  <Link href="/book/ai-real-estate-advantage" className="font-semibold text-violet-700 underline underline-offset-4">
+                    The AI Real Estate Advantage
+                  </Link>
+                  , second edition, by David Jonathan Moore, MBA.
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -238,7 +253,7 @@ export default function TeamsPage() {
           <div className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6">
             <h2 className="text-3xl font-semibold">Book a team walkthrough</h2>
             <p className="mt-4 text-white/85">
-              Talk with David J. Moore, MBA, a loan officer for 25+ years, about your markets, which ZIP codes are open and how
+              Talk with David Jonathan Moore, MBA, a loan officer for 25+ years, about your markets, which ZIP codes are open and how
               Cerebro would work for your loan officers.
             </p>
             <Link

@@ -264,6 +264,7 @@ describe("moving subscriptions and the ZIP code ledger from the data file to Pos
     paidLedgerClaimedZips(); // older than the refresh interval: serves the copy it has and reloads
     await new Promise((resolve) => setTimeout(resolve, 20));
     assert.deepEqual([...paidLedgerClaimedZips()], []);
+    assert.equal(persistence.status().ledgerRefreshFailures, 0, "a reload that works is not a failure");
     assert.deepEqual([...(await persistence.ledger.paidClaimedZips())], []);
 
     // The database goes away: once the copy is too old, the data file answers again.
@@ -271,6 +272,9 @@ describe("moving subscriptions and the ZIP code ledger from the data file to Pos
     now += 10 * 60_000;
     assert.deepEqual([...paidLedgerClaimedZips()], ["93618"]);
     assert.ok(persistence.status().ledgerFallbacks >= 1);
+    // The reload that check set off fails, and that is counted on its own.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.ok(persistence.status().ledgerRefreshFailures >= 1);
     assert.deepEqual([...(await persistence.ledger.paidClaimedZips())], ["93618"]);
   });
 

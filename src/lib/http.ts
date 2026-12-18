@@ -39,8 +39,51 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Reads a JSON body of at most `maxBytes` actual bytes (not characters, and not the
+ * Content-Length the client claims). A larger body is refused without being parsed.
+ */
+export async function parseJsonBodyLimited<T = unknown>(request: Request, maxBytes: number): Promise<ParseJsonResult<T>> {
+  const tooLarge: ParseJsonResult<T> = { ok: false, error: "Request body is too large.", code: "BODY_TOO_LARGE" };
+  const declared = Number(request.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > maxBytes) return tooLarge;
+  try {
+    const reader = request.body?.getReader();
+    if (!reader) return { ok: false, error: "Request body must be JSON.", code: "INVALID_JSON" };
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return tooLarge;
+      }
+      chunks.push(value);
+    }
+    return { ok: true, data: JSON.parse(Buffer.concat(chunks).toString("utf8")) as T };
+  } catch {
+    return { ok: false, error: "Request body must be JSON.", code: "INVALID_JSON" };
+  }
+}
+
+const SAFE_ERROR_CODE = /^[A-Za-z0-9_.-]{1,60}$/;
+
+/**
+ * What kind of error it was, with nothing a borrower or a payment provider put in it: the error
+ * class and, when it has one, a short machine code. Never the message, the payload or the stack,
+ * which can carry names, emails, phone numbers or payment ids into the server log.
+ */
+export function errorCategory(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error;
+  const name = SAFE_ERROR_CODE.test(error.name) ? error.name : "Error";
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && SAFE_ERROR_CODE.test(code) ? `${name}:${code}` : name;
+}
+
 export function logApiError(route: string, error: unknown): void {
-  console.error(`[api] ${route} failed`, error);
+  console.error(`[api] ${route} failed (${errorCategory(error)})`);
 }
 
 /** Constant-time string compare — avoids a timing side-channel on secret/token checks. */

@@ -10,14 +10,14 @@ import type { BlogPost } from "@/content/blog";
  * /check-zip and /pricing say today.
  */
 
-const BYLINE = "By David J. Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
+const BYLINE = "By David Jonathan Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
 const DATE = "2026-11-19";
-const AUTHOR = "David J. Moore, MBA";
+const AUTHOR = "David Jonathan Moore, MBA";
 
 /** Shown after the FAQ: the call to action and the author link. */
 function closing(cta: string): string {
   return `${cta}
-<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David J. Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years. NMLS #787257, CA DRE #01852847.</p>`;
+<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David Jonathan Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years. NMLS #787257.</p>`;
 }
 
 /** External source link: opens in a new tab, passes no ranking credit. */
@@ -253,7 +253,7 @@ export const NEW_LOAN_OFFICER_CLIENTS: BlogPost = {
 <p><strong>Do not pay for referrals.</strong> RESPA Section 8 prohibits fees or other things of value for referrals of settlement business. Read <a href="/blog/respa-compliant-realtor-co-marketing-ideas-for-loan-officers">RESPA-compliant co-marketing ideas</a> before you offer an agent anything beyond your own work.</p>
 
 <h2>Week 3: pick a niche you can explain in one sentence</h2>
-<p>A new loan officer cannot out-spend established ones, but can know one group of borrowers better. Pick one or two: first-time buyers, self-employed borrowers, veterans, buyers who need down payment help in your county. Learn the programs and the paperwork for that group, and say it plainly: "I help self-employed buyers in [town] get approved." See <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer marketing</a>, down payment assistance included, for a good starting point.</p>
+<p>A new loan officer cannot out-spend established ones, but can know one group of borrowers better. Pick one or two: first-time buyers, self-employed borrowers, veterans, buyers who need down payment help in your county. Then give that group its own page; there is a <a href="/blog/9-mortgage-landing-page-examples-that-convert-and-why-they-work#first-time-homebuyer-example">first-time homebuyer landing page example you can copy</a>. Learn the programs and the paperwork for that group, and say it plainly: "I help self-employed buyers in [town] get approved." See <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer marketing</a>, down payment assistance included, for a good starting point.</p>
 
 <h2>Week 4: give people somewhere to find you</h2>
 <ul>
@@ -415,16 +415,17 @@ const GOOGLE_SENDERS = "https://support.google.com/mail/answer/81126";
  */
 export const LANDING_PAGE_EXAMPLES: BlogPost = {
   slug: "9-mortgage-landing-page-examples-that-convert-and-why-they-work",
-  title: "Mortgage Landing Page Examples: 9 Page Types for Loan Officers",
-  metaTitle: "Mortgage Landing Page Examples for Loan Officers",
+  title: "Mortgage Landing Page Examples for Loan Officers, With a Template",
+  metaTitle: "Mortgage Landing Page Examples for Loan Officers + Template",
   description:
-    "Nine mortgage landing page types for loan officers, from local pre-approval to niche pages, with what goes on each and the advertising rules to check first.",
+    "Nine mortgage landing page examples for loan officers, plus a first-time homebuyer page to copy: headline, page copy, form labels, confirmation and follow-up.",
   date: DATE,
+  updated: "2026-12-14",
   author: AUTHOR,
   byline: BYLINE,
   readingMinutes: 8,
   cluster: "loan-officer-websites",
-  html: `<p><strong>Short answer:</strong> a mortgage landing page works best when it makes one promise, asks for one action, shows who you are and that you are licensed, and loads fast on a phone. Below are nine page types loan officers use, what belongs on each, and the advertising rules to check before any of them goes live. Which one performs best for you is something to test with your own traffic, not something any article can promise.</p>
+  html: `<p><strong>Short answer:</strong> a mortgage landing page works best when it makes one promise, asks for one action, shows who you are and that you are licensed, and loads fast on a phone. Below are nine page types loan officers use, what belongs on each, a <a href="#first-time-homebuyer-example">first-time homebuyer page written out in full that you can copy</a>, and the advertising rules to check before any of them goes live. Which one performs best for you is something to test with your own traffic, not something any article can promise.</p>
 
 <h2>The pattern behind all nine</h2>
 <ul>
@@ -442,7 +443,7 @@ export const LANDING_PAGE_EXAMPLES: BlogPost = {
 <p><strong>Promise:</strong> a rate quote without a long application. <strong>Watch out:</strong> this is the page most likely to trip advertising rules. If it states a rate, it triggers disclosure rules (see "Rules to check first"). Only promise "no credit impact" if that is true for how you pull credit, and say what the quote assumes.</p>
 
 <h2>3. The first-time buyer page</h2>
-<p><strong>Promise:</strong> a plain-English path from "can I afford this?" to keys. <strong>On the page:</strong> the programs you actually offer, a short checklist and one call to action. Pair it with <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer and down payment assistance marketing</a>.</p>
+<p><strong>Promise:</strong> a plain-English path from "can I afford this?" to keys. <strong>On the page:</strong> the programs you actually offer, a short checklist and one call to action. Pair it with <a href="/blog/first-time-homebuyer-marketing-for-loan-officers-2">first-time homebuyer and down payment assistance marketing</a>. This is the page written out in full below: <a href="#first-time-homebuyer-example">copy the first-time homebuyer example</a>.</p>
 
 <h2>4. The refinance or cash-out page</h2>
 <p><strong>Promise:</strong> a review of whether refinancing makes sense for one specific reason, such as shortening the term or using equity. <strong>Why it can work:</strong> it targets a life event instead of everyone. <strong>Watch out:</strong> do not imply a payment or savings figure you cannot back up for that visitor.</p>
@@ -505,6 +506,10 @@ ${src(CFPB_1024_14, "CFPB: 12 CFR 1024.14, prohibition against kickbacks and une
     {
       q: "Should every landing page name a city or ZIP code?",
       a: "A page that names the visitor's city or ZIP code signals relevance faster than a generic one, and it is how local searches are worded. A generic page can still work as a catch-all.",
+    },
+    {
+      q: "Is there a mortgage landing page template I can copy?",
+      a: "Yes. This page includes a first-time homebuyer landing page written out in full: headline, page copy, form labels, a confirmation message and three follow-up emails. Replace the bracketed parts with your own details and have your compliance team approve it before you publish.",
     },
     {
       q: "How fast should a mortgage landing page load?",
@@ -678,7 +683,7 @@ export const EMAIL_FOLLOW_UP_SEQUENCES: BlogPost = {
 
 <h2>What you need to run it</h2>
 <ul>
-<li><strong>A CRM or email tool that starts a sequence when a lead is added</strong>, and connects to your form or landing page. See <a href="/blog/crm-drip-workflows-for-mlo-follow-up">CRM drip workflows</a>.</li>
+<li><strong>A CRM or email tool that starts a sequence when a lead is added</strong>, and connects to your form or landing page. See <a href="/blog/crm-drip-workflows-for-mlo-follow-up">CRM drip workflows</a>, and this <a href="/blog/9-mortgage-landing-page-examples-that-convert-and-why-they-work#first-time-homebuyer-example">landing page example with its confirmation message and follow-up emails</a>.</li>
 <li><strong>Sender authentication.</strong> Google requires all senders to authenticate with SPF or DKIM, and bulk senders (about 5,000 messages a day or more to Gmail) to use SPF, DKIM and DMARC and one-click unsubscribe. A small sender is unlikely to hit that volume, but authentication helps your email reach the inbox anyway.</li>
 <li><strong>A footer compliance has approved</strong> with your name, NMLS ID, postal address and an unsubscribe link.</li>
 </ul>
@@ -727,6 +732,144 @@ ${src(FANNIE_HOMEREADY, "Fannie Mae: HomeReady mortgage")}
   ),
 };
 
+/**
+ * Replaces the imported post of the same slug, which had no cited data behind any of its
+ * platform or cadence claims. Adds sourced LinkedIn timing data, mortgage-pro platform usage
+ * figures, and the link-reach study, so the claims are checkable instead of generic advice.
+ */
+export const SOCIAL_MEDIA_WHAT_WORKS: BlogPost = {
+  slug: "social-media-marketing-for-loan-officers-what-actually-works-in-2026",
+  title: "Social Media Marketing for Loan Officers: What Actually Works in 2026",
+  description:
+    "What the data actually says about social media for loan officers: which platforms mortgage pros use, the best times to post on LinkedIn, and whether a link in your post hurts reach.",
+  date: DATE,
+  author: AUTHOR,
+  byline: BYLINE,
+  readingMinutes: 7,
+  cluster: "loan-officer-marketing",
+  html: `<p><strong>Short answer:</strong> Start with LinkedIn if you want to reach referral partners. A well-moderated Facebook group can help you answer local questions. Use your own results to decide where to spend more time. For LinkedIn, test the finance-specific posting window against a later slot, and track qualified conversations as well as impressions.</p>
+
+<h2>Which platforms are actually worth your time</h2>
+<p>Choose platforms by the audience you can reach and the content you can consistently make:</p>
+<ul>
+<li><strong>LinkedIn (personal profile).</strong> Share a practical financing question or an example worth passing along to an agent, CPA or financial planner.</li>
+<li><strong>Facebook groups.</strong> Look for active local groups and answer questions within the group rules. Check the policy on links and self-promotion before posting.</li>
+<li><strong>X, Instagram, TikTok and YouTube Shorts.</strong> Test these channels if you can make content suited to the format and already know who you want to reach.</li>
+</ul>
+
+<h2>Best times to post on LinkedIn</h2>
+<p>Sprout Social’s financial-services breakdown highlights Tuesday and Wednesday from 10 AM to 3 PM in your audience’s local time. Its breakdown also lists these weekday slots:</p>
+<table>
+<thead><tr><th>Day</th><th>Time (audience's local time)</th></tr></thead>
+<tbody>
+<tr><td>Monday</td><td>10 AM and 12–1 PM</td></tr>
+<tr><td>Tuesday</td><td>10 AM – 3 PM</td></tr>
+<tr><td>Wednesday</td><td>8 AM and 10 AM – 3 PM</td></tr>
+<tr><td>Thursday</td><td>8 AM – 2 PM</td></tr>
+<tr><td>Friday</td><td>11 AM</td></tr>
+</tbody>
+</table>
+<p>Sprout Social reported weaker weekend engagement. Buffer’s broader LinkedIn study found a general benchmark of 3 to 8 PM local time on weekdays. Start with the finance-specific window and compare it with a later slot using your own results.</p>
+
+<h2>Does a link in the post hurt your reach?</h2>
+<p>MagicPost analyzed 865,980 LinkedIn posts. It reported roughly 3% fewer impressions for posts with a URL in the body when text, an image, a carousel or a video carried the post. Moving a URL to the first comment showed no measurable reach advantage in the study.</p>
+<p>Posts that relied on an auto-generated link preview as the only visual saw roughly 35% fewer impressions in the study. If a link helps the reader, put it where they can find it and use an image when it helps explain your point.</p>
+
+<h2>What actually grows the audience</h2>
+<p>Reply to comments that invite a real conversation and follow up individually with relevant contacts. LinkedIn’s User Agreement prohibits automated methods for adding contacts or sending messages.</p>
+<p>For the posts themselves and how often to run them, see <a href="/blog/how-often-should-a-loan-officer-post-on-social-media">how often a loan officer should post on social media</a> and <a href="/blog/30-social-media-post-ideas-for-loan-officers-copy-use">30 social media post ideas</a>. Platform-specific playbooks: <a href="/blog/instagram-for-loan-officers-how-to-get-clients-not-just-likes">Instagram for loan officers</a> and <a href="/blog/facebook-marketing-for-loan-officers-the-2026-step-by-step-playbook">the Facebook marketing playbook</a>.</p>
+
+<h2>Sources</h2>
+<ul>
+${src("https://sproutsocial.com/insights/best-times-to-post-on-linkedin/", "Sprout Social: LinkedIn posting times for financial services")}
+${src("https://buffer.com/resources/best-time-to-post-on-linkedin/", "Buffer: Best Time to Post on LinkedIn in 2026 (4.8 million posts scheduled through Buffer)")}
+${src("https://magicpost.in/studies/linkedin-link-penalty", "MagicPost: LinkedIn link reach study (865,980 posts)")}
+${src("https://www.linkedin.com/legal/user-agreement", "LinkedIn User Agreement")}
+</ul>`,
+  faq: [
+    {
+      q: "What social media platform should a loan officer focus on first?",
+      a: "Start with LinkedIn if your goal is to reach referral partners such as agents and financial planners. Use relevant Facebook groups to participate in local conversations when the group rules allow it.",
+    },
+    {
+      q: "What is the best time to post on LinkedIn?",
+      a: "As a starting point, Sprout Social’s finance data points to Tuesday and Wednesday from 10 AM to 3 PM local time. Compare those times with a later slot suggested by Buffer’s broader LinkedIn data and track your results.",
+    },
+    {
+      q: "Does putting a link in a LinkedIn post hurt its reach?",
+      a: "MagicPost found about 3% fewer impressions when a URL appeared in the body alongside text or another format. Its study found a larger gap for posts that relied on the automatic link preview as the only visual.",
+    },
+    {
+      q: "Can I automate connection requests on LinkedIn to grow my audience faster?",
+      a: "LinkedIn’s User Agreement prohibits automated methods for adding contacts or sending messages. Reach out individually when you have a clear reason to connect.",
+    },
+  ],
+  closingHtml: closing(
+    `<p><strong>Want a local page to back up what you post?</strong> Each paid plan includes one available ZIP code exclusive within YPN USA, locked at the first payment. <a href="/check-zip">Check if your ZIP code is open</a> or <a href="/pricing">see plans</a>, starting free.</p>`,
+  ),
+};
+
+/**
+ * Replaces the imported post of the same slug, which gave a cadence recommendation with no
+ * source behind it. Adds the sourced cadence and timing data from SOCIAL_MEDIA_WHAT_WORKS in
+ * condensed form, kept distinct so the two posts don't compete for the same search intent.
+ */
+export const SOCIAL_MEDIA_POSTING_FREQUENCY: BlogPost = {
+  slug: "how-often-should-a-loan-officer-post-on-social-media",
+  title: "How Often Should a Loan Officer Post on Social Media?",
+  description:
+    "Start with two to five LinkedIn posts a week, use timing benchmarks for financial services, and build a weekly schedule you can measure.",
+  date: DATE,
+  author: AUTHOR,
+  byline: BYLINE,
+  readingMinutes: 5,
+  cluster: "loan-officer-marketing",
+  html: `<p><strong>Short answer:</strong> Start with two to five helpful LinkedIn posts a week if that fits your schedule. Buffer observed stronger per-post performance in weeks when accounts posted more often. Build a consistent schedule first, then compare what happens when you increase the cadence.</p>
+
+<h2>What the data says about cadence</h2>
+<p>In Buffer’s analysis of more than 2 million LinkedIn posts, accounts posting two to five times a week averaged 1,182 more impressions per post and a 0.23 percentage-point increase in engagement rate compared with once a week. The study reported larger gains for six to ten posts and for eleven or more. Use those figures as benchmarks and track the inquiries or referral conversations your own posts generate.</p>
+
+<h2>Best days and times</h2>
+<p>For financial services, Sprout Social highlighted Tuesday and Wednesday from 10 AM to 3 PM in your audience’s local time. Its finance breakdown also lists 8 AM on Wednesday, 8 AM to 2 PM on Thursday, and 11 AM on Friday. It reported weaker engagement on weekends.</p>
+<p>Buffer’s analysis across LinkedIn users found a general weekday window of 3 to 8 PM local time. If you can sustain two time slots, try one from each study and compare impressions, meaningful replies and referral conversations over several weeks.</p>
+
+<h2>A simple weekly framework</h2>
+<ul>
+<li><strong>Tuesday — Educational:</strong> teach one thing (credit, down payment, a loan type).</li>
+<li><strong>Wednesday — Trust/proof:</strong> a win, a review, or something behind the scenes.</li>
+<li><strong>Thursday or Friday — Engagement or offer:</strong> a question, a poll, or a soft call to action.</li>
+</ul>
+<p>Draft a week of posts in one sitting and make time to reply to comments. For topics, see the <a href="/blog/30-social-media-post-ideas-for-loan-officers-copy-use">30 post ideas for loan officers</a> and the <a href="/blog/social-media-marketing-for-loan-officers-what-actually-works-in-2026">platform and LinkedIn reach guide</a>.</p>
+
+<h2>Sources</h2>
+<ul>
+${src("https://buffer.com/resources/how-often-to-post-on-linkedin/", "Buffer: How Often to Post on LinkedIn (2+ million posts, 94,000+ accounts)")}
+${src("https://buffer.com/resources/best-time-to-post-on-linkedin/", "Buffer: Best Time to Post on LinkedIn in 2026 (4.8 million posts scheduled through Buffer)")}
+${src("https://sproutsocial.com/insights/best-times-to-post-on-linkedin/", "Sprout Social: LinkedIn posting times for financial services")}
+</ul>`,
+  faq: [
+    {
+      q: "How many times a week should a loan officer post on social media?",
+      a: "Two to five LinkedIn posts a week is a workable starting point for many officers. Choose a cadence you can sustain and measure the conversations it generates before increasing it.",
+    },
+    {
+      q: "What are the best days and times to post?",
+      a: "As a starting point, Sprout Social’s finance data points to Tuesday and Wednesday from 10 AM to 3 PM local time. Compare those times with a later slot suggested by Buffer’s broader LinkedIn data and track your results.",
+    },
+    {
+      q: "Is posting more often always better?",
+      a: "Buffer observed higher per-post engagement in higher-frequency weeks. Increase your cadence when you have useful topics and can maintain the quality of the posts and replies.",
+    },
+    {
+      q: "Does engaging with comments matter as much as the posting time?",
+      a: "Replies help turn a post into a conversation. Keep track of helpful replies and referrals alongside impressions when comparing posting times.",
+    },
+  ],
+  closingHtml: closing(
+    `<p><strong>Need a steady source of content ideas?</strong> Each paid plan includes one available ZIP code exclusive within YPN USA, locked at the first payment. <a href="/check-zip">Check if your ZIP code is open</a> or <a href="/pricing">see plans</a>, starting free.</p>`,
+  ),
+};
+
 export const REWRITTEN_POSTS: readonly BlogPost[] = [
   LOAN_OFFICER_MARKETING_STRATEGIES,
   RESPA_CO_MARKETING,
@@ -735,4 +878,6 @@ export const REWRITTEN_POSTS: readonly BlogPost[] = [
   LANDING_PAGE_EXAMPLES,
   MORTGAGE_REFERRALS_BEYOND_REALTORS,
   EMAIL_FOLLOW_UP_SEQUENCES,
+  SOCIAL_MEDIA_WHAT_WORKS,
+  SOCIAL_MEDIA_POSTING_FREQUENCY,
 ];

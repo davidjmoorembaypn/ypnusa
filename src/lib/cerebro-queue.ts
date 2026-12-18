@@ -1,5 +1,5 @@
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
-import { APPROVAL_ONLY_KINDS, AUTO_SEND_KINDS, isBeingSent } from "@/lib/cerebro-dispatch";
+import { APPROVAL_ONLY_KINDS, AUTO_SEND_KINDS, cerebroTextsIt, isBeingSent } from "@/lib/cerebro-dispatch";
 import { listCerebroActions, readDb, saveCerebroAction } from "@/lib/db";
 import type { CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
 
@@ -20,6 +20,8 @@ export const QUEUE_KIND_LABEL: Record<CerebroQueuedActionRecord["kind"], string>
   prequal_request: "Prequalification request",
   prequal_letter_draft: "Prequalification letter",
   review_request_draft: "Review request",
+  past_client_checkin_draft: "Past client check-in",
+  lead_pick_draft: "Cerebro's pick",
   social_post_draft: "Weekly social post",
   marketing_email_draft: "Weekly email to past prospects",
 };
@@ -47,6 +49,8 @@ export interface QueueItem {
   preferredWindow?: string;
   /** Why it is waiting, in plain words, when Cerebro sent it back. */
   needsYou?: string;
+  /** On one of Cerebro's lead picks: why this borrower was picked. A note, not a problem to fix. */
+  pickReason?: string;
   subject?: string;
   body: string;
   createdAt: string;
@@ -71,10 +75,11 @@ export interface QueueView {
   waitingToSend: number;
 }
 
-/** Cerebro emails these itself once approved; every other kind is handed to the officer to send. */
-export function cerebroSendsIt(action: Pick<CerebroQueuedActionRecord, "kind" | "channel"> & { borrowerLeadId?: string }): boolean {
+/** Cerebro sends these itself (emails always, texts when texting is set up); every other kind is handed to the officer. */
+export function cerebroSendsIt(action: Pick<CerebroQueuedActionRecord, "kind" | "channel"> & { borrowerLeadId?: string; createdAt?: string }): boolean {
   if (isMarketingDraft(action)) return false;
-  return action.channel === "email" && (AUTO_SEND_KINDS.has(action.kind) || APPROVAL_ONLY_KINDS.has(action.kind));
+  if (!(AUTO_SEND_KINDS.has(action.kind) || APPROVAL_ONLY_KINDS.has(action.kind))) return false;
+  return action.channel === "email" || cerebroTextsIt(action);
 }
 
 /**
@@ -112,6 +117,7 @@ export function queueViewFor(officer: LoanOfficerRecord, now = new Date()): Queu
         preferredWindow: action.preferredWindow,
         // On an item held because Cerebro cannot send it, the hold note is not something to fix.
         needsYou: action.status === "awaiting_approval" ? action.holdReason : undefined,
+        pickReason: action.pickReason,
         subject: action.subject,
         body: action.body,
         createdAt: action.createdAt,
@@ -158,6 +164,8 @@ export function decideQueuedAction(input: {
   editedSubject?: string;
   /** The `version` the officer was looking at. When given and out of date, nothing is decided. */
   seenVersion?: string;
+  /** Where the officer decided it. Recorded on the item. */
+  via?: "dashboard" | "cerebro_chat";
   now?: Date;
 }): QueueDecisionResult {
   const action = listCerebroActions(input.officer.id).find((item) => item.id === input.actionId);
@@ -183,9 +191,81 @@ export function decideQueuedAction(input: {
     body,
     ...(subject !== undefined ? { subject } : {}),
     ...(input.decision === "approve" ? { approvedAt: stamp } : {}),
+    decidedBy: input.officer.id,
+    decidedAt: stamp,
+    decidedVia: input.via ?? "dashboard",
+    // Keep Cerebro's wording the first time the officer changes it.
+    ...(body !== action.body && action.originalBody === undefined ? { originalBody: action.body } : {}),
+    ...(action.subject !== undefined && subject !== action.subject && action.originalSubject === undefined ? { originalSubject: action.subject } : {}),
     holdReason: undefined,
     sendingAt: undefined,
     updatedAt: stamp,
   });
   return { ok: true, decision: input.decision, cerebroSends, finalText: body };
+}
+
+const CSV_COLUMNS = [
+  "id",
+  "created",
+  "kind",
+  "channel",
+  "status",
+  "source",
+  "borrower_lead_id",
+  "decided_at",
+  "decided_by",
+  "decided_via",
+  "approved_at",
+  "sent_at",
+  "edited_by_officer",
+  "subject",
+  "message",
+  "original_subject",
+  "original_message",
+] as const;
+
+/** One CSV cell: quoted, and never starting with a character a spreadsheet would run as a formula. */
+function csvCell(value: string | undefined): string {
+  const text = value ?? "";
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+/**
+ * This officer's own Cerebro messages as a CSV file, oldest first: what was drafted, what went
+ * out, who approved it and when, and Cerebro's wording when the officer changed it. It is the
+ * record a branch manager or compliance reviewer asks for. It has no borrower contact details
+ * (a borrower is named by lead id), but a message's own wording can include a first name.
+ *
+ * It is not an archive: the store keeps the newest MAX_CEREBRO_ACTIONS items across all officers
+ * (src/lib/db.ts) and drops older ones, so the file covers recent activity only.
+ */
+export function messageLogCsv(officer: Pick<LoanOfficerRecord, "id">): string {
+  const rows = listCerebroActions(officer.id)
+    .slice()
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((item) =>
+      [
+        item.id,
+        item.createdAt,
+        QUEUE_KIND_LABEL[item.kind] ?? item.kind,
+        item.channel,
+        item.status,
+        item.source,
+        item.borrowerLeadId,
+        item.decidedAt,
+        item.decidedBy,
+        item.decidedVia,
+        item.approvedAt,
+        item.sentAt,
+        item.originalBody !== undefined || item.originalSubject !== undefined ? "yes" : "no",
+        item.subject,
+        item.body,
+        item.originalSubject,
+        item.originalBody,
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+  return [CSV_COLUMNS.join(","), ...rows].join("\r\n") + "\r\n";
 }

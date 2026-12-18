@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { isRecord, jsonError, logApiError, parseJsonBody } from "@/lib/http";
 import { connectCrm, crmConnectionView, disconnectCrm } from "@/lib/integrations/crm/link";
+import { requireFeatureOrError } from "@/lib/plan-features";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -26,6 +27,9 @@ export async function GET() {
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return jsonError("Sign in to connect your CRM.", 401, "UNAUTHENTICATED");
+  // Connecting a CRM is a paid-plan feature (viewing and disconnecting stay open to everyone).
+  const upgrade = requireFeatureOrError(session, "calendar_and_crm");
+  if (upgrade) return upgrade;
   const limited = rateLimit(`crm-connect:${session.sub}:${clientKey(request)}`, 10, 60 * 60_000);
   if (!limited.ok) return jsonError("Too many tries. Wait a few minutes.", 429, "RATE_LIMITED");
   try {

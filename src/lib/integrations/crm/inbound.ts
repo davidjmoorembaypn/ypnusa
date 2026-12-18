@@ -3,7 +3,9 @@ import { readDb, writeDb } from "@/lib/db";
 import { safeEqual } from "@/lib/http";
 import { emitStageChange } from "@/lib/events/app-events";
 import { claimKey, releaseKey, setKeyRef } from "@/lib/idempotency";
-import { loanStageOf } from "@/lib/loan-stage";
+import { inContractJobsFor, statusUpdateJobFor } from "@/lib/in-contract-emails";
+import { isInContractStage, loanStageOf } from "@/lib/loan-stage";
+import { reviewRequestFor } from "@/lib/review-requests";
 import { hashInboundToken } from "./link";
 
 /**
@@ -15,7 +17,18 @@ import { hashInboundToken } from "./link";
  * It never creates a lead, so a CRM can't make duplicates, and it can only touch leads
  * routed to the officer who owns the link. The same event (same eventId, or the same body
  * when there is none) is applied once. An update older than the last one applied is ignored.
+ *
+ * A status that moves the loan to a new stage does what the same move in the dashboard does:
+ *  - Closed drafts a review request for the officer to approve. It is never sent on its own.
+ *  - With CRM_STATUS_BORROWER_EMAILS_ENABLED=true, entering contract queues the closing emails
+ *    and Processing, Underwriting and Clear to close queue the borrower's status note. This is
+ *    off by default: an email to a borrower set off by another system is new automatic behaviour.
  */
+
+/** Whether a stage change from the CRM may queue emails to the borrower. Off unless set to "true". */
+export function crmStatusBorrowerEmailsOn(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.CRM_STATUS_BORROWER_EMAILS_ENABLED === "true";
+}
 
 const MAX_STATUS_LENGTH = 40;
 const MAX_NOTE_LENGTH = 500;
@@ -122,8 +135,32 @@ export function applyCrmUpdate(
         zip: db.borrowerLeads.find((lead) => lead.id === crm.borrowerLeadId)?.answers?.zip,
         via: "crm",
       };
+      const from = loanStageOf(crm.status);
+      const to = loanStageOf(status);
       crm.status = status;
       applied.push("status");
+      if (from !== to) {
+        crm.stageUpdatedAt = now.toISOString();
+        const lead = db.borrowerLeads.find((item) => item.id === crm.borrowerLeadId);
+        const officer = db.loanOfficers.find((item) => item.id === crm.assignedLoId);
+        if (lead && to === "closed") {
+          const draft = reviewRequestFor(lead, officer, db.cerebroActions, now);
+          if (draft) {
+            db.cerebroActions.push(draft);
+            applied.push("review_request_drafted");
+          }
+        }
+        if (lead && crmStatusBorrowerEmailsOn()) {
+          const jobs = [
+            ...(!isInContractStage(from) && isInContractStage(to) ? inContractJobsFor(lead, officer, db.followUps, now) : []),
+            ...statusUpdateJobFor(lead, officer, to, db.followUps, now),
+          ];
+          if (jobs.length) {
+            db.followUps.push(...jobs);
+            applied.push("borrower_emails_queued");
+          }
+        }
+      }
     }
     if (note) {
       crm.notes.push(`From your CRM ▸ ${note}`);

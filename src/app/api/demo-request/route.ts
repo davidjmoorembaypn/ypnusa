@@ -9,7 +9,7 @@ import { checkLedgerTerritory } from "@/lib/territory-ledger";
 import type { DemoRequestRecord } from "@/lib/types";
 import { isValidEmail, optionalText } from "@/lib/validation";
 import { escapeHtml, notifyOwnerOfLead } from "@/lib/email";
-import { isDemoRequestSource, selfServeDemoUrl, sendDemoEmail } from "@/lib/demo-autoreply";
+import { emailConsentFrom, formFollowupEnabled, isDemoRequestSource, selfServeDemoUrl, sendDemoEmail } from "@/lib/demo-autoreply";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -173,6 +173,7 @@ async function handlePost(request: Request) {
     }
 
     const consent = body.consent === true;
+    const emailConsent = emailConsentFrom(body);
 
     const record: DemoRequestRecord = {
       id: generateId("demo"),
@@ -195,6 +196,8 @@ async function handlePost(request: Request) {
       // once every caller is confirmed to send it.
       consent: consent || undefined,
       consentAt: consent ? new Date().toISOString() : undefined,
+      emailConsent: emailConsent || undefined,
+      emailConsentAt: emailConsent ? new Date().toISOString() : undefined,
     };
 
     // This captures interest only. The paid ledger, not seeded demo reservations,
@@ -219,6 +222,12 @@ async function handlePost(request: Request) {
     // repeat submit must not mail the same person again.
     const demoEmailed = isDemo && rateLimit(`demo-email:${record.workEmail.toLowerCase()}`, 1, 24 * 60 * 60_000).ok;
     if (demoEmailed) void sendDemoEmail(record.id);
+    // The other forms (contact, briefing, calculators) get one reply too, while form follow-up is
+    // switched on. Once a day per address and form, since the form can't prove who owns it; its
+    // own count, so a demo request the same day does not hold back a promised embed code.
+    if (!isDemo && formFollowupEnabled() && rateLimit(`form-email:${record.source ?? "form"}:${record.workEmail.toLowerCase()}`, 1, 24 * 60 * 60_000).ok) {
+      void sendDemoEmail(record.id);
+    }
     const demoNote = demoEmailed
       ? "Your self-serve demo is on its way to your inbox."
       : "We already emailed your self-serve demo today; you can also open it from this page.";

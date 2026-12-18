@@ -37,7 +37,7 @@ export default function CheckZipPage() {
             <ZipDemandCheck />
           </div>
           <p className="mt-10 max-w-2xl border-t border-white/15 pt-6 text-xs leading-6 text-white/75">
-            YPN Inc. &middot; David J. Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity. Demand figures are estimates, not a
+            YPN Inc. &middot; David Jonathan Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity. Demand figures are estimates, not a
             guarantee of leads or loans. Not a commitment to lend.
           </p>
         </section>

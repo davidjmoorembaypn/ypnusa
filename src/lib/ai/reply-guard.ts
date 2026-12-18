@@ -59,8 +59,8 @@ const RATE_LOCK: readonly RegExp[] = [
 
 const CREDIT_DECISION: readonly RegExp[] = [
   /\byou(?:'re| are| were| have been|'ve been)? (?:now |likely |probably |already |definitely )?(?:pre-?)?(?:approved|qualified)\b/i,
-  // "You may qualify", but not "what you qualify for" or "see if you qualify".
-  /(?<!\b(?:what|whether|if|how much|how)\s)\byou(?:'d|'ll| would| will| should| could| may| might| can| do| definitely| likely| probably)?\s*(?:\w+ )?qualify\b/i,
+  // "You may qualify", but not "what you qualify for", "see if you qualify" or "unless you qualify".
+  /(?<!\b(?:what|whether|if|unless|how much|how)\s)\byou(?:'d|'ll| would| will| should| could| may| might| can| do| definitely| likely| probably)?\s*(?:\w+ )?qualify\b/i,
   /(?<!\b(?:whether|if)\s)\byou(?:'re| are|'d be|'ll be| would be| will be| should be| could be| may be| might be)\s+(?:likely |probably |definitely |not |in)?eligible\b/i,
   /\byou(?:'re| are| were| have been|'ll be| will be| would be)?\s*(?:likely |probably )?(?:denied|declined|rejected|turned down)\b/i,
   /\byou (?:won't|will not|would not|wouldn't|don't|do not|cannot|can't) (?:be approved|get approved|qualify)\b/i,

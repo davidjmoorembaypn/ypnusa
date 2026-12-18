@@ -76,6 +76,8 @@ import { queueLeadForOfficer } from "@/lib/integrations/crm/link";
 import { CONTACT_CONSENT_QUESTION } from "@/lib/sms-program";
 import { scoreLead } from "@/lib/scoring/lead-score";
 import { guardAssistantReply } from "./reply-guard";
+import { ensureNextStep, hardshipOverreach, hardshipReplacement, missingBorrowerField, sessionHardship, turnDirective } from "./next-step";
+import { findOpenNeighbors } from "@/lib/zip-neighbors";
 import { checkToolInput } from "./tool-input";
 import { argumentsHash, newChatAuditId, recordChatAudit, type ToolAuditOutcome } from "./tool-audit";
 import {
@@ -284,7 +286,7 @@ export const PRICING_POLICY = {
  * check_territory_availability. Adds the lock rule and the Pro checkout / pricing links to
  * an open ZIP code, and recognises a ZIP code the signed-in officer already holds.
  */
-async function executeTerritoryCheck(zip: string, viewerEmail?: string): Promise<string> {
+async function executeTerritoryCheck(zip: string, viewerEmail?: string, suggestNearby = false): Promise<string> {
   const result = checkLedgerTerritory(zip);
   if (!result.valid) return JSON.stringify({ available: false, message: result.message });
 
@@ -297,7 +299,26 @@ async function executeTerritoryCheck(zip: string, viewerEmail?: string): Promise
       message: `ZIP code ${result.zip} is your exclusive territory. Leads from it route to you.`,
     });
   }
-  if (!result.available) return JSON.stringify({ available: false, message: result.message });
+  if (!result.available) {
+    // Think one step ahead: a loan officer told "taken" wants to know what is open nearby.
+    let nearbyOpen: Awaited<ReturnType<typeof findOpenNeighbors>>["neighbors"] = [];
+    try {
+      if (suggestNearby) nearbyOpen = (await findOpenNeighbors(result.zip, { limit: 3, maxCandidates: 15 })).neighbors;
+    } catch (error) {
+      console.warn("[chat-agent] nearby open ZIP lookup failed", error instanceof Error ? error.name : "error");
+    }
+    return JSON.stringify({
+      available: false,
+      message: result.message,
+      ...(nearbyOpen.length > 0
+        ? {
+            nearbyOpen,
+            nearbyOpenNote:
+              "Nearest open ZIP codes by straight-line distance in miles (nearest, not necessarily bordering). For a loan officer, offer these in the same reply. Check one with check_territory_availability before giving a checkout link.",
+          }
+        : {}),
+    });
+  }
 
   return JSON.stringify({
     available: true,
@@ -364,7 +385,8 @@ async function executeActionTool(
     }
     if (call.toolName === "check_territory_availability") {
       const zip = typeof call.input.zip === "string" ? call.input.zip : "";
-      return await executeTerritoryCheck(zip, session.mode === "mlo_dashboard" ? ctx.userEmail : undefined);
+      // Nearby open ZIP codes are for the public chat only: on a borrower page the ZIP code is for routing.
+      return await executeTerritoryCheck(zip, session.mode === "mlo_dashboard" ? ctx.userEmail : undefined, session.mode === "public_site");
     }
     if (OFFICER_RESEARCH_NAMES.has(call.toolName)) {
       if (session.mode !== "mlo_dashboard") return JSON.stringify({ error: "not_available" });
@@ -1334,9 +1356,10 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
   }
 
   const preparation = CUSTOMER_FACING_MODES.includes(session.mode) ? mortgagePreparationAnswer(userMessage) : undefined;
-  const system = preparation
-    ? systemPromptFor(session) + "\nAnswer the visitor's preparation question first. Use this guidance: " + preparation
-    : systemPromptFor(session);
+  const system =
+    (preparation
+      ? systemPromptFor(session) + "\nAnswer the visitor's preparation question first. Use this guidance: " + preparation
+      : systemPromptFor(session)) + turnDirective(session, userMessage);
   const history = trimHistoryForModel(session.messages);
   if (input.mode === "mlo_dashboard" || input.mode === "public_site") recordModelUsage(session);
 
@@ -1391,6 +1414,22 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
     }
     if (actionCalls.some((call) => call.toolName === "request_human_handoff")) {
       handoffPhone = resolveHandoffPhone();
+    }
+    if (CUSTOMER_FACING_MODES.includes(session.mode)) {
+      // src/lib/ai/next-step.ts: someone in hardship never gets the intake line or legal and tax
+      // detail, and a borrower's reply never stops at a dead end.
+      if (sessionHardship(session).length > 0 && (guarded.blocked.length > 0 || hardshipOverreach(reply))) {
+        if (guarded.blocked.length === 0) console.warn(`[chat-agent] hardship reply replaced mode=${session.mode}`);
+        // The full message goes out once; after that a short line and the next intake question.
+        const missing = missingBorrowerField(session.capturedFields);
+        reply = hardshipReplacement(session, missing === "zip" || missing === "name" || missing === "contact" ? intakeQuestion(session) : undefined);
+      }
+      reply = ensureNextStep(reply, {
+        session,
+        nextQuestion: intakeQuestion(session),
+        neverAppend: [ALL_SET_LINE, CONSENT_QUESTION],
+        handedOff: handoffPhone !== undefined,
+      });
     }
   } catch (error) {
     console.error("[chat-agent] provider.generate failed", error);

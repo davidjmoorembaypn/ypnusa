@@ -161,7 +161,8 @@ function saveConnection(loId: string, fields: Partial<ConnectionFields>, keepOnF
   const current = readDb().loanOfficers.find((item) => item.id === loId);
   if (!current) return false;
   const before: Partial<ConnectionFields> = {};
-  for (const key of CONNECTION_KEYS) before[key] = current[key];
+  const keep = <K extends keyof ConnectionFields>(key: K) => void (before[key] = current[key]);
+  for (const key of CONNECTION_KEYS) keep(key);
   const apply = (values: Partial<ConnectionFields>) => (db: { loanOfficers: LoanOfficerRecord[] }) => {
     const record = db.loanOfficers.find((item) => item.id === loId);
     if (record) Object.assign(record, values);

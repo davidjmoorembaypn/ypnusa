@@ -74,6 +74,26 @@ export const MLO_MARKETS: readonly MloMarket[] = [
     latitude: 36.3302,
     longitude: -119.2921,
   },
+  {
+    slug: "san-luis-obispo-ca",
+    city: "San Luis Obispo",
+    stateCode: "CA",
+    stateName: "California",
+    county: "San Luis Obispo County",
+    zipCodes: ["93401", "93405"],
+    nearby: ["Morro Bay", "Pismo Beach", "Arroyo Grande", "Atascadero", "Paso Robles"],
+    title: "San Luis Obispo Loan Officers: Local Leads & AI | YPN USA",
+    description:
+      "For San Luis Obispo County loan officers: claim a ZIP code, get a local page, and let Cerebro answer borrowers 24/7. Check yours free.",
+    cardBlurb: "San Luis Obispo, with Morro Bay, Pismo Beach, Atascadero and Paso Robles nearby.",
+    h1: "Mortgage marketing for loan officers in San Luis Obispo, CA",
+    intro:
+      "In San Luis Obispo, YPN USA gives one loan officer per ZIP code a local page for their market and an AI assistant that answers borrower questions at any hour and hands the ready ones to you. Checking a ZIP code is free.",
+    whyHere:
+      "San Luis Obispo is a college town on the Central Coast, and buyers here often weigh the city against the beach towns to the south and Atascadero and Paso Robles over the grade. Cerebro captures where each borrower is looking, their timeline and their price range up front, so your first call starts from their actual plan.",
+    latitude: 35.283,
+    longitude: -120.66,
+  },
 ];
 
 export function getMloMarket(slug: string): MloMarket | undefined {

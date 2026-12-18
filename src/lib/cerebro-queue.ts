@@ -1,5 +1,5 @@
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
-import { APPROVAL_ONLY_KINDS, AUTO_SEND_KINDS, isBeingSent } from "@/lib/cerebro-dispatch";
+import { APPROVAL_ONLY_KINDS, AUTO_SEND_KINDS, cerebroTextsIt, isBeingSent } from "@/lib/cerebro-dispatch";
 import { listCerebroActions, readDb, saveCerebroAction } from "@/lib/db";
 import type { CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
 
@@ -75,10 +75,11 @@ export interface QueueView {
   waitingToSend: number;
 }
 
-/** Cerebro emails these itself once approved; every other kind is handed to the officer to send. */
-export function cerebroSendsIt(action: Pick<CerebroQueuedActionRecord, "kind" | "channel"> & { borrowerLeadId?: string }): boolean {
+/** Cerebro sends these itself (emails always, texts when texting is set up); every other kind is handed to the officer. */
+export function cerebroSendsIt(action: Pick<CerebroQueuedActionRecord, "kind" | "channel"> & { borrowerLeadId?: string; createdAt?: string }): boolean {
   if (isMarketingDraft(action)) return false;
-  return action.channel === "email" && (AUTO_SEND_KINDS.has(action.kind) || APPROVAL_ONLY_KINDS.has(action.kind));
+  if (!(AUTO_SEND_KINDS.has(action.kind) || APPROVAL_ONLY_KINDS.has(action.kind))) return false;
+  return action.channel === "email" || cerebroTextsIt(action);
 }
 
 /**

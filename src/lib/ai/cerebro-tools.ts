@@ -136,11 +136,13 @@ export const DECIDE_WEBSITE_CHANGE_TOOL: AiToolDefinition = {
 export const DRAFT_MARKETING_CONTENT_TOOL: AiToolDefinition = {
   name: "draft_marketing_content",
   description:
-    "Draft (never send) marketing copy for the officer to review: a social post, email, ad copy, a Google Business Profile post, or a Google Business Profile description. Returns text only. The server checks the draft against mortgage advertising rules: keep rates, percentages, payment amounts, guarantees, urgency and track-record numbers out of the goal, topic and audience, or it returns needs_changes with what to remove and no draft.",
+    "Draft (never send) marketing copy for the officer to review: a social post, email, ad copy, a Google Business Profile post, a Google Business Profile description, or a co-branded piece with a real estate agent (realtor_co_marketing: give partnerName, and city if known). Returns text only. The server checks the draft against mortgage advertising rules: keep rates, percentages, payment amounts, guarantees, urgency and track-record numbers out of the goal, topic and audience, or it returns needs_changes with what to remove and no draft.",
   inputSchema: {
     type: "object",
     properties: {
-      kind: { type: "string", enum: ["social_post", "email", "ad_copy", "gmb_post", "gmb_description"] },
+      kind: { type: "string", enum: ["social_post", "email", "ad_copy", "gmb_post", "gmb_description", "realtor_co_marketing"] },
+      partnerName: { type: "string", maxLength: 120, description: "For realtor_co_marketing: the real estate agent's name." },
+      partnerBrokerage: { type: "string", maxLength: 120, description: "For realtor_co_marketing: the agent's brokerage, if known." },
       goal: { type: "string", description: "What the content should accomplish, in the officer's words." },
       audience: { type: "string", description: "Who it is for, e.g. first-time buyers in Fresno." },
       channel: { type: "string", enum: ["facebook", "instagram", "linkedin", "email", "sms", "ad"], description: "For social_post/email/ad_copy." },
@@ -546,6 +548,12 @@ async function draftMarketing(call: AiToolCall, ctx: MloToolContext): Promise<st
     case "gmb_description":
       result = await runAgent({ type: "gmb-optimize-description", profile: gmbProfile });
       break;
+    case "realtor_co_marketing": {
+      const partnerName = str(call.input.partnerName, 120);
+      if (!partnerName) return JSON.stringify({ error: "partnerName is required for realtor_co_marketing: ask which real estate agent this is with." });
+      result = { ok: true as const, data: realtorCoMarketingDraft({ officerName: findOfficer(ctx)?.name, partnerName, partnerBrokerage: str(call.input.partnerBrokerage, 120), city: str(call.input.city, 80), goal, topic }) };
+      break;
+    }
     default:
       return JSON.stringify({ error: "Unknown kind." });
   }
@@ -557,6 +565,7 @@ async function draftMarketing(call: AiToolCall, ctx: MloToolContext): Promise<st
   const problems = marketingDraftProblems(result.data, officer?.nmlsId);
   if (problems.length) return draftNeedsChanges(problems, "goal, topic and audience");
   const disclosed = addMarketingDisclosures(kind, channel, result.data, officer);
+  if (kind === "realtor_co_marketing") disclosed.meta.beforeYouUseIt = REALTOR_CO_MARKETING_CHECKLIST;
   return JSON.stringify({
     draftOnly: true,
     note: "Draft for the officer to review. Not sent or published. It passed the automated advertising check (no rates, payment amounts, guarantees or unverified track record); the officer is still responsible for reviewing it before use.",
@@ -599,12 +608,39 @@ function draftNeedsChanges(problems: string[], inputs: string): string {
   });
 }
 
+/** What the officer and the agent settle themselves before a co-branded piece is used. Shown with every such draft. */
+export const REALTOR_CO_MARKETING_CHECKLIST = [
+  "Each of you pays for your own share of the piece, in line with the space you each get. Check the split with your compliance contact before any money changes hands.",
+  "Add the agent's license number and brokerage details as their state requires.",
+  "Both of you approve the final wording before it is posted, printed or sent.",
+] as const;
+
+/**
+ * A co-branded piece for a loan officer and a real estate agent: both named, each in their own
+ * role, with no rate, payment, promise or referral arrangement. Fixed wording built from the
+ * names and place given, so nothing is invented.
+ */
+export function realtorCoMarketingDraft(input: { officerName?: string; partnerName: string; partnerBrokerage?: string; city?: string; goal: string; topic?: string }) {
+  const officer = input.officerName?.trim() || "Your loan officer";
+  const agent = input.partnerBrokerage ? `${input.partnerName} of ${input.partnerBrokerage}` : input.partnerName;
+  const place = input.city?.trim();
+  const subject = (input.topic ?? input.goal).trim().replace(/[.!?]+$/, "");
+  const headline = place ? `Buying or selling a home in ${place}? Meet your local team` : "Buying or selling a home? Meet your local team";
+  const body =
+    `${subject}.\n\n` +
+    `${agent} helps you find the right home${place ? ` in ${place}` : ""} and guides you through the offer and the sale. ` +
+    `${officer} explains your home loan options and what a lender will ask for, so you know where you stand before you make an offer.\n\n` +
+    "Two local professionals, each doing their own job, in step with each other from the first showing to closing day. Talk to either of us first; you are free to choose any agent and any lender.";
+  return { headline, body, callToAction: "Send either of us a message to start the conversation.", partner: agent };
+}
+
 /** The text field of each draft kind that gets the officer's disclosures. A GBP description gets none (it describes the business, it isn't an ad). */
 const DISCLOSURE_FIELD: Partial<Record<string, string>> = {
   social_post: "body",
   email: "body",
   ad_copy: "primaryText",
   gmb_post: "postText",
+  realtor_co_marketing: "body",
 };
 
 /**

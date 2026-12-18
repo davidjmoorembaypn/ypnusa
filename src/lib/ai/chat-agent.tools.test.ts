@@ -171,6 +171,7 @@ describe("toolsForMode", () => {
         "draft_rate_alerts",
         "draft_prequal_letter",
         "plan_local_seo",
+        "build_zip_growth_plan",
         "review_my_website",
         "get_zip_market_facts",
         "get_listing_pack",

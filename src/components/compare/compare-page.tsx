@@ -7,6 +7,7 @@ import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
 import type { GuideOption } from "@/content/comparison-guides";
 import { COMPARE_PAGES, type ResolvedComparePage } from "@/content/compare-pages";
 import { NMLS_ID } from "@/lib/author";
+import { TRIAL_DAYS } from "@/lib/pricing";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -149,7 +150,7 @@ export function ComparePageView({ resolved }: { resolved: ResolvedComparePage })
               <h2 className={H2}>Is your ZIP code open?</h2>
               <p className="mt-3 text-slate-700">
                 Each ZIP code goes to one YPN USA loan officer. Checking is free and takes a few seconds. It does not reserve the ZIP code, which locks at your first
-                payment on a paid plan.
+                payment on a paid plan. A free account and the {TRIAL_DAYS}-day trial do not reserve it either.
               </p>
               <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[#13254a]">
                 <Link href="/pricing" className="underline">

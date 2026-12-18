@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { DEMO_MAX_TURNS, runBorrowerDemo } from "@/lib/ai/borrower-demo";
-import { isRecord, jsonError, logApiError, parseJsonBody } from "@/lib/http";
+import { isRecord, jsonError, logApiError, parseJsonBodyLimited } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** Ten short messages fit many times over; anything larger is not a demo conversation. */
+const MAX_BODY_BYTES = 64 * 1024;
+const NO_STORE = { headers: { "Cache-Control": "no-store" } };
 
 const REASON_MESSAGE: Record<string, { status: number; message: string }> = {
   invalid: { status: 400, message: "That message couldn't be sent. Try a shorter question." },
@@ -25,7 +29,8 @@ export async function POST(request: Request) {
   if (hourly) return hourly;
 
   try {
-    const parsed = await parseJsonBody(request);
+    const parsed = await parseJsonBodyLimited(request, MAX_BODY_BYTES);
+    if (!parsed.ok && parsed.code === "BODY_TOO_LARGE") return jsonError("That message is too long for the demo.", 413, "BODY_TOO_LARGE");
     if (!parsed.ok || !isRecord(parsed.data)) {
       return jsonError("Request body must be a JSON object.", 400, "INVALID_BODY");
     }
@@ -34,7 +39,9 @@ export async function POST(request: Request) {
       const { status, message } = REASON_MESSAGE[result.reason];
       return jsonError(message, status, result.reason.toUpperCase());
     }
-    return NextResponse.json({ ok: true, reply: result.reply, handoff: result.handoff, turnsLeft: result.turnsLeft });
+    // The drafted text is sent every time (empty when there is none that passed the checks), so
+    // the page never keeps showing a draft from an earlier message.
+    return NextResponse.json({ ok: true, reply: result.reply, handoff: result.handoff, followUp: result.followUp ?? "", turnsLeft: result.turnsLeft }, NO_STORE);
   } catch (error) {
     logApiError("cerebro-demo", error);
     return jsonError("The live demo isn't answering right now.", 500, "DEMO_FAILED");

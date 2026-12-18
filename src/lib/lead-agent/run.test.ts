@@ -7,7 +7,7 @@ import { after, beforeEach, describe, it } from "node:test";
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ypn-lead-run-"));
 process.env.LOANPILOT_DATA_DIR = dataDir;
 
-import { decideDispatch } from "../cerebro-dispatch";
+import { decideDispatch, SELF_SEND_SINCE } from "../cerebro-dispatch";
 import { queueViewFor } from "../cerebro-queue";
 import { exportPrivacyData } from "../privacy-requests";
 import { readDb, writeDb } from "../db";
@@ -115,18 +115,20 @@ describe("the daily lead run", () => {
     assert.match(draft.body, /^Hi a,/);
   });
 
-  it("never sends a lead pick on its own, and sends it once the officer approves", () => {
+  it("a lead pick written before automatic sending waits for the officer; a new one goes out on its own", () => {
     seed({ leads: [hotLead("a")] });
     run();
     const db = readDb();
-    const [draft] = drafts();
     const lead = db.borrowerLeads[0];
     const live = officer({ cerebroReplyMode: "live" });
-    const noon = new Date("2026-12-16T20:00:00Z");
-    assert.deepEqual(decideDispatch(draft, lead, live, db, noon), { action: "skip" });
-    assert.deepEqual(decideDispatch({ ...draft, holdReason: undefined }, lead, live, db, noon), { action: "skip" });
-    const approved: CerebroQueuedActionRecord = { ...draft, status: "approved", approvedAt: noon.toISOString(), holdReason: undefined };
+    const noon = new Date("2026-12-21T20:00:00Z");
+    const old: CerebroQueuedActionRecord = { ...drafts()[0], createdAt: "2026-12-16T20:00:00Z", holdReason: undefined };
+    assert.deepEqual(decideDispatch(old, lead, live, db, noon), { action: "skip" });
+    const approved: CerebroQueuedActionRecord = { ...old, status: "approved", approvedAt: noon.toISOString() };
     assert.equal(decideDispatch(approved, lead, live, db, noon).action, "send");
+    const fresh: CerebroQueuedActionRecord = { ...old, createdAt: SELF_SEND_SINCE };
+    assert.equal(decideDispatch(fresh, lead, live, db, noon).action, "send");
+    assert.deepEqual(decideDispatch(fresh, lead, officer({ cerebroReplyMode: "approve" }), db, noon), { action: "skip" });
   });
 
   it("writes drafts that quote no rate, payment or figure and pass the advertising check", () => {

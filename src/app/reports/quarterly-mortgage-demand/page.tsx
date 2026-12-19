@@ -4,9 +4,11 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
+import { MloLeadBenchmarks } from "@/components/benchmarks/mlo-lead-benchmarks";
 import { CopyCitation } from "@/components/reports/copy-citation";
 import { NMLS_ID } from "@/lib/author";
 import { REPORT_EDITION, REPORT_PATH, REPORT_PUBLISHED, buildDemandReport, reportCitations } from "@/lib/demand-report";
+import { BENCHMARKS_CHECKED_ON, LEAD_BENCHMARKS } from "@/lib/lead-benchmarks";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { FOUNDER_ID, ORGANIZATION_ID, jsonLdScript, marketingMetadata } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -37,14 +39,14 @@ export default function QuarterlyMortgageDemandReport() {
 
   const article = {
     "@context": "https://schema.org",
-    "@type": "Report",
+    "@type": ["Article", "Report"],
     "@id": `${url}#report`,
     headline: `${TITLE}, ${REPORT_EDITION}`,
     name: `${TITLE}, ${REPORT_EDITION}`,
     url,
     mainEntityOfPage: url,
     datePublished: REPORT_PUBLISHED,
-    dateModified: REPORT_PUBLISHED,
+    dateModified: BENCHMARKS_CHECKED_ON,
     inLanguage: "en-US",
     author: { "@id": FOUNDER_ID },
     reviewedBy: { "@id": FOUNDER_ID },
@@ -67,6 +69,21 @@ export default function QuarterlyMortgageDemandReport() {
     isAccessibleForFree: true,
     variableMeasured: ["Estimated buyer households per 60 days", "Estimated renter move-in households per 60 days"],
   };
+  const benchmarks = {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    "@id": `${url}#lead-benchmarks-dataset`,
+    name: "2026 Mortgage Lead and Speed-to-Lead Benchmarks",
+    description:
+      "Published third-party figures on how quickly mortgage and other companies answer online leads, with what each source measured and its limits. Compiled by YPN USA, which did not run the studies.",
+    url: `${url}#lead-benchmarks`,
+    creator: { "@id": ORGANIZATION_ID },
+    publisher: { "@id": ORGANIZATION_ID },
+    dateModified: BENCHMARKS_CHECKED_ON,
+    isAccessibleForFree: true,
+    citation: LEAD_BENCHMARKS.map((row) => row.url),
+    variableMeasured: LEAD_BENCHMARKS.map((row) => `${row.figure} ${row.label}`),
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
@@ -74,6 +91,7 @@ export default function QuarterlyMortgageDemandReport() {
       <main id="main-content" className="flex-1">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(article) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(dataset) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(benchmarks) }} />
 
         <section className="border-b border-slate-200 bg-slate-50">
           <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
@@ -193,6 +211,8 @@ export default function QuarterlyMortgageDemandReport() {
             </div>
           </div>
         </section>
+
+        <MloLeadBenchmarks variant="full" />
 
         <section className="py-12">
           <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">

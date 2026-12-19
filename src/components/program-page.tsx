@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiloNav } from "@/components/silo-nav";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
+import { CreditPrepBox } from "@/components/credit-prep-box";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { TrackedLink } from "@/components/tracked-link";
 import { faqJsonLd, jsonLdScript } from "@/lib/seo";
@@ -22,6 +23,9 @@ export function borrowerIntakeHref(program?: string): string {
   const lane = coerceLoanProgram(program);
   return lane ? `${BORROWER_INTAKE_HREF}&program=${lane.toLowerCase()}` : BORROWER_INTAKE_HREF;
 }
+
+/** National guides where a borrower may be checking their credit first. Not DSCR, HELOC or bank-statement pages. */
+const CREDIT_PREP_PROGRAMS: ReadonlySet<string> = new Set(["FHA", "VA", "CONVENTIONAL", "REFI", "JUMBO"]);
 
 /**
  * Body of a loan program page (/mortgage-loans/fha, /mortgage-loans/bank-statement, ...).
@@ -125,6 +129,8 @@ export function ProgramPage({
           </details>
         ))}
       </div>
+
+      {CREDIT_PREP_PROGRAMS.has(program.toUpperCase()) ? <CreditPrepBox className="mt-12" /> : null}
 
       <section className="mt-12 rounded-3xl border border-violet-400/30 bg-violet-500/10 p-6 sm:p-8">
         <h2 className="text-xl font-semibold text-white">

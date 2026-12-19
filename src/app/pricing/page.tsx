@@ -226,6 +226,16 @@ export default function PricingPage() {
             <p className="mt-4 text-center text-xs text-slate-600">
               ZIP code availability is limited: the first loan officer to pay for a ZIP code locks it. Prices shown are launch rates.
             </p>
+            <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm leading-6 text-slate-700" aria-label="Other ways to pay and what costs extra">
+              <h3 className="text-base font-semibold text-slate-900">The full cost, in one place</h3>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>Each paid plan includes one exclusive ZIP code. Plans are billed monthly at the prices above.</li>
+                {PRO_YEARLY_LIVE ? <li>Pro can be billed yearly instead: {PRO_YEARLY_PRICE} a year.</li> : null}
+                {EXTRA_ZIP_LIVE ? <li>Each extra ZIP code is a separate add-on: {EXTRA_ZIP_PRICES}.</li> : null}
+                <li>Or pay once for 5 years, with the ZIP code locked for the whole term (see the 5-year prices below).</li>
+              </ul>
+              <p className="mt-3 text-xs text-slate-600">Payments are processed by Stripe. Prices are in US dollars.</p>
+            </div>
           </div>
         </section>
 

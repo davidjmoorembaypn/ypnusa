@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ZipMarketSnapshot, toZipMarketView, type ZipMarketView } from "@/components/zip-market-snapshot";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
-import { OPEN_ZIP_CHECKOUT_NOTE } from "@/lib/claim-copy";
+import { OPEN_ZIP_CHECKOUT_NOTE, claimedCountLine, zipStatusBadge } from "@/lib/claim-copy";
 import { postJson } from "@/lib/client-api";
 import { freeSignupHref, checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
@@ -397,7 +397,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
                 check.available ? "bg-emerald-700 text-white" : "bg-amber-600 text-white"
               }`}
             >
-              {check.available ? "Available · 0 of 1 YPN USA territory seats claimed" : "Locked · 1 of 1 YPN USA territory seats claimed"}
+              {zipStatusBadge(check.available)}
             </p>
             {check.city && check.state ? (
               <p className="mt-2 text-base font-bold text-slate-900">
@@ -419,9 +419,9 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             ) : null}
 
             <ZipMarketSnapshot market={check.market ?? null} demandTotal={check.demandTotal} className="mt-3" />
-            {check.totalClaimed > 0 ? (
+            {claimedCountLine(check.totalClaimed) ? (
               <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-slate-600">
-                {check.totalClaimed} territories claimed nationwide
+                {claimedCountLine(check.totalClaimed)}
               </p>
             ) : null}
             {check.available ? (

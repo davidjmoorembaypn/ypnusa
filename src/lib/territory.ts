@@ -28,7 +28,7 @@ export interface TerritoryCheckResult {
   zip: string;
   valid: boolean;
   available: boolean;
-  /** Total territories claimed nationwide (seed + live) — powers scarcity copy. */
+  /** Real claims only (seeds never count). Shown to visitors only once it reaches CLAIMED_COUNT_MIN_TO_SHOW (@/lib/claim-copy). */
   totalClaimed: number;
   message: string;
 }

@@ -12,7 +12,7 @@ const FloatingAssistantWidget = dynamic(
 
 /**
  * Loads the floating Cerebro widget after the page is interactive, so its code stays
- * out of the first paint on phones. The widget only greets after a few seconds anyway.
+ * out of the first paint on phones. The widget stays a small pill until the visitor taps it.
  * A click on an "ask Cerebro" button before then mounts it at once and replays the
  * click by opening straight into the chat, so no visitor's tap is lost.
  */

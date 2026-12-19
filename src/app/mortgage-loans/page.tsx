@@ -6,17 +6,16 @@ import { MortgageLoansFinancialProductSchema } from "@/components/seo/silo-schem
 import { BORROWER_INTAKE_HREF } from "@/components/program-page";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { PROGRAM_CONTENT } from "@/content/mortgage-programs";
-import { marketingUrl } from "@/lib/site";
+import { marketingMetadata } from "@/lib/seo";
 import { LIFE_EVENT_HUB_PATH } from "@/content/life-event-mortgages";
 import { BANK_STATEMENT_CONTENT, BANK_STATEMENT_PATH, SELF_EMPLOYED_HUB_PATH } from "@/content/self-employed-loans";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = marketingMetadata({
   title: "Mortgage Loan Programs",
   description:
     "FHA, VA, conventional, DSCR, bank statement, HELOC, refinance, and jumbo — program overviews from a licensed loan officer with 25+ years in mortgage lending.",
-  alternates: { canonical: marketingUrl("/mortgage-loans") },
-  robots: { index: true, follow: true },
-};
+  path: "/mortgage-loans",
+});
 
 const BREADCRUMB_ITEMS = [
   { name: "Home", href: "/" },

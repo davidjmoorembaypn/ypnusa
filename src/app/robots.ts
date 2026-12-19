@@ -4,7 +4,9 @@ import { MARKETING_SITE_URL } from "@/lib/site";
 // Product and telemetry surfaces kept out of the marketing crawl budget.
 // /wp-admin/ is deliberately NOT disallowed: it answers 410 Gone (src/lib/gone.ts), and a crawler
 // has to be allowed to fetch it to see that the address is permanently removed.
-export const DISALLOWED_PATHS = ["/api/", "/analytics", "/dashboard/", "/embed/", "/admin/"];
+// /login is also left out on purpose: public pages link to it, and a crawler has to fetch it to see
+// its noindex. Blocked here, the bare address could still turn up in results.
+export const DISALLOWED_PATHS = ["/api/", "/analytics", "/dashboard/", "/embed/", "/admin/", "/portal/", "/account", "/billing", "/onboarding"];
 
 // AI search and answer engines (GEO): ChatGPT search, Claude and Perplexity may read and cite
 // public pages. Named explicitly so they are allowed even if the `*` group changes later. A crawler

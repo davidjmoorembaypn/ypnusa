@@ -27,6 +27,7 @@ import {
   type MetroArea,
 } from "@/content/metro-areas";
 import { metroAreaZips } from "@/lib/metro-area-zips";
+import { metroReportLinks } from "@/lib/seo/contextual-links";
 import { METRO_MARKETS, metroPath } from "@/content/metro-markets";
 import CONSOLIDATED from "@/content/consolidated-pages.json";
 import { HOT_MARKET_PREV_YEAR, HOT_MARKET_YEAR, hotMarketForMetroPath } from "@/content/hot-markets";
@@ -259,6 +260,15 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
                 </div>
               ))}
             </div>
+            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[#13254a]">
+              {metroReportLinks(metro).map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="underline">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 

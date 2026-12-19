@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { REPORT_PATH } from "@/lib/demand-report";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -98,9 +99,18 @@ export function MetroAreaHub() {
               , {METRO_AREA_YEAR} data for HMDA metro areas (MSAs and metropolitan divisions), all reporting lenders. Denial rate is denied applications as a share
               of applications that reached a credit decision. Retrieved {METRO_AREA_DATA_FETCHED_ON}. YPN USA is a marketing technology company, not a lender.
             </p>
-            <p className="mt-4 text-sm font-semibold text-[#13254a]">
+            <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[#13254a]">
               <Link href="/markets" className="underline">
                 City and county market pages
+              </Link>
+              <Link href={REPORT_PATH} className="underline">
+                Quarterly mortgage demand report
+              </Link>
+              <Link href="/loan-types" className="underline">
+                Mortgage leads by loan type
+              </Link>
+              <Link href="/pricing" className="underline">
+                Plans and pricing
               </Link>
             </p>
           </div>

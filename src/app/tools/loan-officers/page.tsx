@@ -30,6 +30,12 @@ const tools = [
     description: "Draft your profile description and Google Posts, and see which local SEO improvements to make first.",
     action: "Optimize my profile",
   },
+  {
+    href: "/rate-sheets",
+    name: "Rate Sheet and Lock Desk Directory",
+    description: "See where to check the market and which lender rate sheets and lock desks set real prices, by loan type. Sources only, no rate quotes.",
+    action: "Open the directory",
+  },
 ];
 
 export default function FreeToolsPage() {

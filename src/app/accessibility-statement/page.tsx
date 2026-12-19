@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { LegalPageLayout } from "@/components/legal-page-layout";
+import { marketingMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = marketingMetadata({
   title: "Accessibility Statement",
   description: "YPN Inc.'s accessibility statement for ypnus.com: our commitment, the work still under way, third-party content, and how to report a barrier on any page.",
-  alternates: { canonical: "/accessibility-statement" },
-};
+  path: "/accessibility-statement",
+});
 
 const LAST_UPDATED = "September 13, 2026";
 

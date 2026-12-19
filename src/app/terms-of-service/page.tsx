@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPageLayout } from "@/components/legal-page-layout";
+import { marketingMetadata } from "@/lib/seo";
 import { MONEY_BACK_DAYS, PREPAID_5Y_YEARS, PUBLIC_PRICING_TIERS, TRIAL_DAYS } from "@/lib/pricing";
 import { CUSTOMER_PORTAL_URL } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = marketingMetadata({
   title: "Terms of Service",
   description: "The terms of service for ypnus.com and the YPN USA platform: accounts, subscriptions and free trials, cancellation, acceptable use, AI and SMS terms.",
-  alternates: { canonical: "/terms-of-service" },
-};
+  path: "/terms-of-service",
+});
 
 const LAST_UPDATED = "December 2, 2026";
 

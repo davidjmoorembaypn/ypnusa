@@ -4,20 +4,16 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EquitySnapshot } from "@/components/equity-snapshot";
 import { serializeJsonLd } from "@/lib/local-seo";
+import { marketingMetadata } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const origin = MARKETING_SITE_URL;
-  return {
+  return marketingMetadata({
     title: "Home Equity Snapshot",
     description:
       "Free home equity calculator: estimate equity, loan-to-value and an illustrative cash-out ceiling from values you enter. A starting point, not a loan offer.",
-    alternates: { canonical: `${origin}/tools/equity` },
-    robots: {
-      index: true,
-      follow: true,
-    },
-  };
+    path: "/tools/equity",
+  });
 }
 
 const breadcrumbItems = [

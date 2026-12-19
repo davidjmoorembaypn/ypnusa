@@ -106,3 +106,23 @@ test("a loan officer's Cerebro may show rate figures but never a lock promise, l
   }
   assert.deepEqual(guardAssistantReply(OFFICER_SAFE_REPLY, "mlo_dashboard"), { reply: OFFICER_SAFE_REPLY, blocked: [] });
 });
+
+test("a long borrower answer with one credit-decision sentence keeps the rest, without that sentence", () => {
+  const rest =
+    "Lenders usually count about 75% of the expected rent, shown by a signed lease or the appraiser's rent survey.\n\n" +
+    "* If you live in one unit, conventional and FHA loans can count rent from the other.\n" +
+    "* If you rent out both, a DSCR loan looks at whether the rent covers the payment.\n\n" +
+    "A local loan officer can confirm the numbers for your property. Will you live in one of the units?";
+  for (const mode of ["public_site", "lead_qualification"] as const) {
+    const guarded = guardAssistantReply(`Yes, you can qualify with rent from the other unit. ${rest}`, mode);
+    assert.deepEqual(guarded.blocked, ["credit_decision"]);
+    assert.equal(guarded.reply, rest);
+    assert.deepEqual(replyViolations(guarded.reply), []);
+    // Mostly decision, little else: replaced whole.
+    assert.equal(guardAssistantReply("You are approved. You will qualify. Congratulations on the new home!", mode).reply, BORROWER_SAFE_REPLY);
+    // A second kind of problem: replaced whole, never trimmed.
+    assert.equal(guardAssistantReply(`You will qualify. Your rate is locked for 45 days. ${rest}`, mode).reply, BORROWER_SAFE_REPLY);
+    // A rate promise is never trimmed, however long the rest is.
+    assert.equal(guardAssistantReply(`Your rate is locked for 45 days. ${rest}`, mode).reply, BORROWER_SAFE_REPLY);
+  }
+});

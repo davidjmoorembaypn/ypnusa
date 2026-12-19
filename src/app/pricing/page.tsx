@@ -5,6 +5,7 @@ import { PlanStepUps } from "@/components/plan-step-ups";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { FounderTrustStrip } from "@/components/founder-trust-strip";
+import { TestimonialsSection } from "@/components/testimonials-section";
 import {
   CURRENT_PAID_TIER_IDS,
   PREPAID_5Y,
@@ -380,6 +381,7 @@ export default function PricingPage() {
         </section>
 
         <FounderTrustStrip />
+        <TestimonialsSection tone="dark" />
 
         {/* FAQ */}
         <section className="bg-slate-50 py-16 text-slate-900 sm:py-20">

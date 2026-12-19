@@ -4,6 +4,7 @@ import { TerritoryClaim } from "@/components/territory-claim";
 import { HeroVideo } from "@/components/homepage/HeroVideo";
 import { HowItWorks } from "@/components/homepage/how-it-works";
 import { ClientCalculatorPreview } from "@/components/homepage/client-calculator-preview";
+import { TestimonialsSection } from "@/components/testimonials-section";
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -526,6 +527,8 @@ export default function Home() {
           </p>
         </div>
       </section>
+
+      <TestimonialsSection />
 
       {/* FAQ */}
       <section className="bg-white py-16 lg:py-20">

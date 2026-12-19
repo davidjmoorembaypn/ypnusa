@@ -6,6 +6,7 @@ import path from "path";
 import type {
   MloDripEnrollmentRecord,
   AdminAuditRecord,
+  ZipCheckDayRecord,
   AdminControlsState,
   AccountRecord,
   LoginTokenRecord,
@@ -262,6 +263,7 @@ const emptyDb = (): DbShape => ({
   websiteSeoChecks: [],
   adminAudit: [],
   adminControls: normalizeAdminControls(undefined),
+  zipCheckDays: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -365,6 +367,7 @@ function normalize(snapshot: unknown): DbShape {
     ),
     adminAudit: arrayOrEmpty<AdminAuditRecord>(parsed.adminAudit),
     adminControls: normalizeAdminControls(parsed.adminControls),
+    zipCheckDays: arrayOrEmpty<ZipCheckDayRecord>(parsed.zipCheckDays),
   };
 }
 

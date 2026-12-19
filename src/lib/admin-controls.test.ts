@@ -112,7 +112,7 @@ describe("owner controls", async () => {
 
   it("labels every sponsor card as an advertisement", () => {
     const source = fs.readFileSync("src/components/sponsored-attorneys.tsx", "utf8");
-    assert.match(source, />Advertisement</);
+    assert.match(source, />Advertisement — Sponsored Directory Listing</);
     assert.match(source, /rel="sponsored nofollow/);
   });
 

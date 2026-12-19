@@ -181,7 +181,7 @@ function allEntries(): MetadataRoute.Sitemap {
       priority: 0.7,
     })),
     // Homeowner guides hub and the probate guide (src/content/probate-guide.ts).
-    ...["/guides", PROBATE_PATH].map((path) => ({
+    ...["/guides", PROBATE_PATH, "/advertise"].map((path) => ({
       url: `${origin}${path}`,
       lastModified: new Date(`${PROBATE_CHECKED_ON}T00:00:00.000Z`),
       changeFrequency: "monthly" as const,

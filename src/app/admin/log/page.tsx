@@ -22,6 +22,7 @@ const WORDS: Record<AdminAuditRecord["action"], string> = {
   announcement: "Site banner",
   feature_flag: "Site switch",
   site_text: "Headline or Google text",
+  data_export: "Data download",
 };
 
 /** Who changed what, and when. Read only: entries can't be edited or removed from the panel. */

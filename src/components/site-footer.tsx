@@ -51,6 +51,7 @@ const COMPANY_LEGAL: FooterLink[] = [
   { href: "/refund-policy", label: "Refunds" },
   { href: "/cancellation-policy", label: "Cancellations" },
   { href: "/editorial-policy", label: "Editorial Policy" },
+  { href: "/advertise", label: "Advertise (law firms)" },
 ];
 
 /** Guides and tools that used to sit in a long "Resources" column, kept as one compact row so none is orphaned. */

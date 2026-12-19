@@ -698,7 +698,8 @@ export interface AdminAuditRecord {
     | "cerebro_settings"
     | "announcement"
     | "feature_flag"
-    | "site_text";
+    | "site_text"
+    | "data_export";
   /** Empty for a site control (see `target`). */
   accountId: string;
   accountEmail: string;
@@ -719,6 +720,14 @@ export interface SponsorListingRecord {
   officeState: string;
   website: string;
   blurb: string;
+  /** The county or metro the placement is for, shown on the card. */
+  area?: string;
+  /** Regional sponsor: the only active listing for its area. */
+  exclusive?: boolean;
+  /** Set while an application from /advertise waits for the owner. Never public. */
+  pending?: boolean;
+  /** What the firm sent from /advertise. Shown only at /admin/sponsors. */
+  application?: { submittedAt: string; plan: string; barNumber: string; barState: string; contactEmail: string; contactPhone: string; confirmedAdRulesAt: string };
 }
 
 export interface SiteBannerRecord {
@@ -1188,6 +1197,14 @@ export interface MloDripState {
   enrollments: MloDripEnrollmentRecord[];
 }
 
+/** How many times one ZIP code was checked on one day (California time). Holds nothing about who checked. */
+export interface ZipCheckDayRecord {
+  day: string;
+  zip: string;
+  open: number;
+  claimed: number;
+}
+
 export interface DbShape {
   loanOfficers: LoanOfficerRecord[];
   sessions: IntakeSessionRecord[];
@@ -1227,4 +1244,5 @@ export interface DbShape {
   websiteSeoChecks: WebsiteSeoCheckRecord[];
   adminAudit: AdminAuditRecord[];
   adminControls: AdminControlsState;
+  zipCheckDays: ZipCheckDayRecord[];
 }

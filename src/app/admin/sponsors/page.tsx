@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { AdminPanel, BUTTON, BUTTON_LIGHT, CARD, FIELD, Field } from "@/components/admin/panel";
+import { AdminPanel, BUTTON, BUTTON_LIGHT, CARD, FIELD, Field, when } from "@/components/admin/panel";
 import { SPONSOR_PAGE, saveSponsor, updateSponsor, type ControlResult } from "@/lib/admin-controls";
 import { requireAdminSession } from "@/lib/auth";
 import { readDb } from "@/lib/db";
@@ -31,6 +31,8 @@ async function save(formData: FormData) {
       officeState: get("officeState"),
       website: get("website"),
       blurb: get("blurb"),
+      area: get("area"),
+      exclusive: get("exclusive") === "yes",
     }),
   );
 }
@@ -56,6 +58,8 @@ function SponsorForm({ sponsor }: { sponsor?: SponsorListingRecord }) {
       <Field label="State (two letters)"><input name="officeState" required maxLength={2} pattern="[A-Za-z]{2}" defaultValue={sponsor?.officeState} className={FIELD} /></Field>
       <Field label="Website"><input name="website" type="url" required maxLength={300} placeholder="https://" defaultValue={sponsor?.website} className={FIELD} /></Field>
       <Field label="Short description (optional)"><input name="blurb" maxLength={200} defaultValue={sponsor?.blurb} className={FIELD} /></Field>
+      <Field label="County or metro (optional)"><input name="area" maxLength={100} defaultValue={sponsor?.area} className={FIELD} /></Field>
+      <label className="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" name="exclusive" value="yes" defaultChecked={sponsor?.exclusive} className="h-5 w-5" /> Only firm shown for that area</label>
       <div className="sm:col-span-2"><button type="submit" className={BUTTON}>{sponsor ? "Save changes" : "Add listing"}</button></div>
     </form>
   );
@@ -76,12 +80,19 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
         <section key={sponsor.id} className={CARD}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">{index + 1}. {sponsor.firmName}</h2>
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${sponsor.active ? "bg-emerald-100 text-emerald-900" : "bg-slate-200 text-slate-800"}`}>{sponsor.active ? "Active" : "Paused"}</span>
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${sponsor.active ? "bg-emerald-100 text-emerald-900" : sponsor.pending ? "bg-amber-100 text-amber-950" : "bg-slate-200 text-slate-800"}`}>{sponsor.active ? "Active" : sponsor.pending ? "Pending review" : "Paused"}</span>
           </div>
-          <p className="mt-1 text-sm text-slate-700">{sponsor.attorneyName} · {sponsor.officeCity}, {sponsor.officeState}</p>
+          <p className="mt-1 text-sm text-slate-700">{sponsor.attorneyName} · {sponsor.officeCity}, {sponsor.officeState}{sponsor.area ? ` · ${sponsor.area}${sponsor.exclusive ? " (only firm)" : ""}` : ""}</p>
+          {sponsor.application ? (
+            <p className="mt-2 rounded-lg bg-slate-50 p-3 text-sm">
+              Applied {when(sponsor.application.submittedAt)} for {sponsor.application.plan}. Bar number {sponsor.application.barNumber} ({sponsor.application.barState}): look it up with the state bar before you approve.{" "}
+              <a href={`mailto:${sponsor.application.contactEmail}`} className="font-semibold underline">{sponsor.application.contactEmail}</a>
+              {sponsor.application.contactPhone ? ` · ${sponsor.application.contactPhone}` : ""}
+            </p>
+          ) : null}
           <form action={update} className="mt-3 flex flex-wrap items-center gap-2">
             <input type="hidden" name="id" value={sponsor.id} />
-            <button name="step" value={sponsor.active ? "pause" : "activate"} className={BUTTON_LIGHT}>{sponsor.active ? "Pause" : "Make active"}</button>
+            <button name="step" value={sponsor.active ? "pause" : "activate"} className={BUTTON_LIGHT}>{sponsor.active ? "Pause" : sponsor.pending ? "Approve and publish" : "Make active"}</button>
             <button name="step" value="up" disabled={index === 0} aria-label={`Move ${sponsor.firmName} up`} className={`${BUTTON_LIGHT} disabled:opacity-40`}>Up</button>
             <button name="step" value="down" disabled={index === sponsors.length - 1} aria-label={`Move ${sponsor.firmName} down`} className={`${BUTTON_LIGHT} disabled:opacity-40`}>Down</button>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="confirm" value="yes" className="h-5 w-5" /> Confirm</label>

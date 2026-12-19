@@ -6,6 +6,8 @@ import { DEMO_SCENARIOS, type DemoScenario } from "@/lib/demo-scenarios";
 import { StoreNotDurableError, readDb, writeDb, writeDbDurably } from "@/lib/db";
 import { FEATURE_FLAGS, type FeatureFlagId } from "@/lib/feature-flags";
 import { generateId } from "@/lib/id";
+import { SPONSOR_PLANS } from "@/content/advertise";
+import { isValidEmail } from "@/lib/validation";
 import type { AdminAuditRecord, AdminControlsState, DbShape, SiteBannerRecord, SponsorListingRecord } from "@/lib/types";
 
 /**
@@ -121,6 +123,8 @@ export function saveZipNote(actorEmail: string, zip: string, priority: boolean, 
 
 export const SPONSOR_PAGE = PROBATE_PATH;
 export const MAX_SPONSORS = 20;
+/** Applications from /advertise that can wait at once, so a flood can't fill the data file. */
+export const MAX_SPONSOR_APPLICATIONS = 50;
 
 /** https only, with a real host name. Returns the cleaned address or null. */
 export function cleanWebsite(raw: unknown): string | null {
@@ -137,32 +141,105 @@ const STATES = new Set(
   "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY PR".split(" "),
 );
 
-export type SponsorInput = Record<"id" | "firmName" | "attorneyName" | "officeCity" | "officeState" | "website" | "blurb", unknown>;
+export type SponsorInput = Record<"id" | "firmName" | "attorneyName" | "officeCity" | "officeState" | "website" | "blurb", unknown> & { area?: unknown; exclusive?: boolean };
 
-export function saveSponsor(actorEmail: string, input: SponsorInput): ControlResult {
-  const id = cleanText(input.id, 60);
+type SponsorFields = Pick<SponsorListingRecord, "firmName" | "attorneyName" | "officeCity" | "officeState" | "website" | "blurb" | "area" | "exclusive">;
+
+/** The same checks for a listing the owner types and one a firm sends in. A string is the problem. */
+function sponsorFields(input: SponsorInput): SponsorFields | string {
   const firmName = cleanText(input.firmName, 120);
   const attorneyName = cleanText(input.attorneyName, 120);
   const officeCity = cleanText(input.officeCity, 80);
   const officeState = cleanText(input.officeState, 2).toUpperCase();
   const website = cleanWebsite(input.website);
   const blurb = cleanText(input.blurb, 200);
-  if (firmName.length < 2) return no("Enter the law firm's name.");
-  if (attorneyName.length < 3) return no("Enter the name of the attorney responsible for this ad.");
-  if (officeCity.length < 2 || !STATES.has(officeState)) return no("Enter the office city and a two-letter state, like CA.");
-  if (!website) return no("Enter the firm's full website address, starting with https://.");
-  const problems = checkMarketingCompliance({ fields: { "Firm name": firmName, Description: blurb } });
-  if (problems.length) return no(problems.join(" "));
-  const fields = { firmName, attorneyName, officeCity, officeState, website, blurb };
+  const area = cleanText(input.area, 100);
+  if (firmName.length < 2) return "Enter the law firm's name.";
+  if (attorneyName.length < 3) return "Enter the name of the attorney responsible for this ad.";
+  if (officeCity.length < 2 || !STATES.has(officeState)) return "Enter the office city and a two-letter state, like CA.";
+  if (!website) return "Enter the firm's full website address, starting with https://.";
+  const problems = checkMarketingCompliance({ fields: { "Firm name": firmName, Description: blurb, Area: area } });
+  if (problems.length) return problems.join(" ");
+  return { firmName, attorneyName, officeCity, officeState, website, blurb, area, exclusive: Boolean(input.exclusive && area) };
+}
+
+/** The other active listing that stops this one from going live: one of them bought the area to itself. */
+function areaConflict(sponsors: SponsorListingRecord[], target: Pick<SponsorListingRecord, "id" | "area" | "exclusive">): string | null {
+  const key = target.area?.toLowerCase();
+  if (!key) return null;
+  return sponsors.find((item) => item.id !== target.id && item.active && item.area?.toLowerCase() === key && (item.exclusive || target.exclusive))?.firmName ?? null;
+}
+
+export type SponsorApplicationInput = SponsorInput & Record<"plan" | "barNumber" | "barState" | "contactEmail" | "contactPhone", unknown> & { confirmed: boolean };
+
+/**
+ * A law firm's application from the public /advertise form. It waits as "pending": nothing about
+ * it is public until the owner approves it. Not an owner change, so it is not in the change log.
+ * `saved` is false for a repeat of an application already waiting, so it isn't emailed twice.
+ */
+export function submitSponsorApplication(input: SponsorApplicationInput): ControlResult & { saved: boolean } {
+  const refuse = (message: string) => ({ ...no(message), saved: false });
+  const fields = sponsorFields({ ...input, id: "" });
+  if (typeof fields === "string") return refuse(fields);
+  const plan = SPONSOR_PLANS.find((item) => item.name === input.plan);
+  const barNumber = cleanText(input.barNumber, 30);
+  const barState = cleanText(input.barState, 2).toUpperCase();
+  const contactEmail = cleanText(input.contactEmail, 160).toLowerCase();
+  const contactPhone = cleanText(input.contactPhone, 30);
+  if (!plan) return refuse("Pick a placement.");
+  if (!fields.area) return refuse("Enter the county or metro you want.");
+  if (!/^[A-Za-z0-9 .-]{2,30}$/.test(barNumber) || !STATES.has(barState)) return refuse("Enter the attorney's state bar number and its two-letter state.");
+  if (!isValidEmail(contactEmail)) return refuse("Enter a valid contact email address.");
+  if (contactPhone.replace(/\D/g, "").length < 10) return refuse("Enter a contact phone number with its area code.");
+  if (!input.confirmed) return refuse("Tick the box to confirm your firm supplies and approves its own ad copy.");
+  const now = new Date().toISOString();
+  const id = generateId("sponsor");
+  let saved = false;
+  let full = false;
+  try {
+    writeDbDurably((db) => {
+      const waiting = db.adminControls.sponsors.filter((item) => item.pending);
+      if (waiting.some((item) => item.website === fields.website && item.application?.contactEmail === contactEmail)) return;
+      full = waiting.length >= MAX_SPONSOR_APPLICATIONS;
+      if (full) return;
+      saved = true;
+      db.adminControls.sponsors.push({
+        id,
+        active: false,
+        createdAt: now,
+        ...fields,
+        exclusive: plan.exclusive,
+        pending: true,
+        application: { submittedAt: now, plan: plan.name, barNumber, barState, contactEmail, contactPhone, confirmedAdRulesAt: now },
+      });
+    });
+  } catch (error) {
+    if (!(error instanceof StoreNotDurableError)) throw error;
+    writeDb((db) => {
+      db.adminControls.sponsors = db.adminControls.sponsors.filter((item) => item.id !== id);
+    });
+    return refuse("Your application couldn't be saved. Please try again in a minute.");
+  }
+  if (full) return refuse("We can't take more applications right now. Please email us instead.");
+  return { ok: true, message: "Application received. We review every firm before anything is published, and we'll email you.", saved };
+}
+
+export function saveSponsor(actorEmail: string, input: SponsorInput): ControlResult {
+  const id = cleanText(input.id, 60);
+  const fields = sponsorFields(input);
+  if (typeof fields === "string") return no(fields);
+  const { firmName, attorneyName, officeCity, officeState, website } = fields;
   return change(actorEmail, "sponsor", firmName, "Sponsor listing saved.", (state) => {
     const existing = state.sponsors.find((item) => item.id === id);
     if (id && !existing) return { refuse: "That listing doesn't exist any more." };
     if (existing) {
       const was = `${existing.firmName}, ${existing.attorneyName}, ${existing.officeCity} ${existing.officeState}, ${existing.website}`;
+      const conflict = existing.active ? areaConflict(state.sponsors, { ...existing, ...fields }) : null;
+      if (conflict) return { refuse: `${conflict} is already live for that area, and one of the two is sold as the only firm there.` };
       Object.assign(existing, fields);
       return { detail: `edited. Before: ${was}` };
     }
-    if (state.sponsors.length >= MAX_SPONSORS) return { refuse: `There are already ${MAX_SPONSORS} listings. Remove one first.` };
+    if (state.sponsors.filter((item) => !item.pending).length >= MAX_SPONSORS) return { refuse: `There are already ${MAX_SPONSORS} listings. Remove one first.` };
     // New listings start paused, so the owner sees the finished card before the public does.
     state.sponsors.push({ id: generateId("sponsor"), active: false, createdAt: new Date().toISOString(), ...fields });
     return { detail: `added (paused): ${attorneyName}, ${officeCity} ${officeState}, ${website}` };
@@ -174,7 +251,13 @@ export function updateSponsor(actorEmail: string, id: string, step: "activate" |
   return change(actorEmail, "sponsor", name, "Sponsor listings updated.", (state) => {
     const index = state.sponsors.findIndex((item) => item.id === id);
     if (index < 0) return { refuse: "That listing doesn't exist any more." };
-    if (step === "activate" || step === "pause") state.sponsors[index].active = step === "activate";
+    if (step === "activate") {
+      const sponsor = state.sponsors[index];
+      const conflict = areaConflict(state.sponsors, sponsor);
+      if (conflict) return { refuse: `${conflict} is already live for ${sponsor.area}, and one of the two is sold as the only firm there. Pause it first.` };
+      sponsor.active = true;
+      delete sponsor.pending;
+    } else if (step === "pause") state.sponsors[index].active = false;
     else if (step === "remove") state.sponsors.splice(index, 1);
     else {
       const to = step === "up" ? index - 1 : index + 1;
@@ -188,7 +271,7 @@ export function updateSponsor(actorEmail: string, id: string, step: "activate" |
 
 /** Active listings in the owner's order, for the public guide. */
 export function activeSponsors(): SponsorListingRecord[] {
-  return (controls()?.sponsors ?? []).filter((item) => item.active);
+  return (controls()?.sponsors ?? []).filter((item) => item.active && !item.pending);
 }
 
 // ---------------------------------------------------------------- Cerebro

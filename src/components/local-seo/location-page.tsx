@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { selfEmployedPathForCountyName } from "@/content/self-employed-loans";
+import { loanOfficerPathFor } from "@/lib/audience-links";
 import { SiloNav } from "@/components/silo-nav";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SiteFooter } from "@/components/site-footer";
@@ -426,6 +427,17 @@ export async function LocationPage({ profile, business, zipIntel }: LocationPage
               Self-employed or buying a rental in {profile.county}?{" "}
               <Link href={selfEmployedPathForCountyName(profile.county)!} className="font-semibold text-violet-700 underline">
                 Bank statement and DSCR loans in {profile.county}
+              </Link>
+            </p>
+          </section>
+        ) : null}
+
+        {loanOfficerPathFor(profile.city, profile.stateCode) ? (
+          <section className="mx-auto max-w-6xl px-6 pt-12">
+            <p className="text-slate-700">
+              Are you a mortgage loan officer in {profile.city}?{" "}
+              <Link href={loanOfficerPathFor(profile.city, profile.stateCode)!} className="font-semibold text-violet-700 underline">
+                {profile.city} ZIP codes, loan data and territories for loan officers
               </Link>
             </p>
           </section>

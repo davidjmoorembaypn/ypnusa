@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cityGuideLinks, comparisonLinks, loanTypeLinks } from "@/lib/seo/contextual-links";
 import { MetroAreaIndex } from "@/components/metro-area/metro-area-links";
 import { WpFormBridge } from "@/components/wp-form-bridge";
 import { WpMarketDirectory } from "@/components/wp-market-directory";
@@ -81,7 +82,10 @@ function personJsonLd(origin: string) {
   };
 }
 
-function pageJsonLd(page: WpImportedPage, url: string, origin: string) {
+/** Sections made of bylined guides; the product and section index pages are not articles. */
+const GUIDE_SECTIONS: ReadonlySet<string> = new Set(["/markets", "/mlo-marketing"]);
+
+function pageJsonLd(page: WpImportedPage, url: string, origin: string, sectionPath: string) {
   const graph: Record<string, unknown>[] = [];
   const person = page.authorBox ? personJsonLd(origin) : null;
   if (person) graph.push(person);
@@ -95,7 +99,7 @@ function pageJsonLd(page: WpImportedPage, url: string, origin: string) {
     ...(person ? { author: { "@id": person["@id"] }, reviewedBy: { "@id": person["@id"] } } : {}),
     ...(page.reviewedDate ? { lastReviewed: page.reviewedDate } : {}),
   });
-  if (page.schemaType === "Article") {
+  if (page.schemaType === "Article" || (person && GUIDE_SECTIONS.has(sectionPath))) {
     graph.push({
       "@type": "Article",
       "@id": `${url}#article`,
@@ -216,7 +220,16 @@ export function WpImportedPageView({
   const url = `${origin}${path}`;
   // A page that already renders its own author block keeps it; only add ours when missing.
   const wantAuthor = page.authorBox && !page.html.includes("ypx-author");
-  const related = page.related ?? [];
+  // City guides and loan type pages get links that fit the page; the rest keep the imported list.
+  const slug = path.split("/").pop() ?? "";
+  const related =
+    sectionPath === "/markets"
+      ? cityGuideLinks(slug)
+      : sectionPath === "/loan-types"
+        ? loanTypeLinks(slug)
+        : sectionPath === "/vs"
+          ? comparisonLinks()
+          : (page.related ?? []);
   const marketsHub = sectionPath === "" && path === "/markets";
   const showTitle = Boolean(page.showTitle) || marketsHub;
   // Normalized links/assets, and exactly one <h1> on the page.
@@ -231,7 +244,7 @@ export function WpImportedPageView({
       <SiteHeader />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(pageJsonLd(page, url, origin)).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(pageJsonLd(page, url, origin, sectionPath)).replace(/</g, "\\u003c") }}
       />
       {page.softwareApp ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(softwareApplicationJsonLd()) }} />

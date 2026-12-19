@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { trackPlanLockClicked, trackTrialStarted, type LockBilling } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import type { UpgradeOptions } from "@/lib/upgrade-options";
 
@@ -101,9 +102,18 @@ type ZipCheck =
   | { zip: string; status: "error" };
 
 /** Asks the server whether this ZIP code is still open before any payment button shows. */
+/** Checkout buttons in this panel that lock a ZIP code; the Pro plan (id "growth") or the extra ZIP code add-on. */
+const LOCK_BILLING: Readonly<Record<string, LockBilling>> = {
+  pay_now: "monthly",
+  yearly: "yearly",
+  prepaid_5y: "prepaid_5y",
+  extra_zip_monthly: "extra_zip_monthly",
+  extra_zip_yearly: "extra_zip_yearly",
+};
+
 async function checkZip(zip: string): Promise<ZipCheck> {
   try {
-    const res = await fetch(`/api/territory/claimable?zip=${encodeURIComponent(zip)}`, { cache: "no-store" });
+    const res = await fetch(`/api/territory/claimable?zip=${encodeURIComponent(zip)}`, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
     const body = (await res.json()) as { ok?: boolean; available?: boolean; yours?: boolean; nearby?: string[] };
     if (!res.ok || !body.ok) return { zip, status: "error" };
     if (body.yours) return { zip, status: "yours" };
@@ -158,6 +168,9 @@ function SlideOverBody(props: {
   const headline = taken ? `ZIP code ${zip} is already taken` : HEADLINES[request.reason](zip);
 
   function onCheckout(kind: string) {
+    const billing = LOCK_BILLING[kind];
+    if (billing) trackPlanLockClicked("growth", "upgrade_panel", billing, Boolean(zip));
+    else if (kind === "trial") trackTrialStarted("growth", "upgrade_panel");
     track("upgrade_checkout_click", { kind, reason: request.reason, zip_set: Boolean(zip), mode });
   }
 

@@ -4,19 +4,19 @@ import Link from "next/link";
 import { MarketingToolForm } from "@/components/marketing-tool-form";
 import { GbpPlaybookCard } from "@/components/gbp-playbook-card";
 import { serializeJsonLd } from "@/lib/local-seo";
+import { marketingMetadata } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const origin = MARKETING_SITE_URL;
-  return {
-    title: { absolute: PAGE_SEO.gbpOptimizer.title },
+  return marketingMetadata({
+    title: PAGE_SEO.gbpOptimizer.title,
+    absoluteTitle: true,
     description: PAGE_SEO.gbpOptimizer.description,
-    alternates: { canonical: `${origin}/tools/gbp-optimizer` },
-    robots: { index: true, follow: true },
-  };
+    path: "/tools/gbp-optimizer",
+  });
 }
 
 export default async function GbpOptimizerPage() {

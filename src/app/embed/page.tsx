@@ -38,11 +38,34 @@ export default async function EmbedLandingPage() {
         </h1>
         <p className="mt-4 text-base leading-7 text-white/70">
           Give your visitors something useful to do on your own site. Copy one of the snippets below into
-          your page (WordPress custom HTML block, Wix, Squarespace or any HTML page). Both tools are free.
+          your page (WordPress custom HTML block, Wix, Squarespace or any HTML page). All three tools are free.
           Each widget shows a small &ldquo;Powered by Cerebro AI&rdquo; line, and the credit line under it links back to YPN USA. We appreciate you keeping both.
         </p>
 
         <section className="mt-10">
+          <h2 className="text-xl font-semibold">Mortgage payment calculator</h2>
+          <p className="mt-2 text-sm leading-6 text-white/65">
+            Visitors estimate a monthly payment, see their buying power and compare loan options, with your name and NMLS # on it.
+            Results are illustrative only, not a rate quote.
+          </p>
+          <EmbedCodeModal
+            origin={origin}
+            path="/embed/calculator"
+            height={980}
+            title="Mortgage payment calculator"
+            creditPath="/"
+            creditText="Powered by YPN USA"
+            allowBranding
+            brandingParam="name"
+          />
+          <p className="mt-2 text-xs text-white/50">
+            <Link href="/embed/calculator" className="underline hover:text-white">
+              See how it looks
+            </Link>
+          </p>
+        </section>
+
+        <section className="mt-12">
           <h2 className="text-xl font-semibold">Home Equity Snapshot</h2>
           <p className="mt-2 text-sm leading-6 text-white/65">
             Visitors enter their home value and mortgage balance and see estimated equity and loan-to-value.
@@ -75,7 +98,7 @@ export default async function EmbedLandingPage() {
             path="/embed/intake"
             height={800}
             title="Mortgage borrower intake assistant"
-            creditPath="/ai-platform"
+            creditPath="/cerebro"
             creditText="Mortgage lead assistant by YPN USA"
           />
         </section>

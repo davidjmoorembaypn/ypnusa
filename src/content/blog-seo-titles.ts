@@ -38,7 +38,7 @@ export const BLOG_SEO_TITLES: Readonly<Record<string, string>> = {
   "mlo-benefits-of-ypnus-owned-demand": "7 Benefits YPN USA Gives Mortgage Loan Officers",
   "central-valley-financing-hub-fresno-visalia-dinuba": "Fresno, Visalia and Dinuba Mortgages for Loan Officers",
   "the-b2b-real-estate-ecosystem-driving-enterprise-growth-brokerage-scaling-and-institutional-lending":
-    "B2B Real Estate: Brokerage Growth and Institutional Lending",
+    "B2B Real Estate for Brokers and Lenders | YPN USA",
   "automated-programmatic-lead-generation-loan-officers": "Automated Lead Generation for Loan Officers | YPN USA",
   "how-loan-officers-get-realtor-referrals-7-co-marketing-plays-that-work-in-2026":
     "Realtor Referrals: 7 Co-Marketing Plays for 2026",

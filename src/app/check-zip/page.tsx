@@ -10,9 +10,9 @@ import { MARKETING_SITE_URL } from "@/lib/site";
 export async function generateMetadata(): Promise<Metadata> {
   const origin = MARKETING_SITE_URL;
   return marketingMetadata({
-    title: "Free ZIP Code Demand Check for Loan Officers | YPN USA",
+    title: "Claim an Exclusive ZIP Code With 24/7 AI Intake | YPN USA",
     description:
-      "See a Census-based estimate of how many households buy, sell or move into your ZIP code in a typical 60 days, and whether an exclusive slot is open.",
+      "See if your ZIP code is open, with a Census-based demand estimate. One loan officer per ZIP code within YPN USA, plus a 24/7 AI to qualify borrowers.",
     path: "/check-zip",
     origin,
   });
@@ -27,11 +27,12 @@ export default function CheckZipPage() {
       <main id="main-content" className="flex-1">
         <section className="mx-auto w-full max-w-3xl px-5 py-16 md:py-20">
           <h1 className="text-3xl font-semibold leading-tight md:text-5xl">
-            How much home-buying activity does your ZIP code see in 60 days?
+            Claim your exclusive ZIP code, with a 24/7 AI assistant that qualifies borrowers
           </h1>
           <p className="mt-4 max-w-xl text-lg text-white/85">
-            See an estimate of the households that buy, sell or move into your ZIP code in a typical 60 days, built on U.S. Census Bureau data,
-            and whether an exclusive slot is still open. Free, no credit card.
+            Stop chasing real estate agents for referrals. See whether your ZIP code is still open within YPN USA, plus an estimate of the households
+            that buy, sell or move there in a typical 60 days, built on U.S. Census Bureau data. Checking is free, no credit card. A ZIP code locks at
+            your first payment on a paid plan.
           </p>
           <div className="mt-8">
             <ZipDemandCheck />

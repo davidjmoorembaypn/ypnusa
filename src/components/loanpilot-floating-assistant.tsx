@@ -6,7 +6,9 @@ import type { AssistantStep, IntakeTickResponse } from "@/lib/intake-contracts";
 import { PROGRAM_LIST, coerceLoanProgram } from "@/lib/programs";
 import { useStageTracking } from "@/lib/hooks/useStageTracking";
 import { postJson } from "@/lib/client-api";
+import { greetingForProgram } from "@/lib/flows";
 import { formatDateTime } from "@/lib/format";
+import { funnelSourceLabel } from "@/lib/funnel-label";
 import { marketingUrl } from "@/lib/site";
 import { track } from "@/lib/track";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
@@ -797,7 +799,8 @@ function InnerChrome(props: {
           <div className="flex-1 space-y-1">
             <p className={labelTone}>{brandLine}</p>
             <h2 className="text-xl font-semibold text-slate-950">{titleLine}</h2>
-            <p className="text-sm text-slate-600">{funnel}</p>
+            {/* The funnel source is an internal tag: show a place name when it has one, otherwise nothing. */}
+            {funnelSourceLabel(funnel) ? <p className="text-sm text-slate-600">{funnelSourceLabel(funnel)}</p> : null}
           </div>
 
           <div className="flex flex-col gap-2 text-[11px] text-slate-500">
@@ -856,7 +859,7 @@ function InnerChrome(props: {
       </header>
 
       <div ref={scrollerRef} className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
-        {msgs.length === 0 && !lastError && (busy || !step) ? <IntakeSkeleton /> : null}
+        {msgs.length === 0 && !lastError && (busy || !step) ? <IntakeOpening greeting={greetingForProgram(loanProgram)} /> : null}
 
         {lastError ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
@@ -1060,15 +1063,21 @@ function InnerChrome(props: {
   );
 }
 
-function IntakeSkeleton() {
+/**
+ * Shown from the first paint until the first question arrives: the assistant's real greeting (the
+ * same words the first reply opens with), so a borrower reads something useful straight away
+ * instead of grey placeholder bars.
+ */
+function IntakeOpening({ greeting }: { greeting: string }) {
   return (
-    <div className="space-y-3" aria-label="Loading intake assistant">
-      <div className="max-w-[88%] animate-pulse rounded-2xl rounded-bl-[6px] bg-white p-4 shadow-sm ring-1 ring-slate-200/80">
-        <div className="h-3 w-32 rounded-full bg-slate-200" />
-        <div className="mt-3 h-3 w-full rounded-full bg-slate-100" />
-        <div className="mt-2 h-3 w-4/5 rounded-full bg-slate-100" />
-      </div>
-      <div className="ml-auto h-10 w-28 animate-pulse rounded-2xl rounded-br-[6px] bg-slate-200" />
+    <div className="space-y-3">
+      <article className="max-w-[90%] self-start rounded-2xl rounded-bl-[6px] bg-white px-4 py-3 text-sm leading-relaxed text-slate-900 shadow-sm ring-1 ring-slate-200/80">
+        {greeting}
+      </article>
+      <p role="status" className="flex items-center gap-2 px-1 text-xs text-slate-500">
+        <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-slate-400 motion-reduce:animate-none" />
+        Getting your first question…
+      </p>
     </div>
   );
 }

@@ -88,6 +88,8 @@ interface RawPost {
   description: string;
   date: string;
   author: string;
+  /** Line under the headline, on posts that were cleaned up by hand. */
+  byline?: string;
   readingMinutes: number;
   html: string;
   wpId: number;
@@ -191,6 +193,7 @@ export const WP_POSTS: readonly BlogPost[] = (postsData as RawPost[]).map((p, i)
   description: clampDescription(zipCodeCopy(POST_DESCRIPTIONS[i])),
   date: p.date,
   author: p.author,
+  ...(p.byline ? { byline: p.byline } : {}),
   readingMinutes: p.readingMinutes,
   html: p.html,
   ...(p.metaTitle ? { metaTitle: p.metaTitle } : {}),

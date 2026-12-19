@@ -305,3 +305,15 @@ describe("links to posts that were folded into another post", () => {
     );
   });
 });
+
+test("imported pages do not ask for Google Fonts, which the site blocks", () => {
+  const html = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter"><p>Text</p>';
+  assert.equal(normalizeWpHtml(html).trim(), "<p>Text</p>");
+});
+
+test("no imported post has a script that never closes, which would hide the rest of the article", async () => {
+  const { WP_POSTS } = await import("@/content/wp-import");
+  for (const post of WP_POSTS) {
+    assert.equal((post.html.match(/<script\b/gi) ?? []).length, (post.html.match(/<\/script>/gi) ?? []).length, post.slug);
+  }
+});

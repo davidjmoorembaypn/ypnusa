@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ZipInput } from "@/components/zip-input";
 import { checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { trackFunnel } from "@/lib/funnel-events";
+import { trackPlanLockClicked, trackZipCodeChecked } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import {
   fetchTerritoryCheck,
@@ -77,6 +78,7 @@ export function StickyZipBar({ heroId = "hero" }: { heroId?: string }) {
       // Same rule as the hero check: only an open ZIP code is ever passed on to the checkout links.
       syncZipToPageUrl(data.available ? data.zip : null);
       publishZipStatus({ zip: data.zip, available: data.available, city: data.city, state: data.state });
+      trackZipCodeChecked(SOURCE, data.available);
       track("zip_check", { zip: data.zip, available: data.available, source: SOURCE });
       trackFunnel("zip_check_completed", { source: SOURCE, path: window.location.pathname, available: data.available });
       setEditing(false);
@@ -99,6 +101,12 @@ export function StickyZipBar({ heroId = "hero" }: { heroId?: string }) {
       data-sticky-zip-bar=""
       className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-300 bg-white/95 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:px-6"
     >
+      {/* On a phone the message gets its own line: beside the button it squeezed the ZIP code field. */}
+      {error && !showStatus ? (
+        <p role="alert" className="mx-auto max-w-4xl px-1 pb-1 text-[13px] font-semibold leading-tight text-rose-700 sm:hidden">
+          {error}
+        </p>
+      ) : null}
       <div className="mx-auto flex min-h-[52px] w-full max-w-4xl items-center gap-2 sm:gap-4">
         {showStatus ? (
           <>
@@ -121,6 +129,7 @@ export function StickyZipBar({ heroId = "hero" }: { heroId?: string }) {
               <a
                 href={payNowUrlForTier("growth", status.zip) ?? checkoutUrlForTier("growth", status.zip)}
                 onClick={() => {
+                  trackPlanLockClicked("growth", SOURCE, "monthly", true);
                   track("begin_checkout", { plan: "growth", zip: status.zip, source: SOURCE, checkout: "pay_now" });
                   trackFunnel("checkout_started", { plan: "growth", checkout: "pay_now", source: SOURCE });
                 }}
@@ -185,7 +194,6 @@ export function StickyZipBar({ heroId = "hero" }: { heroId?: string }) {
                 <span className="text-slate-700">Free and instant. One YPN USA loan officer per ZIP code.</span>
               )}
             </p>
-            {error ? <span className="shrink-0 text-xs font-semibold text-rose-700 sm:hidden">{error}</span> : null}
             {status && editing ? (
               <button
                 type="button"

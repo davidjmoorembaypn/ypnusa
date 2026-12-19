@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPageLayout } from "@/components/legal-page-layout";
+import { marketingMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = marketingMetadata({
   title: "Licensing & Disclosures",
   description: "NMLS #787257 licensing, Equal Housing Opportunity and fair lending disclosures for YPN Inc. and the YPN USA platform.",
-  alternates: { canonical: "/licensing-disclosures" },
-};
+  path: "/licensing-disclosures",
+});
 
 const LAST_UPDATED = "September 13, 2026";
 

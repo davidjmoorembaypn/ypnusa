@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { WP_POSTS } from "@/content/wp-import";
+import { WP_POSTS, WP_REDIRECTS } from "@/content/wp-import";
+import legacyRedirects from "@/content/legacy-redirects.json";
+
+const LEGACY_REDIRECTS = legacyRedirects as Record<string, string>;
 
 /**
  * WordPress migration leftovers that were stripped from every imported post: the "Internal linking
@@ -62,11 +65,35 @@ describe("cleanup leaves the markup balanced", () => {
     assert.deepEqual(offenders, []);
   });
 
-  it("keeps the call to action in the post whose Rank Math TOC block was malformed", () => {
-    const post = WP_POSTS.find((p) => p.slug === "common-mortgage-lead-problems-and-how-to-fix-them-2");
-    assert.ok(post);
-    assert.ok(post.html.includes("Stop renting leads"), "call-to-action box was cut");
-    assert.ok(post.html.includes("lo-signup.html"), "call-to-action button was cut");
+  // Dec 2026: three posts were cleaned by hand. The export had left stray "n" characters where
+  // line breaks were lost, the same promo blocks two or three times, and keyword-stuffed lines.
+  // The page's own next-step block is the call to action now.
+  const CLEANED = [
+    "common-mortgage-lead-problems-and-how-to-fix-them",
+    "the-b2b-real-estate-ecosystem-driving-enterprise-growth-brokerage-scaling-and-institutional-lending",
+    "mlo-marketing-automation",
+  ];
+
+  it("keeps the hand-cleaned posts free of export leftovers", () => {
+    for (const slug of CLEANED) {
+      const post = WP_POSTS.find((p) => p.slug === slug);
+      assert.ok(post, slug);
+      assert.ok(post.byline, `${slug}: no byline`);
+      assert.doesNotMatch(post.html, />\s*n\s/, `${slug}: stray "n"`);
+      assert.doesNotMatch(post.description, /^n+\s/, `${slug}: stray "n" in the summary`);
+      assert.doesNotMatch(post.html, /<style|<button|<img|ypnus-depth|lo-signup\.html|pricing-plans|Stop renting leads/, slug);
+      assert.equal(post.html.match(/Educational content for licensed mortgage professionals/g)?.length, 1, `${slug}: disclaimer`);
+      assert.doesNotMatch(post.html, /in b2b real estate\.<\/p>/, `${slug}: keyword-stuffed line`);
+    }
+  });
+
+  it("moved the lead-problems post off its \"-2\" address, with one-hop redirects", () => {
+    const slug = "common-mortgage-lead-problems-and-how-to-fix-them";
+    assert.ok(!WP_POSTS.some((p) => p.slug === `${slug}-2`));
+    assert.equal(LEGACY_REDIRECTS[`/blog/${slug}-2`], `/blog/${slug}`);
+    const stillOld = Object.entries({ ...WP_REDIRECTS, ...LEGACY_REDIRECTS }).filter(([, to]) => to === `/blog/${slug}-2`);
+    assert.deepEqual(stillOld, []);
+    assert.ok(!JSON.stringify(WP_POSTS).includes(`${slug}-2`), "a post still links to the old address");
   });
 });
 

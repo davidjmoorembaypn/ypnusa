@@ -11,14 +11,14 @@ export interface PageSeo {
 
 export const PAGE_SEO = {
   home: {
-    title: "Mortgage Marketing Software for Loan Officers | YPN USA",
+    title: "Exclusive ZIP Code + 24/7 AI for Loan Officers | YPN USA",
     description:
-      "Check your ZIP code, market locally, and let your Cerebro AI assistant answer and follow up with borrowers. Built for loan officers. Start free.",
+      "Lock an exclusive ZIP code within YPN USA and get Cerebro, your 24/7 AI assistant that qualifies borrowers while you close loans. Check your ZIP code free.",
   },
   cerebro: {
-    title: "Cerebro: AI Assistant for Mortgage Loan Officers | YPN USA",
+    title: "Cerebro: 24/7 AI for Your Exclusive ZIP Code | YPN USA",
     description:
-      "Cerebro answers borrower questions 24/7, qualifies them, records every conversation and drafts your marketing. Try it free, no card needed.",
+      "Cerebro answers and qualifies borrowers 24/7 in your exclusive ZIP code within YPN USA, so you stop chasing agents for referrals. Try it free, no card.",
   },
   features: {
     title: "Features: Local Pages, ZIP Codes & AI Intake | YPN USA",
@@ -74,6 +74,12 @@ export const PAGE_SEO = {
     title: "Book a Strategy Call for Loan Officers & Teams | YPN USA",
     description:
       "Talk with David about your market, open ZIP codes and how Cerebro would work for you or your team. Pick a time that suits you.",
+  },
+  // Used while no online scheduler is set (NEXT_PUBLIC_BOOKING_URL): the page offers phone, email and chat.
+  consultationNoScheduler: {
+    title: "Request a Strategy Call for Loan Officers & Teams | YPN USA",
+    description:
+      "Talk with David about your market, open ZIP codes and how Cerebro would work for you or your team. Call or email to set a time.",
   },
   blog: {
     title: "Loan Officer Growth Blog: Leads, AI & Local SEO | YPN USA",

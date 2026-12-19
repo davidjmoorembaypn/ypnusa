@@ -101,6 +101,17 @@ export default async function LoginPage({
           After you sign up we may send a few short emails about getting started. Every one has an unsubscribe link.
         </p>
       )}
+      <p className="mt-4 text-xs leading-5 text-slate-500">
+        By continuing you agree to the{" "}
+        <Link href="/terms-of-service" className="underline">
+          Terms of Service
+        </Link>{" "}
+        and acknowledge the{" "}
+        <Link href="/privacy-policy" className="underline">
+          Privacy Policy
+        </Link>
+        .
+      </p>
       <p className="mt-6 text-sm leading-6 text-slate-600">
         Trouble signing in?{" "}
         <a href="mailto:support@ypnus.com" className="font-medium text-[#13254a] underline">

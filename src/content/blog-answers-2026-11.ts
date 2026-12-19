@@ -1124,7 +1124,7 @@ ${src("https://www.congress.gov/bill/119th-congress/house-bill/2808", "Congress.
 export const WHERE_TO_GET_EXCLUSIVE_LEADS: BlogPost = {
   slug: "where-to-get-exclusive-mortgage-leads",
   title: "Where Can Loan Officers Get Exclusive Mortgage Leads Instead of Shared Leads?",
-  metaTitle: "Where to Get Exclusive Mortgage Leads (Not Shared) | YPN USA",
+  metaTitle: "Where Can Loan Officers Get Exclusive Mortgage Leads?",
   description:
     "Exclusive mortgage leads come from five places: your own website and Google profile, ads in your name, exclusive-lead vendors, ZIP code territory platforms and referral partners. How to vet each.",
   date: DATE_NOV26,

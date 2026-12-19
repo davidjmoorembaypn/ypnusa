@@ -133,6 +133,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     { url: `${origin}/about`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/media`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${origin}/investors`, lastModified: new Date("2026-12-19"), changeFrequency: "monthly", priority: 0.4 },
     { url: `${origin}/book`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/book/ai-real-estate-advantage`, lastModified: new Date("2026-11-24"), priority: 0.7 },
     { url: `${origin}/book/ai-lead-follow-up`, lastModified: new Date("2026-11-24"), priority: 0.7 },

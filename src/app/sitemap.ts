@@ -68,6 +68,8 @@ const SITEMAP_EXCLUDED_TOP_SLUGS = new Set([
 // reflects a real revision date instead of every sitemap regeneration.
 // Same rule for marketing pages: a lastmod that changes on every request is ignored by crawlers.
 const MARKETING_LAST_MODIFIED = new Date("2026-10-15T00:00:00.000Z");
+/** Home values by ZIP code, a payment calculator and neighboring metros added to every metro page. */
+const METRO_PAGES_UPDATED_ON = new Date("2026-12-19");
 /** The Central Valley city pages under /loan-officers went live on this day. */
 const CA_CITY_PAGES_ADDED_ON = new Date("2026-12-16");
 const CA_TOWN_PAGES_ADDED_ON = new Date("2026-12-17");
@@ -211,7 +213,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}${METRO_AREA_HUB_PATH}`, lastModified: new Date(METRO_AREA_DATA_FETCHED_ON), changeFrequency: "monthly", priority: 0.7 },
     ...METRO_AREAS.filter(isMetroAreaIndexable).map((m) => ({
       url: `${origin}${metroAreaPath(m)}`,
-      lastModified: new Date(METRO_AREA_DATA_FETCHED_ON),
+      lastModified: METRO_PAGES_UPDATED_ON,
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),

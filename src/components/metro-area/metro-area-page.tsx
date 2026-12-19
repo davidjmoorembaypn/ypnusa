@@ -26,11 +26,17 @@ import {
   statsFor,
   type MetroArea,
 } from "@/content/metro-areas";
+import { homeValueLabel, metroAreaHousing, nearestMetroAreas } from "@/lib/metro-area-housing";
 import { metroAreaZips } from "@/lib/metro-area-zips";
+import { MARKET_LABEL } from "@/lib/zip-market";
+import { MetroPaymentCalculator } from "@/components/metro-area/metro-payment-calculator";
 import { metroReportLinks } from "@/lib/seo/contextual-links";
 import { METRO_MARKETS, metroPath } from "@/content/metro-markets";
 import CONSOLIDATED from "@/content/consolidated-pages.json";
 import { HOT_MARKET_PREV_YEAR, HOT_MARKET_YEAR, hotMarketForMetroPath } from "@/content/hot-markets";
+
+/** Same starting example as the site's other payment calculators. Not a quote and not a market rate. */
+const EXAMPLE_RATE_PCT = 6.7;
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -82,6 +88,9 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
   const peers = metroAreaPeers(metro);
   const table = [...peers, metro].sort((a, b) => a.rank - b.rank);
   const zips = metroAreaZips(metro);
+  const housing = metroAreaHousing(metro);
+  const housingCities = housing ? [...new Set(housing.zips.map((z) => z.city))] : [];
+  const neighbors = nearestMetroAreas(metro);
   const crumbs: BreadcrumbItem[] = homeTrail({ name: "Markets", href: "/markets" }, { name: "Top 100 metros", href: METRO_AREA_HUB_PATH }, { name: `${metro.short} metro`, href: path });
   const placesNamed = zips.length ? [...new Set(zips.map((z) => z.city))] : [];
   const a = d.actions;
@@ -198,6 +207,59 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
           </div>
         </section>
 
+        {housing ? (
+          <section className="border-t border-slate-200 bg-slate-50 py-12" aria-labelledby="home-values-heading">
+            <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:items-start">
+              <div className="min-w-0">
+                <h2 id="home-values-heading" className="text-3xl font-semibold text-[#13254a]">
+                  Home values in {metro.short} by ZIP code
+                </h2>
+                <p className="mt-3 text-slate-700">
+                  The Census publishes a median home value for {housing.zips.length} ZIP codes in {new Intl.ListFormat("en-US").format(housingCities)}. The middle one is{" "}
+                  {housing.middle.zip} at {homeValueLabel(housing.middle)}. They run from {homeValueLabel(housing.lowest)} in {housing.lowest.zip} to {homeValueLabel(housing.highest)} in{" "}
+                  {housing.highest.zip}
+                  {housing.millionShare > 0 ? `, and ${housing.millionShare}% of them are at $1 million or more` : ""}.
+                </p>
+                <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                  <table className="w-full min-w-[320px] text-left text-sm">
+                    <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-600">
+                      <tr>
+                        <th scope="col" className="px-4 py-2">ZIP code</th>
+                        <th scope="col" className="px-4 py-2 text-right">Median home value</th>
+                        <th scope="col" className="px-4 py-2 text-right">Household income</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[
+                        ["Lowest", housing.lowest] as const,
+                        ["Middle", housing.middle] as const,
+                        ["Highest", housing.highest] as const,
+                      ].map(([label, z]) => (
+                        <tr key={label} className="border-b border-slate-100 last:border-0">
+                          <th scope="row" className="px-4 py-2 font-medium">
+                            <Link href={`/zip/${z.zip}`} className="text-[#13254a] underline">
+                              {z.zip}
+                            </Link>{" "}
+                            {z.city} <span className="text-slate-600">({label.toLowerCase()})</span>
+                          </th>
+                          <td className="px-4 py-2 text-right">{homeValueLabel(z)}</td>
+                          <td className="px-4 py-2 text-right">{z.income ? formatDollars(z.income) : "Not published"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-3 text-xs text-slate-600">{MARKET_LABEL}</p>
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-3xl font-semibold text-[#13254a]">What a payment looks like in {metro.short}</h2>
+                <p className="mb-5 mt-3 text-slate-700">Opens on the middle ZIP code&apos;s home value. Change any number to match the borrower in front of you.</p>
+                <MetroPaymentCalculator place={metro.short} homePrice={housing.middle.homeValue} exampleRatePct={EXAMPLE_RATE_PCT} />
+              </div>
+            </div>
+          </section>
+        ) : null}
+
         <section className="border-t border-slate-200 py-12">
           <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
             <h2 className="text-3xl font-semibold text-[#13254a]">{metro.short} next to similar-sized metros</h2>
@@ -313,6 +375,31 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
             <div id="zip-check" className="rounded-3xl bg-[#13254a] p-4 text-white shadow-xl">
               <TerritoryClaim source={`metro_area_${metro.slug}`} />
             </div>
+          </div>
+        </section>
+
+        <section className="border-t border-slate-200 py-12" aria-labelledby="neighbors-heading">
+          <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+            <h2 id="neighbors-heading" className="text-3xl font-semibold text-[#13254a]">
+              Closest metro markets to {metro.short}
+            </h2>
+            <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+              {neighbors.map(({ metro: n, miles }) => (
+                <li key={n.code} className="rounded-2xl border border-slate-200 p-4 text-sm text-slate-700">
+                  <Link href={metroAreaPath(n)} className="text-base font-semibold text-[#13254a] underline">
+                    {n.short} mortgage market
+                  </Link>
+                  <p className="mt-1">
+                    About {miles} miles away. {formatCount(statsFor(n).originations)} loans in {METRO_AREA_YEAR}, averaging {formatDollars(statsFor(n).avgLoan)}.
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-5 text-sm font-semibold">
+              <Link href={METRO_AREA_HUB_PATH} className="text-[#13254a] underline">
+                All {METRO_AREAS.length} metro markets
+              </Link>
+            </p>
           </div>
         </section>
 

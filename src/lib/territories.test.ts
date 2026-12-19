@@ -32,8 +32,8 @@ const spokes = allSpokePages(IN_2026);
 const county = (slug: string) => REPORT_COUNTIES.find((item) => item.slug === slug)!.years[LATEST_YEAR];
 
 describe("territory cities", () => {
-  it("covers the ten Central Valley markets, each with real residential ZIP codes and a county with limits", () => {
-    assert.deepEqual(cities.map((city) => city.slug), ["visalia", "clovis", "bakersfield", "modesto", "stockton", "merced", "kingsburg", "tulare", "dinuba", "reedley"]);
+  it("covers the eleven Central Valley markets, each with real residential ZIP codes and a county with limits", () => {
+    assert.deepEqual(cities.map((city) => city.slug), ["visalia", "clovis", "bakersfield", "modesto", "stockton", "merced", "kingsburg", "tulare", "dinuba", "reedley", "fresno"]);
     const seen = new Set<string>();
     for (const city of cities) {
       const facts = cityFacts(city, IN_2026);
@@ -74,8 +74,15 @@ describe("territory cities", () => {
     assert.ok(others("merced-county-ca").every((slug) => county(slug).total.count > county("merced-county-ca").total.count * 1.5));
     const clovis = cities.find((city) => city.slug === "clovis")!;
     for (const now of [IN_2026, IN_2027]) assert.ok(cityFacts(clovis, now).topZip.medianHomeValue > cityFacts(clovis, now).limits.fha);
+    // Fresno: its top ZIP code (far north Fresno) is above the FHA limit too, and under the conforming limit.
+    const fresno = cities.find((city) => city.slug === "fresno")!;
+    for (const now of [IN_2026, IN_2027]) {
+      const facts = cityFacts(fresno, now);
+      assert.ok(facts.topZip.medianHomeValue > facts.limits.fha && facts.topZip.medianHomeValue < facts.limits.conforming);
+      assert.ok(facts.lowZip.medianHomeValue < facts.limits.fha);
+    }
     // Everywhere else the copy says the top ZIP code is under the FHA limit.
-    for (const city of cities.filter((item) => item.slug !== "clovis")) {
+    for (const city of cities.filter((item) => item.slug !== "clovis" && item.slug !== "fresno")) {
       for (const now of [IN_2026, IN_2027]) assert.ok(cityFacts(city, now).topZip.medianHomeValue < cityFacts(city, now).limits.fha, city.slug);
     }
   });
@@ -158,7 +165,7 @@ describe("territory guides", () => {
   it("puts the founder's byline and review date only on guides he has read", () => {
     for (const page of spokes) {
       const article = spokeArticleJsonLd(page);
-      const awaiting = ["tulare", "dinuba", "reedley"].includes(page.city.slug);
+      const awaiting = ["tulare", "dinuba", "reedley", "fresno"].includes(page.city.slug);
       assert.equal(founderReviewedGuides(page.city.slug), !awaiting, page.path);
       assert.equal(article.author["@id"], awaiting ? ORGANIZATION_ID : FOUNDER_ID, page.path);
       assert.equal(article.datePublished, awaiting ? "2026-12-16" : TERRITORIES_REVIEWED_ON, page.path);
@@ -166,10 +173,10 @@ describe("territory guides", () => {
     }
   });
 
-  it("lists all 52 addresses for the sitemap, once each", () => {
+  it("lists all 57 addresses for the sitemap, once each", () => {
     const paths = territorySitemapPaths().map((entry) => entry.path);
-    assert.equal(paths.length, 52);
-    assert.equal(new Set(paths).size, 52);
+    assert.equal(paths.length, 57);
+    assert.equal(new Set(paths).size, 57);
     assert.ok(paths.includes("/territories/ca/kingsburg/zip-code-lead-economics"));
   });
 });

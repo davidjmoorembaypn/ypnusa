@@ -8,6 +8,10 @@ test("every borrower city page links to its loan officer page when one exists, a
   for (const profile of LOCAL_SEO_PROFILES.filter((p) => p.kind === "city")) {
     const lo = loanOfficerPathFor(profile.city, profile.stateCode);
     if (!lo) continue;
+    if (lo.startsWith("/territories/")) {
+      assert.ok(borrowerPathFor(profile.city, profile.stateCode), profile.slug);
+      continue;
+    }
     const slug = lo.replace("/loan-officers/", "");
     const market = LOAN_OFFICER_MARKETS.find((m) => m.slug === slug)!;
     assert.equal(market.city, profile.city);
@@ -16,7 +20,7 @@ test("every borrower city page links to its loan officer page when one exists, a
 });
 
 test("Fresno's pages point at each other", () => {
-  assert.equal(loanOfficerPathFor("Fresno", "CA"), "/loan-officers/fresno-ca");
+  assert.equal(loanOfficerPathFor("Fresno", "CA"), "/territories/ca/fresno");
   assert.equal(borrowerPathFor("Fresno", "CA"), "/mortgage-broker/fresno-ca");
 });
 

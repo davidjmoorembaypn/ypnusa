@@ -21,7 +21,7 @@ test("no city has two loan-officer pages", () => {
   for (const m of PLACES) assert.ok(!elsewhere.has(m.city), `${m.city} already has a loan-officer page`);
   for (const m of CA_METRO_MARKETS) assert.ok(!elsewhere.has(m.city) && !PLACES.some((c) => c.city === m.city), m.city);
   assert.equal(new Set(LOAN_OFFICER_MARKETS.map((m) => m.slug)).size, LOAN_OFFICER_MARKETS.length);
-  assert.equal(CA_CITY_MARKETS.length, 20);
+  assert.equal(CA_CITY_MARKETS.length, 19);
   assert.equal(CA_TOWN_MARKETS.length, 7);
   for (const m of CA_CITY_MARKETS) assert.equal(cityMarketFacts(m)!.town, false, m.slug);
   for (const m of CA_TOWN_MARKETS) assert.equal(cityMarketFacts(m)!.town, true, m.slug);

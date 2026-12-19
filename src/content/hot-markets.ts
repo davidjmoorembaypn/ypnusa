@@ -244,7 +244,7 @@ export const HOT_MARKETS: readonly MloMarket[] = data.markets.map(buildHotMarket
 /**
  * California metro areas in the top half of the ranking that are not among the 15 above, so they
  * had no page of their own. Built the same way, with their real rank and never the words
- * "fastest-growing". Fresno is left out: it has a city page in california-city-markets.ts.
+ * "fastest-growing". Fresno is left out: it has a territory page under /territories/ca/fresno.
  */
 export const CA_METRO_MARKETS: readonly MloMarket[] = rankedByPurposeGrowth().flatMap((r, index) => {
   const rank = index + 1;

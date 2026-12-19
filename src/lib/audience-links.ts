@@ -1,4 +1,5 @@
 import { LOAN_OFFICER_MARKETS } from "@/content/hot-markets";
+import { CA_CENTRAL_VALLEY } from "@/content/territories/ca-central-valley";
 import { LOCAL_SEO_PROFILES, getLocalSeoPath } from "@/lib/local-seo";
 
 /**
@@ -12,7 +13,10 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 /** The loan officer market page for a city, if there is one. */
 export function loanOfficerPathFor(city: string, stateCode: string): string | null {
   const market = LOAN_OFFICER_MARKETS.find((m) => same(m.city, city) && same(m.stateCode, stateCode));
-  return market ? `/loan-officers/${market.slug}` : null;
+  if (market) return `/loan-officers/${market.slug}`;
+  // California Central Valley cities have their loan-officer page under /territories.
+  const territory = CA_CENTRAL_VALLEY.find((c) => same(c.city, city) && same(c.stateCode, stateCode));
+  return territory ? `/territories/${territory.stateCode.toLowerCase()}/${territory.slug}` : null;
 }
 
 /** The borrower city page for a city, if there is one. */

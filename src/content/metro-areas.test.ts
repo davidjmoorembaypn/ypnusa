@@ -90,3 +90,31 @@ test("metroAreasMentionedIn finds clear city names and skips ambiguous ones with
   assert.equal(metroAreasMentionedIn("Houston, TX Dallas, TX Austin, TX Denver, CO Tampa, FL").length, 4);
   assert.deepEqual(slugs("<a href=\"/x\" title=\"Fresno\">a link</a>"), []);
 });
+
+test("one page per focus city carries the sales title, within search limits", async () => {
+  const { FOCUS_CITY_PAGES, FOCUS_METRO_SLUGS, focusDescription, focusTitle, metroLocalNotes } = await import("@/content/metro-focus");
+  const { WP_MARKET_PAGES } = await import("@/content/wp-import");
+  assert.equal(FOCUS_METRO_SLUGS.size + Object.keys(FOCUS_CITY_PAGES).length, 51); // the owner's 50, plus Fresno
+  for (const slug of FOCUS_METRO_SLUGS) {
+    const m = METRO_AREAS.find((x) => x.slug === slug);
+    assert.ok(m, slug);
+    assert.ok(!(slug in FOCUS_CITY_PAGES), slug);
+    assert.ok(!WP_MARKET_PAGES.some((p) => p.slug === slug), `${slug} also has a city guide`);
+    assert.match(metroAreaTitle(m), /^Exclusive Mortgage Leads/);
+    assert.ok(metroAreaDescription(m).length <= 155, metroAreaDescription(m));
+    assert.equal(metroLocalNotes(m).length, 2, `${slug} needs local notes`);
+  }
+  for (const [slug, place] of Object.entries(FOCUS_CITY_PAGES)) {
+    assert.ok(WP_MARKET_PAGES.some((p) => p.slug === slug), slug);
+    assert.ok(focusTitle(place).length <= 60 && focusDescription(place).length <= 155, slug);
+    const m = METRO_AREAS.find((x) => x.slug === slug);
+    if (m) assert.doesNotMatch(metroAreaTitle(m), /Exclusive/);
+  }
+});
+
+test("local notes are written for one place, not copied between metros", async () => {
+  const { metroLocalNotes } = await import("@/content/metro-focus");
+  const { jaccard, shingles } = await import("@/content/metro-areas");
+  const notes = METRO_AREAS.map((m) => ({ slug: m.slug, set: shingles(metroLocalNotes(m).join(" ")) })).filter((n) => n.set.size);
+  for (const a of notes) for (const b of notes) if (a.slug < b.slug) assert.ok(jaccard(a.set, b.set) < 0.05, `${a.slug} and ${b.slug}`);
+});

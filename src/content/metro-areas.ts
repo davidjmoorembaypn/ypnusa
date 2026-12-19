@@ -11,6 +11,7 @@
  * against every other page). Only pages that pass are indexable and listed in the sitemap.
  */
 import { METRO_AREA_HMDA, METRO_AREA_META, type ActionCounts, type MetroAreaMeta, type MetroAreaHmda } from "@/content/metro-areas-data";
+import { FOCUS_METRO_SLUGS, focusDescription, focusTitle, metroLocalNotes } from "@/content/metro-focus";
 import { averageLoan, formatCount, formatDollars, formatDollarsCompact, sharePercent, type CountSum } from "@/content/market-report";
 
 export const METRO_AREA_HUB_PATH = "/markets/metro";
@@ -185,12 +186,21 @@ function pick<T>(m: Pick<MetroAreaMeta, "code">, salt: string, options: readonly
 
 export const metroAreaLabel = (m: Pick<MetroAreaMeta, "short">) => `${m.short} metro`;
 
+/** "Austin, TX", and "Washington, DC" once. */
+export const metroAreaPlace = (m: Pick<MetroAreaMeta, "short" | "states">) => (m.short.includes(",") ? m.short : `${m.short}, ${m.states[0]}`);
+
 export function metroAreaTitle(m: MetroArea): string {
+  if (FOCUS_METRO_SLUGS.has(m.slug)) return focusTitle(metroAreaPlace(m));
   const full = `${m.short} Mortgage Market Data ${METRO_AREA_YEAR} | YPN USA`;
   return full.length <= 60 ? full : `${m.short} Mortgage Data ${METRO_AREA_YEAR} | YPN USA`;
 }
 
 export function metroAreaDescription(m: MetroArea): string {
+  return FOCUS_METRO_SLUGS.has(m.slug) ? focusDescription(metroAreaPlace(m)) : metroAreaDataDescription(m);
+}
+
+/** What the numbers on the page are, whatever the search description says. */
+export function metroAreaDataDescription(m: MetroArea): string {
   const s = statsFor(m);
   return `${formatCount(s.originations)} home loans, ${formatDollars(s.avgLoan)} average, ${s.purchaseShare}% purchase, ${s.governmentShare}% FHA/VA/USDA in the ${m.name} area (HMDA ${METRO_AREA_YEAR}). What it means for loan officers.`;
 }
@@ -715,6 +725,7 @@ export function metroAreaPageText(m: MetroArea): string {
     ...metroAreaFindings(m),
     ...metroAreaPeerNotes(m),
     ...plays.flatMap((p) => [p.title, p.body]),
+    ...metroLocalNotes(m),
     metroAreaYpnFit(m),
     ...metroAreaFaq(m).flatMap((f) => [f.q, f.a]),
   ].join(" ");

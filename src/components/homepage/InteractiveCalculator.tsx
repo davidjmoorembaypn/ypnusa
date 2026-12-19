@@ -1,5 +1,6 @@
 "use client";
 
+import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import { useMemo, useState } from "react";
 
 const usd = (n: number) =>
@@ -89,6 +90,7 @@ export function InteractiveCalculator({ onInteract }: { onInteract?: () => void 
       <p className="mt-4 text-center text-xs text-slate-700">
         Rough estimate only, not a loan offer or credit decision. Your loan officer will run real numbers.
       </p>
+      <CalculatorDisclaimer className="mt-2 text-center text-slate-700" />
     </div>
   );
 }

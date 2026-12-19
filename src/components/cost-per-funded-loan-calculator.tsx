@@ -1,5 +1,6 @@
 "use client";
 
+import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { costPerFundedLoan, parseAmount } from "@/lib/lo-pipeline";
@@ -35,6 +36,7 @@ export function CostPerFundedLoanCalculator() {
       <Link href="/check-zip" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-amber-400 px-4 text-sm font-semibold text-[#09081b] hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
         Check demand in my ZIP
       </Link>
+      <CalculatorDisclaimer className="mt-4 text-slate-700" />
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
@@ -73,6 +74,7 @@ export default function LoanOfficerIncomeCalculatorPage() {
             <div className="mt-8">
               <LoPipelineCalculator source="tool_page" />
             </div>
+            <CalculatorDisclaimer className="mt-4 text-white/80" />
           </div>
         </section>
 

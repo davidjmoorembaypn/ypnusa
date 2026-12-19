@@ -46,8 +46,10 @@ export function focusDescription(place: string): string {
 }
 
 /**
- * Hand-written local notes for metros that had none. Every fact here must be true of this place
- * only, and checkable: state and city rules were looked up at official sources in December 2026.
+ * Hand-written local notes for metros that had none. Every fact must be true of this place and
+ * checkable. Looked up in December 2026: Atlanta, Miami, Denver, Minneapolis, St. Louis, Baltimore,
+ * Greenville and Oklahoma City rules. The others are general local knowledge the owner should read.
+ * Describe the market, never the kind of people who live there (fair lending).
  * No figures, rates or forecasts.
  */
 const NOTES: Readonly<Record<string, readonly [string, string]>> = {
@@ -61,7 +63,7 @@ const NOTES: Readonly<Record<string, readonly [string, string]>> = {
   ],
   "miami-fl": [
     "Condos decide a lot of Miami files. Florida requires structural milestone inspections and reserve studies for older condo buildings of three or more stories, and a building's reports, reserves and special assessments can decide whether a loan works. Ask for them before the buyer falls in love with a unit.",
-    "Many Miami borrowers are self-employed or earn income abroad, and many prefer to talk in Spanish. Clear answers about which documents count save weeks.",
+    "Self-employed borrowers and income earned abroad come up often in Miami. Clear answers about which documents count save weeks.",
   ],
   "tampa-fl": [
     "MacDill Air Force Base sits in South Tampa, so service members on a fixed moving date and veterans who stayed are a regular part of the business. They tend to ask about entitlement and funding fees first.",
@@ -129,7 +131,7 @@ const NOTES: Readonly<Record<string, readonly [string, string]>> = {
   ],
   "fresno-ca": [
     "Farming sets the rhythm of Fresno County income: seasonal jobs, packing houses, family farms and labor contractors. Getting two years of uneven earnings documented properly is the skill buyers need most from a loan officer here.",
-    "Smaller towns outside Fresno and Clovis may qualify for USDA loans, and many families want the conversation in Spanish. YPN USA is based a short drive south, in Dinuba.",
+    "Smaller towns outside Fresno and Clovis may qualify for USDA loans, which many buyers have never heard of. YPN USA is based a short drive south, in Dinuba.",
   ],
 };
 

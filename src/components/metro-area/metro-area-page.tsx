@@ -13,6 +13,7 @@ import {
   METRO_AREA_HUB_PATH,
   METRO_AREA_YEAR,
   metroAreaData,
+  metroAreaDataDescription,
   metroAreaDescription,
   metroAreaFaq,
   metroAreaFindings,
@@ -20,6 +21,7 @@ import {
   metroAreaPath,
   metroAreaPeerNotes,
   metroAreaPeers,
+  metroAreaPlace,
   metroAreaPlays,
   metroAreaTitle,
   metroAreaYpnFit,
@@ -27,11 +29,14 @@ import {
   type MetroArea,
 } from "@/content/metro-areas";
 import { homeValueLabel, metroAreaHousing, nearestMetroAreas } from "@/lib/metro-area-housing";
+import { stateCrumb } from "@/lib/state-markets";
 import { metroAreaZips } from "@/lib/metro-area-zips";
 import { MARKET_LABEL } from "@/lib/zip-market";
 import { MetroPaymentCalculator } from "@/components/metro-area/metro-payment-calculator";
 import { metroReportLinks } from "@/lib/seo/contextual-links";
-import { METRO_MARKETS, metroPath } from "@/content/metro-markets";
+import { FOCUS_CITY_PAGES, FOCUS_METRO_SLUGS, metroLocalNotes } from "@/content/metro-focus";
+import { formatUsd } from "@/lib/format";
+import { paymentBreakdown } from "@/lib/home-calc";
 import CONSOLIDATED from "@/content/consolidated-pages.json";
 import { HOT_MARKET_PREV_YEAR, HOT_MARKET_YEAR, hotMarketForMetroPath } from "@/content/hot-markets";
 
@@ -77,8 +82,9 @@ function Breakdown({ caption, rows, total, unit }: { caption: string; rows: Arra
 }
 
 export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: MetroArea; origin?: string }) {
-  // Hand-written notes from the county page for the same city, which now redirects here.
-  const localNotes = METRO_MARKETS.find((m) => metroPath(m) === metro.countyPage && metro.countyPage in CONSOLIDATED)?.localNotes;
+  const localNotes = metroLocalNotes(metro);
+  const focus = FOCUS_METRO_SLUGS.has(metro.slug);
+  const cityGuide = FOCUS_CITY_PAGES[metro.slug];
   const path = metroAreaPath(metro);
   const hotMarket = hotMarketForMetroPath(path);
   const url = `${origin}${path}`;
@@ -91,7 +97,8 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
   const housing = metroAreaHousing(metro);
   const housingCities = housing ? [...new Set(housing.zips.map((z) => z.city))] : [];
   const neighbors = nearestMetroAreas(metro);
-  const crumbs: BreadcrumbItem[] = homeTrail({ name: "Markets", href: "/markets" }, { name: "Top 100 metros", href: METRO_AREA_HUB_PATH }, { name: `${metro.short} metro`, href: path });
+  const state = stateCrumb(metro.states[0]);
+  const crumbs: BreadcrumbItem[] = homeTrail({ name: "Markets", href: "/markets" }, ...(state.length ? state : [{ name: "Top 100 metros", href: METRO_AREA_HUB_PATH }]), { name: metroAreaPlace(metro), href: path });
   const placesNamed = zips.length ? [...new Set(zips.map((z) => z.city))] : [];
   const a = d.actions;
   const apps = a.originated.count + a.approvedNotAccepted.count + a.denied.count + a.withdrawn.count + a.incomplete.count;
@@ -116,7 +123,7 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
     "@id": `${url}#dataset`,
     url,
     name: `${metro.name} home mortgage originations and application outcomes, ${METRO_AREA_YEAR}`,
-    description: metroAreaDescription(metro),
+    description: metroAreaDataDescription(metro),
     creator: { "@id": ORGANIZATION_ID },
     publisher: { "@id": ORGANIZATION_ID },
     isBasedOn: HMDA_SOURCE_URL,
@@ -142,8 +149,21 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.25em] text-amber-800">
               Metro #{metro.rank} of 100 · {METRO_AREA_YEAR} HMDA data
             </p>
-            <h1 className="mt-3 text-balance text-4xl font-semibold leading-tight text-[#13254a] lg:text-5xl">{metro.short} metro mortgage market for loan officers</h1>
+            <h1 className="mt-3 text-balance text-4xl font-semibold leading-tight text-[#13254a] lg:text-5xl">{focus ? `${metroAreaPlace(metro)} mortgage market: exclusive ZIP codes for loan officers` : `${metro.short} metro mortgage market for loan officers`}</h1>
             <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-700">{metroAreaIntro(metro)}</p>
+            <p className="mt-4 max-w-3xl text-slate-700">
+              Within YPN USA, one loan officer holds each ZIP code, and Cerebro answers and qualifies that page&apos;s borrowers 24/7. Your first payment on a paid plan locks an open ZIP code.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 font-semibold">
+              <a href="#zip-check" className="inline-flex min-h-12 items-center rounded-full bg-[#13254a] px-6 text-white">
+                Check a {metro.short} ZIP code free
+              </a>
+              {cityGuide ? (
+                <Link href={`/markets/${metro.slug}`} className="inline-flex min-h-12 items-center text-[#13254a] underline">
+                  Read the {cityGuide} guide for loan officers
+                </Link>
+              ) : null}
+            </div>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Stat label={`Loans ${METRO_AREA_YEAR}`} value={formatCount(s.originations)} note={`${formatCount(apps)} applications`} />
               <Stat label="Average loan" value={formatDollars(s.avgLoan)} note={`purchase ${formatDollars(s.avgPurchaseLoan)}`} />
@@ -254,6 +274,36 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
               <div className="min-w-0">
                 <h2 className="text-3xl font-semibold text-[#13254a]">What a payment looks like in {metro.short}</h2>
                 <p className="mb-5 mt-3 text-slate-700">Opens on the middle ZIP code&apos;s home value. Change any number to match the borrower in front of you.</p>
+                <div className="mb-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                  <table className="w-full min-w-[320px] text-left text-sm">
+                    <caption className="bg-slate-50 px-4 py-3 text-left font-semibold text-[#13254a]">
+                      Example: the middle {metro.short} home value, {homeValueLabel(housing.middle)}
+                    </caption>
+                    <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-600">
+                      <tr>
+                        <th scope="col" className="px-4 py-2">Down payment</th>
+                        <th scope="col" className="px-4 py-2 text-right">Loan amount</th>
+                        <th scope="col" className="px-4 py-2 text-right">Est. monthly payment</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[5, 10, 20].map((pct) => {
+                        const homePrice = housing.middle.homeValue;
+                        const downPayment = (homePrice * pct) / 100;
+                        return (
+                          <tr key={pct} className="border-b border-slate-100 last:border-0">
+                            <th scope="row" className="px-4 py-2 font-medium">{pct}% ({formatUsd(Math.round(downPayment))})</th>
+                            <td className="px-4 py-2 text-right">{formatUsd(Math.round(homePrice - downPayment))}</td>
+                            <td className="px-4 py-2 text-right">{formatUsd(Math.round(paymentBreakdown({ homePrice, downPayment, annualRatePct: EXAMPLE_RATE_PCT, termYears: 30 }).total))}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mb-5 text-xs leading-relaxed text-slate-600">
+                  An educational estimate: 30 years at an example {EXAMPLE_RATE_PCT}% rate, with the same example tax, insurance and mortgage insurance as the calculator below. Not a quote.
+                </p>
                 <MetroPaymentCalculator place={metro.short} homePrice={housing.middle.homeValue} exampleRatePct={EXAMPLE_RATE_PCT} />
               </div>
             </div>
@@ -399,11 +449,16 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
               <Link href={METRO_AREA_HUB_PATH} className="text-[#13254a] underline">
                 All {METRO_AREAS.length} metro markets
               </Link>
+              {state.map((s) => (
+                <Link key={s.href} href={s.href} className="ml-6 text-[#13254a] underline">
+                  {s.name} mortgage markets
+                </Link>
+              ))}
             </p>
           </div>
         </section>
 
-        {localNotes ? (
+        {localNotes.length ? (
           <section className="border-t border-slate-200 py-12" aria-labelledby="local-notes-heading">
             <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
               <h2 id="local-notes-heading" className="text-3xl font-semibold text-[#13254a]">

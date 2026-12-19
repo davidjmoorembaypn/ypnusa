@@ -150,6 +150,8 @@ export function FloatingAssistantWidget({
     };
     const tryOpen = () => {
       if (opened || zipInteraction) return;
+      // Pages not written for loan officers or borrowers (/investors) ask for the pill only.
+      if (document.querySelector("[data-no-assistant-greeting]")) return;
       if (!delayElapsed && scrollDepth() < AUTO_OPEN_SCROLL_DEPTH) return;
       if (greetingWouldCoverZipInput()) return; // tried again on the next scroll
       opened = true;

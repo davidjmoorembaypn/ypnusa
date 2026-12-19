@@ -187,13 +187,14 @@ export default function Home() {
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgb(52_211_153/0.25)]" />
               For licensed mortgage loan officers nationwide
             </p>
-            <h1 className="mt-4 text-balance text-[2rem] font-semibold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[3.5rem] lg:leading-[1.04]">
+            <h1 className="mt-4 text-balance text-[2rem] font-semibold leading-[1.1] tracking-tight text-white sm:text-5xl lg:leading-[1.06]">
               {liveHeadline("/") ?? HOMEPAGE_HEADLINE}
             </h1>
 
             <p className="mt-5 max-w-lg text-base font-medium leading-7 text-white/95 sm:text-lg sm:leading-8">
-              <strong className="text-amber-100">Cerebro helps your customers while you close loans.</strong>{" "}
-              Your AI assistant answers borrower questions around the clock. Check your ZIP code to see where you can build an exclusive territory within YPN USA.
+              Stop begging Realtors for referrals and stop letting next month&rsquo;s pipeline dry up while you&rsquo;re buried in conditions. Lock one exclusive ZIP code within
+              YPN USA and get Cerebro—your own AI assistant that answers borrower questions, qualifies purchase and refi inquiries, and follows up around the clock while you close
+              the loans that pay you today.
             </p>
           </div>
 

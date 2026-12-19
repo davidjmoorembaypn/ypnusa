@@ -104,10 +104,11 @@ export default function CerebroPage() {
             <Breadcrumbs items={homeTrail({ name: "Cerebro", href: "/cerebro" })} />
             <p className="mt-8 text-xs font-semibold uppercase tracking-[0.28em] text-violet-200">AI for loan officers</p>
             <h1 className="mt-3 text-balance text-4xl font-semibold leading-[1.08] lg:text-5xl">
-              Cerebro, the AI assistant for mortgage loan officers
+              Cerebro: your 24/7 AI assistant for the exclusive ZIP code you own
             </h1>
             <p className="mt-5 max-w-2xl text-lg text-white/85">
-              Cerebro answers your borrowers&rsquo; questions day or night, qualifies them, records every conversation and
+              Stop chasing real estate agents for referrals. Lock one exclusive ZIP code within YPN USA, and Cerebro answers your
+              borrowers&rsquo; questions day or night, qualifies purchase and refinance inquiries, records every conversation and
               hands the ready ones to you. Inside your dashboard it builds your growth plan and drafts your marketing. You stay
               the licensed loan officer; Cerebro does the waiting and the first round of questions.
             </p>

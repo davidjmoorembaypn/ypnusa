@@ -205,6 +205,15 @@ export interface CityPage {
   faq: Array<{ q: string; a: string }>;
 }
 
+const TITLE_SUFFIX = " | YPN USA";
+const TITLE_MAX = 60;
+
+/** "Fresno CA Loan Officer Territories by ZIP Code", or without "CA" when " | YPN USA" would not fit. */
+export function territoryTitle(cityName: string): string {
+  const full = `${cityName} CA Loan Officer Territories by ZIP Code`;
+  return full.length + TITLE_SUFFIX.length <= TITLE_MAX ? full : `${cityName} Loan Officer Territories by ZIP Code`;
+}
+
 export function cityPage(city: TerritoryCity, now: Date = new Date()): CityPage {
   const facts = cityFacts(city, now);
   const t = tokens(facts);
@@ -213,7 +222,8 @@ export function cityPage(city: TerritoryCity, now: Date = new Date()): CityPage 
   return {
     facts,
     path: cityPath(city),
-    title: `${city.city} CA Loan Officer Territories by ZIP Code`,
+    // The site adds " | YPN USA" only when the whole title fits in 60 characters, so a long city name drops "CA" to keep the suffix.
+    title: territoryTitle(city.city),
     description: fill(`${city.city} loan officers: {county} closed {total24} home loans in 2024. See loan types, limits and home values by ZIP code, and check yours.`, t),
     h1: `${place} loan officer territories: one loan officer per ZIP code`,
     intro: fill(city.intro, t),

@@ -260,7 +260,12 @@ export function ClientCalculatorPreview({
         </div>
 
         {mode === "compare" ? (
-          <LoanCompare initial={initialCompare ?? DEFAULT_COMPARE} source={source} shareBranding={embed} />
+          <LoanCompare
+            // The home price typed on another tab carries over; a comparison shared by link keeps its own numbers.
+            initial={initialCompare ?? { ...DEFAULT_COMPARE, shared: { ...DEFAULT_COMPARE.shared, homePrice } }}
+            source={source}
+            shareBranding={embed}
+          />
         ) : mode === "payment" ? (
           <div className="mt-6 grid gap-8 md:grid-cols-2">
             <div className="grid gap-4 sm:grid-cols-2">

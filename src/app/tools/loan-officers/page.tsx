@@ -48,6 +48,11 @@ export default function FreeToolsPage() {
           <h1 className="mt-6 max-w-3xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
             Free mortgage marketing tools for loan officers
           </h1>
+          <p className="mt-5 max-w-3xl text-base leading-7 text-slate-300">
+            These tools are free and need no credit card. Use them to see how much housing activity your ZIP code has, work out how many
+            loans a month your income goal takes, and tidy up your Google Business Profile. They give estimates to plan with, not a
+            promise of leads, loans or results.
+          </p>
           <ul className="mt-9 grid gap-4 md:grid-cols-3">
             {tools.map(({ href, name, description, action }) => (
               <li key={href} className="flex flex-col items-start rounded-2xl border border-white/15 bg-white/5 p-6">

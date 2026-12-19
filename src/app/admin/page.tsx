@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { SessionBar } from "@/components/session-bar";
 import { summarizeAdminOverview } from "@/lib/admin-overview";
+import { recordControlAudit } from "@/lib/admin-controls";
 import { requireAdminSession } from "@/lib/auth";
 import { backupHealth } from "@/lib/backup-status";
 import { readDb, storageMode } from "@/lib/db";
@@ -34,7 +35,7 @@ function done(message: string): never {
 
 async function saveHeadline(formData: FormData) {
   "use server";
-  await requireAdminSession("/admin");
+  const session = await requireAdminSession("/admin");
   const value = String(formData.get("headline") ?? "");
   const result = await proposeChange({
     path: "/",
@@ -44,12 +45,13 @@ async function saveHeadline(formData: FormData) {
     reason: "Changed by the owner at /admin.",
     previousValue: liveHeadline("/") ?? HOMEPAGE_HEADLINE,
   });
+  if (result.ok) recordControlAudit(session.email, "site_text", "/ headline", `now: ${value}`);
   done(result.ok ? "Homepage headline is live. It can take a minute to show everywhere." : result.problems.join(" "));
 }
 
 async function saveSearchText(formData: FormData) {
   "use server";
-  await requireAdminSession("/admin");
+  const session = await requireAdminSession("/admin");
   const field = formData.get("field") === "description" ? "description" : "title";
   const result = await proposeChange({
     path: String(formData.get("path") ?? ""),
@@ -58,17 +60,20 @@ async function saveSearchText(formData: FormData) {
     source: "admin",
     reason: "Changed by the owner at /admin.",
   });
+  if (result.ok) recordControlAudit(session.email, "site_text", `${result.record.path} ${field}`, `now: ${result.record.value}`);
   done(result.ok ? `Google ${field} for ${result.record.path} is live.` : result.problems.join(" "));
 }
 
 async function undo(formData: FormData) {
   "use server";
-  await requireAdminSession("/admin");
+  const session = await requireAdminSession("/admin");
   const id = String(formData.get("id") ?? "");
   // Only the owner's own edits are undone here; Cerebro's changes are handled on /admin/cerebro.
   const own = readDb().siteOverrides.find((item) => item.id === id && item.source === "admin" && item.status === "live");
   if (!own) done("That change isn't live any more.");
-  done((await revertChange(id, "Undone by the owner at /admin.")) ? "Undone. The page shows what it showed before." : "That change isn't live any more.");
+  const undone = await revertChange(id, "Undone by the owner at /admin.");
+  if (undone) recordControlAudit(session.email, "site_text", `${own.path} ${own.field}`, `undone: ${own.value}`);
+  done(undone ? "Undone. The page shows what it showed before." : "That change isn't live any more.");
 }
 
 const card = "rounded-xl border border-slate-200 bg-white p-5";
@@ -101,14 +106,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
     <main className="min-h-full bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-10">
       <div className="mx-auto flex max-w-6xl flex-col gap-6">
         <nav className="flex flex-wrap items-center justify-between gap-3 text-sm">
-          <div className="flex flex-wrap items-center gap-4 font-semibold">
-            <Link href="/" className="text-cyan-700 hover:text-teal-600">View website</Link>
-            <Link href="/admin/accounts" className="text-cyan-700 hover:text-teal-600">Accounts</Link>
-            <Link href="/admin/revenue" className="text-cyan-700 hover:text-teal-600">Revenue</Link>
-            <Link href="/admin/cerebro" className="text-cyan-700 hover:text-teal-600">Cerebro activity</Link>
-            <Link href="/admin/scarcity-alerts" className="text-cyan-700 hover:text-teal-600">ZIP code alerts</Link>
-            <Link href="/admin/privacy" className="text-cyan-700 hover:text-teal-600">Privacy requests</Link>
-          </div>
+          <Link href="/" className="font-semibold text-cyan-700 hover:text-teal-600">View website</Link>
           <SessionBar />
         </nav>
 

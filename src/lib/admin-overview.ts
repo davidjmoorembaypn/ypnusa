@@ -1,3 +1,4 @@
+import { isManualZipRecord, isZipHold } from "@/lib/manual-zip";
 import { isLiveSubscription } from "@/lib/subscription-live";
 import { PRICING_TIERS, type PricingTierId } from "@/lib/pricing";
 import type { DbShape } from "@/lib/types";
@@ -44,11 +45,13 @@ function monthlyCents(tier: PricingTierId, stored: number | undefined): number {
 export function summarizeAdminOverview(db: DbShape, now: number = Date.now()): AdminOverview {
   const accounts = db.accounts ?? [];
   const live = (db.revenueSubscriptions ?? []).filter((subscription) => isLiveSubscription(subscription, now));
-  const paying = live.filter((subscription) => subscription.status === "active");
+  // ZIP codes locked or held by hand at /admin/zips are free: not paying customers.
+  const paying = live.filter((subscription) => subscription.status === "active" && !isManualZipRecord(subscription));
   const trialing = live.filter((subscription) => subscription.status === "trialing");
 
   const byTierMap = new Map<string, number>();
   for (const subscription of live) {
+    if (isManualZipRecord(subscription)) continue;
     const name = tierName(subscription.tier);
     byTierMap.set(name, (byTierMap.get(name) ?? 0) + 1);
   }
@@ -58,7 +61,7 @@ export function summarizeAdminOverview(db: DbShape, now: number = Date.now()): A
     .flatMap((subscription) =>
       subscription.claimedZips.map((zip) => ({
         zip,
-        tier: tierName(subscription.tier),
+        tier: isZipHold(subscription) ? "Held" : isManualZipRecord(subscription) ? "Locked by you" : tierName(subscription.tier),
         owner: subscription.company || subscription.ownerEmail || "Unnamed account",
         since: subscription.startedAt,
       })),

@@ -1,3 +1,5 @@
+import { withOwnerStyle } from "@/lib/ai/owner-style";
+import { readDb } from "@/lib/db";
 import { getAiProvider, type AiMessage } from "@/lib/ai/provider";
 import { utcDay } from "@/lib/free-tier";
 import { REPLY_RULES, replyViolations } from "@/lib/ai/reply-guard";
@@ -190,7 +192,7 @@ export async function runBorrowerDemo(transcript: unknown): Promise<DemoResult> 
   if (!takeDailySlot()) return { ok: false, reason: "daily_cap" };
   try {
     const masked = messages.map((message) => ({ ...message, content: maskPersonalDetails(message.content) }));
-    const result = await provider.generate({ system: DEMO_SYSTEM_PROMPT, messages: masked, maxTokens: DEMO_MAX_OUTPUT_TOKENS, timeoutMs: DEMO_TIMEOUT_MS, toolChoice: "none" });
+    const result = await provider.generate({ system: withOwnerStyle(DEMO_SYSTEM_PROMPT, readDb().adminControls.ownerStyle), messages: masked, maxTokens: DEMO_MAX_OUTPUT_TOKENS, timeoutMs: DEMO_TIMEOUT_MS, toolChoice: "none" });
     const { reply, handoff, followUp } = parseDemoAnswer(result.text);
     return { ok: true, reply, handoff, ...(followUp ? { followUp } : {}), turnsLeft: DEMO_MAX_TURNS - borrowerTurns };
   } catch (error) {

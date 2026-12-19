@@ -1,5 +1,6 @@
 import { readDb, writeDb } from "./db";
 import { paidLedgerSnapshot } from "@/lib/persistence/ledger-read-model";
+import { isZipHold } from "@/lib/manual-zip";
 import { isLiveSubscription } from "@/lib/subscription-live";
 import { isValidZip, normalizeZip } from "@/lib/zip-format";
 import type { DemoRequestRecord, RevenueSubscriptionRecord } from "./types";
@@ -112,7 +113,20 @@ function buildResult(zip: string, claimedZips: Set<string>): TerritoryCheckResul
  * falls back to the data file whenever PostgreSQL has no fresh answer.
  */
 export function paidLedgerClaimedZips(): Set<string> {
-  return paidLedgerSnapshot(() => paidLedgerClaimedZipsFromDataFile());
+  const claimed = paidLedgerSnapshot(() => paidLedgerClaimedZipsFromDataFile());
+  // A ZIP code the owner is holding belongs to nobody, so it is never counted or listed as claimed.
+  for (const zip of heldZips()) claimed.delete(zip);
+  return claimed;
+}
+
+/** ZIP codes the owner put on hold at /admin/zips: not for sale, and not claimed by anyone. */
+export function heldZips(now: number = Date.now()): Set<string> {
+  const held = new Set<string>();
+  for (const record of readDb().revenueSubscriptions) {
+    if (!isZipHold(record) || !isLiveSubscription(record, now)) continue;
+    for (const zip of record.claimedZips) held.add(normalizeZip(zip));
+  }
+  return held;
 }
 
 /** The same ledger, always computed from the data file. The fallback and the comparison baseline. */
@@ -156,6 +170,9 @@ export function checkPaidLedgerTerritory(rawZip: unknown): TerritoryCheckResult 
     };
   }
   const taken = claimed.has(zip);
+  if (!taken && heldZips().has(zip)) {
+    return { ok: true, zip, valid: true, available: false, totalClaimed: claimed.size, message: `ZIP code ${zip} isn't available right now. Join the waitlist and we'll tell you if it opens.` };
+  }
   return {
     ok: true,
     zip,

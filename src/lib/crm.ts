@@ -1,3 +1,4 @@
+import { isZipHold } from "@/lib/manual-zip";
 import { findAccountByEmail, normalizeEmail, upsertAccount } from "./accounts";
 import { BUSINESS_EMAIL } from "./author";
 import { recordCaptureConsent, type ConsentCapture } from "./consent";
@@ -209,6 +210,8 @@ export function findZipOwnerSubscription(rawZip: unknown): RevenueSubscriptionRe
         (subscription.status === "active" || subscription.status === "trialing") &&
         // A prepaid term past its expiresAt no longer holds its ZIP code (same rule as the ledger).
         isLiveSubscription(subscription) &&
+        // A ZIP code the owner is holding has no loan officer to route to.
+        !isZipHold(subscription) &&
         subscription.claimedZips.some((claim) => normalizeZip(claim) === zip),
     )
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));

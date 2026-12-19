@@ -25,25 +25,35 @@ export function ZipAvailability({ rows, city }: { rows: readonly ZipRow[]; city:
 
   useEffect(() => {
     let cancelled = false;
-    for (const row of rows) {
-      fetch(`/api/territory/check?zip=${row.zip}`, { headers: { accept: "application/json" } })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((body: { ok?: boolean; valid?: boolean; available?: boolean } | null) => {
-          if (cancelled) return;
-          const next: Status = body?.ok && body.valid ? (body.available ? "open" : "held") : "unknown";
-          setStatus((current) => ({ ...current, [row.zip]: next }));
-        })
-        .catch(() => {
-          if (!cancelled) setStatus((current) => ({ ...current, [row.zip]: "unknown" }));
-        });
-    }
+    // All the checks go out at once and the cards update together, so the list never fills in one card at a time.
+    Promise.all(
+      rows.map((row) =>
+        fetch(`/api/territory/check?zip=${row.zip}`, { headers: { accept: "application/json" } })
+          .then((response) => (response.ok ? response.json() : null))
+          .then((body: { ok?: boolean; valid?: boolean; available?: boolean } | null): [string, Status] => [
+            row.zip,
+            body?.ok && body.valid ? (body.available ? "open" : "held") : "unknown",
+          ])
+          .catch((): [string, Status] => [row.zip, "unknown"]),
+      ),
+    ).then((results) => {
+      if (!cancelled) setStatus(Object.fromEntries(results));
+    });
     return () => {
       cancelled = true;
     };
   }, [rows]);
 
+  const checking = rows.some((row) => !status[row.zip]);
+
   return (
-    <div>
+    <div aria-busy={checking}>
+      {checking ? (
+        <p role="status" className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-700">
+          <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-[#0f172a] motion-reduce:animate-none" />
+          Checking {rows.length} {city} ZIP codes live. This takes a few seconds.
+        </p>
+      ) : null}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((row) => {
           const state = status[row.zip] ?? "checking";
@@ -52,8 +62,7 @@ export function ZipAvailability({ rows, city }: { rows: readonly ZipRow[]; city:
               <div className="flex items-start justify-between gap-3">
                 <p className="text-2xl font-bold text-[#0f172a]">{row.zip}</p>
                 <p
-                  aria-live="polite"
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
                     state === "open"
                       ? "bg-emerald-100 text-emerald-900"
                       : state === "held"
@@ -61,6 +70,9 @@ export function ZipAvailability({ rows, city }: { rows: readonly ZipRow[]; city:
                         : "bg-amber-100 text-amber-900"
                   }`}
                 >
+                  {state === "checking" ? (
+                    <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-amber-600 motion-reduce:animate-none" />
+                  ) : null}
                   {state === "open" ? "Open right now" : state === "held" ? "Held" : state === "checking" ? "Checking…" : "Check live"}
                 </p>
               </div>

@@ -4,7 +4,7 @@ import { ComparePageView } from "@/components/compare/compare-page";
 import { COMPARE_PAGES, getComparePage, resolveComparePage } from "@/content/compare-pages";
 import { marketingMetadata } from "@/lib/seo";
 
-// Exactly the three pages in src/content/compare-pages.ts. Any other slug is a 404.
+// Exactly the pages in src/content/compare-pages.ts. Any other slug is a 404.
 export const dynamicParams = false;
 
 export function generateStaticParams() {

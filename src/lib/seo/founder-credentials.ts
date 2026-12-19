@@ -1,5 +1,4 @@
 import { AUTHOR_ALTERNATE_NAMES, AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE, NMLS_CONSUMER_ACCESS_URL, NMLS_ID, FOUNDER_OTHER_PROFILES } from "@/lib/author";
-import { BUSINESS_ADDRESS, BUSINESS_LEGAL_NAME, BUSINESS_NAME, BUSINESS_TELEPHONE } from "@/lib/business-profile";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { FOUNDER_ID, ORGANIZATION_ID } from "@/lib/seo";
 
@@ -70,8 +69,8 @@ export interface ReviewedPage {
 }
 
 /**
- * One connected @graph for a reviewed page: the Organization and the founder Person (the same
- * @ids the root layout uses, so they merge rather than duplicate), his published book, and a
+ * One connected @graph for a reviewed page: the founder Person (the same @id the root layout uses,
+ * so the two merge; the Organization is defined only in the root layout), his published book, and a
  * WebPage node that names him as author and reviewer. Every fact here is also visible on the page
  * (AuthorReviewerCard) or on /about.
  *
@@ -84,16 +83,8 @@ export function authorReviewerGraphJsonLd(page: ReviewedPage) {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "Organization",
-        "@id": ORGANIZATION_ID,
-        name: BUSINESS_NAME,
-        legalName: BUSINESS_LEGAL_NAME,
-        url: MARKETING_SITE_URL,
-        telephone: BUSINESS_TELEPHONE,
-        address: { "@type": "PostalAddress", ...BUSINESS_ADDRESS },
-        founder: { "@id": FOUNDER_ID },
-      },
+      // The Organization is defined once, in the root layout (businessEntityJsonLd): this graph only
+      // refers to it by @id, so a reviewed page never carries a second copy with a different type.
       person,
       {
         "@type": "Book",

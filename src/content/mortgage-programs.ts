@@ -105,7 +105,7 @@ export const PROGRAM_CONTENT: Record<LoanProgram, ProgramContent> = {
   DSCR: {
     label: "DSCR Loans",
     summary:
-      "DSCR (Debt Service Coverage Ratio) loans qualify investment-property borrowers based on the property's rental income rather than personal income documentation.",
+      "DSCR (Debt Service Coverage Ratio) loans qualify investment-property borrowers on the property's rental income, not personal income documents.",
     intro:
       "DSCR loans are built for real estate investors. Instead of qualifying a borrower on personal income (W-2s, tax returns, pay stubs), underwriting is based on whether the property's rental income covers its own debt obligations — the debt service coverage ratio. That makes DSCR financing a popular option for self-employed investors, those with complex tax returns, or anyone scaling a rental portfolio.",
     idealFor: [

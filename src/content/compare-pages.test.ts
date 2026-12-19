@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import sitemap from "../app/sitemap";
 import { REPORT_PATH, buildDemandReport, reportCitations } from "../lib/demand-report";
+import { businessEntityJsonLd } from "../lib/business-profile";
 import { authorReviewerGraphJsonLd } from "../lib/seo/founder-credentials";
 import { COMPARE_PAGES, resolveComparePage } from "./compare-pages";
 
@@ -103,8 +104,13 @@ describe("author and reviewer graph", () => {
   const nodes = graph["@graph"] as Array<Record<string, unknown>>;
   const byType = (type: string) => nodes.find((n) => n["@type"] === type)!;
 
-  it("connects Organization, Person, Book and WebPage by @id", () => {
-    const org = byType("Organization");
+  it("defines no Organization of its own: the root layout does, once", () => {
+    assert.equal(nodes.filter((n) => n["@id"] === "https://ypnus.com/#organization").length, 0);
+    assert.equal(nodes.filter((n) => n["@type"] === "Organization").length, 0);
+  });
+
+  it("connects Person, Book and WebPage to the root Organization by @id", () => {
+    const org = { "@id": "https://ypnus.com/#organization" };
     const person = byType("Person");
     const page = byType("WebPage");
     assert.equal(org["@id"], "https://ypnus.com/#organization");
@@ -115,8 +121,8 @@ describe("author and reviewer graph", () => {
     assert.deepEqual(byType("Book").author, { "@id": person["@id"] });
   });
 
-  it("carries the business address, phone and the verifiable founder profiles", () => {
-    const org = byType("Organization") as { address: Record<string, string>; telephone: string };
+  it("carries the business address and phone (in the root Organization) and the verifiable founder profiles", () => {
+    const org = businessEntityJsonLd({ "@id": "https://ypnus.com/#person-david-moore", name: "David Jonathan Moore, MBA" }) as { address: Record<string, string>; telephone: string };
     assert.equal(org.address.streetAddress, "247 N L St");
     assert.equal(org.address.postalCode, "93618");
     assert.match(org.telephone, /559-512-0372/);

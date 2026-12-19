@@ -51,11 +51,12 @@ Every line must be true. None of them is done by the code.
 - **Certificate:** `/etc/ypnusa/rds-us-east-2-bundle.pem` (the RDS us-east-2 bundle).
 - **Checklist item 4 passed on Nov 29** against `ypnusa_test`: `postgres-concurrency.test.ts` 6 of 6 and
   `sql-client.test.ts` 7 of 7 (the tests were bundled and run on the server, which can reach the database).
-- **Before step 3:** the cluster pauses after 5 idle minutes and takes longer to wake than the 3-second connect
-  limit, so the first connection after a pause fails (`database not ready: Connection terminated due to connection
-  timeout`) and the next try 10 to 30 seconds later succeeds. In steps 1 and 2 that is harmless. From step 3, where
-  PostgreSQL answers, either keep the cluster awake (minimum 0.5 capacity units, which costs money every hour) or
-  raise `DATABASE_CONNECT_TIMEOUT_MS`.
+- **Cold start:** the cluster pauses after 5 idle minutes and takes 15 to 20 seconds or more to wake, longer than the
+  connect limit (5 seconds), so the first connection after a pause fails (`database not ready: Connection terminated
+  due to connection timeout`) and a later try succeeds. In steps 1 and 2 that is harmless. From step 4 a payment event
+  that meets a sleeping database is retried a few times (section 2a) and, if the database is still not answering, refused
+  with a 500 so Stripe sends it again. **Decision (Dec 2026): keep the minimum at 0 capacity units (auto-pause stays on)
+  and accept Stripe's retry delay.** The threshold for changing that is in section 2a.
 
 ## 1. The three settings
 
@@ -68,7 +69,7 @@ They live in the server settings file (`/etc/ypnusa/app.env`, see [OPERATIONS.md
 | `YPN_SUBSCRIPTION_STORE` | `json` (default), `shadow`, `postgres` | Which store decides and records payments and ZIP code locks. |
 
 Optional: `DATABASE_CA_FILE` (path to the certificate bundle, needed for Amazon RDS), `DATABASE_POOL_SIZE`
-(default 5), `DATABASE_STATEMENT_TIMEOUT_MS` (default 5000). With `DATABASE_CA_FILE` set, any `sslmode` in
+(default 5), `DATABASE_STATEMENT_TIMEOUT_MS` (default 5000), `DATABASE_CONNECT_TIMEOUT_MS` (default 5000, was 3000). With `DATABASE_CA_FILE` set, any `sslmode` in
 `DATABASE_URL` is ignored and the server's certificate is always checked against that file (the driver would
 otherwise drop the file when the address names an `sslmode`, and the first connection to RDS would fail).
 
@@ -114,6 +115,34 @@ sudo systemctl restart ypnusa
 curl -s https://ypnus.com/api/health
 ```
 
+### 2a. When PostgreSQL is in charge (step 4): a sleeping or unreachable database
+
+Only payment-flow reads and writes (the Stripe webhook, `claimReplacementZip`) are affected; ZIP code checks and dashboards
+keep answering from the data file's copy as before. When PostgreSQL decides:
+
+1. A request finds the database unreachable (asleep, restarting, connection dropped). It tries again, up to **3 tries in
+   all**, waiting about 0.4 s and then 0.8 s, each wait plus 0 to 30% at random (so retries do not line up), and never
+   starting a new try that would pass **12 seconds** in total. Each try that has to connect waits up to 5 seconds.
+2. A statement the database rejects (a bad value, a stale write) is **not** retried: the answer would not change.
+3. If every try fails, the request is **refused** (`DatabaseUnavailableError`, which the webhook answers with a 500), so
+   Stripe sends the event again. **It never falls back to deciding from the data file**: that would split the two stores.
+4. Repeating a write is safe: saves are upserts, and a write decided from an expected copy is refused as stale if an
+   earlier try had in fact committed, so the event is read and decided again and finds it already done.
+
+`connectionRetries` in `/api/health` counts the retries; `writeFailures` counts the requests refused after the last try.
+
+**When to pay to keep the database awake.** Keep the minimum at 0 capacity units until the production numbers say
+otherwise. Raise it to **0.5 capacity units** (always on; costs money every hour) if **any** of these holds over a week
+on step 4, after the first week of settling in:
+
+- `writeFailures` is above **3** (more than 3 payment events refused in a week), or
+- `connectionRetries` is above **a fifth of the Stripe payment events that week** (count them in the Stripe dashboard), or
+- Stripe's dashboard shows a webhook delivery to `/api/webhooks/stripe` that took longer than **1 hour** to succeed, or a
+  customer reports a payment that did not show up on their dashboard within a few minutes.
+
+These are starting numbers; change them in this file when real traffic shows better ones. Change the minimum in the AWS
+console (RDS, the cluster, Modify, Serverless v2 capacity range): no code change or restart.
+
 The `database` part of the answer:
 
 | Field | Healthy value | What it means |
@@ -126,7 +155,8 @@ The `database` part of the answer:
 | `driftDetected` | `0` | Differences the 5-minute comparison found after start-up, counted before they were repaired. Above `0` means something changed one store without going through the site (a hand edit, a restored backup, a bug). Find out what before taking the next step. |
 | `parityCheckedAt` | within the last 5 minutes | When the two stores were last compared. They are compared at every start and every 5 minutes while PostgreSQL is kept in step (steps 2 to 4). |
 | `mirrorFailures` | `0` | Copies to the other store that failed since the last restart. They are re-copied automatically; a number that keeps climbing means the database is unstable. |
-| `writeFailures` | `0` | Payment events refused because PostgreSQL was in charge (or, after a rollback, still owed its hand-over) and unreachable. Stripe sends each one again. |
+| `writeFailures` | `0` | Payment events refused because PostgreSQL was in charge (or, after a rollback, still owed its hand-over) and unreachable, after the bounded retries of section 2a. Stripe sends each one again. |
+| `connectionRetries` | `0`, or a few after a quiet spell | Payment-flow tries that found PostgreSQL asleep or unreachable and tried again (section 2a). Many of them is the signal to raise the minimum capacity. |
 | `dataFileBehind` | `false` | On step 4 only: the data file's copy of a payment could not be written to disk. It is re-copied on the next payment; `true` that stays means the server's disk needs attention. |
 | `readMismatches`, `ledgerMismatches` | `0` | Times the two stores gave different answers to the same question in shadow mode. |
 | `ledgerFallbacks` | a slow rise is normal | Times a ZIP code check was answered from the data file because PostgreSQL's copy of the list was missing or more than two minutes old. The copy is reloaded only when something asks, so on a quiet site the first check after a lull is counted here although nothing is wrong (about 6 to 8 an hour on 13 Dec 2026). It is not a reason to roll back. |
@@ -201,6 +231,7 @@ Nothing alerts by itself: set up one of these before step 2.
 | Drift | `driftDetected`, `parityClean` | `driftDetected` above 0, or `parityClean` `false` twice in a row | Read the log line that lists the differences. Do not take the next step. |
 | Failed comparisons | `readMismatches`, `ledgerMismatches`, `parityCheckedAt` | either count above 0, or `parityCheckedAt` older than 15 minutes | The second means comparisons are not running: check `ready`. |
 | PostgreSQL availability | `ready`, `writeFailures`, `ledgerRefreshFailures` | `ready` `false` for 2 checks; `writeFailures` above 0; `ledgerRefreshFailures` rising | Section 3. |
+| Cold starts | `connectionRetries`, `writeFailures` | See the thresholds in section 2a | Raise the database's minimum capacity to 0.5. |
 | Refused hand-over | `handoverBlocked` | `true` | Section 3. Payments are waiting. |
 | Stripe | Stripe dashboard, webhook deliveries | any delivery failing for over 1 hour | The site is refusing events: find out which of the above is the cause. |
 

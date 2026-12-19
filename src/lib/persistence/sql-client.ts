@@ -60,6 +60,50 @@ export function isDataError(error: unknown): boolean {
   return typeof code === "string" && (code.startsWith("22") || code.startsWith("23"));
 }
 
+export interface RetryOptions {
+  /** Tries in all, the first included. Default 3. */
+  attempts?: number;
+  /** Wait before the second try; doubles each time. Default 400 ms. */
+  baseDelayMs?: number;
+  /** Each wait gets up to this fraction added at random, so retries from several events do not line up. Default 0.3. */
+  jitter?: number;
+  /** No new try starts when waiting for it would pass this many milliseconds since the first. Default 12 000. */
+  budgetMs?: number;
+  /** Told about each retry (counted in /api/health). */
+  onRetry?: (attempt: number, error: unknown) => void;
+  sleep?: (ms: number) => Promise<void>;
+  random?: () => number;
+  now?: () => number;
+}
+
+/**
+ * Runs `task`, and runs it again (bounded, with exponential backoff and jitter) ONLY when it failed
+ * because the database could not be reached. Anything else, such as a rejected value or a stale
+ * write, is thrown at once: a retry would not change it. When the tries run out, the last error is
+ * thrown, never swallowed: the caller refuses the payment event and Stripe sends it again.
+ */
+export async function withConnectionRetries<T>(task: (attempt: number) => Promise<T>, options: RetryOptions = {}): Promise<T> {
+  const attempts = Math.max(1, options.attempts ?? 3);
+  const base = options.baseDelayMs ?? 400;
+  const jitter = options.jitter ?? 0.3;
+  const budget = options.budgetMs ?? 12_000;
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const random = options.random ?? Math.random;
+  const now = options.now ?? Date.now;
+  const started = now();
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await task(attempt);
+    } catch (error) {
+      if (!isConnectionError(error) || attempt >= attempts) throw error;
+      const delay = Math.round(base * 2 ** (attempt - 1) * (1 + jitter * random()));
+      if (now() - started + delay > budget) throw error;
+      options.onRetry?.(attempt, error);
+      await sleep(delay);
+    }
+  }
+}
+
 export interface DatabaseSettings {
   connectionString: string;
   /** PEM bundle for a private certificate authority (Amazon RDS). Optional for hosts with public certificates. */
@@ -82,7 +126,8 @@ export function databaseSettings(env: NodeJS.ProcessEnv = process.env): Database
     caFile: env.DATABASE_CA_FILE?.trim() || undefined,
     poolSize: int(env.DATABASE_POOL_SIZE, 5, 1, 20),
     statementTimeoutMs: int(env.DATABASE_STATEMENT_TIMEOUT_MS, 5_000, 250, 60_000),
-    connectTimeoutMs: int(env.DATABASE_CONNECT_TIMEOUT_MS, 3_000, 250, 30_000),
+    // 5 seconds: a database that has been asleep needs longer than that to wake, which the retries below cover.
+    connectTimeoutMs: int(env.DATABASE_CONNECT_TIMEOUT_MS, 5_000, 250, 30_000),
   };
 }
 

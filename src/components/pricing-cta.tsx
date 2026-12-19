@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { trackPlanLockClicked, trackTrialStarted } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
 import { checkoutUrlForTier, payNowUrlForTier, prepaid5yUrlForTier } from "@/lib/checkout";
@@ -100,6 +101,10 @@ export function PricingCta({
           tierId === "free" ? "sign_up_click" : "begin_checkout",
           tierId === "free" ? { plan: tierId } : { plan: tierId, checkout: variant },
         );
+        if (tierId !== "free") {
+          if (variant === "trial") trackTrialStarted(tierId, "pricing");
+          else trackPlanLockClicked(tierId, "pricing", variant === "pay_now" ? "monthly" : variant, Boolean(checkedZip));
+        }
         if (tierId !== "free") trackFunnel("checkout_started", { plan: tierId, checkout: variant, source: "pricing" });
       }}
     >

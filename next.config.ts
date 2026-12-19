@@ -93,11 +93,11 @@ const securityHeaders = [
     value: "strict-origin-when-cross-origin",
   },
   {
-    // payment/usb/interest-cohort/browsing-topics: confirmed unused anywhere in this app
-    // (no Payment Request API, no WebUSB, and explicit opt-out of the Topics API, which
-    // matters for a regulated mortgage marketing site).
+    // payment/usb: confirmed unused anywhere in this app (no Payment Request API, no WebUSB).
+    // interest-cohort and browsing-topics were dropped here: Chrome removed both ad features, and
+    // naming them logged two console errors on every page. This app never called either one.
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   },
   {
     // Belt-and-suspenders: hPanel/LiteSpeed should also force HTTPS + HSTS at

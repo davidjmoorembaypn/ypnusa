@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
+import { trackPlanLockClicked, trackTrialStarted, trackZipCodeChecked } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
 import { checkoutUrlForTier, freeSignupHref, payNowUrlForTier } from "@/lib/checkout";
@@ -58,7 +59,11 @@ export function ZipDemandCheck() {
     }
     setState({ kind: "loading" });
     try {
-      const res = await fetch(`/api/territory/check?zip=${encodeURIComponent(clean)}`, { cache: "no-store" });
+      const res = await fetch(`/api/territory/check?zip=${encodeURIComponent(clean)}`, {
+        cache: "no-store",
+        // Without a limit a dropped mobile connection leaves the button on "Checking…" for good.
+        signal: AbortSignal.timeout(15_000),
+      });
       const data = (await res.json()) as CheckResponse;
       if (!res.ok || data.error) {
         setState({ kind: "error", message: data.error ?? "We could not check that ZIP code. Please try again." });
@@ -66,6 +71,7 @@ export function ZipDemandCheck() {
       }
       track("check_zip_result", { available: Boolean(data.available) });
       if (data.valid === true) {
+        trackZipCodeChecked("zip_demand", Boolean(data.available));
         trackFunnel("zip_check_completed", { source: "zip_demand", path: window.location.pathname, available: data.available });
       }
       setState({ kind: "result", data });
@@ -117,6 +123,15 @@ export function ZipDemandCheck() {
           <p className="text-sm text-white/80">
             Enter a ZIP code to see an estimate of how many households buy, sell or move there in a typical 60 days.
           </p>
+        )}
+        {state.kind === "loading" && (
+          <div>
+            <p className="text-sm text-white/80">Checking this ZIP code…</p>
+            <div aria-hidden className="mt-3 animate-pulse space-y-3">
+              <div className="h-4 w-2/5 rounded-full bg-white/20" />
+              <div className="h-16 w-full rounded-xl bg-white/10" />
+            </div>
+          </div>
         )}
         {state.kind === "error" && <p className="text-sm font-medium text-rose-200">{state.message}</p>}
         {state.kind === "result" && <Result data={state.data} />}
@@ -170,6 +185,7 @@ function Result({ data }: { data: CheckResponse }) {
             <a
               href={payNowUrlForTier("growth", data.zip) ?? checkoutUrlForTier("growth", data.zip)}
               onClick={() => {
+                trackPlanLockClicked("growth", "zip_demand", "monthly", true);
                 track("begin_checkout", { plan: "growth", zip: data.zip, source: "zip_demand", checkout: "pay_now" });
                 trackFunnel("checkout_started", { plan: "growth", checkout: "pay_now", source: "zip_demand" });
               }}
@@ -180,6 +196,7 @@ function Result({ data }: { data: CheckResponse }) {
             <a
               href={checkoutUrlForTier("growth", data.zip)}
               onClick={() => {
+                trackTrialStarted("growth", "zip_demand");
                 track("begin_checkout", { plan: "growth", zip: data.zip, source: "zip_demand", checkout: "trial" });
                 trackFunnel("checkout_started", { plan: "growth", checkout: "trial", source: "zip_demand" });
               }}

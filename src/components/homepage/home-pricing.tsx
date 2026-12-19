@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { PricingCta } from "@/components/pricing-cta";
 import { formatUsd } from "@/lib/format";
+import { trackPlanLockClicked } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import { useZipStatus } from "@/lib/zip-session";
 import { MobileCollapse } from "./mobile-collapse";
@@ -226,7 +227,10 @@ export function HomePricing() {
                     <>
                       <a
                         href="#claim"
-                        onClick={() => track("home_cta_click", { cta: "pricing_lock_needs_zip", plan: tier.id, billing })}
+                        onClick={() => {
+                          trackPlanLockClicked(tier.id, "home_pricing", showPrepaid ? "prepaid_5y" : "monthly", false);
+                          track("home_cta_click", { cta: "pricing_lock_needs_zip", plan: tier.id, billing });
+                        }}
                         className={`${showPrepaid ? BTN_ACCENT : BTN_PRIMARY} w-full`}
                       >
                         {showPrepaid ? `Lock ZIP Code for ${PREPAID_5Y_YEARS} Years (One Payment)` : "Lock ZIP Code Today (First Payment Now)"}

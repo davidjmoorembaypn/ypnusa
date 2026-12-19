@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ZipMarketSnapshot, toZipMarketView, type ZipMarketView } from "@/components/zip-market-snapshot";
+import { trackPlanLockClicked, trackTrialStarted, trackZipCodeChecked } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
 import { OPEN_ZIP_CHECKOUT_NOTE, claimedCountLine, zipStatusBadge } from "@/lib/claim-copy";
@@ -193,6 +194,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
       // otherwise pay for a territory the page just described as already claimed.
       if (data.available) syncZipToPageUrl(data.zip);
       publishZipStatus({ zip: data.zip, available: data.available, city: data.city, state: data.state });
+      trackZipCodeChecked(source, data.available);
       track("zip_check", { zip: data.zip, available: data.available, source });
       trackFunnel("zip_check_completed", { source, path: window.location.pathname, available: data.available });
       if (!data.available) void loadNeighbors(data.zip);
@@ -428,14 +430,14 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 <a
                   href={payNowUrlForTier("growth", check.zip) ?? checkoutUrlForTier("growth", check.zip)}
-                  onClick={() => { track("begin_checkout", { plan: "growth", zip: check.zip, source, checkout: "pay_now" }); trackFunnel("checkout_started", { plan: "growth", checkout: "pay_now", source }); }}
+                  onClick={() => { trackPlanLockClicked("growth", source, "monthly", true); track("begin_checkout", { plan: "growth", zip: check.zip, source, checkout: "pay_now" }); trackFunnel("checkout_started", { plan: "growth", checkout: "pay_now", source }); }}
                   className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-emerald-700 px-5 py-3 text-center text-sm font-bold text-white shadow-lg shadow-emerald-900/20 transition duration-200 hover:bg-emerald-800 sm:col-span-2"
                 >
                   Lock ZIP code {check.zip} &amp; auto-build my site →
                 </a>
                 <a
                   href={checkoutUrlForTier("growth", check.zip)}
-                  onClick={() => { track("begin_checkout", { plan: "growth", zip: check.zip, source, checkout: "trial" }); trackFunnel("checkout_started", { plan: "growth", checkout: "trial", source }); }}
+                  onClick={() => { trackTrialStarted("growth", source); track("begin_checkout", { plan: "growth", zip: check.zip, source, checkout: "trial" }); trackFunnel("checkout_started", { plan: "growth", checkout: "trial", source }); }}
                   className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-slate-400 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
                 >
                   Start 15-day free trial (ZIP locks at first payment)

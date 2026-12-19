@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { trackPlanLockClicked } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import { checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
@@ -59,7 +60,10 @@ export function TerritoryAuditTool({ initialZip = "" }: { initialZip?: string })
     setState({ phase: "loading" });
     setPicked([]);
     try {
-      const res = await fetch(`/api/teams/territory-audit?zip=${clean}&radius=${radius}&officers=${encodeURIComponent(officers)}`, { cache: "no-store" });
+      const res = await fetch(`/api/teams/territory-audit?zip=${clean}&radius=${radius}&officers=${encodeURIComponent(officers)}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(30_000),
+      });
       const data = await res.json();
       if (!res.ok || data.ok === false) {
         setState({ phase: "error", message: typeof data.error === "string" ? data.error : "The audit is unavailable right now. Please try again shortly." });
@@ -220,7 +224,10 @@ export function TerritoryAuditTool({ initialZip = "" }: { initialZip?: string })
                           <li key={z}>
                             <a
                               href={payNowUrlForTier("growth", z) ?? checkoutUrlForTier("growth", z)}
-                              onClick={() => track("territory_audit_lock_click", { zip: z, seat: i + 1 })}
+                              onClick={() => {
+                                trackPlanLockClicked("growth", "territory_audit", "monthly", true);
+                                track("territory_audit_lock_click", { zip: z, seat: i + 1 });
+                              }}
                               className="flex min-h-[48px] items-center justify-between rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                             >
                               <span>Loan officer {i + 1}: ZIP {z}</span>

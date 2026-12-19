@@ -16,17 +16,17 @@ export function CopySnippet({
   tone?: "dark" | "light";
   buttonLabel?: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(code);
-      setCopied(true);
+      setCopied("done");
       track("embed_code_copied", { widget: label });
-      setTimeout(() => setCopied(false), 2000);
     } catch {
-      /** clipboard unavailable: the code is still selectable in the box below */
+      setCopied("failed");
     }
+    setTimeout(() => setCopied("idle"), 3000);
   }
 
   return (
@@ -48,11 +48,11 @@ export function CopySnippet({
         onClick={copy}
         className={
           tone === "light"
-            ? "mt-2 inline-flex rounded-full bg-violet-700 px-5 py-2 text-sm font-bold text-white transition hover:bg-violet-800"
-            : "mt-2 inline-flex rounded-full bg-white px-5 py-2 text-sm font-bold text-[#17152f] transition hover:bg-violet-100"
+            ? "mt-2 inline-flex min-h-[44px] items-center rounded-full bg-violet-700 px-5 py-2 text-sm font-bold text-white transition hover:bg-violet-800"
+            : "mt-2 inline-flex min-h-[44px] items-center rounded-full bg-white px-5 py-2 text-sm font-bold text-[#17152f] transition hover:bg-violet-100"
         }
       >
-        {copied ? "Copied" : buttonLabel}
+        {copied === "done" ? "Copied" : copied === "failed" ? "Select the code and copy it" : buttonLabel}
       </button>
     </div>
   );

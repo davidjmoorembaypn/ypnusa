@@ -70,7 +70,7 @@ const MORE: FooterLink[] = [
   { href: "/rate-sheets", label: "Rate sheet directory" },
   { href: "/mortgage-payment-calculator", label: "Payment calculator" },
   { href: "/embed", label: "Free embeddable tools" },
-  { href: "/consultation", label: "Book a consultation" },
+  { href: "/consultation", label: "Request a consultation" },
 ];
 
 const SOCIAL: Array<{ href: string; label: string }> = [

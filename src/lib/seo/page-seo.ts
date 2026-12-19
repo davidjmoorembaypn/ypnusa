@@ -75,6 +75,12 @@ export const PAGE_SEO = {
     description:
       "Talk with David about your market, open ZIP codes and how Cerebro would work for you or your team. Pick a time that suits you.",
   },
+  // Used while no online scheduler is set (NEXT_PUBLIC_BOOKING_URL): the page offers phone, email and chat.
+  consultationNoScheduler: {
+    title: "Request a Strategy Call for Loan Officers & Teams | YPN USA",
+    description:
+      "Talk with David about your market, open ZIP codes and how Cerebro would work for you or your team. Call or email to set a time.",
+  },
   blog: {
     title: "Loan Officer Growth Blog: Leads, AI & Local SEO | YPN USA",
     description:

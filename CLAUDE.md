@@ -1,1 +1,30 @@
 @AGENTS.md
+
+# YPN USA (ypnus.com): brand, compliance and SEO standards
+
+Owner's standing rules. Two kinds of change need the owner's approval in the pull request: anything on the "must never touch" list in `docs/AUTONOMOUS_IMPROVEMENTS.md`, and any new or reworded compliance, licensing or pricing text.
+
+## Brand and compliance
+
+- **What YPN USA is:** a marketing technology platform (YPN Inc.) for licensed mortgage loan officers. Never call it a lender, broker or bank.
+- **Disclaimer:** a page with a calculator, rates or lead projections must say "Marketing technology only — not a commitment to lend", and that Cerebro never quotes or locks rates or makes credit decisions.
+- **Never promise** leads, closings, approvals, rates or search rankings.
+- **ZIP codes:** only the first payment on a paid plan locks a ZIP code. A free account or trial does not hold one.
+- **Byline and reviewer:** guides, market reports and comparison pages show a visible byline and carry `reviewedBy` schema for David Jonathan Moore, MBA (NMLS #787257), and link to `/editorial-policy` and `/licensing-disclosures`. Use `AuthorReviewerCard` (`src/components/seo/author-reviewer-card.tsx`), which renders both; take the name and number from `src/lib/author.ts`, never retype them.
+- **Only claim a review that happened.** Do not add `reviewedBy` or a "last reviewed" date to a page David has not reviewed. Say so in the pull request instead.
+
+## Next.js and SEO
+
+- **Server first:** the H1, main copy, FAQs and internal links of public pages are server-rendered. Keep `"use client"` to the interactive part.
+- **Metadata:** every indexable route exports `metadata` or `generateMetadata` with a unique title, description, Open Graph tags and a canonical on `https://ypnus.com`. Use `marketingMetadata()` from `src/lib/seo.ts`. Aim for titles of 50 to 60 characters; 60 is the limit. Descriptions in `PAGE_SEO` stop at 155. `/embed/*` pages are noindex on purpose.
+- **Market pages:** never a page that only swaps the city name. See the `ypn-market-page` skill.
+- **Speed:** `next/image` with dimensions, `next/font`, and cache rules in `headers()` in `next.config.ts`.
+- **Hosting:** production is one AWS server running Apache in front of Next.js. There is **no CloudFront** or other CDN, so do not write CDN invalidations or assume an edge cache.
+
+## Skills
+
+| Skill | Use it when |
+| --- | --- |
+| `ypn-ymyl-audit` | Checking a page or a change against the compliance and SEO rules above |
+| `ypn-market-page` | Adding or editing a city, metro, county or ZIP code page |
+| `ypn-aws-preflight` | Before merging to `main` (merging deploys), and to confirm a deploy |

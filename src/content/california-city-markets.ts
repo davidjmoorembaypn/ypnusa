@@ -51,7 +51,6 @@ const CITIES: ReadonlyArray<{ city: string; county: string }> = [
   { city: "Atwater", county: "merced-county-ca" },
   { city: "Ceres", county: "stanislaus-county-ca" },
   { city: "Delano", county: "kern-county-ca" },
-  { city: "Fresno", county: "fresno-county-ca" },
   { city: "Hanford", county: "kings-county-ca" },
   { city: "Lathrop", county: "san-joaquin-county-ca" },
   { city: "Lemoore", county: "kings-county-ca" },

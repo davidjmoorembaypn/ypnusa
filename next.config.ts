@@ -268,6 +268,9 @@ const nextConfig: NextConfig = {
       { source: "/privacy", destination: "/privacy-policy", permanent: true },
       // Marketing copy names the book "/the-book"; its canonical page is /book.
       { source: "/the-book", destination: "/book", permanent: true },
+      // Fresno's loan-officer page moved into the territory pages (one page per city).
+      { source: "/loan-officers/fresno-ca", destination: "/territories/ca/fresno", permanent: true },
+      { source: "/loan-officers/fresno", destination: "/territories/ca/fresno", permanent: true },
       ...bookLinkRedirects(),
       // Migrated from ypnus.com's WordPress (docs/AWS_MIGRATION.md item 1): duplicate
       // post URLs redirecting to their canonical post, plus the handful of page slugs

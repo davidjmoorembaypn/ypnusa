@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CerebroLiveDemo } from "@/components/homepage/cerebro-live-demo";
 import { SiteHeader } from "@/components/site-header";
+import { demoScenarios } from "@/lib/admin-controls";
+import { isFeatureOn } from "@/lib/feature-flags";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
@@ -143,6 +146,18 @@ export default function CerebroPage() {
             </ul>
           </div>
         </section>
+
+        {isFeatureOn("home_live_demo") ? (
+          <section id="demo" className="scroll-mt-24 border-t border-slate-200 bg-slate-50 py-14 text-slate-900 sm:py-16">
+            <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+              <h2 className="text-3xl font-semibold">Try a borrower conversation</h2>
+              <p className="mt-3 max-w-2xl text-slate-700">Tap a borrower, or type your own question with made-up details, and watch the summary a loan officer would get.</p>
+              <div className="mt-8">
+                <CerebroLiveDemo scenarios={demoScenarios()} source="cerebro_page" />
+              </div>
+            </div>
+          </section>
+        ) : null}
 
         <section className="border-t border-slate-200 bg-slate-50 py-14 text-slate-900 sm:py-16">
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">

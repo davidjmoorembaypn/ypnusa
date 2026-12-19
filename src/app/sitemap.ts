@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { PROBATE_CHECKED_ON, PROBATE_PATH } from "@/content/probate-guide";
+import { switchedOffPaths } from "@/lib/feature-flags";
 import { INDEXABLE_POSTS, TOPIC_CLUSTERS } from "@/lib/seo/clusters";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -91,7 +93,13 @@ function wpPageEntries(origin: string, sectionPath: string, pages: readonly WpIm
   }));
 }
 
+/** Pages the owner switched off at /admin/site are left out until they are back on. */
 export default function sitemap(): MetadataRoute.Sitemap {
+  const off = switchedOffPaths();
+  return allEntries().filter((entry) => !off.has(entry.url.slice(MARKETING_SITE_URL.length)));
+}
+
+function allEntries(): MetadataRoute.Sitemap {
   const origin = MARKETING_SITE_URL;
   return [
     { url: `${origin}/`, lastModified: ACQUISITION_PAGES_LAST_MODIFIED, changeFrequency: "weekly", priority: 1 },
@@ -171,6 +179,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(`${SELF_EMPLOYED_LAST_MODIFIED}T00:00:00.000Z`),
       changeFrequency: "monthly" as const,
       priority: 0.7,
+    })),
+    // Homeowner guides hub and the probate guide (src/content/probate-guide.ts).
+    ...["/guides", PROBATE_PATH].map((path) => ({
+      url: `${origin}${path}`,
+      lastModified: new Date(`${PROBATE_CHECKED_ON}T00:00:00.000Z`),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
     })),
     // Life-event borrower guides (src/content/life-event-mortgages.ts).
     ...[LIFE_EVENT_HUB_PATH, ...LIFE_EVENT_GUIDES.map(lifeEventGuidePath)].map((path) => ({

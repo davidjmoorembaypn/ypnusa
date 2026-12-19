@@ -1,3 +1,4 @@
+import { isManualZipRecord } from "@/lib/manual-zip";
 import { readDb } from "./db";
 import { isTerritoryRequest } from "@/lib/lead-sources";
 import { isLiveSubscription } from "@/lib/subscription-live";
@@ -126,7 +127,8 @@ function subscriptionMonthlyCents(subscription: RevenueSubscriptionRecord): numb
 }
 
 function isRevenueSubscriptionActive(subscription: RevenueSubscriptionRecord): boolean {
-  return isLiveSubscription(subscription);
+  // A ZIP code locked or held by hand at /admin/zips is free, so it is not revenue.
+  return isLiveSubscription(subscription) && !isManualZipRecord(subscription);
 }
 
 function leadPipelineValue(lead: BorrowerLeadRecord): number {

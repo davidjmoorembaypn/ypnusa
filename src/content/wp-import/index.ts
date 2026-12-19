@@ -141,7 +141,8 @@ const SECTIONS: PageSections = (() => {
 export const CONSOLIDATED_PAGES: Readonly<Record<string, string>> = consolidatedData as Record<string, string>;
 
 export const WP_TOP_PAGES: readonly WpImportedPage[] = (SECTIONS.top ?? [])
-  .filter((page) => !(`/${page.slug}` in CONSOLIDATED_PAGES))
+  // /guides is now a page of its own (src/app/guides/page.tsx).
+  .filter((page) => page.slug !== "guides" && !(`/${page.slug}` in CONSOLIDATED_PAGES))
   .map((page) => page.slug === "markets" ? {
     ...page,
     description: "Browse local mortgage markets for loan officers, see which ZIP codes are still open, and check availability for free before you claim one with YPN USA.",

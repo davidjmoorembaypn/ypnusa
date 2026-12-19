@@ -77,11 +77,13 @@ const SECTION_TEMPLATES: Record<string, SectionTemplate> = {
     body: "Reach out and we'll walk you through it.",
     callToAction: "Contact us",
   }),
-  testimonials: (goal, audience) => ({
-    headline: "Trusted by people like you",
-    subheadline: `Real results for ${audience}.`,
-    body: `See how others used this to ${goal.toLowerCase()}.`,
-    callToAction: "Read more stories",
+  // A placeholder, never filled with invented quotes: the loan officer pastes real client reviews
+  // (with permission) or leaves the section out.
+  testimonials: (_goal, audience) => ({
+    headline: "What my clients say",
+    subheadline: `Real reviews from ${audience}, shared with their permission.`,
+    body: "Add two or three real client reviews here, for example from your Google Business Profile. Leave this section out until you have them.",
+    callToAction: "Read my Google reviews",
   }),
 };
 

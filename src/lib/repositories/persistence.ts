@@ -1,7 +1,7 @@
 import { configureLedgerReadModel, ledgerReadModelStatus, refreshLedgerReadModel } from "@/lib/persistence/ledger-read-model";
 import type { PersistenceModes } from "@/lib/persistence/mode";
 import { runSchemaMigrations } from "@/lib/persistence/schema";
-import { DatabaseUnavailableError, isConnectionError, isDataError, type SqlClient } from "@/lib/persistence/sql-client";
+import { DatabaseUnavailableError, isConnectionError, isDataError, withConnectionRetries, type RetryOptions, type SqlClient } from "@/lib/persistence/sql-client";
 import type { RevenueSubscriptionRecord } from "@/lib/types";
 import { PostgresSubscriptionRepository, PostgresTerritoryLedgerRepository } from "./postgres-repositories";
 import { RecordNotStorableError, StaleWriteError, differingFields, sameSubscription } from "./subscription-record";
@@ -83,6 +83,11 @@ export interface PersistenceStatus {
   writeFailures: number;
   /** The data file's copy missed a write PostgreSQL decided and has not yet been re-copied to disk. */
   dataFileBehind: boolean;
+  /**
+   * Times a payment-flow read or write found PostgreSQL unreachable and tried again (it is asleep
+   * or restarting). Frequent retries are the signal to keep the database awake; see POSTGRES_PHASE1.md.
+   */
+  connectionRetries: number;
   /** Subscription reads in shadow mode whose PostgreSQL copy differed. */
   readMismatches: number;
   ledgerMismatches: number;
@@ -148,6 +153,8 @@ export interface PersistenceOptions {
    */
   startRetryMs?: number;
   log?: (message: string) => void;
+  /** Bounded retries for payment-flow reads and writes while PostgreSQL decides. Tests shorten the waits. */
+  retry?: RetryOptions;
   /** See AuthorityMarker. Without one, nothing is refused on a switch back (tests that do not need it). */
   authorityMarker?: AuthorityMarker | null;
 }
@@ -209,6 +216,7 @@ export class Persistence {
   private readonly recheckAfterMs: number;
   private readonly log: (message: string) => void;
   private readonly marker: AuthorityMarker | null;
+  private readonly retry: RetryOptions;
   private readonly parityEveryMs: number;
   private readonly startRetryMs: number;
   private startRetryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -226,7 +234,7 @@ export class Persistence {
   private needsResync = false;
   private parity: ParityReport | null = null;
   private readonly background = new Set<Promise<unknown>>();
-  private readonly counters = { mirrorFailures: 0, writeFailures: 0, readMismatches: 0, ledgerMismatches: 0, driftDetected: 0 };
+  private readonly counters = { mirrorFailures: 0, writeFailures: 0, readMismatches: 0, ledgerMismatches: 0, driftDetected: 0, connectionRetries: 0 };
   private readonly timings = { postgresWrite: new Timing(), postgresRead: new Timing(), mirror: new Timing() };
   /** See PersistenceStatus.handoverBlocked. */
   private handoverBlocked = false;
@@ -242,6 +250,7 @@ export class Persistence {
     this.recheckAfterMs = options.recheckAfterMs ?? 250;
     this.log = options.log ?? ((message) => console.log(`[persistence] ${message}`));
     this.marker = options.authorityMarker ?? null;
+    this.retry = options.retry ?? {};
     this.parityEveryMs = options.parityEveryMs ?? 5 * 60_000;
     this.startRetryMs = options.startRetryMs ?? 30_000;
 
@@ -382,6 +391,7 @@ export class Persistence {
       parity: parity ? { clean: parity.clean, mismatches: mismatchCount(parity), checkedAt: parity.checkedAt } : null,
       mirrorFailures: this.counters.mirrorFailures,
       writeFailures: this.counters.writeFailures,
+      connectionRetries: this.counters.connectionRetries,
       dataFileBehind: this.needsResync && this.desiredAuthority === "postgres",
       readMismatches: this.counters.readMismatches,
       ledgerMismatches: this.counters.ledgerMismatches,
@@ -516,12 +526,13 @@ export class Persistence {
     return this.modes.subscriptions === "postgres" ? "postgres" : "json";
   }
 
-  private ensureReady(): Promise<boolean> {
+  /** `force` skips the pause after a failed attempt: the bounded retries of a payment event wait on their own backoff instead. */
+  private ensureReady(force = false): Promise<boolean> {
     if (!this.connect) return Promise.resolve(false);
     if (this.ready) return Promise.resolve(true);
     if (this.starting) return this.starting;
     const now = this.clock();
-    if (now - this.lastAttemptAt < this.retryAfterMs) return Promise.resolve(false);
+    if (!force && now - this.lastAttemptAt < this.retryAfterMs) return Promise.resolve(false);
     this.lastAttemptAt = now;
     this.starting = this.boot()
       .finally(() => {
@@ -677,14 +688,41 @@ export class Persistence {
     }
 
     // postgres: the callers of this repository are payment flows, which must read what they are
-    // about to overwrite from the store in charge. No fallback: the event is retried instead.
-    if (!(await this.ensureReady()) || !this.pg) throw this.refused();
-    const pg = this.pg;
+    // about to overwrite from the store in charge. No fallback to the data file: after a few
+    // bounded tries the request is refused and the event is sent again by Stripe.
     try {
-      return await this.timings.postgresRead.measure(() => run(pg.subscriptions));
+      return await this.onPostgres((repository) => this.timings.postgresRead.measure(() => run(repository)));
     } catch (error) {
       throw this.refused(error);
     }
+  }
+
+  /**
+   * Runs one payment-flow operation on PostgreSQL. A database that cannot be reached (asleep, restarting,
+   * a dropped connection) is tried again a few times with exponential backoff and jitter, starting it up
+   * again each time; a statement it rejects is thrown at once. A retried write is safe to repeat: saves
+   * are upserts, and a write decided from an expected copy is refused as stale if the first try did commit.
+   */
+  private onPostgres<T>(operation: (repository: PostgresSubscriptionRepository) => Promise<T>): Promise<T> {
+    return withConnectionRetries(
+      async (attempt) => {
+        if (!(await this.ensureReady(attempt > 1)) || !this.pg) throw new DatabaseUnavailableError();
+        try {
+          return await operation(this.pg.subscriptions);
+        } catch (error) {
+          if (isConnectionError(error)) this.ready = false;
+          throw error;
+        }
+      },
+      {
+        ...this.retry,
+        onRetry: (attempt, error) => {
+          this.counters.connectionRetries += 1;
+          this.log(`database not reachable (attempt ${attempt}); trying again`);
+          this.retry.onRetry?.(attempt, error);
+        },
+      },
+    );
   }
 
   /** Counts a payment-flow request turned away because PostgreSQL is in charge and unreachable. */
@@ -763,12 +801,11 @@ export class Persistence {
       return stored;
     }
 
-    if (!(await this.ensureReady()) || !this.pg) throw this.refused();
-    const pg = this.pg;
     let stored: RevenueSubscriptionRecord;
     try {
-      stored = await this.timings.postgresWrite.measure(() => run(pg.subscriptions));
+      stored = await this.onPostgres((repository) => this.timings.postgresWrite.measure(() => run(repository)));
     } catch (error) {
+      if (error instanceof DatabaseUnavailableError) throw this.refused(error);
       // Not an outage: the caller reads again and retries (stale), or the record is bad.
       if (error instanceof RecordNotStorableError || error instanceof StaleWriteError) throw error;
       this.log(`write for subscription ${input.id} refused: the database did not accept it`);

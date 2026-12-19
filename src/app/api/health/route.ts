@@ -49,6 +49,8 @@ export async function GET() {
         dataFileBehind: database.dataFileBehind,
         mirrorFailures: database.mirrorFailures,
         writeFailures: database.writeFailures,
+        // Payment-flow tries that found PostgreSQL asleep or unreachable and tried again (bounded, with backoff).
+        connectionRetries: database.connectionRetries,
         readMismatches: database.readMismatches,
         ledgerMismatches: database.ledgerMismatches,
         // Counts the first ZIP code check after a quiet spell too, so a slow rise is normal.

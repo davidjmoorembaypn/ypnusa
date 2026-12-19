@@ -38,6 +38,7 @@ describe("moving subscriptions and the ZIP code ledger from the data file to Pos
       clock: () => now,
       retryAfterMs: 1_000,
       recheckAfterMs: 1,
+      retry: { sleep: async () => undefined },
       log: (message) => logs.push(message),
     }).activate();
     open.push(instance);
@@ -319,6 +320,59 @@ describe("moving subscriptions and the ZIP code ledger from the data file to Pos
     const retried = await persistence.subscriptions.saveWithZipClaim(blocked, "93291");
     assert.equal(retried.zipClaimed, true);
     assert.equal((await persistence.checkParity())?.clean, true);
+  });
+
+  it("postgres: a database that is asleep at first is waited for with bounded retries, and the event is applied once", async () => {
+    const persistence = start("postgres", "postgres");
+    await persistence.subscriptions.saveWithZipClaim(subscription(), "93618");
+    // The database drops off, then wakes up while the payment event is still retrying.
+    switched.down = true;
+    let waits = 0;
+    const slowWake = new Persistence({
+      modes: modes("postgres", "postgres"),
+      json: { subscriptions: new JsonSubscriptionRepository(), ledger: new JsonTerritoryLedgerRepository() },
+      connect: async () => {
+        if (switched.down) throw new Error("connect ECONNREFUSED");
+        return { ...switched, close: async () => undefined };
+      },
+      clock: () => now,
+      retryAfterMs: 1_000,
+      recheckAfterMs: 1,
+      retry: {
+        sleep: async () => {
+          waits += 1;
+          if (waits === 2) switched.down = false;
+        },
+      },
+      log: (message) => logs.push(message),
+    });
+    open.push(slowWake);
+    const late = subscription();
+    const result = await slowWake.subscriptions.saveWithZipClaim(late, "93291");
+    assert.equal(result.zipClaimed, true);
+    assert.equal(waits, 2);
+    assert.equal(slowWake.status().connectionRetries, 2);
+    assert.equal(slowWake.status().writeFailures, 0);
+    assert.equal((await inPostgres()).filter((row) => row.id === late.id).length, 1);
+    assert.equal(inDataFile().filter((record) => record.id === late.id).length, 1);
+  });
+
+  it("postgres: when every try fails the event is refused (no 'applied' answer, no data-file decision) and replaying it later is safe", async () => {
+    const persistence = start("postgres", "postgres");
+    await persistence.subscriptions.saveWithZipClaim(subscription(), "93618");
+    switched.down = true;
+    const blocked = subscription();
+    await assert.rejects(persistence.subscriptions.saveWithZipClaim(blocked, "93291"), DatabaseUnavailableError);
+    assert.equal(persistence.status().connectionRetries, 2);
+    assert.equal(persistence.status().writeFailures, 1);
+    assert.equal(inDataFile().some((record) => record.id === blocked.id), false);
+    switched.down = false;
+    now += 5_000;
+    const first = await persistence.subscriptions.saveWithZipClaim(blocked, "93291");
+    const replay = await persistence.subscriptions.saveWithZipClaim(first.record, "93291", { expected: first.record });
+    assert.equal(first.zipClaimed, true);
+    assert.equal(replay.zipClaimed, false);
+    assert.deepEqual((await postgresLedger()).filter((zip) => zip === "93291"), ["93291"]);
   });
 
   it("switching store in either direction first copies everything from the store that was in charge", async () => {

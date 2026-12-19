@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { Client } from "pg";
 import { SCHEMA_MIGRATIONS, runSchemaMigrations } from "./schema";
-import { createPgClient, databaseSettings, pgPoolOptions, type DatabaseSettings, type SqlClient } from "./sql-client";
+import { DatabaseUnavailableError, createPgClient, databaseSettings, pgPoolOptions, withConnectionRetries, type DatabaseSettings, type SqlClient } from "./sql-client";
 
 const base: DatabaseSettings = {
   connectionString: "postgres://ypn:secret@db.example.us-east-2.rds.amazonaws.com:5432/ypnusa",
   poolSize: 5,
   statementTimeoutMs: 5_000,
-  connectTimeoutMs: 3_000,
+  connectTimeoutMs: 5_000,
 };
 const readCa = () => "-----BEGIN CERTIFICATE-----\nRDS-CA\n-----END CERTIFICATE-----\n";
 
@@ -106,5 +106,92 @@ describe("migrations from several servers at once (PostgreSQL server)", { skip: 
         await Promise.all(servers.map((server) => server.close()));
       }
     }
+  });
+});
+
+describe("bounded retries on a database that cannot be reached", () => {
+  const down = () => Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
+  const waits: number[] = [];
+  const options = { sleep: async (ms: number) => void waits.push(ms), random: () => 0.5 };
+
+  it("the default connect timeout is 5 seconds", () => {
+    assert.equal(databaseSettings({ DATABASE_URL: "postgres://x" } as unknown as NodeJS.ProcessEnv)?.connectTimeoutMs, 5_000);
+  });
+
+  it("tries again after a connection error, with doubling waits plus jitter, and returns the first success", async () => {
+    waits.length = 0;
+    let calls = 0;
+    const value = await withConnectionRetries(async () => {
+      calls += 1;
+      if (calls < 3) throw down();
+      return "ok";
+    }, options);
+    assert.equal(value, "ok");
+    assert.equal(calls, 3);
+    // 400 ms and 800 ms, each plus half of the 30% jitter.
+    assert.deepEqual(waits, [460, 920]);
+  });
+
+  it("stops after 3 tries and throws the last error: it never returns a made-up answer", async () => {
+    waits.length = 0;
+    let calls = 0;
+    await assert.rejects(
+      withConnectionRetries(async () => {
+        calls += 1;
+        throw down();
+      }, options),
+      (error: NodeJS.ErrnoException) => error.code === "ECONNREFUSED",
+    );
+    assert.equal(calls, 3);
+    assert.equal(waits.length, 2);
+  });
+
+  it("keeps each wait inside the jitter bounds, whatever the random number", async () => {
+    for (const random of [0, 0.999999]) {
+      waits.length = 0;
+      await withConnectionRetries(async (attempt) => {
+        if (attempt < 3) throw down();
+      }, { ...options, random: () => random });
+      assert.ok(waits[0] >= 400 && waits[0] <= 520, String(waits[0]));
+      assert.ok(waits[1] >= 800 && waits[1] <= 1040, String(waits[1]));
+    }
+  });
+
+  it("does not retry a rejected value or any other error: a retry could not change it", async () => {
+    for (const error of [Object.assign(new Error("bad value"), { code: "22007" }), new Error("something else")]) {
+      let calls = 0;
+      await assert.rejects(
+        withConnectionRetries(async () => {
+          calls += 1;
+          throw error;
+        }, options),
+      );
+      assert.equal(calls, 1);
+    }
+  });
+
+  it("stops early when the next wait would pass the time budget", async () => {
+    let clock = 0;
+    let calls = 0;
+    await assert.rejects(
+      withConnectionRetries(
+        async () => {
+          calls += 1;
+          clock += 6_000;
+          throw new DatabaseUnavailableError();
+        },
+        { ...options, budgetMs: 12_000, now: () => clock },
+      ),
+      DatabaseUnavailableError,
+    );
+    assert.equal(calls, 2);
+  });
+
+  it("counts each retry through onRetry", async () => {
+    const seen: number[] = [];
+    await withConnectionRetries(async (attempt) => {
+      if (attempt < 2) throw down();
+    }, { ...options, onRetry: (attempt) => void seen.push(attempt) });
+    assert.deepEqual(seen, [1]);
   });
 });

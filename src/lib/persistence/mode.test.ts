@@ -53,7 +53,7 @@ describe("which store answers (persistence modes)", () => {
       caFile: undefined,
       poolSize: 5,
       statementTimeoutMs: 5000,
-      connectTimeoutMs: 3000,
+      connectTimeoutMs: 5000,
     });
     const tuned = databaseSettings(
       env({ DATABASE_URL: URL, DATABASE_POOL_SIZE: "500", DATABASE_STATEMENT_TIMEOUT_MS: "1", DATABASE_CA_FILE: "/etc/ypnusa/rds-ca.pem" }),

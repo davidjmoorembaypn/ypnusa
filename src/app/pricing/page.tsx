@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MoneyBackGuarantee } from "@/components/money-back-guarantee";
+import { MloLeadBenchmarks } from "@/components/benchmarks/mlo-lead-benchmarks";
 import { PlanStepUps } from "@/components/plan-step-ups";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -339,6 +340,8 @@ export default function PricingPage() {
             </p>
           </div>
         </section>
+
+        <MloLeadBenchmarks variant="compact" />
 
         {/* COMPARISON TABLE */}
         <section id="compare" className="scroll-mt-20 bg-[#0d0b26] py-16 sm:py-20">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { MloLeadBenchmarks } from "@/components/benchmarks/mlo-lead-benchmarks";
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
 import { freeSignupHref } from "@/lib/checkout";
 import { faqJsonLd, jsonLdScript, marketingMetadata, softwareApplicationJsonLd } from "@/lib/seo";
@@ -225,6 +226,8 @@ export default function CerebroPage() {
             </ul>
           </div>
         </section>
+
+        <MloLeadBenchmarks variant="compact" />
 
         <section className="relative isolate overflow-hidden py-14 sm:py-16">
           <div className="ypn-aurora pointer-events-none absolute inset-0 opacity-70" aria-hidden />

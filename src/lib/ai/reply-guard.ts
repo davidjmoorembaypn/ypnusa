@@ -137,9 +137,37 @@ export interface GuardedReply {
   blocked: ReplyRule[];
 }
 
-/** The gate. Returns the reply unchanged when it passes, otherwise the fixed safe message for this chat. */
+/** A trimmed reply must keep at least this much text, and this share of what the model wrote. */
+const TRIM_MIN_CHARS = 200;
+const TRIM_MIN_SHARE = 0.6;
+
+/**
+ * A long, useful answer with one sentence that reads as a credit decision ("yes, you can use the
+ * rent to qualify") keeps everything except that sentence, instead of becoming the safe message.
+ * Only for the credit_decision rule and only when the rest is still a real answer that passes
+ * every rule by itself; anything else returns null and the whole reply is replaced.
+ */
+function withoutCreditDecisionSentences(text: string, rules: readonly ReplyRule[]): string | null {
+  // Sentence ends and line breaks, keeping the separators so lists and paragraphs survive.
+  const pieces = text.split(/((?<=[.?!])[ \t]+|\n+)/);
+  const kept = pieces.filter((piece) => !replyViolations(piece, ["credit_decision"]).length);
+  const trimmed = kept.join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (trimmed.length < TRIM_MIN_CHARS || trimmed.length < text.trim().length * TRIM_MIN_SHARE) return null;
+  return replyViolations(trimmed, rules).length === 0 ? trimmed : null;
+}
+
+/**
+ * The gate. Returns the reply unchanged when it passes. When a rule tripped, `blocked` lists it and
+ * the reply is the fixed safe message for this chat, except that a borrower-facing answer whose only
+ * problem is credit-decision wording keeps its other sentences (see withoutCreditDecisionSentences).
+ */
 export function guardAssistantReply(text: string, mode: AssistantMode): GuardedReply {
-  const blocked = replyViolations(text, rulesForMode(mode));
+  const rules = rulesForMode(mode);
+  const blocked = replyViolations(text, rules);
   if (blocked.length === 0) return { reply: text, blocked };
+  if (mode !== "mlo_dashboard" && blocked.length === 1 && blocked[0] === "credit_decision") {
+    const trimmed = withoutCreditDecisionSentences(text, rules);
+    if (trimmed) return { reply: trimmed, blocked };
+  }
   return { reply: mode === "mlo_dashboard" ? OFFICER_SAFE_REPLY : BORROWER_SAFE_REPLY, blocked };
 }

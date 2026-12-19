@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { switchedOffPaths } from "@/lib/feature-flags";
 import { INDEXABLE_POSTS, TOPIC_CLUSTERS } from "@/lib/seo/clusters";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -91,7 +92,13 @@ function wpPageEntries(origin: string, sectionPath: string, pages: readonly WpIm
   }));
 }
 
+/** Pages the owner switched off at /admin/site are left out until they are back on. */
 export default function sitemap(): MetadataRoute.Sitemap {
+  const off = switchedOffPaths();
+  return allEntries().filter((entry) => !off.has(entry.url.slice(MARKETING_SITE_URL.length)));
+}
+
+function allEntries(): MetadataRoute.Sitemap {
   const origin = MARKETING_SITE_URL;
   return [
     { url: `${origin}/`, lastModified: ACQUISITION_PAGES_LAST_MODIFIED, changeFrequency: "weekly", priority: 1 },

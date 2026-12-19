@@ -1,3 +1,4 @@
+import { requireFeature } from "@/lib/feature-flags";
 import type { Metadata } from "next";
 import { SiloNav } from "@/components/silo-nav";
 import Link from "next/link";
@@ -20,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function GbpOptimizerPage() {
+  requireFeature("tool_gbp");
   const origin = MARKETING_SITE_URL;
   const jsonLd = {
     "@context": "https://schema.org",

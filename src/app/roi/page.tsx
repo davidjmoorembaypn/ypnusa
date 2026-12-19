@@ -1,3 +1,4 @@
+import { requireFeature } from "@/lib/feature-flags";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
@@ -43,6 +44,7 @@ const FAQ = [
 ];
 
 export default function RoiPage() {
+  requireFeature("tool_roi");
   const url = `${MARKETING_SITE_URL}${PATH}`;
   const appJsonLd = {
     "@context": "https://schema.org",

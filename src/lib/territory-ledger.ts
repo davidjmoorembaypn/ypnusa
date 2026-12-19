@@ -1,6 +1,6 @@
 import { zipPlace } from "@/lib/geo/zip-geo";
 import { isKnownZip } from "@/lib/zip-known";
-import { checkPaidLedgerTerritory, type TerritoryCheckResult } from "@/lib/territory";
+import { checkPaidLedgerTerritory, heldZips, type TerritoryCheckResult } from "@/lib/territory";
 
 /**
  * ZIP code availability from this app's own paid ledger: the single source of truth.
@@ -38,6 +38,7 @@ export function checkLedgerTerritory(rawZip: unknown): LedgerTerritoryResult {
     ...result,
     city,
     state,
-    message: result.available ? `${label} is open.` : `${label} is exclusively locked.`,
+    // A hold by the owner is not a claim, so it is never described as one.
+    message: result.available ? `${label} is open.` : heldZips().has(result.zip) ? `${label} isn't available right now.` : `${label} is exclusively locked.`,
   };
 }

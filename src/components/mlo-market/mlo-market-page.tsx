@@ -9,6 +9,7 @@ import { ORGANIZATION_ID, faqJsonLd, jsonLdScript, monthlyOfferPriceSpecificatio
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { MARKETING_SITE_URL } from "@/lib/site";
+import { borrowerPathFor } from "@/lib/audience-links";
 import { MLO_MARKETS, marketFaq, type MloMarket } from "@/content/mlo-markets";
 import { CA_CITY_MARKETS, CA_TOWN_MARKETS, MIN_TOWN_POPULATION, cityMarketFacts } from "@/content/california-city-markets";
 import { MARKET_LABEL } from "@/lib/zip-market";
@@ -584,6 +585,11 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
               <Link href="/topics/local-seo-for-loan-officers" className="underline">
                 Local SEO for loan officers
               </Link>
+              {borrowerPathFor(market.city, market.stateCode) ? (
+                <Link href={borrowerPathFor(market.city, market.stateCode)!} className="underline">
+                  Home loan help for {market.city} borrowers
+                </Link>
+              ) : null}
             </p>
           </div>
         </section>

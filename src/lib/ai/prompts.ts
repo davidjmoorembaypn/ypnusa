@@ -1,4 +1,5 @@
 import type { AssistantMode, ChatCapturedFields } from "@/lib/types";
+import { creditPrepPromptBlock } from "@/lib/credit-prep";
 import type { AiToolDefinition } from "./provider";
 import { CONTACT_CONSENT_QUESTION } from "@/lib/sms-program";
 
@@ -396,11 +397,11 @@ export const TOOL_DATA_SAFETY_RULE =
 export function buildSystemPrompt(mode: AssistantMode): string {
   switch (mode) {
     case "public_site":
-      return `${PUBLIC_SITE_PROMPT}\n\n${TOOL_DATA_SAFETY_RULE}`;
+      return `${PUBLIC_SITE_PROMPT}\n\n${creditPrepPromptBlock()}\n\n${TOOL_DATA_SAFETY_RULE}`;
     case "mlo_dashboard":
       return `${MLO_DASHBOARD_PROMPT}\n\n${TOOL_DATA_SAFETY_RULE}`;
     case "lead_qualification":
-      return `${LEAD_QUALIFICATION_INTRO}\n\n${TOOL_DATA_SAFETY_RULE}`;
+      return `${LEAD_QUALIFICATION_INTRO}\n\n${creditPrepPromptBlock()}\n\n${TOOL_DATA_SAFETY_RULE}`;
     default: {
       const _exhaustive: never = mode;
       throw new Error(`Unhandled assistant mode: ${String(_exhaustive)}`);

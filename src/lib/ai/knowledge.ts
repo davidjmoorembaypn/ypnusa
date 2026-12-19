@@ -1,4 +1,5 @@
 import { BUSINESS_EMAIL } from "@/lib/author";
+import { ANNUAL_CREDIT_REPORT, CREDIT_PARTNER_DISCLOSURE, CREDIT_PREP_NO_PROMISE, creditPartnerLines, creditPartners } from "@/lib/credit-prep";
 import { CUSTOMER_PORTAL_URL, marketingUrl } from "@/lib/site";
 import type { AiToolDefinition } from "./provider";
 
@@ -172,7 +173,7 @@ export const MORTGAGE_GUIDE: KnowledgeTopic[] = [
     title: "Credit and your mortgage",
     keywords: ["credit", "score", "credit check", "bad credit", "improve credit", "hard pull", "soft pull"],
     answer:
-      "Your credit history affects which loans you can get and the terms offered. Paying bills on time, keeping card balances low and not opening new credit before you close all help. Checking with a loan officer early lets them tell you where you stand. Cerebro can't review your credit or give credit advice; your loan officer can.",
+      "Your credit history affects which loans you can get and the terms offered. Paying bills on time, keeping card balances low and not opening new credit before you close all help. Checking with a loan officer early lets them tell you where you stand. Cerebro is an AI assistant and can't review your credit or make credit decisions; your loan officer can. To see your own credit reports for free, use AnnualCreditReport.com, the federally authorized site, and dispute anything that looks wrong with the bureau that shows it. Never share a Social Security number, date of birth, account number or report in this chat.",
   },
   {
     id: "down_payment",
@@ -264,8 +265,22 @@ export function executeKnowledgeTool(toolName: string, question: unknown): strin
   if (toolName === "platform_help") {
     return JSON.stringify({ ...lookUp(PLATFORM_HELP, text), note: "Answer briefly from these topics. If none fits, say you'll pass it to the YPN USA team at support@ypnus.com." });
   }
+  const result = lookUp(MORTGAGE_GUIDE, text);
+  // Partner links are added at answer time from settings, so none is ever baked into this file.
+  const partners = result.topics.some((topic) => topic.id === "credit") ? creditPartnerLines(creditPartners()) : [];
   return JSON.stringify({
-    ...lookUp(MORTGAGE_GUIDE, text),
+    ...result,
+    ...(result.topics.some((topic) => topic.id === "credit")
+      ? {
+          creditPrep: {
+            freeBaseline: `${ANNUAL_CREDIT_REPORT.name} (${ANNUAL_CREDIT_REPORT.url})`,
+            partners,
+            rule: partners.length
+              ? `Give the free baseline first. Each partner link must be followed by this disclosure in the same message: "${CREDIT_PARTNER_DISCLOSURE}" Also say: "${CREDIT_PREP_NO_PROMISE}"`
+              : "No partners are set up. Share only the free baseline.",
+          },
+        }
+      : {}),
     note: "General education only. No rates, payments, percentages or dollar amounts, and no advice for their own case: offer to connect them with a loan officer (request_callback) for that.",
   });
 }

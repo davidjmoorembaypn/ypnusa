@@ -27,4 +27,5 @@ Owner's standing rules. Two kinds of change need the owner's approval in the pul
 | --- | --- |
 | `ypn-ymyl-audit` | Checking a page or a change against the compliance and SEO rules above |
 | `ypn-market-page` | Adding or editing a city, metro, county or ZIP code page |
+| `/ypn-compare-page <competitor>` | Building or upgrading a "YPN USA vs" page. Runs only when typed |
 | `ypn-aws-preflight` | Before merging to `main` (merging deploys), and to confirm a deploy |

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { nearbyMarketLinks } from "@/lib/seo/contextual-links";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { TerritoryClaim } from "@/components/territory-claim";
@@ -361,6 +362,7 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
   const local = cityMarketFacts(market);
   const url = `${origin}${path}`;
   const faq = marketFaq(market);
+  const nearby = nearbyMarketLinks(market);
   const crumbs: BreadcrumbItem[] = homeTrail(
     { name: "Loan officer markets", href: "/loan-officers" },
     { name: `${market.city}, ${market.stateCode}`, href: path },
@@ -575,12 +577,31 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
                 </li>
               ))}
             </ul>
+            {nearby.length ? (
+              <nav aria-labelledby="nearby-markets-heading" className="mt-8">
+                <h3 id="nearby-markets-heading" className="text-lg font-semibold text-[#13254a]">
+                  Loan officer markets near {market.city}
+                </h3>
+                <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[#13254a]">
+                  {nearby.map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className="underline">
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
             <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[#13254a]">
               <Link href="/claim-territory" className="underline">
                 Check your ZIP code
               </Link>
               <Link href="/loan-officers" className="underline">
                 All loan officer markets
+              </Link>
+              <Link href="/loan-types" className="underline">
+                Mortgage leads by loan type
               </Link>
               <Link href="/topics/local-seo-for-loan-officers" className="underline">
                 Local SEO for loan officers

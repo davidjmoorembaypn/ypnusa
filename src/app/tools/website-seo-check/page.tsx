@@ -4,21 +4,19 @@ import { SiloNav } from "@/components/silo-nav";
 import { PublicWebsiteSeoCheck } from "@/components/website-seo/public-website-seo-check";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { serializeJsonLd } from "@/lib/local-seo";
-import { faqJsonLd } from "@/lib/seo";
+import { faqJsonLd, marketingMetadata } from "@/lib/seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { WEBSITE_CHECK_PATH as PATH } from "@/lib/website-check-campaign";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const url = `${MARKETING_SITE_URL}${PATH}`;
-  return {
-    title: { absolute: PAGE_SEO.websiteSeoCheck.title },
+  return marketingMetadata({
+    title: PAGE_SEO.websiteSeoCheck.title,
+    absoluteTitle: true,
     description: PAGE_SEO.websiteSeoCheck.description,
-    alternates: { canonical: url },
-    robots: { index: true, follow: true },
-    openGraph: { title: PAGE_SEO.websiteSeoCheck.title, description: PAGE_SEO.websiteSeoCheck.description, url, type: "website" },
-  };
+    path: PATH,
+  });
 }
 
 const FAQ = [

@@ -3,19 +3,19 @@ import { SiloNav } from "@/components/silo-nav";
 import Link from "next/link";
 import { MarketingToolForm } from "@/components/marketing-tool-form";
 import { serializeJsonLd } from "@/lib/local-seo";
+import { marketingMetadata } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const origin = MARKETING_SITE_URL;
-  return {
-    title: { absolute: PAGE_SEO.socialWriter.title },
+  return marketingMetadata({
+    title: PAGE_SEO.socialWriter.title,
+    absoluteTitle: true,
     description: PAGE_SEO.socialWriter.description,
-    alternates: { canonical: `${origin}/tools/social-writer` },
-    robots: { index: true, follow: true },
-  };
+    path: "/tools/social-writer",
+  });
 }
 
 export default async function SocialWriterPage() {

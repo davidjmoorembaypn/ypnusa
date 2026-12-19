@@ -12,6 +12,9 @@ import {
 } from "@/content/self-employed-loans";
 import type { LoanProgram } from "@/lib/types";
 
+/** Programs that borrow against a home the borrower already owns. */
+const EQUITY_PROGRAMS: ReadonlySet<LoanProgram> = new Set<LoanProgram>(["HELOC", "REFI"]);
+
 type Props = {
   params: Promise<{ program: string }>;
 };
@@ -65,5 +68,7 @@ export default async function MortgageLoanProgramPage({ params }: Props) {
     );
   }
 
-  return <ProgramPage content={content} path={path} program={program} />;
+  // The equity estimate only helps borrowers who already own the home.
+  const related = EQUITY_PROGRAMS.has(program) ? [{ label: "Estimate your home equity (free calculator)", href: "/tools/equity" }] : [];
+  return <ProgramPage content={content} path={path} program={program} related={related} />;
 }

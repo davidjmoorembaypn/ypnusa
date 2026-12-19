@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPageLayout } from "@/components/legal-page-layout";
+import { marketingMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = marketingMetadata({
   title: "Privacy Policy",
   description:
     "How YPN Inc. collects, uses, shares and protects information on ypnus.com and the YPN USA platform, your privacy rights, and text message preferences.",
-  alternates: { canonical: "/privacy-policy" },
-};
+  path: "/privacy-policy",
+});
 
 const LAST_UPDATED = "November 23, 2026";
 

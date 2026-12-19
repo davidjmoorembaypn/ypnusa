@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { comparisonLinks } from "@/lib/seo/contextual-links";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { TerritoryClaim } from "@/components/territory-claim";
@@ -159,6 +160,11 @@ export function ComparePageView({ resolved }: { resolved: ResolvedComparePage })
                 <Link href="/cerebro" className="underline">
                   What Cerebro does
                 </Link>
+                {comparisonLinks().map((l) => (
+                  <Link key={l.href} href={l.href} className="underline">
+                    {l.label}
+                  </Link>
+                ))}
               </p>
             </div>
             <div id="zip-check" className="rounded-3xl bg-[#13254a] p-4 text-white shadow-xl">

@@ -448,24 +448,22 @@ export interface PaidInvoiceLockResult {
  * loan officer pays for it first, they get it and this record is flagged zipLockConflict.
  * Idempotent: a repeat delivery after the lock is a no-op.
  */
-export function lockZipOnPaidInvoice(input: {
-  stripeSubscriptionId: string | undefined;
-  amountPaidCents: number;
-  invoiceStatus: string | null | undefined;
-}): Promise<PaidInvoiceLockResult> {
+export function lockZipOnPaidInvoice(input: PaidInvoiceInput): Promise<PaidInvoiceLockResult> {
   // A trial's first real payment is what makes the plan active.
   const observe = planObserver("first_payment");
   return onePlanAtATime(input.stripeSubscriptionId, () => retryStaleWrites(() => lockZipOnPaidInvoiceOnce(input, observe)));
 }
 
-async function lockZipOnPaidInvoiceOnce(
-  input: {
-    stripeSubscriptionId: string | undefined;
-    amountPaidCents: number;
-    invoiceStatus: string | null | undefined;
-  },
-  observe?: PlanObserver,
-): Promise<PaidInvoiceLockResult> {
+/** What the route knows about a paid invoice. `paymentRef` is the PaymentIntent (pi_…) or charge (ch_…) that paid it, when the event carries one. */
+export interface PaidInvoiceInput {
+  stripeSubscriptionId: string | undefined;
+  amountPaidCents: number;
+  invoiceStatus: string | null | undefined;
+  paymentRef?: string;
+  billingReason?: string | null;
+}
+
+async function lockZipOnPaidInvoiceOnce(input: PaidInvoiceInput, observe?: PlanObserver): Promise<PaidInvoiceLockResult> {
   if (input.invoiceStatus !== "paid") return { applied: false, reason: "Invoice is not paid." };
   if (!(input.amountPaidCents > 0)) return { applied: false, reason: "$0 invoice (trial) does not lock a ZIP code." };
   if (!input.stripeSubscriptionId) return { applied: false, reason: "Invoice has no subscription." };
@@ -474,9 +472,20 @@ async function lockZipOnPaidInvoiceOnce(
   if (!existing) return { applied: false, reason: "No subscription found for that invoice." };
   if (existing.status === "cancelled") return { applied: false, reason: "Subscription is cancelled." };
   const zip = existing.pendingZip;
-  if (!zip) return { applied: false, reason: "No pending ZIP code to lock." };
+  // The payment behind a monthly plan's FIRST real payment is remembered, so a full refund of
+  // exactly that payment can cancel the plan and release the ZIP code (releaseOnFirstPaymentRefund).
+  // A trial's first payment is its pending ZIP code's lock; otherwise only the creating invoice counts.
+  // A renewal never overwrites it.
+  const isFirstPayment = Boolean(zip) || input.billingReason === "subscription_create";
+  const paymentRef = input.paymentRef?.trim();
+  const withRef: RevenueSubscriptionRecord =
+    paymentRef && isFirstPayment && !existing.stripePaymentIntentId ? { ...existing, stripePaymentIntentId: paymentRef } : existing;
+  if (!zip) {
+    if (withRef !== existing) await subscriptions.save(withRef, { expected: existing });
+    return { applied: false, reason: "No pending ZIP code to lock." };
+  }
 
-  const paid: RevenueSubscriptionRecord = { ...existing, status: "active", pendingZip: undefined, zipLockConflict: undefined };
+  const paid: RevenueSubscriptionRecord = { ...withRef, status: "active", pendingZip: undefined, zipLockConflict: undefined };
   const { record: saved, zipClaimed, zipConflict, zipNewlyLocked } = await subscriptions.saveWithZipClaim(paid, zip, { expected: existing });
   observe?.(existing.status, saved);
   if (zipNewlyLocked) {
@@ -494,3 +503,48 @@ async function lockZipOnPaidInvoiceOnce(
   return { applied: true, zip, zipClaimed, zipConflict };
 }
 
+
+export interface FirstPaymentRefund {
+  /** The charge (ch_…) and PaymentIntent (pi_…) of the refunded payment. */
+  chargeId?: string;
+  paymentIntentId?: string;
+  /** Stripe's own flag: true only when the whole charge has been refunded. */
+  fullyRefunded: boolean;
+  eventId: string;
+  eventCreatedAt: number;
+}
+
+export type FirstPaymentRefundResult =
+  | { applied: true; stripeSubscriptionId: string; zips: string[] }
+  | { applied: false; reason: string };
+
+/**
+ * A full refund of a monthly plan's first payment cancels that plan and releases its ZIP code.
+ * Refunding only part of it changes nothing, and neither does a refund of a later month's payment
+ * (the plan simply runs on until it is cancelled). The cancel is the same single save the
+ * `customer.subscription.deleted` event makes, so a second delivery of the same refund (same event id,
+ * or the plan already cancelled) is a no-op and the caller never cancels at Stripe twice.
+ * One-time prepaid plans are not handled here: they release through their own `prepaid_<pi>` record.
+ */
+export async function releaseOnFirstPaymentRefund(refund: FirstPaymentRefund): Promise<FirstPaymentRefundResult> {
+  if (!refund.fullyRefunded) return { applied: false, reason: "Partial refund: the plan and its ZIP code stay." };
+  const refs = [refund.paymentIntentId, refund.chargeId].filter((value): value is string => Boolean(value?.trim()));
+  if (refs.length === 0) return { applied: false, reason: "Refund names no payment." };
+  const match = (await subscriptionRepository().list()).find(
+    (record) =>
+      Boolean(record.stripeSubscriptionId) && !record.stripeSubscriptionId!.startsWith("prepaid_") && Boolean(record.stripePaymentIntentId) && refs.includes(record.stripePaymentIntentId!),
+  );
+  if (!match) return { applied: false, reason: "No monthly plan's first payment matches this refund." };
+  if (match.status === "cancelled") return { applied: false, reason: "Plan is already cancelled." };
+  const planId = match.stripeSubscriptionId!;
+  const result = await applyFulfillmentEvent({
+    stripeCustomerId: match.stripeCustomerId,
+    stripeSubscriptionId: planId,
+    eventType: "customer.subscription.deleted",
+    eventCreatedAt: refund.eventCreatedAt,
+    eventId: refund.eventId,
+  });
+  if (!result.ok) return { applied: false, reason: result.error };
+  if (!result.applied) return { applied: false, reason: result.reason };
+  return { applied: true, stripeSubscriptionId: planId, zips: [...match.claimedZips] };
+}

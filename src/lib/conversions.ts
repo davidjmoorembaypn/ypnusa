@@ -18,6 +18,23 @@ export type InvoiceLike = Stripe.Invoice & {
   parent?: { subscription_details?: { subscription?: string | { id: string } | null } | null } | null;
 };
 
+/**
+ * The PaymentIntent (pi_…) or charge (ch_…) that paid an invoice, when the event says so: the
+ * invoice's own payment_intent or charge on older API versions, or its expanded payments list on
+ * newer ones. Undefined when the event carries neither (then a refund cannot be matched to the plan).
+ */
+export function paymentRefOf(invoice: InvoiceLike): string | undefined {
+  const legacy = invoice as unknown as { payment_intent?: string | { id: string } | null; charge?: string | { id: string } | null };
+  const direct = idOf(legacy.payment_intent) ?? idOf(legacy.charge);
+  if (direct) return direct;
+  for (const item of invoice.payments?.data ?? []) {
+    if (item.status && item.status !== "paid") continue;
+    const ref = idOf(item.payment?.payment_intent as string | { id: string } | undefined) ?? idOf(item.payment?.charge as string | { id: string } | undefined);
+    if (ref) return ref;
+  }
+  return undefined;
+}
+
 export function idOf(value: string | { id: string } | null | undefined): string | undefined {
   if (!value) return undefined;
   return typeof value === "string" ? value : value.id;

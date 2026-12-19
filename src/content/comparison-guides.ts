@@ -75,6 +75,9 @@ const CHECKED = "2026-11-17";
 /** Shape, Surefire and LenderHomePage entries re-read on their own sites for the head-to-head pages. */
 const RECHECKED = "2026-11-30";
 
+/** LendingTree, FreeRateUpdate, Jungo and Zillow co-marketing pages read again for the "YPN USA vs" pages. */
+const DEC_CHECKED = "2026-12-19";
+
 const YPN_SOURCES: GuideSource[] = [
   { label: "YPN USA pricing", url: "/pricing", checked: CHECKED },
   { label: "What Cerebro does today", url: "/cerebro", checked: CHECKED },
@@ -639,6 +642,41 @@ const HOUSINGWIRE_LEADS: GuideSource = {
   checked: CHECKED,
 };
 
+/** Zillow's advertising program for lenders. Used by /compare only: it is not in the roundup's list of lead sources. */
+export const ZILLOW_CO_MARKETING: GuideOption = {
+  id: "zillow-co-marketing",
+  name: "Zillow Premier Agent co-marketing",
+  trademarkName: "Zillow",
+  website: "https://www.zillow.com/comarketing/faq/",
+  category: "Joint advertising with a real estate agent",
+  summary:
+    "Zillow's co-marketing program lets a Premier Agent invite a lender to advertise alongside them on Zillow and Trulia. Zillow says that when it connects the agent with a home shopper who also asked about financing, it sends that shopper's contact information to a lender the agent co-markets with. The lender pays Zillow for the advertising, not for a referral: Zillow says lenders and agents may not refer business to each other within the program.",
+  bestFor: "Loan officers with a Premier Agent partner who already advertises on Zillow and wants to share the cost.",
+  notFor: "You don't have an agent to invite you, or you want borrowers who start with you. Zillow also runs its own lender, Zillow Home Loans.",
+  highlights: [
+    "Your profile appears next to the agent's on Zillow and Trulia.",
+    "Financing requests from that agent's shoppers can be sent to you.",
+    "An agent can share costs with up to five lenders. In a few areas only one is shown at a time, weighted by spend.",
+    "Billed monthly, after the advertising has run.",
+  ],
+  pricing:
+    "No rate card published. The agent invites you and you share the advertising cost, billed each month in arrears. Zillow says a canceled arrangement is not refunded for advertising already delivered.",
+  table: {
+    source: "Home shoppers connected to your agent partner on Zillow",
+    shared: "An agent can co-market with up to five lenders",
+    price: "A share of the agent's ad spend; no rate card",
+    bestFor: "Loan officers with a Premier Agent partner",
+  },
+  sources: [
+    { label: "Zillow co-marketing FAQ", url: "https://www.zillow.com/comarketing/faq/", checked: DEC_CHECKED },
+    {
+      label: "Zillow Group 2025 annual report (Form 10-K)",
+      url: "https://www.sec.gov/Archives/edgar/data/1617640/000161764026000015/z-20251231.htm",
+      checked: CHECKED,
+    },
+  ],
+};
+
 export const ZILLOW_ALTERNATIVES_GUIDE: ComparisonGuide = {
   slug: "zillow-alternatives-for-loan-officers",
   path: "/zillow-alternatives-for-loan-officers",
@@ -735,7 +773,7 @@ export const ZILLOW_ALTERNATIVES_GUIDE: ComparisonGuide = {
       },
       sources: [
         { label: "LendingTree: join our network", url: "https://www.lendingtree.com/join-our-network/", checked: CHECKED },
-        { label: "LendingTree FAQ", url: "https://www.lendingtree.com/about/faq/", checked: CHECKED },
+        { label: "LendingTree FAQ", url: "https://www.lendingtree.com/about/faq/", checked: DEC_CHECKED },
         HOUSINGWIRE_LEADS,
       ],
     },
@@ -773,17 +811,18 @@ export const ZILLOW_ALTERNATIVES_GUIDE: ComparisonGuide = {
       notFor: "You need a published per lead price or guaranteed exclusivity; its page states neither.",
       highlights: [
         "Leads generated mainly from Google Search.",
+        "Delivery by email or into a CRM, with live phone transfers also sold.",
         "Prepaid balance, one lead at a time, no minimum or commitment.",
         "Licensed lenders and brokers only.",
       ],
-      pricing: "Per lead from a prepaid balance; no per lead price published. No minimum deposit.",
+      pricing: "Per lead from a prepaid balance; no per lead price published. No minimum deposit, and FreeRateUpdate says an unused balance can be refunded on request.",
       table: {
         source: "FreeRateUpdate's own search traffic",
         shared: "Not stated",
         price: "Per lead, prepaid; no minimum",
         bestFor: "Testing leads without a contract",
       },
-      sources: [{ label: "FreeRateUpdate mortgage leads", url: "https://www.freerateupdate.com/mortgage-leads", checked: CHECKED }, HOUSINGWIRE_LEADS],
+      sources: [{ label: "FreeRateUpdate mortgage leads", url: "https://www.freerateupdate.com/mortgage-leads", checked: DEC_CHECKED }, HOUSINGWIRE_LEADS],
     },
     {
       id: "leadpops",
@@ -889,10 +928,11 @@ export const ZILLOW_ALTERNATIVES_GUIDE: ComparisonGuide = {
   method:
     "We read each company's own website on November 17, 2026 and describe only what those pages say, in our own words. Zillow's lender pages were not available to us, so Zillow facts come from its SEC filings, its Flex FAQ and HousingWire's reporting. Where a company publishes no price, we cite HousingWire's reported figures and say so. We did not test the products or receive anything to list them. YPN Inc. publishes this page and sells YPN USA.",
   related: [
-    { label: "LendingTree vs exclusive ZIP code mortgage leads", href: "/compare/lendingtree-vs-exclusive-zip-mortgage-leads" },
     { label: "All YPN USA comparisons", href: "/compare" },
     { label: "YPN USA vs Zillow Flex", href: "/vs/zillow-flex" },
-    { label: "YPN USA vs LendingTree", href: "/vs/lendingtree" },
+    { label: "YPN USA vs LendingTree", href: "/compare/ypn-usa-vs-lendingtree" },
+    { label: "YPN USA vs Zillow Premier Agent co-marketing", href: "/compare/ypn-usa-vs-zillow-premier-agent-lenders" },
+    { label: "YPN USA vs FreeRateUpdate", href: "/compare/ypn-usa-vs-free-rate-update" },
     { label: "LeadPops alternatives", href: "/leadpops-alternatives" },
     { label: "Best AI assistants for loan officers", href: "/best-ai-assistants-for-loan-officers" },
   ],
@@ -1014,7 +1054,7 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
         "Connects to Floify, BombBomb, Mortgage Coach, Homebot, Blend and Optimal Blue.",
       ],
       pricing:
-        "Billed annually: Jungo Lite $96 per user a month, Bundle $125 per user a month. Billed monthly: Lite $119, Bundle $149 per user a month. Enterprise custom. Setup fee of $249 to $299 depending on plan. Check Jungo's page for contract terms.",
+        "Billed annually: Jungo Lite $96 per user a month, Bundle $125 per user a month. Billed monthly: Lite $119, Bundle $149 per user a month. Enterprise custom. One-time setup fee of $249 to $299 depending on plan. Jungo says all its contracts are annual, with a minimum of one year.",
       table: {
         what: "Mortgage CRM on Salesforce",
         ai: "No AI described; automated texts on Bundle",
@@ -1023,7 +1063,7 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
       },
       sources: [
         { label: "Jungo home page", url: "https://ijungo.com/", checked: CRM_CHECKED },
-        { label: "Jungo pricing", url: "https://ijungo.com/pricing/", checked: CRM_CHECKED },
+        { label: "Jungo pricing", url: "https://ijungo.com/pricing/", checked: DEC_CHECKED },
       ],
     },
     {
@@ -1164,7 +1204,7 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
     { label: "Comparing CRMs: solo loan officer vs team", href: "/blog/mortgage-crm-solo-loan-officer-vs-team" },
     { label: "Best AI assistants for loan officers", href: "/best-ai-assistants-for-loan-officers" },
     { label: "YPN USA vs BNTouch", href: "/vs/bntouch" },
-    { label: "YPN USA vs Jungo", href: "/vs/jungo" },
+    { label: "YPN USA vs Jungo", href: "/compare/ypn-usa-vs-jungo-crm" },
     { label: "YPN USA vs LoanOfficer.ai", href: "/ypnus-vs-loanofficer-ai" },
   ],
 };

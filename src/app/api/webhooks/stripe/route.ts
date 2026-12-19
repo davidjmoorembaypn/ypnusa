@@ -1,11 +1,13 @@
-import { idOf, recordInvoicePaid, type InvoiceLike } from "@/lib/conversions";
+import { idOf, paymentRefOf, recordInvoicePaid, type InvoiceLike } from "@/lib/conversions";
 import { normalizeEmail, upsertAccount } from "@/lib/accounts";
 import { ensureOfficerForAccount } from "@/lib/crm";
-import { applyFulfillmentEvent, lockZipOnPaidInvoice } from "@/lib/fulfillment";
+import { applyFulfillmentEvent, lockZipOnPaidInvoice, releaseOnFirstPaymentRefund } from "@/lib/fulfillment";
 import { jsonError, jsonOk, logApiError } from "@/lib/http";
 import { sendServerFunnelEvent } from "@/lib/funnel-server";
 import { mapStripeEventToFulfillmentPayload, verifyStripeWebhookEvent } from "@/lib/stripe-webhook";
 import { notifyPaymentFailed } from "@/lib/cerebro-payment-failed";
+import type Stripe from "stripe";
+import { cancelStripeSubscription } from "@/lib/stripe-cancel";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,6 +55,8 @@ export async function POST(request: Request) {
         stripeSubscriptionId: idOf(invoice.parent?.subscription_details?.subscription) ?? idOf(invoice.subscription),
         amountPaidCents: typeof invoice.amount_paid === "number" ? invoice.amount_paid : 0,
         invoiceStatus: invoice.status,
+        paymentRef: paymentRefOf(invoice),
+        billingReason: invoice.billing_reason,
       });
       const outcome = recordInvoicePaid(event);
       if (outcome.recorded && outcome.firstForCustomer) {
@@ -72,6 +76,30 @@ export async function POST(request: Request) {
       // Fire-and-forget — never throws, never retried (ack 200 always).
       void notifyPaymentFailed(stripeSubscriptionId, invoice.hosted_invoice_url ?? undefined);
       return jsonOk({ applied: true, event: "invoice.payment_failed" });
+    }
+
+    if (event.type === "charge.refunded") {
+      // A full refund of a monthly plan's first payment cancels the plan and releases its ZIP code.
+      // (A refund of a one-time prepaid plan falls through to the prepaid path below.)
+      const charge = event.data.object as Stripe.Charge;
+      const released = await releaseOnFirstPaymentRefund({
+        chargeId: charge.id,
+        paymentIntentId: idOf(charge.payment_intent as string | { id: string } | null),
+        fullyRefunded: charge.refunded === true,
+        eventId: event.id,
+        eventCreatedAt: event.created,
+      });
+      if (released.applied) {
+        // The plan is already cancelled and its ZIP code free here; stop the billing at Stripe too.
+        const stripe = await cancelStripeSubscription(released.stripeSubscriptionId);
+        if (!stripe.cancelled) {
+          logApiError(
+            "/api/webhooks/stripe refund",
+            new Error(`Refunded plan ${released.stripeSubscriptionId} was cancelled and its ZIP code released here, but NOT at Stripe (${stripe.reason}). Cancel it in the Stripe Dashboard.`),
+          );
+        }
+        return jsonOk({ applied: true, event: "charge.refunded", released: released.zips, stripeCancelled: stripe.cancelled });
+      }
     }
 
     const payload = mapStripeEventToFulfillmentPayload(event);

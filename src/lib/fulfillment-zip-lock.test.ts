@@ -111,4 +111,77 @@ describe("ZIP code locks only on the first real payment", async () => {
     await applyFulfillmentEvent(refund);
     assert.equal(record("prepaid_pi_123").status, "cancelled");
   });
+  describe("a full refund of a monthly plan's first payment", () => {
+    async function paidTrial(sub = "sub_m", customer = "cus_m", ref = "pi_first") {
+      await checkout(sub, customer, "no_payment_required");
+      await lockZipOnPaidInvoice({ stripeSubscriptionId: sub, amountPaidCents: 9900, invoiceStatus: "paid", paymentRef: ref, billingReason: "subscription_cycle" });
+    }
+    const refundOf = (ref: string, extra: { fullyRefunded?: boolean; eventId?: string } = {}) => {
+      clock += 1;
+      return import("./fulfillment").then((m) =>
+        m.releaseOnFirstPaymentRefund({
+          paymentIntentId: ref,
+          chargeId: "ch_x",
+          fullyRefunded: extra.fullyRefunded ?? true,
+          eventId: extra.eventId ?? `evt_refund_${clock}`,
+          eventCreatedAt: clock,
+        }),
+      );
+    };
+
+    it("remembers the first paid invoice's payment and ignores later renewals", async () => {
+      await paidTrial();
+      assert.equal(record("sub_m").stripePaymentIntentId, "pi_first");
+      await lockZipOnPaidInvoice({ stripeSubscriptionId: "sub_m", amountPaidCents: 9900, invoiceStatus: "paid", paymentRef: "pi_renewal", billingReason: "subscription_cycle" });
+      assert.equal(record("sub_m").stripePaymentIntentId, "pi_first");
+    });
+
+    it("(a) cancels the plan and releases the ZIP code", async () => {
+      const { isLiveSubscription } = await import("./subscription-live");
+      await paidTrial();
+      assert.equal(isLiveSubscription(record("sub_m")), true);
+      const result = await refundOf("pi_first");
+      assert.equal(result.applied && result.stripeSubscriptionId, "sub_m");
+      assert.equal(record("sub_m").status, "cancelled");
+      assert.equal(isLiveSubscription(record("sub_m")), false);
+      // The released ZIP code can be locked by someone else.
+      await checkout("sub_next", "cus_n", "paid");
+      assert.equal(record("sub_next").status, "active");
+      assert.deepEqual(record("sub_next").claimedZips, ["93720"]);
+    });
+
+    it("also matches by the charge id", async () => {
+      await paidTrial("sub_c", "cus_c", "ch_first");
+      const result = await import("./fulfillment").then((m) =>
+        m.releaseOnFirstPaymentRefund({ chargeId: "ch_first", fullyRefunded: true, eventId: "evt_c", eventCreatedAt: clock + 10 }),
+      );
+      assert.equal(result.applied, true);
+      assert.equal(record("sub_c").status, "cancelled");
+    });
+
+    it("(b) a partial refund keeps the plan and the ZIP code", async () => {
+      await paidTrial();
+      const result = await refundOf("pi_first", { fullyRefunded: false });
+      assert.equal(result.applied, false);
+      assert.equal(record("sub_m").status, "active");
+      assert.deepEqual(record("sub_m").claimedZips, ["93720"]);
+    });
+
+    it("a refund of some other payment changes nothing", async () => {
+      await paidTrial();
+      assert.equal((await refundOf("pi_renewal")).applied, false);
+      assert.equal(record("sub_m").status, "active");
+    });
+
+    it("(c) the same refund delivered twice cancels once and the replay is a no-op", async () => {
+      await paidTrial();
+      const first = await refundOf("pi_first", { eventId: "evt_same" });
+      const again = await refundOf("pi_first", { eventId: "evt_same" });
+      const differentEvent = await refundOf("pi_first", { eventId: "evt_other" });
+      assert.equal(first.applied, true);
+      assert.equal(again.applied, false);
+      assert.equal(differentEvent.applied, false);
+      assert.equal(record("sub_m").status, "cancelled");
+    });
+  });
 });

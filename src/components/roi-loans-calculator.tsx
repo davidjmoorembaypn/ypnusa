@@ -1,5 +1,6 @@
 "use client";
 
+import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import { useId, useState } from "react";
 import { formatUsd } from "@/lib/format";
 import {
@@ -168,6 +169,7 @@ export function RoiLoansCalculator() {
         Illustration only, not a promise of leads or loans. Your results depend on your market, your follow-up and your
         compensation plan.
       </p>
+      <CalculatorDisclaimer />
     </div>
   );
 }

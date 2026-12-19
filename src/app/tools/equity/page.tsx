@@ -1,3 +1,4 @@
+import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import type { Metadata } from "next";
 import { SiloNav } from "@/components/silo-nav";
 import Link from "next/link";
@@ -83,6 +84,7 @@ export default async function EquitySnapshotPage() {
         </header>
 
         <EquitySnapshot />
+        <CalculatorDisclaimer className="mt-4 text-center text-white/70" />
 
         <section className="mx-auto mt-14 max-w-3xl text-center">
           <h2 className="text-2xl font-semibold">Want the AI to keep working after the snapshot?</h2>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { track } from "@/lib/track";
 import { MobileCollapse } from "./mobile-collapse";
@@ -312,7 +313,7 @@ export function ClientCalculatorPreview({
           exclude HOA dues and mortgage insurance premiums on FHA, VA or USDA loans.
         </p>
         )}
-
+        <CalculatorDisclaimer />
       </CalculatorBody>
 
         {embed ? null : (

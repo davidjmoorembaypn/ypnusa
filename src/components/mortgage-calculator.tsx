@@ -1,5 +1,6 @@
 "use client";
 
+import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatUsd } from "@/lib/format";
@@ -116,6 +117,7 @@ export function MortgageCalculator() {
         <p className="mt-4 text-xs leading-relaxed text-violet-100">
           Example numbers, not a rate quote or loan offer. Principal and interest only: taxes, insurance and mortgage insurance are not included.
         </p>
+        <CalculatorDisclaimer className="mt-2 text-violet-100" />
       </div>
     </div>
   );

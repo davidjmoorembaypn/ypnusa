@@ -1,5 +1,6 @@
 "use client";
 
+import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import { useId, useMemo, useState } from "react";
 import { formatUsd } from "@/lib/format";
 import { computeRoi, formatCoverage, parseDollarInput, parseLoanCountInput, planYearlyCosts } from "@/lib/roi";
@@ -123,6 +124,7 @@ export function PricingRoiCalculator() {
       <p id={disclaimerId} className="mt-5 text-xs leading-relaxed text-slate-600">
         Illustration only — your results depend on your market and follow-up; YPN doesn&apos;t guarantee leads or loans.
       </p>
+      <CalculatorDisclaimer />
     </div>
   );
 }

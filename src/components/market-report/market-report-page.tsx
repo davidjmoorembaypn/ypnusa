@@ -40,7 +40,7 @@ const REGION_PERIOD: { year: number; previousYear: number; fetchedOn: string } =
 };
 
 export const REPORT_HUB_TITLE = `Central Valley Mortgage Market Report ${LATEST_YEAR} for Loan Officers | YPN USA`;
-export const REPORT_HUB_DESCRIPTION = `How many home loans were made in ${REPORT_REGION} in ${LATEST_YEAR}? County-by-county HMDA data for loan officers: originations, FHA and VA share, purchase vs refinance, and change since ${PREVIOUS_YEAR}.`;
+export const REPORT_HUB_DESCRIPTION = `How many home loans were made in ${REPORT_REGION} in ${LATEST_YEAR}? County HMDA data for loan officers: originations, FHA and VA share, purchase vs refinance, and change since ${PREVIOUS_YEAR}.`;
 
 export function countyTitle(county: ReportCounty) {
   return `${county.name}, ${county.stateCode} Mortgage Market Report ${countyReportPeriod(county).year} | YPN USA`;

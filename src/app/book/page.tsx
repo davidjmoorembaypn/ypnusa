@@ -12,10 +12,9 @@ import {
   AI_BOOK_PRICE_LINE,
   AMAZON_ASSOCIATE_DISCLOSURE,
   AUTHOR_NAME,
-  BOOK_AMAZON_URL,
-  BOOK_TITLE,
 } from "@/lib/author";
 import { MARKETING_SITE_URL } from "@/lib/site";
+import { BOOKS, amazonUrl } from "@/content/books";
 import { TRIAL_DAYS } from "@/lib/pricing";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -206,6 +205,33 @@ export default function BookPage() {
           </div>
         </section>
 
+        <section id="all-books" aria-labelledby="all-books-heading" className="scroll-mt-24 border-t border-white/10">
+          <div className="mx-auto w-full max-w-5xl px-4 py-14 sm:px-6">
+            <h2 id="all-books-heading" className="text-2xl font-semibold sm:text-3xl">
+              Books for real estate agents, loan officers and investors
+            </h2>
+            <p className="mt-3 max-w-2xl text-white/85">Five books by {AUTHOR_NAME}, from online lead sources to AI prompts and follow-up workflows.</p>
+            <ul className="mt-8 grid gap-5 sm:grid-cols-2">
+              {BOOKS.map((book) => (
+                <li key={book.asin} className="flex flex-col rounded-2xl border border-white/10 bg-white/5 p-6">
+                  <p className="text-sm font-semibold text-violet-300">{book.topic}</p>
+                  <h3 className="mt-2 text-lg font-semibold"><cite className="not-italic">{book.title}</cite></h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-white/80">{book.blurb}</p>
+                  <div className="mt-3 flex flex-wrap gap-x-5 text-sm font-semibold text-violet-200">
+                    <a href={amazonUrl(book.asin)} target="_blank" rel="sponsored noopener noreferrer" className="inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-white">
+                      See it on Amazon<span className="sr-only">: {book.title}</span>
+                    </a>
+                    {book.page ? (
+                      <Link href={book.page.href} className="inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-white">{book.page.label}</Link>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 text-xs text-white/70">Amazon links open in a new tab. {AMAZON_ASSOCIATE_DISCLOSURE}</p>
+          </div>
+        </section>
+
         <section className="border-t border-white/10 bg-[#0b0a20]">
           <div className="mx-auto grid w-full max-w-5xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2">
             <div>
@@ -240,13 +266,6 @@ export default function BookPage() {
                   Pricing
                 </Link>
               </div>
-              <p className="mt-8 text-sm text-white/70">
-                Also by David: <cite>{BOOK_TITLE}</cite>, available{" "}
-                <a href={BOOK_AMAZON_URL} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
-                  on Amazon
-                </a>
-                .
-              </p>
             </div>
           </div>
         </section>

@@ -61,9 +61,9 @@ export const PAGE_SEO = {
       "Interviews, video channels and books from David Jonathan Moore, MBA, founder and CEO of YPN USA in Dinuba, California.",
   },
   book: {
-    title: "AI Powered Real Estate, by David Jonathan Moore | YPN USA",
+    title: "AI Real Estate Books for Agents & Loan Officers | YPN USA",
     description:
-      "David Jonathan Moore's Kindle guide to using AI in real estate and lending. $9.99, or free with Kindle Unlimited. Get it on Amazon.",
+      "Books by David Jonathan Moore on AI tools for real estate investing, online real estate lead generation, follow-up workflows and referral partners.",
   },
   claimTerritory: {
     title: "Claim Your Exclusive ZIP Code | YPN USA",

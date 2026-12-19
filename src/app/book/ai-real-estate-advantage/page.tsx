@@ -3,16 +3,18 @@ import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { FOUNDER_ID, jsonLdScript, marketingMetadata } from "@/lib/seo";
+import { amazonUrl } from "@/content/books";
+import { AMAZON_ASSOCIATE_DISCLOSURE } from "@/lib/author";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
 const path = "/book/ai-real-estate-advantage";
 const title = "The AI Real Estate Advantage";
 const subtitle = "14 Practical Lead Generation Techniques for Real Estate Agents and Mortgage Loan Officers";
-const description = "Learn 14 AI lead-generation techniques for real estate agents and mortgage loan officers, with sample workflows, prompts, and a 30-day plan.";
+const description = "AI scripts for real estate agents and AI prompts for loan officers: 14 lead-generation techniques, follow-up workflows and a 30-day plan.";
 const cover = "/book/second-edition/advantage-cover.webp";
 const author = "David Jonathan Moore, MBA";
 
-export const metadata = marketingMetadata({ title, description, path });
+export const metadata = marketingMetadata({ title: "AI Scripts for Real Estate Agents & Loan Officers | YPN USA", description, path, absoluteTitle: true });
 
 export default function SecondEditionPage() {
   const book = {
@@ -46,13 +48,16 @@ export default function SecondEditionPage() {
                 estate partners.
               </p>
               <p className="mt-3 max-w-2xl text-white/85">
-                Build a follow-up routine for new inquiries, from the first reply to the moment you need to take over.
-                The book includes a 30-day implementation plan, reusable prompts, and a dedicated mortgage playbook.
+                Build a mortgage lead follow-up system for new inquiries, from the first reply to the moment you need to take over.
+                The book includes a 30-day implementation plan, reusable AI prompts for loan officers and agents, and a dedicated mortgage playbook.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <Link href="/book/ai-lead-follow-up" className="inline-flex rounded-full bg-amber-400 px-6 py-3 font-semibold text-[#09081b]">
                   Read the follow-up sample
                 </Link>
+                <a href={amazonUrl("B0HW77PL85")} target="_blank" rel="sponsored noopener noreferrer" className="font-semibold text-violet-300 underline underline-offset-4">
+                  See it on Amazon
+                </a>
                 <Link href="/book#reader-tools" className="font-semibold text-violet-300 underline underline-offset-4">
                   Use the free reader tools
                 </Link>
@@ -92,7 +97,7 @@ export default function SecondEditionPage() {
               </div>
             </section>
             <p className="text-white/85">
-              <Link href="/book" className="text-violet-300 underline">See the earlier edition and its Amazon listing</Link>.
+              <Link href="/book#all-books" className="text-violet-300 underline">See all of David’s books</Link>. {AMAZON_ASSOCIATE_DISCLOSURE}
             </p>
           </div>
         </div>

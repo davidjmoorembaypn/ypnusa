@@ -1,3 +1,5 @@
+import { BOOK_AMAZON_URL } from "@/lib/author";
+
 /**
  * David's books as listed on Amazon. Titles and ASINs were supplied by the owner (December 2026).
  * Each blurb stays with what the title says the book is about; never describe contents, results
@@ -6,6 +8,8 @@
 export interface BookEntry {
   title: string;
   asin: string;
+  /** The Amazon page to use instead of the one for `asin`. */
+  amazonUrl?: string;
   topic: string;
   blurb: string;
   /** Our own page about the book, when there is one. */
@@ -17,33 +21,34 @@ export const BOOKS: readonly BookEntry[] = [
     title: "The AI Real Estate Advantage",
     asin: "B0HW77PL85",
     topic: "AI scripts for real estate agents and AI prompts for loan officers",
-    blurb: "Scripts, prompts and follow-up workflows for agents and mortgage loan officers who use AI for real estate lead generation and want a steady mortgage lead follow-up system.",
+    blurb: "Scripts, prompts and follow-up workflows for real estate agents and mortgage loan officers who want to use AI for real estate lead generation.",
     page: { href: "/book/ai-real-estate-advantage", label: "What the book covers" },
   },
   {
     title: "AI Powered Real Estate",
     asin: "B0HPY5DNFX",
     topic: "AI tools for real estate investing",
-    blurb: "Ten techniques for investors, including how to use AI to buy real estate and check a deal before making an offer.",
+    blurb: "Ten AI techniques for real estate investors.",
   },
   {
     title: "Top 9 Secret Online Real Estate Leads",
     asin: "B074CR6WLL",
+    amazonUrl: BOOK_AMAZON_URL,
     topic: "Online real estate lead generation",
-    blurb: "Nine online lead sources for real estate agents, including low-cost ones.",
+    blurb: "Nine online lead sources for real estate agents.",
     page: { href: "/real-estate-leads", label: "Read about real estate leads" },
   },
   {
     title: "How to Generate Real Estate Leads in a Low-Inventory Market",
     asin: "B072QDMNY2",
     topic: "Real estate leads in a low-inventory market",
-    blurb: "A guide for agents on how to find leads as a Realtor when few homes are for sale.",
+    blurb: "A real estate agent's guide to finding leads when few homes are for sale.",
   },
   {
     title: "Insider Networking Strategies for Real Estate Agents and Loan Officers",
     asin: "B018NZK5OY",
     topic: "Loan officer referral partners",
-    blurb: "Networking strategies for agents and loan officers who want referral partners and a real estate agent referral pipeline.",
+    blurb: "Real estate agent networking strategies, for agents and the loan officers who work with them.",
     page: { href: "/topics/realtor-referral-partnerships", label: "More on agent partnerships" },
   },
 ];

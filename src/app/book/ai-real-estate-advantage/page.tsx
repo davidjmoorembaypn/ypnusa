@@ -14,7 +14,7 @@ const description = "AI scripts for real estate agents and AI prompts for loan o
 const cover = "/book/second-edition/advantage-cover.webp";
 const author = "David Jonathan Moore, MBA";
 
-export const metadata = marketingMetadata({ title: "AI Scripts for Real Estate Agents & Loan Officers | YPN USA", description, path, absoluteTitle: true });
+export const metadata = marketingMetadata({ title: "The AI Real Estate Advantage: AI Scripts & Prompts | YPN USA", description, path, absoluteTitle: true });
 
 export default function SecondEditionPage() {
   const book = {

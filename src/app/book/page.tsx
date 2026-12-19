@@ -218,7 +218,7 @@ export default function BookPage() {
                   <h3 className="mt-2 text-lg font-semibold"><cite className="not-italic">{book.title}</cite></h3>
                   <p className="mt-2 flex-1 text-sm leading-6 text-white/80">{book.blurb}</p>
                   <div className="mt-3 flex flex-wrap gap-x-5 text-sm font-semibold text-violet-200">
-                    <a href={amazonUrl(book.asin)} target="_blank" rel="sponsored noopener noreferrer" className="inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-white">
+                    <a href={book.amazonUrl ?? amazonUrl(book.asin)} target="_blank" rel="sponsored noopener noreferrer" className="inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-white">
                       See it on Amazon<span className="sr-only">: {book.title}</span>
                     </a>
                     {book.page ? (

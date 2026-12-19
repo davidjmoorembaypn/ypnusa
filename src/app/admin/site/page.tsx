@@ -38,7 +38,7 @@ async function flag(formData: FormData) {
   if (result.ok) {
     // A switched-off page sends visitors to another one, which may itself be a switch: refresh them all.
     for (const item of FEATURE_FLAGS) if (item.path) revalidatePath(item.path);
-    revalidatePath("/");
+    for (const path of ["/", "/cerebro", "/guides/probate-mortgage-lending-and-heir-transfers"]) revalidatePath(path);
     revalidatePath("/sitemap.xml");
   }
   finish(result);

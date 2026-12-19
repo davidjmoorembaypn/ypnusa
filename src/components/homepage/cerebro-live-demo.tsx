@@ -36,7 +36,7 @@ function readinessScore(handoff: Handoff): number {
  * officer. Nothing is saved. If the live demo can't answer the opening message, a made-up sample of
  * the same scenario is shown instead, clearly labeled.
  */
-export function CerebroLiveDemo({ scenarios }: { scenarios: readonly DemoScenario[] }) {
+export function CerebroLiveDemo({ scenarios, source = "home" }: { scenarios: readonly DemoScenario[]; source?: string }) {
   const inputId = useId();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [handoff, setHandoff] = useState<Handoff>({});
@@ -80,7 +80,7 @@ export function CerebroLiveDemo({ scenarios }: { scenarios: readonly DemoScenari
     setDraft("");
     setError("");
     setSending(true);
-    if (previous.length === 0) trackCerebroDemoStarted("home", scenario?.id);
+    if (previous.length === 0) trackCerebroDemoStarted(source, scenario?.id);
     track("cerebro_live_demo_send", { turn: next.filter((turn) => turn.role === "user").length, scenario: scenario?.id });
     const fail = (message_: string) => {
       if (scenario?.sample && previous.length === 0) {

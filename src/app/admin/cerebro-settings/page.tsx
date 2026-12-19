@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Cerebro settings", robots: { index: 
 
 function finish(result: ControlResult): never {
   revalidatePath("/admin/cerebro-settings");
-  revalidatePath("/");
+  for (const path of ["/", "/cerebro", "/guides/probate-mortgage-lending-and-heir-transfers"]) revalidatePath(path);
   redirect(`/admin/cerebro-settings?msg=${encodeURIComponent(result.message.slice(0, 400))}`);
 }
 

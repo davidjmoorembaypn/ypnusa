@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { PROBATE_CHECKED_ON, PROBATE_PATH } from "@/content/probate-guide";
 import { switchedOffPaths } from "@/lib/feature-flags";
 import { INDEXABLE_POSTS, TOPIC_CLUSTERS } from "@/lib/seo/clusters";
 import { PROGRAM_LIST } from "@/lib/programs";
@@ -178,6 +179,13 @@ function allEntries(): MetadataRoute.Sitemap {
       lastModified: new Date(`${SELF_EMPLOYED_LAST_MODIFIED}T00:00:00.000Z`),
       changeFrequency: "monthly" as const,
       priority: 0.7,
+    })),
+    // Homeowner guides hub and the probate guide (src/content/probate-guide.ts).
+    ...["/guides", PROBATE_PATH].map((path) => ({
+      url: `${origin}${path}`,
+      lastModified: new Date(`${PROBATE_CHECKED_ON}T00:00:00.000Z`),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
     })),
     // Life-event borrower guides (src/content/life-event-mortgages.ts).
     ...[LIFE_EVENT_HUB_PATH, ...LIFE_EVENT_GUIDES.map(lifeEventGuidePath)].map((path) => ({

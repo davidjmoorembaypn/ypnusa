@@ -1,6 +1,7 @@
 import { MAX_ADMIN_AUDIT } from "@/lib/admin-accounts";
 import { checkOwnerStyle } from "@/lib/ai/owner-style";
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
+import { PROBATE_PATH } from "@/content/probate-guide";
 import { DEMO_SCENARIOS, type DemoScenario } from "@/lib/demo-scenarios";
 import { StoreNotDurableError, readDb, writeDb, writeDbDurably } from "@/lib/db";
 import { FEATURE_FLAGS, type FeatureFlagId } from "@/lib/feature-flags";
@@ -118,7 +119,7 @@ export function saveZipNote(actorEmail: string, zip: string, priority: boolean, 
 
 // ---------------------------------------------------------------- Sponsor listings
 
-export const SPONSOR_PAGE = "/guides/probate-mortgage-lending-and-heir-transfers";
+export const SPONSOR_PAGE = PROBATE_PATH;
 export const MAX_SPONSORS = 20;
 
 /** https only, with a real host name. Returns the cleaned address or null. */

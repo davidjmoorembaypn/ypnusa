@@ -45,4 +45,15 @@ export const DEMO_SCENARIOS: readonly DemoScenario[] = [
       followUp: "Hi, this is [Your Name], your local loan officer. I work with investors on DSCR and other options. Can I call you tomorrow morning about the Fresno duplex?",
     },
   },
+  {
+    id: "heir",
+    label: "Inherited Home — Sibling Buyout",
+    opener: "My mom passed away and left her Dinuba house to me and my two brothers. I want to keep it and pay them their shares. It's worth about $420,000 and there's still a small mortgage. Where do I start?",
+    sample: {
+      reply:
+        "I'm sorry about your mom. Heirs in your spot often look at a refinance that pays off the old loan and pays the other heirs their shares, and your loan officer will go over what fits. An attorney should handle the title and probate questions. Is the home in your names yet, and will you live there?",
+      handoff: { goal: "Buy out two siblings, keep inherited home", program: "Refinance (heir buyout)", priceRange: "Home worth about $420,000", area: "Dinuba, CA" },
+      followUp: "Hi, this is [Your Name], your local loan officer. I'm sorry for your loss. When you're ready, I can walk you through how a sibling buyout loan works. Is there a good time to call this week?",
+    },
+  },
 ];

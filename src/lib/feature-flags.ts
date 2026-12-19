@@ -10,7 +10,7 @@ import { readDb } from "@/lib/db";
  * keep the address and it comes back when the page does. It also leaves the sitemap.
  */
 export const FEATURE_FLAGS = [
-  { id: "home_live_demo", name: "Homepage live Cerebro demo", note: "The try-it box on the homepage.", path: null, fallback: null },
+  { id: "home_live_demo", name: "Live Cerebro demo", note: "The try-it box on the homepage, /cerebro and the probate guide.", path: null, fallback: null },
   { id: "home_sticky_zip_bar", name: "Homepage bottom ZIP code bar", note: "The bar that follows visitors down the homepage.", path: null, fallback: null },
   { id: "tool_equity", name: "Home equity calculator", note: "/tools/equity", path: "/tools/equity", fallback: "/mortgage-payment-calculator" },
   { id: "tool_roi", name: "Marketing ROI calculator", note: "/roi", path: "/roi", fallback: "/pricing" },

@@ -12,7 +12,7 @@ import { CA_CENTRAL_VALLEY, CA_STATE, TERRITORIES_PATH, cityPage, cityPath, stat
 
 const TITLE = "California Loan Officer Territories: Central Valley";
 const DESCRIPTION =
-  "California's Central Valley for loan officers: loan counts, loan types and limits for ten markets from Stockton to Bakersfield, with ZIP code checks.";
+  "California's Central Valley for loan officers: loan counts, loan types and limits for eleven markets from Stockton to Bakersfield, with ZIP code checks.";
 
 export const dynamicParams = false;
 export const revalidate = 86400;
@@ -42,7 +42,7 @@ export default async function StateTerritoriesPage({ params }: { params: Promise
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-amber-800">For California mortgage loan officers</p>
           <h1 className="mt-3 max-w-3xl text-balance text-3xl font-semibold leading-tight sm:text-5xl">California loan officer territories: the Central Valley</h1>
           <p className="mt-5 max-w-3xl text-lg text-slate-700">
-            Ten Central Valley markets, compared with the same federal data. Every county here closed more home loans in {LATEST_YEAR} than in{" "}
+            Eleven Central Valley markets, compared with the same federal data. Every county here closed more home loans in {LATEST_YEAR} than in{" "}
             {PREVIOUS_YEAR}, but they are not the same business: FHA carries more than a quarter of loans in Tulare, Kern and Merced counties, and
             conventional loans dominate in San Joaquin County, nearest the Bay Area.
           </p>

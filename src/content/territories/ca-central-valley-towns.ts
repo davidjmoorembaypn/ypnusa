@@ -1,6 +1,7 @@
 /**
- * Three single-ZIP-code towns added to the /territories pages after the first seven markets:
- * Tulare and Dinuba (Tulare County) and Reedley (Fresno County). Kept in one file so a town's city
+ * Markets added to the /territories pages after the first seven: the single-ZIP-code towns of
+ * Tulare and Dinuba (Tulare County) and Reedley (Fresno County), and the city of Fresno (five of
+ * its ZIP codes, added 2026-12-18). Kept in one file so a town's city
  * page, guide paragraphs, closing paragraphs and headings can be read and changed together.
  *
  * The rules are the ones at the top of ca-central-valley.ts and ca-central-valley-spokes.ts: every
@@ -22,7 +23,7 @@ import type { SpokeCopy, TerritoryCity } from "./types";
  * put the date he read them here in place of null (for example "2026-12-20"). The byline and card
  * then appear with that date as the review date, and the publication date stays as it is.
  */
-export const TOWN_FOUNDER_REVIEWED_ON: Readonly<Record<string, string | null>> = { tulare: null, dinuba: null, reedley: null };
+export const TOWN_FOUNDER_REVIEWED_ON: Readonly<Record<string, string | null>> = { tulare: null, dinuba: null, reedley: null, fresno: null };
 export const TOWN_GUIDES_PUBLISHED_ON = "2026-12-16";
 
 export const TOWN_CITIES: readonly TerritoryCity[] = [
@@ -110,6 +111,43 @@ export const TOWN_CITIES: readonly TerritoryCity[] = [
       },
     ],
   },
+  {
+    slug: "fresno",
+    city: "Fresno",
+    stateSlug: "ca",
+    stateCode: "CA",
+    county: "Fresno County",
+    countyFips: "06019",
+    reportSlug: "fresno-county-ca",
+    // Fresno has about twenty residential ZIP codes and a city page lists at most five. These five
+    // span the city's price range and its four sides. The rest can be checked on /claim-territory.
+    zips: [
+      { zip: "93711", area: "northwest Fresno, around Bullard and Fig Garden Loop" },
+      { zip: "93720", area: "north Fresno, around Woodward Park" },
+      { zip: "93730", area: "far north Fresno, along the San Joaquin River bluffs" },
+      { zip: "93722", area: "west of Highway 99" },
+      { zip: "93727", area: "east Fresno, including Sunnyside" },
+    ],
+    nearby: ["Clovis", "Sanger", "Kerman", "Madera", "Fowler"],
+    cardBlurb: "The Central Valley's largest city. Five ZIP codes, from west of Highway 99 to the river bluffs.",
+    intro:
+      "Fresno is the largest city in the Central Valley and the seat of {county}, and it is far too big to be one territory. This page covers five of its residential ZIP codes, home to {zipPop} people between them. They run from {lowZip}, west of Highway 99, where the Census median home value is {lowZipValue}, to {topZip} on the northern bluffs above the San Joaquin River, where it is {topZipValue} and {topZipOwner}% of homes are owner-occupied.",
+    local: [
+      "Most of the county's loan data is Fresno's. {county} closed {total24} home loans in 2024, and the city is the largest part of that count, so the county figures on this page describe Fresno more closely than they describe any of the smaller towns around it. Purchases were {purchase24} of those loans, and FHA was {fhaPct}% of the total.",
+      "The five ZIP codes here are different markets. {topZip} and ZIP code 93720, at the north end, are newer, more expensive and largely owner-occupied, and parts of both are served by Clovis Unified schools, which agents mention early. ZIP code 93711, in the northwest, is older and long settled. {lowZip}, west of Highway 99, and ZIP code 93727, on the east side, have lower median values, and a first purchase is within reach of more households there.",
+      "Fresno's large employers include its hospital systems, its school districts, city and county government and California State University, Fresno, alongside the packing, processing and trucking firms that serve the farms around the city. For a loan officer that means a mix of salaried files and seasonal or overtime income whose history has to be documented.",
+    ],
+    faq: [
+      {
+        q: "Which Fresno ZIP codes are on this page?",
+        a: "Five: 93711 (northwest Fresno), 93720 (north Fresno around Woodward Park), 93730 (far north Fresno along the San Joaquin River bluffs), 93722 (west of Highway 99) and 93727 (east Fresno, including Sunnyside). Fresno has other residential ZIP codes that are not listed here. You can check any of them on the ZIP code check page.",
+      },
+      {
+        q: "Are Fresno and Clovis the same territory?",
+        a: "No. Territories are held by ZIP code. Fresno's ZIP codes and Clovis's ZIP codes are separate, even where a Fresno address is in the Clovis Unified School District. Both cities are in Fresno County, so the county loan figures and loan limits on the two pages are the same.",
+      },
+    ],
+  },
 ];
 
 /** The four main paragraphs of each guide, in the order of TOWN_SPOKE_HEADINGS. */
@@ -192,6 +230,32 @@ export const TOWN_SPOKE_COPY: Readonly<Record<string, SpokeCopy>> = {
       "A Reedley territory suits a particular loan officer: one who lives in or near town, already knows some of its agents, and wants a low fixed cost for being easy to find. It is a poor fit for someone looking for a large number of inquiries, because a ZIP code of this size will not supply them. If volume is the goal, a Fresno or Clovis ZIP code is the better match, and Reedley can be added later as a paid add-on if it is open.",
     ],
   },
+  fresno: {
+    "mlo-market-share": [
+      "{county} closed {total24} home loans in 2024, up {totalChange} from {total23} the year before, and no city in the county accounts for more of them than Fresno. That makes the county table a fair first sketch of the city's market, which is not true for the smaller towns that share it. What the table cannot show is where inside Fresno those loans closed.",
+      "The Census fills in part of that. Across the five ZIP codes on the Fresno page live {zipPop} people. In {topZip}, on the northern edge, the median home value is {topZipValue} and {topZipOwner}% of homes are owner-occupied. In {lowZip}, west of Highway 99, the median is {lowZipValue} and {lowZipOwner}% are owner-occupied. A loan officer's standing in one of these ZIP codes says little about the other.",
+      "Loan type tells the same story from another side. Conventional loans were {convPct}% of the county's 2024 total, FHA {fhaPct}% and VA {vaPct}%. That FHA figure is {fhaCount} loans, and since Fresno is the largest part of the county, a large part of that work is here. A loan officer who is quick and clear with FHA files has a real place in this market.",
+      "In a city this size nobody holds a large share of everything. With {total24} loans in the county, a loan officer closing eight a month would have under one percent. Share becomes meaningful only when it is counted in a smaller place: one ZIP code, one group of neighborhoods, one kind of borrower. That is the scale at which people in Fresno start to recognize a name.",
+    ],
+    "county-loan-limits": [
+      "For {limitYear}, a one-unit conforming loan in {county} can be as large as {confLimit}, and an FHA loan as large as {fhaLimit}. Every Fresno address uses those same two numbers, whichever side of Highway 99 it is on. What changes from one ZIP code to the next is how close local prices come to them.",
+      "On the west side they are far away. The Census median home value in {lowZip} is {lowZipValue}, comfortably inside the FHA limit, so a buyer with a small down payment can consider most of what is for sale there without the limit entering the conversation.",
+      "The north end is different. In {topZip} the median home value is {topZipValue}, which is above the FHA limit. A buyer set on FHA there needs to bring more cash or look at conventional financing, and it is kinder to say so before the first showing. The conforming limit of {confLimit} still sits above that median, so jumbo loans are for the larger homes, not the typical one.",
+      "Limits change each January, and the two programs count the date differently. A conventional loan falls under the year it is delivered to Fannie Mae or Freddie Mac. An FHA loan falls under the year its case number is assigned. For a north Fresno file that starts late in the year, check which number applies before telling a buyer their maximum.",
+    ],
+    "realtor-referral-networking": [
+      "Fresno has a great many real estate agents, and most of them work a part of the city, not all of it. An agent who lists homes near Fig Garden rarely has a sign west of Highway 99. That is useful to a loan officer with one ZIP code: the agents worth knowing are a short list, and their listings show who they are.",
+      "What those agents need from a lender depends on the area. In north Fresno, many buyers are selling one home to buy another, and timing two closings is the hard part. On the west and east sides more buyers are purchasing for the first time, and the agent needs a lender who explains FHA and down payment help plainly and gets a clean pre-approval letter out quickly.",
+      "Buyers in a big city also write at odd hours, after a hospital shift or once the children are asleep. Cerebro answers on your YPN USA page whenever they ask, collects their goal, timeline and price range with consent to be contacted, and passes the conversation to you with a summary. The agent sees a buyer who heard back the same night.",
+      "You can give agents YPN USA's embeddable mortgage calculator for their own websites at no charge, carrying your name and NMLS number. Keep it to that. Section 8 of RESPA bars giving anything of value in return for referrals, and paying toward an agent's marketing or leads can break that rule. Ask your compliance officer before agreeing to any shared advertising.",
+    ],
+    "zip-code-lead-economics": [
+      "The sum starts with loan size. The average purchase loan in {county} in 2024 was {purchaseAvg}, according to federal data, and Fresno makes up most of the county's lending, so that figure is a reasonable guide for the city as a whole. It understates {topZip}, where the Census median home value is {topZipValue}, and is closer to the mark for {lowZip}, where it is {lowZipValue}.",
+      "Take one percent of the loan amount as an example commission. On the county's average purchase loan that comes to about {grossPerLoan}. A year of the Pro plan is {annualPro} at {pricePro} a month, Growth is {annualGrowth} at {priceGrowth}, and Exclusive is {annualExclusive} at {priceExclusive}. Covering those takes {loansPro}, {loansGrowth} and {loansExclusive} average closings. These are sums on stated inputs. They do not predict how many borrowers a ZIP code will send.",
+      "Each plan includes one ZIP code, so in Fresno the choice of ZIP code matters more than the choice of plan. The five on the Fresno page hold {zipPop} people between them, and they are not alike. {topZip} has the largest loans and {topZipOwner}% owner occupancy. {lowZip} has more modest prices and {lowZipOwner}% owner occupancy, which leaves more renters who may one day buy a first home.",
+      "Further ZIP codes can be added to a plan as paid extras, which suits a city where one loan officer's past clients are spread over several. Begin with one all the same. Hold it long enough to see what a full year looks like, and add a second only when you can name the reason.",
+    ],
+  },
 };
 
 /** The closing section of each guide: two more paragraphs per town. */
@@ -250,6 +314,24 @@ export const TOWN_SPOKE_COPY_MORE: Readonly<Record<string, SpokeCopy>> = {
       "Checking {topZip} is free and reserves nothing. If it is open, you can use the {trialDays}-day trial to see how the tools work. The ZIP code is not yours during the trial. It locks at the first payment, and that payment carries a {moneyBackDays}-day money-back window whose terms are on the pricing page. Read them. Then let your own log, and nobody's estimate, tell you whether to stay.",
     ],
   },
+  fresno: {
+    "mlo-market-share": [
+      "Start by sorting last year's closings by ZIP code. Most Fresno loan officers find their files scattered across a dozen ZIP codes with no more than a few in any one. That is normal in a large city, and it is also why few borrowers in any single neighborhood have heard the same lender's name twice.",
+      "Then choose where to concentrate. Pick the ZIP code where you already have the most past clients, or the one whose price range matches the loans you handle best, and put your local effort there for a year: the agents who list there, the schools and employers nearby, a page with your name that answers that area's questions. A city of Fresno's size rewards a loan officer who is well known in one part of it more than one who is faintly known in all of it.",
+    ],
+    "county-loan-limits": [
+      "Fresno buyers often shop across the city, not within one ZIP code. A family may tour a house near Sunnyside on Saturday and another near Woodward Park on Sunday. The loan that suits the first may not reach the second, and they will not know that unless someone tells them.",
+      "So give them both answers at the start. Work out the highest price their down payment supports under FHA, and the highest it supports with a conventional loan, and hand over the two figures together with no rate attached. A buyer who knows both numbers can look anywhere in Fresno without a surprise, and the agent can write an offer knowing the financing matches the house.",
+    ],
+    "realtor-referral-networking": [
+      "Choose ten agents, not a hundred. Look up who has listed and sold homes in your ZIP code over the past year and note the price range each one works in. Then introduce yourself with something they can use that week, such as the current loan limits for {county} on one page, or a plain summary of what an FHA appraisal looks for in an older Fresno home.",
+      "After that, the work is being reliable. Return calls the same day. Tell the agent about a problem with a file before the buyer does. Close on the date in the contract. In a city with as many lenders as Fresno, agents do not lack choices, and the loan officers they keep sending buyers to are the ones who made the last closing easy.",
+    ],
+    "zip-code-lead-economics": [
+      "A large city adds one cost that small towns do not have: competition for attention. Fresno borrowers see lender advertising everywhere, and a territory does not remove the other lenders from the city. It means that inquiries arriving through YPN USA pages for your ZIP code come to you alone, not to several loan officers at once.",
+      "Judge the territory on what you do with those inquiries. Track how quickly each one got a reply, how many turned into a conversation, how many into an application, and how many closed. If replies are slow, fix that first, because it is the one number entirely in your hands. Review the figures after a full buying season, not after a month, since a Fresno family that asks a question in March may not close until summer.",
+    ],
+  },
 };
 
 /** The heading over each paragraph in TOWN_SPOKE_COPY, in the same order. */
@@ -271,5 +353,11 @@ export const TOWN_SPOKE_HEADINGS: Readonly<Record<string, SpokeCopy>> = {
     "county-loan-limits": ["Reedley uses {county}'s limits", "How far under the FHA cap", "River parcels, orchards and the appraisal", "USDA is decided by address"],
     "realtor-referral-networking": ["Agents who cover four towns", "When a buyer writes after the showing", "A payment estimate beside the listing", "The RESPA boundary"],
     "zip-code-lead-economics": ["The town is the territory", "The break-even count", "Why the county figure flatters the math", "Who should hold {topZip}"],
+  },
+  fresno: {
+    "mlo-market-share": ["Fresno is most of the {county} table", "Five ZIP codes, two ends of the range", "Conventional, FHA and VA in 2024", "Count share one ZIP code at a time"],
+    "county-loan-limits": ["One pair of limits for every Fresno address", "Where the FHA limit is out of sight", "North Fresno, where FHA runs short", "A file that crosses New Year"],
+    "realtor-referral-networking": ["Fresno agents work by area", "Two kinds of buyer, two kinds of help", "The message sent after a late shift", "A free calculator, and where RESPA stops"],
+    "zip-code-lead-economics": ["Start from the county's average loan", "What a year of each plan costs", "The ZIP code matters more than the plan", "Adding a second ZIP code"],
   },
 };

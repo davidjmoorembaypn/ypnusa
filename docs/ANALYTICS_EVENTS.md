@@ -13,7 +13,7 @@ Five headline events, sent from `src/lib/conversion-events.ts`. To add one, add 
 ## Read this before using the numbers
 
 - **`trial_started` is a click, not a trial.** The visitor still has to finish checkout on Stripe. Paid customers are counted by `first_payment_succeeded`, which the server sends.
-- **`plan_tier` is the public name.** The internal `plan_id` is older and does not match: `growth` is sold as **Pro** ($99), `pro` as **Growth** ($199), `elite` as **Exclusive** ($299).
+- **`plan_tier` is the public name.** The internal `plan_id` is older and does not match: `growth` is sold as **Pro** ($99), `pro` as **Growth** ($199), `elite` as **Exclusive** ($299). An extra ZIP code add-on is sent as `extra_zip`, **Extra ZIP code** ($79).
 - **`billing`** is `monthly`, `yearly`, `prepaid_5y`, `extra_zip_monthly` or `extra_zip_yearly`.
 - **`has_zip` is false** when the visitor clicked a lock button before checking a ZIP code. That click takes them to the ZIP code check, not to checkout.
 - **`source`** says where on the site it happened, for example `home_sticky_zip_bar`, `zip_demand`, `pricing` or `upgrade_panel`.

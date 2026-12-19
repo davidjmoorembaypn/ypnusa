@@ -26,10 +26,15 @@ test("each event is sent once, documented, and free of personal details", () => 
     trackCalculatorEmbedCopied("home", true);
     trackTrialStarted("growth", "home");
     trackPlanLockClicked("elite", "home", "prepaid_5y", false);
+    trackPlanLockClicked("growth", "upgrade_panel", "extra_zip_yearly", true);
   } finally {
     delete g.window;
   }
-  assert.deepEqual(sent.map(([name]) => name), ["zip_code_checked", "cerebro_demo_started", "calculator_embed_copied", "trial_started", "plan_lock_clicked"]);
+  assert.deepEqual(sent.map(([name]) => name), ["zip_code_checked", "cerebro_demo_started", "calculator_embed_copied", "trial_started", "plan_lock_clicked", "plan_lock_clicked"]);
+  assert.deepEqual(
+    [sent[5][1].plan_tier, sent[5][1].plan_price_monthly],
+    ["Extra ZIP code", 79],
+  );
   const doc = readFileSync("docs/ANALYTICS_EVENTS.md", "utf8");
   for (const [name, params] of sent) {
     assert.ok(doc.includes(`\`${name}\``), name);

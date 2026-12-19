@@ -1,4 +1,5 @@
 import { PRICING_TIERS, PUBLIC_MONTHLY_PRICE_CENTS, type PricingTierId } from "@/lib/pricing";
+import { STRIPE_PLANS } from "@/lib/stripe-plans";
 import { track } from "@/lib/track";
 
 /**
@@ -19,6 +20,9 @@ export function planParams(tier: PricingTierId): { plan_id: string; plan_tier: s
   const cents = (PUBLIC_MONTHLY_PRICE_CENTS as Partial<Record<PricingTierId, number>>)[tier] ?? plan?.priceMonthlyCents ?? 0;
   return { plan_id: tier, plan_tier: plan?.name ?? tier, plan_price_monthly: cents / 100 };
 }
+
+/** An extra ZIP code is an add-on with its own price, not another Pro plan. */
+const EXTRA_ZIP_PARAMS = { plan_id: "extra_zip", plan_tier: "Extra ZIP code", plan_price_monthly: STRIPE_PLANS.extra_zip_monthly.priceCents / 100 };
 
 /** A ZIP code check that came back with an answer. */
 export function trackZipCodeChecked(source: string, available: boolean): void {
@@ -42,5 +46,10 @@ export function trackTrialStarted(tier: PricingTierId, source: string): void {
 
 /** A click on a "Lock ZIP code" button. has_zip is false when the visitor still has to check one. */
 export function trackPlanLockClicked(tier: PricingTierId, source: string, billing: LockBilling, hasZip: boolean): void {
-  track("plan_lock_clicked", { ...planParams(tier), source, billing, has_zip: hasZip });
+  track("plan_lock_clicked", {
+    ...(billing === "extra_zip_monthly" || billing === "extra_zip_yearly" ? EXTRA_ZIP_PARAMS : planParams(tier)),
+    source,
+    billing,
+    has_zip: hasZip,
+  });
 }

@@ -102,7 +102,7 @@ type ZipCheck =
   | { zip: string; status: "error" };
 
 /** Asks the server whether this ZIP code is still open before any payment button shows. */
-/** Checkout buttons in this panel that lock a ZIP code; all of them sell the Pro plan (id "growth"). */
+/** Checkout buttons in this panel that lock a ZIP code; the Pro plan (id "growth") or the extra ZIP code add-on. */
 const LOCK_BILLING: Readonly<Record<string, LockBilling>> = {
   pay_now: "monthly",
   yearly: "yearly",

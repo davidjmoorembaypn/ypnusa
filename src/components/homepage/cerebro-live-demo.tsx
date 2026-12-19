@@ -1,11 +1,13 @@
 "use client";
 
 import { useId, useState } from "react";
+import { trackCerebroDemoStarted } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 
 /** Mirrors DEMO_MAX_TURNS in src/lib/ai/borrower-demo.ts (the server enforces it too). */
 const MAX_TURNS = 10;
 const MAX_CHARS = 400;
+const DEMO_TIMEOUT_MS = 60_000;
 
 interface Turn {
   role: "user" | "assistant";
@@ -125,6 +127,7 @@ export function CerebroLiveDemo() {
     setDraft("");
     setError("");
     setSending(true);
+    if (previous.length === 0) trackCerebroDemoStarted("home", scenario?.id);
     track("cerebro_live_demo_send", { turn: next.filter((turn) => turn.role === "user").length, scenario: scenario?.id });
     const fail = (message_: string) => {
       if (scenario && previous.length === 0) {
@@ -141,6 +144,8 @@ export function CerebroLiveDemo() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ messages: next }),
+        // Longer than the server's own AI limit, so this only ends a connection that has really died.
+        signal: AbortSignal.timeout(DEMO_TIMEOUT_MS),
       });
       const body = (await response.json().catch(() => null)) as
         | { ok: true; reply: string; handoff: Handoff; followUp?: string }
@@ -163,7 +168,7 @@ export function CerebroLiveDemo() {
 
   return (
     <div>
-      <div className="grid gap-5 lg:grid-cols-2" data-clarity-mask="true">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2" data-clarity-mask="true">
         <div className="flex flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <h3 className="text-sm font-semibold text-slate-900">Borrower chat</h3>
@@ -245,7 +250,7 @@ export function CerebroLiveDemo() {
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={asked ? "Reply as the borrower…" : "Type a borrower question…"}
                 disabled={sending}
-                className="min-h-11 min-w-0 flex-1 rounded-full border border-slate-300 px-4 text-sm text-slate-900 focus:border-violet-500 focus:outline-none"
+                className="min-h-11 min-w-0 flex-1 rounded-full border border-slate-300 px-4 text-base text-slate-900 focus:border-violet-500 focus:outline-none"
               />
               <button
                 type="submit"
@@ -309,7 +314,7 @@ export function CerebroLiveDemo() {
       </div>
 
       <p className="mt-4 text-center text-xs text-slate-600">
-        The live demo saves nothing, and the samples use made-up borrowers. Not a promise of leads or loans. Cerebro never quotes or locks rates and
+        Marketing technology only — not a commitment to lend. The live demo saves nothing, and the samples use made-up borrowers. Not a promise of leads or loans. Cerebro never quotes or locks rates and
         never makes credit decisions; every borrower is handed to you, the licensed loan officer.
       </p>
     </div>

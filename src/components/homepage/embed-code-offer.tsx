@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { buildEmbedSnippet } from "@/lib/embed-branding";
 import { MARKETING_SITE_URL } from "@/lib/site";
+import { trackCalculatorEmbedCopied } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 
 const FIELD = "mt-1 min-h-[44px] w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
@@ -41,6 +42,10 @@ export function EmbedCodeOffer({ name, nmls, source }: { name: string; nmls: str
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError("Enter your work email, like name@company.com.");
+      return;
+    }
     if (!consent) {
       setError("Tick the box so we can email you your code.");
       return;
@@ -59,6 +64,7 @@ export function EmbedCodeOffer({ name, nmls, source }: { name: string; nmls: str
           source: "embed_calculator",
           consent: true,
         }),
+        signal: AbortSignal.timeout(20_000),
       });
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
       if (!response.ok) {
@@ -78,6 +84,7 @@ export function EmbedCodeOffer({ name, nmls, source }: { name: string; nmls: str
     try {
       await navigator.clipboard.writeText(code);
       setCopied("done");
+      trackCalculatorEmbedCopied(source, true);
       track("embed_code_copied", { widget: "calculator", branded: true, source });
     } catch {
       setCopied("failed");
@@ -165,7 +172,8 @@ export function EmbedCodeOffer({ name, nmls, source }: { name: string; nmls: str
       </label>
       <button
         type="submit"
-        disabled={state === "sending" || !email.trim()}
+        disabled={state === "sending"}
+        aria-busy={state === "sending"}
         className="min-h-[48px] rounded-full bg-violet-800 px-6 py-3 text-sm font-bold text-white hover:bg-violet-900 disabled:opacity-50"
       >
         {state === "sending" ? "Getting your code…" : "Get My Free Embed Code"}

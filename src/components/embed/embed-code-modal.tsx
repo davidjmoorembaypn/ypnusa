@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
+import { trackCalculatorEmbedCopied } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import { buildEmbedSnippet, sanitizeEmbedBranding } from "@/lib/embed-branding";
 
@@ -13,12 +14,14 @@ interface Props {
   creditText: string;
   /** Show the company / NMLS fields. Only for the calculator, which collects no borrower details. */
   allowBranding?: boolean;
+  /** The address parameter the widget reads the name from; the payment calculator uses "name". */
+  brandingParam?: "company" | "name";
 }
 
 const FIELD = "mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none ring-violet-300 focus:ring-2";
 
 /** "Copy Embed Code" button that opens a dialog with the snippet and, for the calculator, company / NMLS fields. */
-export function EmbedCodeModal({ origin, path, height, title, creditPath, creditText, allowBranding = false }: Props) {
+export function EmbedCodeModal({ origin, path, height, title, creditPath, creditText, allowBranding = false, brandingParam }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const companyId = useId();
@@ -28,14 +31,16 @@ export function EmbedCodeModal({ origin, path, height, title, creditPath, credit
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
 
   const code = useMemo(
-    () => buildEmbedSnippet({ origin, path, height, title, creditPath, creditText, branding: allowBranding ? sanitizeEmbedBranding({ company, nmls }) : undefined }),
-    [origin, path, height, title, creditPath, creditText, allowBranding, company, nmls],
+    () => buildEmbedSnippet({ origin, path, height, title, creditPath, creditText, brandingParam, branding: allowBranding ? sanitizeEmbedBranding({ company, nmls }) : undefined }),
+    [origin, path, height, title, creditPath, creditText, allowBranding, brandingParam, company, nmls],
   );
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(code);
       setCopied("done");
+      // Branding is offered on the calculators only, never on the borrower assistant.
+      if (allowBranding) trackCalculatorEmbedCopied(`embed_page:${path.split("/").pop()}`, Boolean(company || nmls));
       track("embed_code_copied", { widget: title, branded: allowBranding && Boolean(company || nmls) });
     } catch {
       setCopied("failed");
@@ -52,7 +57,7 @@ export function EmbedCodeModal({ origin, path, height, title, creditPath, credit
       >
         Copy Embed Code
       </button>
-      <dialog ref={dialog} aria-labelledby={headingId} className="w-[min(92vw,36rem)] rounded-2xl p-0 text-slate-900 backdrop:bg-black/60">
+      <dialog ref={dialog} aria-labelledby={headingId} className="m-auto max-h-[92dvh] w-[min(92vw,36rem)] overflow-y-auto rounded-2xl p-0 text-slate-900 backdrop:bg-black/60">
         <div className="p-6">
           <h3 id={headingId} className="text-lg font-semibold">
             Embed: {title}

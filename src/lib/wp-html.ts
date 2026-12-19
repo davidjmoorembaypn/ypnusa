@@ -262,6 +262,9 @@ export function normalizeWpHtml(html: string): string {
   // <a href=".../feed/">text</a> -> text
   out = out.replace(/<a\b[^>]*\bhref=["'](?:https?:\/\/(?:www\.|app\.)?ypnus\.com)?\/(?:[^"']*\/)?feed\/?["'][^>]*>([\s\S]*?)<\/a>/gi, "$1");
 
+  // Google Fonts: the site's security policy blocks them, so they never loaded; asking only logged an error.
+  out = out.replace(/<link\b[^>]*\bhref=["']https:\/\/fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, "");
+
   // Relative style.css / script.js from a static-site export: they 404 here.
   out = out.replace(/<link\b[^>]*\bhref=["'](?:\.\/)?style\.css["'][^>]*>\s*/gi, "");
   out = out.replace(/<script\b[^>]*\bsrc=["'](?:\.\/)?script\.js["'][^>]*>\s*<\/script>\s*/gi, "");

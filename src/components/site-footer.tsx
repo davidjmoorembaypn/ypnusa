@@ -51,6 +51,7 @@ const COMPANY_LEGAL: FooterLink[] = [
   { href: "/refund-policy", label: "Refunds" },
   { href: "/cancellation-policy", label: "Cancellations" },
   { href: "/editorial-policy", label: "Editorial Policy" },
+  { href: "/advertise", label: "Advertise (law firms)" },
 ];
 
 /** Guides and tools that used to sit in a long "Resources" column, kept as one compact row so none is orphaned. */
@@ -58,6 +59,8 @@ const MORE: FooterLink[] = [
   { href: "/loan-officers", label: "Loan officer markets" },
   { href: "/research", label: "Market report" },
   { href: "/markets/metro", label: "Top 100 metro markets" },
+  { href: "/guides", label: "Homeowner and heir guides" },
+  { href: "/guides/probate-mortgage-lending-and-heir-transfers", label: "Probate and inherited homes" },
   { href: "/topics", label: "Guides by topic" },
   { href: "/loan-types", label: "Leads by loan type" },
   { href: "/self-employed-mortgage", label: "Self-employed and investor loans" },

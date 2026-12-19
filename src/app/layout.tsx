@@ -1,3 +1,5 @@
+import { SiteBanner } from "@/components/site-banner";
+import { activeBanner } from "@/lib/admin-controls";
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import Script from "next/script";
@@ -126,6 +128,7 @@ export default function RootLayout({
         <FunnelPageEvents />
         <WebMcpTools />
         {CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null}
+        <SiteBanner banner={activeBanner()} />
         {children}
         <SiteAssistant />
       </body>

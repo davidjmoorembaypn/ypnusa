@@ -1,5 +1,6 @@
 import { getPricingTier } from "@/lib/pricing";
 import type { RevenueSubscriptionRecord } from "@/lib/types";
+import { countZipCheck } from "@/lib/zip-checks";
 import { emitEvent } from "./pipeline";
 import { COUNTED_EVENTS } from "./types";
 
@@ -122,6 +123,7 @@ export function emitCerebroPrompt(accountId: string | undefined): void {
 export function emitTerritoryViewed(zip: string, available: boolean): void {
   const territoryId = zipOf(zip);
   if (!territoryId) return;
+  countZipCheck(territoryId, available);
   emitEvent({ type: COUNTED_EVENTS.territoryViewed, source: "web", territoryId, payload: { available } });
 }
 

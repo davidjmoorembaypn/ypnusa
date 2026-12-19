@@ -1,3 +1,4 @@
+import { requireFeature } from "@/lib/feature-flags";
 import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import type { Metadata } from "next";
 import { SiloNav } from "@/components/silo-nav";
@@ -24,6 +25,7 @@ const breadcrumbItems = [
 ];
 
 export default async function EquitySnapshotPage() {
+  requireFeature("tool_equity");
   const origin = MARKETING_SITE_URL;
   const jsonLd = {
     "@context": "https://schema.org",

@@ -1,3 +1,4 @@
+import { requireFeature } from "@/lib/feature-flags";
 import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -38,6 +39,7 @@ const FAQ = [
 ];
 
 export default function LoanOfficerIncomeCalculatorPage() {
+  requireFeature("tool_income");
   const url = `${MARKETING_SITE_URL}${PATH}`;
   const appJsonLd = {
     "@context": "https://schema.org",

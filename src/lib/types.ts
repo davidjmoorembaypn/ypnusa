@@ -685,10 +685,71 @@ export interface AdminAuditRecord {
   id: string;
   at: string;
   actorEmail: string;
-  action: "rename" | "suspend" | "reactivate" | "send_sign_in_link";
+  action:
+    | "rename"
+    | "suspend"
+    | "reactivate"
+    | "send_sign_in_link"
+    | "zip_lock"
+    | "zip_hold"
+    | "zip_release"
+    | "zip_note"
+    | "sponsor"
+    | "cerebro_settings"
+    | "announcement"
+    | "feature_flag"
+    | "site_text"
+    | "data_export";
+  /** Empty for a site control (see `target`). */
   accountId: string;
   accountEmail: string;
+  /** What a site control changed: a ZIP code, a law firm, a page, a switch. */
+  target?: string;
   detail?: string;
+}
+
+/** One flat-rate paid listing on the probate guide. Always labeled "Advertisement" by the page itself. */
+export interface SponsorListingRecord {
+  id: string;
+  active: boolean;
+  createdAt: string;
+  firmName: string;
+  /** The attorney responsible for the ad's content. */
+  attorneyName: string;
+  officeCity: string;
+  officeState: string;
+  website: string;
+  blurb: string;
+  /** The county or metro the placement is for, shown on the card. */
+  area?: string;
+  /** Regional sponsor: the only active listing for its area. */
+  exclusive?: boolean;
+  /** Set while an application from /advertise waits for the owner. Never public. */
+  pending?: boolean;
+  /** What the firm sent from /advertise. Shown only at /admin/sponsors. */
+  application?: { submittedAt: string; plan: string; barNumber: string; barState: string; contactEmail: string; contactPhone: string; confirmedAdRulesAt: string };
+}
+
+export interface SiteBannerRecord {
+  on: boolean;
+  kind: "notice" | "promo" | "maintenance";
+  text: string;
+  linkLabel: string;
+  linkHref: string;
+  endsAt?: string;
+}
+
+/** What the owner sets at /admin without a release (src/lib/admin-controls.ts). */
+export interface AdminControlsState {
+  zipNotes: { zip: string; priority: boolean; note: string }[];
+  /** In display order. */
+  sponsors: SponsorListingRecord[];
+  /** Tone notes for Cerebro. They can never change its compliance rules (src/lib/ai/owner-style.ts). */
+  ownerStyle: string;
+  demoScenarios: { id: string; label: string; opener: string; hidden: boolean }[];
+  banner: SiteBannerRecord | null;
+  /** Ids from FEATURE_FLAGS that are switched off. */
+  flagsOff: string[];
 }
 
 /** A single-use emailed sign-in link. Only the SHA-256 of the token is stored. */
@@ -1136,6 +1197,14 @@ export interface MloDripState {
   enrollments: MloDripEnrollmentRecord[];
 }
 
+/** How many times one ZIP code was checked on one day (California time). Holds nothing about who checked. */
+export interface ZipCheckDayRecord {
+  day: string;
+  zip: string;
+  open: number;
+  claimed: number;
+}
+
 export interface DbShape {
   loanOfficers: LoanOfficerRecord[];
   sessions: IntakeSessionRecord[];
@@ -1174,4 +1243,6 @@ export interface DbShape {
   localListings: LocalListingsRecord[];
   websiteSeoChecks: WebsiteSeoCheckRecord[];
   adminAudit: AdminAuditRecord[];
+  adminControls: AdminControlsState;
+  zipCheckDays: ZipCheckDayRecord[];
 }

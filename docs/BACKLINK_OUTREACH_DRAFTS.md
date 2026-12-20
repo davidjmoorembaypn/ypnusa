@@ -160,7 +160,7 @@ For a reporter or blogger working on a story about mortgage marketing, lead cost
 ```
 Hi [First name],
 
-I saw you're working on [exact topic or query]. I've been a loan officer for 25+ years (2,000+ loans closed, NMLS #787257) and now run YPN USA, a marketing platform for loan officers.
+I saw you're working on [exact topic or query]. I've been a loan officer for 25+ years (over 1,000 home loans closed, NMLS #787257) and now run YPN USA, a marketing platform for loan officers.
 
 I can speak to [one or two specifics you can really back up, such as "what a loan officer should check before buying leads" or "how Section 8 applies to co-marketing"], and I'm glad to point you to the primary sources (CFPB, FTC, FCC) so you can check my answers.
 

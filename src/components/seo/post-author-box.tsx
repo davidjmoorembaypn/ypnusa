@@ -28,7 +28,7 @@ export function PostAuthorBox() {
             · Founder, YPN USA
           </p>
           <p className="mt-1 leading-6">
-            Loan officer for 25+ years with 2,000+ loans closed, formerly with Wells Fargo and JPMorgan Chase. Fresno
+            Loan officer for 25+ years with over 1,000 home loans closed, formerly with Wells Fargo and JPMorgan Chase. Fresno
             State MBA.
           </p>
           <p className="mt-1 text-xs text-slate-600">

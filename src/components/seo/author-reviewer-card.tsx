@@ -51,7 +51,7 @@ export function AuthorReviewerCard({ path, pageName, written = true, pageId, pag
             <Link href="/about" rel="author" className={`font-semibold ${link}`}>
               {AUTHOR_NAME}
             </Link>{" "}
-            &mdash; Licensed Mortgage Loan Officer (NMLS #{NMLS_ID}) &middot; 25+ Years Experience &middot; 2,000+ Loans
+            &mdash; Licensed Mortgage Loan Officer (NMLS #{NMLS_ID}) &middot; 25+ Years Experience &middot; 1,000+ Loans
             Closed &middot; Formerly Wells Fargo &amp; JPMorgan Chase.
           </p>
           <p className={`mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs ${dark ? "text-white/70" : "text-slate-600"}`}>

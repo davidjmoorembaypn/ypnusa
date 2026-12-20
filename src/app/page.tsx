@@ -62,7 +62,7 @@ const NEVER = [
 /** Proof strip under the hero. Every figure restates FOUNDER_CREDENTIALS and the licenses shown on this page. */
 const HERO_PROOF: ReadonlyArray<[string, string]> = [
   ["Experience", "25+ years"],
-  ["Loans closed", "2,000+"],
+  ["Loans closed", "1,000+"],
   ["Formerly", "Chase & Wells Fargo"],
   ["Licensed", `NMLS #${NMLS_ID}`],
 ];
@@ -102,7 +102,7 @@ const COMPARISON: ReadonlyArray<{ feature: string; ypn: string; shared: string }
 
 const FOUNDER_CREDENTIALS: ReadonlyArray<[string, string]> = [
   ["Experience", "25+ years as a loan officer"],
-  ["Loans closed", "2,000+"],
+  ["Loans closed", "1,000+"],
   ["Formerly", "JPMorgan Chase and Wells Fargo"],
   ["Education", "MBA, Fresno State"],
 ];

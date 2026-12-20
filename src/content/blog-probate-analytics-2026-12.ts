@@ -10,7 +10,7 @@ import type { BlogPost } from "@/content/blog";
  * links to them instead of repeating them.
  */
 
-const AUTHOR = "YPN USA";
+const AUTHOR = "David Jonathan Moore, MBA";
 
 export const PREDICTIVE_ANALYTICS_PROBATE_MORTGAGE: BlogPost = {
   slug: "predictive-analytics-probate-mortgage-opportunities",

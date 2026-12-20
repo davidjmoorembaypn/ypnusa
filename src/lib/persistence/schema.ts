@@ -221,6 +221,88 @@ create table aggregation_state (
 );
 `,
   },
+  {
+    version: "0003_cerebro_jobs",
+    sql: `
+-- Cerebro Phase 1: a background job queue, hard daily spend caps and an append-only audit log.
+-- New tables only; nothing existing is changed. Ids are text like every other id in the app
+-- (loan officers, users and leads still live in the data file, so there is nothing to point a
+-- foreign key at yet). Drafts that need an officer's OK keep using the existing approval queue.
+create table cerebro_jobs (
+  id              bigint generated always as identity primary key,
+  mlo_user_id     text not null,
+  zip             text check (zip ~ '^[0-9]{5}$'),
+  job_type        text not null check (job_type in (
+                    'lead_triage', 'doc_checklist_nudge', 'weekly_market_digest',
+                    'outbound_sms_draft', 'outbound_email_draft')),
+  -- e.g. 'lead_triage:<lead id>:v1'. Queuing the same key twice keeps the first job.
+  idempotency_key text not null unique,
+  payload         jsonb not null default '{}',
+  status          text not null default 'queued' check (status in (
+                    'queued', 'running', 'awaiting_approval', 'succeeded', 'failed', 'cancelled')),
+  attempts        int not null default 0 check (attempts >= 0),
+  max_attempts    int not null default 3 check (max_attempts between 1 and 10),
+  run_after       timestamptz not null default now(),
+  locked_at       timestamptz,
+  locked_by       text,
+  -- Hard per-job ceiling on model tokens; the daily caps below sit on top of it.
+  token_budget    int not null default 4000 check (token_budget between 0 and 50000),
+  tokens_used     int not null default 0 check (tokens_used >= 0),
+  cost_cents      int not null default 0 check (cost_cents >= 0),
+  last_error      text,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now(),
+  -- A running job always says who holds it and since when (stale locks are taken back).
+  constraint cerebro_jobs_running_is_locked
+    check (status <> 'running' or (locked_at is not null and locked_by is not null))
+);
+
+create index cerebro_jobs_due on cerebro_jobs (run_after) where status = 'queued';
+create index cerebro_jobs_running on cerebro_jobs (locked_at) where status = 'running';
+create index cerebro_jobs_officer on cerebro_jobs (mlo_user_id, created_at desc);
+
+-- One row per day and kind. The database itself refuses to go over the cap (used <= cap),
+-- so a restart, a second server or a bug cannot overspend.
+create table cerebro_daily_spend (
+  spend_date date not null,
+  kind       text not null check (kind in ('llm_tokens', 'sms')),
+  cap        bigint not null check (cap >= 0),
+  used       bigint not null default 0 check (used >= 0),
+  updated_at timestamptz not null default now(),
+  primary key (spend_date, kind),
+  constraint cerebro_daily_spend_within_cap check (used <= cap)
+);
+
+-- Every claim, draft, decision and send. Rows can be added, never changed or removed.
+create table cerebro_audit_log (
+  id          bigint generated always as identity primary key,
+  job_id      bigint references cerebro_jobs (id) on delete restrict,
+  mlo_user_id text not null,
+  event       text not null,
+  actor       text not null check (actor = 'cerebro:worker' or actor ~ '^user:.+'),
+  metadata    jsonb not null default '{}',
+  created_at  timestamptz not null default now()
+);
+
+create index cerebro_audit_log_job on cerebro_audit_log (job_id) where job_id is not null;
+create index cerebro_audit_log_officer on cerebro_audit_log (mlo_user_id, created_at desc);
+
+create or replace function cerebro_audit_log_append_only() returns trigger
+language plpgsql as $$
+begin
+  raise exception 'cerebro_audit_log is append-only';
+end
+$$;
+
+create trigger cerebro_audit_log_no_change
+  before update or delete on cerebro_audit_log
+  for each row execute function cerebro_audit_log_append_only();
+
+create trigger cerebro_audit_log_no_truncate
+  before truncate on cerebro_audit_log
+  for each statement execute function cerebro_audit_log_append_only();
+`,
+  },
 ];
 
 /** Any 64-bit number: every app instance uses the same one so only one migrates at a time. */

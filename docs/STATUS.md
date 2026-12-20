@@ -9,7 +9,7 @@ Read this first each session. Update it after every PR or milestone, before the 
 - #445: inherited-home guide: heirs' financing options, not-legal-advice note, ZIP call to action.
 - #446: city market pages pilot (/markets/city: Visalia, Fresno, Bakersfield, Houston indexable; Clovis noindex until it has its own lending data). Merged 2026-12-20, deploying.
 - #447: this STATUS.md + CLAUDE.md rule.
-- #448: inherited-home guide: ZIP box now opens the homeowner intake (#445 sent heirs to /check-zip, the loan officer sales page), options table (stacks on phones), "If an heir dies before the estate is settled" section, test that the guide never links to /pricing, /check-zip or /claim-territory. Merged 2026-12-20 on owner's go-ahead. Verified live 2026-12-20 (build `b584b5e`): guide page and homeowner form `/embed/intake?funnelSource=life-events` both 200, new options table and heir-death section present. The no-`/check-zip`-link rule is covered by the test, not re-checked live.
+- #448: inherited-home guide: ZIP box now opens the homeowner intake (#445 sent heirs to /check-zip, the loan officer sales page), options table (stacks on phones), "If an heir dies before the estate is settled" section, test that the guide never links to /pricing, /check-zip or /claim-territory. Merged 2026-12-20 on owner's go-ahead. Verified live 2026-12-20 (build `b584b5e`): 200 on `/mortgage-loans/life-events/inherited-home` and `/embed/intake?funnelSource=life-events`, new options table and heir-death section present. The no-`/check-zip`-link rule is covered by the test, not re-checked live.
 - Deploys for #440 and #442-#446 not yet checked live (check `/api/health` `build.commit`; #448 is confirmed, see above).
 
 ## Open

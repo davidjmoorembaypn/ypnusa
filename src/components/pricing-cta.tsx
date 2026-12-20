@@ -50,6 +50,7 @@ export function PricingCta({
   zipLabel,
   noZipNote,
   noZipNoteClassName,
+  requireZip,
 }: {
   tierId: PricingTierId;
   variant?: PricingCtaVariant;
@@ -63,6 +64,11 @@ export function PricingCta({
   /** Shown under the button when no ZIP code has been checked, so "lock my ZIP code" isn't a blind promise. */
   noZipNote?: string;
   noZipNoteClassName?: string;
+  /**
+   * Send the visitor to the ZIP code checker instead of checkout until they have checked a ZIP code,
+   * so a paid plan always locks the ZIP code they chose. The button text is `needZipLabel`.
+   */
+  requireZip?: { needZipLabel: string; checkerHref: string };
 }) {
   const [href, setHref] = useState(() => hrefFor(tierId, variant));
   /** undefined until the browser has looked for a checked ZIP code; null when there is none. */
@@ -92,14 +98,21 @@ export function PricingCta({
 
   if (!href) return null;
 
+  // Not checked a ZIP code yet (or the browser has not looked): checkout waits for one.
+  const waitingForZip = Boolean(requireZip) && !checkedZip;
+
   return (
     <>
     <a
-      href={href}
+      href={waitingForZip && requireZip ? requireZip.checkerHref : href}
       className={className}
       aria-describedby={ariaDescribedBy}
       aria-label={ariaLabel}
       onClick={() => {
+        if (waitingForZip) {
+          track("zip_required_before_checkout", { plan: tierId, checkout: variant });
+          return;
+        }
         track(
           tierId === "free" ? "sign_up_click" : "begin_checkout",
           tierId === "free" ? { plan: tierId } : { plan: tierId, checkout: variant },
@@ -111,7 +124,7 @@ export function PricingCta({
         if (tierId !== "free") trackFunnel("checkout_started", { plan: tierId, checkout: variant, source: "pricing" });
       }}
     >
-      {checkedZip && zipLabel ? zipLabel.replace("{zip}", checkedZip) : children}
+      {waitingForZip && requireZip ? requireZip.needZipLabel : checkedZip && zipLabel ? zipLabel.replace("{zip}", checkedZip) : children}
     </a>
     {checkedZip === null && noZipNote ? <p className={noZipNoteClassName}>{noZipNote}</p> : null}
     </>

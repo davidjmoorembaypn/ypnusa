@@ -8,6 +8,8 @@ import { FREE_DAILY_MESSAGE_LIMIT } from "@/lib/ai/chat-agent";
 import { FREE_DAILY_ACTIONS } from "@/lib/free-tier";
 import { upgradeOptions } from "@/lib/upgrade-options";
 import { defaultFeedZip, viewerHoldsZip } from "@/lib/lead-feed";
+import { GetLiveCard } from "@/components/get-live-card";
+import { getLiveSummaryForPlan } from "@/lib/get-live";
 import { WelcomeAfterPayment } from "@/components/welcome-after-payment";
 import { CerebroBorrowerSample } from "@/components/cerebro-borrower-sample";
 import { YourPlanCard } from "@/components/plan-step-ups";
@@ -305,6 +307,7 @@ export default async function DashboardHubPage({
   // Right after checkout: a plan that started in the last few days gets a welcome with next steps.
   const newestPlan = session.email ? newestLivePlanForEmail(session.email) : null;
   const welcomePlan = newestPlan && startedRecently(newestPlan.startedAt) ? newestPlan : null;
+  const getLive = welcomePlan ? getLiveSummaryForPlan(welcomePlan.id) : null;
   const path = leadPath({ ...session, status: entitlement.status });
   const visibility = computeVisibilityScore({ userId: session.sub, email: session.email });
 
@@ -355,6 +358,8 @@ export default async function DashboardHubPage({
             </Link>
           </section>
         ) : null}
+
+        {getLive ? <GetLiveCard summary={getLive} /> : null}
 
         <LeadPathCard path={path} chatAnchorId="cerebro-chat" />
 

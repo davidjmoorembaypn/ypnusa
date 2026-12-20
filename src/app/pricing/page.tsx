@@ -175,7 +175,8 @@ export default function PricingPage() {
                   tierId="growth"
                   variant="intro"
                   zipLabel={`Lock {zip} for ${FOUNDING_INTRO_PRICE}`}
-                  noZipNote="Check your ZIP code above first, so the one you lock is the one you checked."
+                  requireZip={{ needZipLabel: "Check your ZIP code to start", checkerHref: "#check-zip" }}
+                  noZipNote="Check that your ZIP code is open first, so the one you pay for is the one you lock."
                   noZipNoteClassName="text-sm text-slate-700"
                   className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-violet-700 px-8 py-3 text-base font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
                 >

@@ -9,12 +9,12 @@ Read this first each session. Update it after every PR or milestone, before the 
 - #445: inherited-home guide: heirs' financing options, not-legal-advice note, ZIP call to action.
 - #446: city market pages pilot (/markets/city: Visalia, Fresno, Bakersfield, Houston indexable; Clovis noindex until it has its own lending data). Merged 2026-12-20, deploying.
 - #447: this STATUS.md + CLAUDE.md rule.
-- #448: inherited-home guide: ZIP box now opens the homeowner intake (#445 sent heirs to /check-zip, the loan officer sales page), options table (stacks on phones), "If an heir dies before the estate is settled" section, test that the guide never links to /pricing, /check-zip or /claim-territory. Merged 2026-12-20 on owner's go-ahead, deploying.
-- Deploys for #440, #442-#446 and #448 not yet checked live (check `/api/health` `build.commit`).
+- #448: inherited-home guide: ZIP box now opens the homeowner intake (#445 sent heirs to /check-zip, the loan officer sales page), options table (stacks on phones), "If an heir dies before the estate is settled" section, test that the guide never links to /pricing, /check-zip or /claim-territory. Merged 2026-12-20 on owner's go-ahead. Verified live 2026-12-20 (build `b584b5e`): guide page and homeowner form `/embed/intake?funnelSource=life-events` both 200, new options table and heir-death section present. The no-`/check-zip`-link rule is covered by the test, not re-checked live.
+- Deploys for #440 and #442-#446 not yet checked live (check `/api/health` `build.commit`; #448 is confirmed, see above).
 
 ## Open
 - #422 probate guide at /guides/...: competes with /mortgage-loans/life-events/inherited-home and conflicts with #448. Hold; reuse its ZIP form and heir buyout estimator in the existing guide if wanted. Stacked on #421.
-- Next: verify the live city pages (200s, Clovis noindex, sitemap) and #448 (form, table, no /check-zip link).
+- Next: verify the live city pages (200s, Clovis noindex, sitemap).
 
 ## Infrastructure
 - AWS support case 179779092200533 (open).

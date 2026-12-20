@@ -7,7 +7,9 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd, cityServiceJsonLd, faqJsonLd } from "@/components/territories/json-ld";
 import { SourcesNote, TerritoryShell, h2, primaryButton, secondaryButton, textLink, wrap } from "@/components/territories/shell";
 import { ZipAvailability } from "@/components/territories/zip-availability";
+import { ALL_BLOG_POSTS } from "@/content/blog-all";
 import { LATEST_YEAR } from "@/content/market-report";
+import { TERRITORY_CITY_POSTS } from "@/content/territories/related-posts";
 import { marketingMetadata } from "@/lib/seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -64,6 +66,7 @@ export default async function CityTerritoryPage({ params }: { params: Promise<Pa
   const many = facts.zips.length > 1;
   const guides = SPOKE_SLUGS.map((spoke) => spokePage(city, spoke));
   const siblings = CA_CENTRAL_VALLEY.filter((other) => other.slug !== city.slug);
+  const relatedPosts = (TERRITORY_CITY_POSTS[city.slug] ?? []).flatMap((slug) => ALL_BLOG_POSTS.find((post) => post.slug === slug) ?? []);
   const first = facts.zips[0];
   const rows = facts.zips.map((zip) => ({
     zip: zip.zip,
@@ -243,6 +246,20 @@ export default async function CityTerritoryPage({ params }: { params: Promise<Pa
                 </li>
               ))}
             </ul>
+            {relatedPosts.length ? (
+              <>
+                <h3 className="mt-12 text-lg font-semibold">More reading for {city.city} loan officers</h3>
+                <ul className="mt-4 space-y-2 text-sm">
+                  {relatedPosts.map((post) => (
+                    <li key={post.slug}>
+                      <Link href={`/blog/${post.slug}`} className={textLink}>
+                        {post.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
             <h3 className="mt-12 text-lg font-semibold">Other Central Valley markets</h3>
             <ul className="mt-4 flex flex-wrap gap-3 text-sm">
               {siblings.map((other) => (

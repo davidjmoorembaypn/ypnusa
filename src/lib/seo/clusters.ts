@@ -440,24 +440,82 @@ export function getClusterPosts(clusterSlug: string): BlogPost[] {
  */
 export function getRelatedPosts(slug: string, limit = 5): BlogPost[] {
   const post = INDEXABLE_POSTS.find((p) => p.slug === slug);
-  const clusterSlug = assignment.get(slug);
-  if (!post || !clusterSlug) return [];
-  const words = (s: string) =>
-    new Set(
-      s
-        .toLowerCase()
-        .split(/[^a-z0-9]+/)
-        .filter((w) => w.length > 3),
-    );
-  const mine = words(post.title);
-  return getClusterPosts(clusterSlug)
-    .filter((p) => p.slug !== slug)
-    .map((p) => {
-      let overlap = 0;
-      for (const w of words(p.title)) if (mine.has(w)) overlap += 1;
-      return { p, overlap };
-    })
-    .sort((a, b) => b.overlap - a.overlap || (a.p.date < b.p.date ? 1 : -1))
-    .slice(0, limit)
-    .map((x) => x.p);
+  if (!post || !assignment.has(slug)) return [];
+  return composeRelated(post, limit, underLinkedBoosts(limit));
+}
+
+const titleWords = (s: string) =>
+  new Set(
+    s
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 3),
+  );
+
+const siblingCache = new Map<string, BlogPost[]>();
+
+/** Same-cluster posts ranked by keyword overlap with `post`'s title, then newest first. */
+function rankedSiblings(post: BlogPost): BlogPost[] {
+  const cached = siblingCache.get(post.slug);
+  if (cached) return cached;
+  const clusterSlug = assignment.get(post.slug);
+  const mine = titleWords(post.title);
+  const ranked = clusterSlug
+    ? getClusterPosts(clusterSlug)
+        .filter((p) => p.slug !== post.slug)
+        .map((p) => {
+          let overlap = 0;
+          for (const w of titleWords(p.title)) if (mine.has(w)) overlap += 1;
+          return { p, overlap };
+        })
+        .sort((a, b) => b.overlap - a.overlap || (a.p.date < b.p.date ? 1 : -1))
+        .map((x) => x.p)
+    : [];
+  siblingCache.set(post.slug, ranked);
+  return ranked;
+}
+
+/** The closest siblings, with a few slots handed to the boosted posts for this one. */
+function composeRelated(post: BlogPost, limit: number, boosts: ReadonlyMap<string, BlogPost[]>): BlogPost[] {
+  const boosted = boosts.get(post.slug) ?? [];
+  const top = rankedSiblings(post).slice(0, Math.max(limit - boosted.length, 0));
+  const seen = new Set(top.map((p) => p.slug));
+  return [...top, ...boosted.filter((p) => !seen.has(p.slug))].slice(0, limit);
+}
+
+/** Every clustered post should be listed as related on at least this many other posts. */
+export const MIN_RELATED_INBOUND = 2;
+/** At most this many of a post's related slots go to boosted posts; the rest stay keyword-ranked. */
+const MAX_BOOSTS_PER_POST = 2;
+
+let boostCache: { limit: number; map: Map<string, BlogPost[]> } | undefined;
+
+/**
+ * Sibling slug -> under-linked posts that sibling should also list. Counts how many posts list each
+ * post as related, then points the closest siblings of any post below MIN_RELATED_INBOUND at it, and
+ * counts again (a boost takes a slot from another post, which can leave that one short). A sibling
+ * takes at most MAX_BOOSTS_PER_POST boosts, so no related list is crowded out.
+ */
+function underLinkedBoosts(limit: number): Map<string, BlogPost[]> {
+  if (boostCache?.limit === limit) return boostCache.map;
+  const map = new Map<string, BlogPost[]>();
+  const clustered = INDEXABLE_POSTS.filter((p) => assignment.has(p.slug));
+  for (let round = 0; round < 6; round += 1) {
+    const lists = new Map(clustered.map((p) => [p.slug, composeRelated(p, limit, map)]));
+    const inbound = new Map<string, number>(clustered.map((p) => [p.slug, 0]));
+    for (const list of lists.values()) for (const r of list) inbound.set(r.slug, (inbound.get(r.slug) ?? 0) + 1);
+    const weak = clustered.filter((p) => (inbound.get(p.slug) ?? 0) < MIN_RELATED_INBOUND);
+    if (!weak.length) break;
+    weak.sort((a, b) => (inbound.get(a.slug) ?? 0) - (inbound.get(b.slug) ?? 0) || (a.slug < b.slug ? -1 : 1));
+    for (const w of weak) {
+      for (const sibling of rankedSiblings(w)) {
+        const taken = map.get(sibling.slug) ?? [];
+        if (taken.length >= MAX_BOOSTS_PER_POST || lists.get(sibling.slug)?.some((p) => p.slug === w.slug)) continue;
+        map.set(sibling.slug, [...taken, w]);
+        break;
+      }
+    }
+  }
+  boostCache = { limit, map };
+  return map;
 }

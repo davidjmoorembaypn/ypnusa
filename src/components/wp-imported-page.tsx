@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cityGuideLinks, comparisonLinks, loanTypeLinks } from "@/lib/seo/contextual-links";
+import { COMPARISON_BLOG_LINKS, cityGuideLinks, comparisonLinks, loanTypeLinks } from "@/lib/seo/contextual-links";
 import { MetroAreaIndex } from "@/components/metro-area/metro-area-links";
 import { WpFormBridge } from "@/components/wp-form-bridge";
 import { WpMarketDirectory } from "@/components/wp-market-directory";
@@ -194,6 +194,10 @@ const EXTRA_HUB_LINKS: Readonly<Record<string, { heading: string; links: { href:
       ...WP_VS_PAGES.map((p) => ({ href: `/vs/${p.slug}`, label: cleanTitle(p.title) })),
       { href: "/vs", label: "All platform comparisons" },
     ],
+  },
+  "/vs": {
+    heading: "Before you pick a vendor, work out the cost",
+    links: [...COMPARISON_BLOG_LINKS],
   },
   "/markets": {
     heading: "Loan officer city guides",

@@ -33,6 +33,14 @@ const INCOME_CALCULATOR: ContextualLink = {
 };
 const ROI_CALCULATOR: ContextualLink = { href: "/roi", label: "Marketing ROI calculator for loan officers" };
 const PRICING: ContextualLink = { href: "/pricing", label: "YPN USA plans and pricing" };
+/** Guides from the blog that answer the question a loan officer has on the page they are reading. */
+const COST_MATH_POST: ContextualLink = { href: "/blog/exclusive-vs-shared-mortgage-leads-real-cost-math", label: "Exclusive vs shared mortgage leads: the real cost math" };
+const ZIP_VS_SHARED_POST: ContextualLink = { href: "/blog/exclusive-zip-territory-vs-shared-mortgage-leads", label: "Exclusive ZIP code vs shared mortgage leads" };
+const WITHOUT_BUYING_POST: ContextualLink = {
+  href: "/blog/how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook",
+  label: "How to get mortgage leads without buying them",
+};
+export const COMPARISON_BLOG_LINKS: readonly ContextualLink[] = [COST_MATH_POST, ZIP_VS_SHARED_POST];
 
 /** The loan type a metro leans toward: FHA or VA when it runs above the typical top-100 metro, else conventional. */
 function leadingLoanType(metro: MetroArea): ContextualLink {
@@ -51,7 +59,7 @@ const metroReport = (m: MetroArea): ContextualLink => ({ href: metroAreaPath(m),
 
 /** For /markets/metro/<slug>. Neighboring metros are already in that page's comparison table. */
 export function metroReportLinks(metro: MetroArea): ContextualLink[] {
-  return [leadingLoanType(metro), INCOME_CALCULATOR, ROI_CALCULATOR];
+  return [leadingLoanType(metro), INCOME_CALCULATOR, ROI_CALCULATOR, WITHOUT_BUYING_POST];
 }
 
 const NEIGHBOR_MILES = 150;
@@ -120,7 +128,7 @@ export function loanTypeLinks(slug: string): ContextualLink[] {
 
 /** For the comparison pages (/vs, /compare): work out the numbers before choosing a vendor. */
 export function comparisonLinks(): ContextualLink[] {
-  return [ROI_CALCULATOR, INCOME_CALCULATOR, { href: "/loan-types", label: "Mortgage leads by loan type" }];
+  return [ROI_CALCULATOR, INCOME_CALCULATOR, { href: "/loan-types", label: "Mortgage leads by loan type" }, ...COMPARISON_BLOG_LINKS];
 }
 
 /** For /loan-officers/<city>: the closest other city pages, so none hangs off the hub page alone. */

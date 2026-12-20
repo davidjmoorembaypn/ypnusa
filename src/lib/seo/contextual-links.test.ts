@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ALL_BLOG_POSTS } from "@/content/blog-all";
 import { COMPARE_PAGES } from "@/content/compare-pages";
 import { LOAN_OFFICER_MARKETS } from "@/content/hot-markets";
 import { METRO_AREAS, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
@@ -15,10 +16,11 @@ const known = new Set([
   "/pricing",
   "/roi",
   "/tools/loan-officer-income-calculator",
+  ...ALL_BLOG_POSTS.map((post) => `/blog/${post.slug}`),
 ]);
 
 const groups: Array<[string, ContextualLink[], number]> = [
-  ...METRO_AREAS.map((m): [string, ContextualLink[], number] => [metroAreaPath(m), metroReportLinks(m), 3]),
+  ...METRO_AREAS.map((m): [string, ContextualLink[], number] => [metroAreaPath(m), metroReportLinks(m), 4]),
   ...WP_MARKET_PAGES.map((p): [string, ContextualLink[], number] => [`/markets/${p.slug}`, cityGuideLinks(p.slug), 2]),
   ...WP_LOAN_TYPE_PAGES.map((p): [string, ContextualLink[], number] => [`/loan-types/${p.slug}`, loanTypeLinks(p.slug), 3]),
   ...LOAN_OFFICER_MARKETS.map((m): [string, ContextualLink[], number] => [`/loan-officers/${m.slug}`, nearbyMarketLinks(m), 0]),

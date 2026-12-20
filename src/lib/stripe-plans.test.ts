@@ -11,7 +11,7 @@ describe("Pro yearly and the extra ZIP code add-on", async () => {
   const { applyFulfillmentEvent } = await import("./fulfillment");
   const { entitlementForEmail, claimedZipsForEmail } = await import("./accounts");
   const { readDb, writeDb } = await import("./db");
-  const { STRIPE_PLANS, stripePlanFrom } = await import("./stripe-plans");
+  const { STRIPE_PLANS, stripePlanFrom, stripePlanCheckoutUrl } = await import("./stripe-plans");
   const { mapStripeEventToFulfillmentPayload } = await import("./stripe-webhook");
 
   let clock = 2_000_000_000;
@@ -42,6 +42,26 @@ describe("Pro yearly and the extra ZIP code add-on", async () => {
     assert.equal(STRIPE_PLANS.pro_yearly.priceCents, 99000);
     assert.equal(STRIPE_PLANS.extra_zip_monthly.priceCents, 7900);
     assert.equal(STRIPE_PLANS.extra_zip_yearly.priceCents, 79000);
+  });
+
+  it("the Founding Member Intro is $19 for 30 days, then the $99 monthly Pro price", async () => {
+    const plan = STRIPE_PLANS.pro_founding_intro;
+    assert.equal(plan.priceCents, 9900);
+    assert.equal(plan.monthlyPriceCents, 9900);
+    assert.deepEqual(plan.intro, { priceCents: 1900, days: 30 });
+  });
+
+  it("the intro link carries the promo code and the ZIP code, and is recognised by its Payment Link id only", async () => {
+    const url = new URL(stripePlanCheckoutUrl("pro_founding_intro", "93291") ?? "");
+    assert.equal(url.hostname, "buy.stripe.com");
+    assert.equal(url.searchParams.get("prefilled_promo_code"), "FOUNDING19");
+    assert.equal(url.searchParams.get("client_reference_id"), "93291");
+    assert.equal(new URL(stripePlanCheckoutUrl("pro_founding_intro") ?? "").searchParams.get("prefilled_promo_code"), "FOUNDING19");
+    // The regular $99 price is shared with other links, so a price id alone must not mean "intro".
+    assert.equal(stripePlanFrom({ paymentLinkId: "plink_1UooUlBuaeDJIFLw8d8unurZ" }), "pro_founding_intro");
+    assert.equal(stripePlanFrom({ priceId: "price_1UDlUJBuaeDJIFLwJ2s4lsIf" }), undefined);
+    // Other plans' links are unchanged: no promo code added.
+    assert.equal(new URL(stripePlanCheckoutUrl("pro_yearly", "93291") ?? "").searchParams.has("prefilled_promo_code"), false);
   });
 
   it("recognises a plan from metadata only when it's a known key", async () => {
@@ -93,6 +113,15 @@ describe("Pro yearly and the extra ZIP code add-on", async () => {
     assert.equal(record("sub_year").monthlyPriceCents, 8250);
     assert.equal(record("sub_year").addon, undefined);
     assert.equal(entitlementForEmail("year@example.com").tier, "growth");
+  });
+
+  it("the Founding Member Intro grants Pro, locks the ZIP code at checkout and records $99 a month", async () => {
+    const result = await checkout("sub_intro", "cus_intro", "intro@example.com", "93291", { plan: "pro_founding_intro" });
+    assert.equal(result.ok && result.applied && result.tier, "growth");
+    assert.deepEqual(record("sub_intro").claimedZips, ["93291"]);
+    assert.equal(record("sub_intro").monthlyPriceCents, 9900);
+    assert.equal(record("sub_intro").addon, undefined);
+    assert.equal(entitlementForEmail("intro@example.com").tier, "growth");
   });
 
   it("an extra ZIP code holds its ZIP code but never grants a plan, and never lowers one", async () => {

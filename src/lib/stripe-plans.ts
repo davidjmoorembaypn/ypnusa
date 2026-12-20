@@ -5,6 +5,10 @@ import type { CurrentPaidTierId } from "@/lib/pricing";
  * links in src/lib/checkout.ts (prices approved by David on 2026-11-18):
  *   - pro_yearly: the Pro plan ($99/mo) billed yearly at $990. No trial, so the first
  *     payment happens at checkout and locks the ZIP code at once.
+ *   - pro_founding_intro: the Pro plan ($99/mo) with a Founding Member Intro: the first 30 days
+ *     cost $19 (an $80-off-once promotion code, FOUNDING19, first-time customers only), then it
+ *     renews at $99 a month. No trial, so the first payment locks the ZIP code at once. Only
+ *     new checkouts through this link; no existing subscription is touched.
  *   - extra_zip_monthly / extra_zip_yearly: one more exclusive ZIP code for an officer who
  *     already has a plan, $79 a month or $790 a year. An add-on holds its ZIP code but never
  *     grants plan access on its own (see entitlementForEmail).
@@ -14,7 +18,7 @@ import type { CurrentPaidTierId } from "@/lib/pricing";
  * (price_…) on the subscription. Ids below are real Stripe ids from the Dashboard, never
  * made up; a plan without a `url` is simply not offered on the site.
  */
-export type StripePlanKey = "pro_yearly" | "extra_zip_monthly" | "extra_zip_yearly";
+export type StripePlanKey = "pro_founding_intro" | "pro_yearly" | "extra_zip_monthly" | "extra_zip_yearly";
 
 export interface StripePlan {
   key: StripePlanKey;
@@ -26,9 +30,19 @@ export interface StripePlan {
   interval: "month" | "year";
   /** Monthly equivalent, in cents, for revenue reporting. */
   monthlyPriceCents: number;
+  /** A limited first-period price: what the first invoice costs, in cents, and for how many days. */
+  intro?: { priceCents: number; days: number };
 }
 
 export const STRIPE_PLANS: Readonly<Record<StripePlanKey, StripePlan>> = {
+  pro_founding_intro: {
+    key: "pro_founding_intro",
+    tier: "growth",
+    priceCents: 9900,
+    interval: "month",
+    monthlyPriceCents: 9900,
+    intro: { priceCents: 1900, days: 30 },
+  },
   pro_yearly: { key: "pro_yearly", tier: "growth", priceCents: 99000, interval: "year", monthlyPriceCents: 8250 },
   extra_zip_monthly: {
     key: "extra_zip_monthly",
@@ -55,10 +69,20 @@ interface StripeIds {
   paymentLinkId?: string;
   /** price_… id the Payment Link sells. */
   priceId?: string;
+  /** Promotion code that Checkout applies when the link opens (adds ?prefilled_promo_code=). */
+  promoCode?: string;
 }
 
 /** Filled in from the Stripe Dashboard once each Payment Link exists. */
 const STRIPE_IDS: Readonly<Record<StripePlanKey, StripeIds>> = {
+  // Created in the live YPN INC Stripe account on 2026-12-20: Payment Link on the existing $99 monthly
+  // price (no trial), with the $80-off-once coupon behind promotion code FOUNDING19. No priceId on
+  // purpose: that $99 price is also sold by the regular Pro links, so the price must not identify this plan.
+  pro_founding_intro: {
+    url: "https://buy.stripe.com/00w8wO9g63xfaul1mm3AY0X",
+    paymentLinkId: "plink_1UooUlBuaeDJIFLw8d8unurZ",
+    promoCode: "FOUNDING19",
+  },
   // Created in the live YPN INC Stripe account on 2026-11-20 (metadata ypnus_plan on each link and subscription).
   pro_yearly: {
     url: "https://buy.stripe.com/cNidR8eAqebTcCt6GG3AY0U",
@@ -103,10 +127,11 @@ export function stripePlan(key: unknown): StripePlan | null {
 
 /** Checkout link for a plan, with the ZIP code as Stripe's client_reference_id; null when not set up. */
 export function stripePlanCheckoutUrl(key: StripePlanKey, zip?: string): string | null {
-  const url = STRIPE_IDS[key].url;
+  const { url, promoCode } = STRIPE_IDS[key];
   if (!url) return null;
-  if (!zip) return url;
+  if (!zip && !promoCode) return url;
   const link = new URL(url);
-  link.searchParams.set("client_reference_id", zip);
+  if (zip) link.searchParams.set("client_reference_id", zip);
+  if (promoCode) link.searchParams.set("prefilled_promo_code", promoCode);
   return link.toString();
 }

@@ -9,10 +9,12 @@ Read this first each session. Update it after every PR or milestone, before the 
 - #445: inherited-home guide: heirs' financing options, not-legal-advice note, ZIP call to action.
 - #446: city market pages pilot (/markets/city: Visalia, Fresno, Bakersfield, Houston indexable; Clovis noindex until it has its own lending data). Merged 2026-12-20, deploying.
 - #447: this STATUS.md + CLAUDE.md rule.
-- Deploys for #440, #442-#446 not yet checked live (check `/api/health` `build.commit`).
+- #448: inherited-home guide: ZIP box now opens the homeowner intake (#445 sent heirs to /check-zip, the loan officer sales page), options table (stacks on phones), "If an heir dies before the estate is settled" section, test that the guide never links to /pricing, /check-zip or /claim-territory. Merged 2026-12-20 on owner's go-ahead, deploying.
+- Deploys for #440, #442-#446 and #448 not yet checked live (check `/api/health` `build.commit`).
 
 ## Open
-- None. Next: verify the live city pages (200s, Clovis noindex, sitemap).
+- #422 probate guide at /guides/...: competes with /mortgage-loans/life-events/inherited-home and conflicts with #448. Hold; reuse its ZIP form and heir buyout estimator in the existing guide if wanted. Stacked on #421.
+- Next: verify the live city pages (200s, Clovis noindex, sitemap) and #448 (form, table, no /check-zip link).
 
 ## Infrastructure
 - AWS support case 179779092200533 (open).
@@ -26,14 +28,16 @@ Read this first each session. Update it after every PR or milestone, before the 
 1. Verify the five city pages and the sitemap live.
 2. SEO items 1-3 above, one small PR each.
 3. Refer 3 = Free build (plan: docs/plans/refer-3-free.md), test lead, text-alert verification (needs Twilio), Cerebro Phase 1 no-rates filter (docs/plans/cerebro-autonomy-phase-1.md).
-4. Done this session, no action: probate/inherited check (existing guide upgraded in #445, no new URL).
+4. Done: probate/inherited pillar request handled by upgrading the existing guide (#445, #448). No /mortgage-loans/probate-and-inherited-property page, on purpose.
 
 ## Held / needs owner
 - "Written & Reviewed by David" card and `reviewedBy`: needs David's review first.
 - Founding Member promo code has no cap or expiry.
-- Compliance wording in #445 and #446 still awaits owner approval (merged on the owner's go-ahead).
+- Compliance wording in #445, #446 and #448 still awaits owner approval (merged on the owner's go-ahead). #448: heir-death section, "When it may fit" column, and "If nobody holds yours yet, your request goes to David".
+- Unclaimed-ZIP requests route to the house officer (David), whose record lists a California license only, so out-of-state homeowner requests reach David.
+- Site header "Check my ZIP code" (to /claim-territory, a loan officer page) shows on homeowner pages too: audience silo leak, site-wide, needs a decision.
 
-## In review: PR "Trust above the fold + metro ZIP check" (branch conversion-trust-metro-cta, not merged)
+## Merged: PR #454 Trust above the fold + metro ZIP check
 - New light `FounderTrustCard` under the ZIP check on /pricing and above the form on /claim-territory (now light theme). No award, no DRE number (removed in #375).
 - Metro pages (/markets/metro/*): high-contrast "Check my ZIP code" button replaces the small pricing link; ZIP box is light with "one seat per ZIP, locks at first payment". Hub page gets a ZIP check section.
 - "2,000+ loans" replaced by "over 1,000 home loans" (1,000+ when compact) everywhere incl. JSON-LD and imported content.

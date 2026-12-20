@@ -180,6 +180,19 @@ function isDocumentMeta(tag: string): boolean {
   return attrs.has("charset") || attrs.has("http-equiv") || attrs.get("name") === "viewport";
 }
 
+/** Words for an image's alt text from its file name ("/wp-content/uploads/2026/06/closing-table-handshake.webp" -> "closing table handshake"). */
+export function altFromFileName(src: string): string {
+  const file = (src.split(/[?#]/)[0].split("/").pop() ?? "").replace(/\.[a-z0-9]{2,5}$/i, "");
+  const words = file
+    .replace(/-\d+x\d+$/i, "")
+    .replace(/[-_+]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  // A camera or hash style name ("IMG 2041", "a81f3c9d") says nothing a reader could use.
+  if (words.length < 4 || !/[a-z]{3,}/i.test(words) || /^(img|dsc|image|photo|screenshot|untitled)\b[\s\d]*$/i.test(words) || /^[0-9a-f]{6,}$/i.test(words.replace(/\s/g, ""))) return "";
+  return words;
+}
+
 /** An <img> src that can't be a real file: an editor placeholder such as "image-url" or "#". */
 function isPlaceholderSrc(src: string): boolean {
   const value = src.trim();
@@ -275,6 +288,22 @@ export function normalizeWpHtml(html: string): string {
     if (isPlaceholderSrc(src)) return "";
     const path = srcPath(src);
     return path && BROKEN_IMAGE_PATHS.has(path) ? "" : tag;
+  });
+  out = out.replace(/<(p|figure)\b[^>]*>\s*<\/\1>/gi, "");
+
+  // Media guards: an <img> with no src can only render as a broken-image box, so it goes. A content image
+  // with missing or empty alt text gets words from its file name; with nothing readable to say it is dropped
+  // rather than shipped unnamed. Images marked decorative on purpose (aria-hidden or role="presentation") keep alt="".
+  out = out.replace(/<img\b[^>]*>/gi, (tag) => {
+    const src = /\bsrc=["']([^"']*)["']/i.exec(tag)?.[1]?.trim();
+    if (!src) return "";
+    if (/\baria-hidden=["']true["']|\brole=["'](?:presentation|none)["']/i.test(tag)) return tag;
+    const alt = /\balt=(["'])([\s\S]*?)\1/i.exec(tag)?.[2]?.trim();
+    if (alt) return tag;
+    const words = altFromFileName(src);
+    if (!words) return "";
+    const withoutAlt = tag.replace(/\salt=(["'])[\s\S]*?\1/i, "");
+    return withoutAlt.replace(/^<img\b/i, `<img alt="${words.replace(/"/g, "&quot;")}"`);
   });
   out = out.replace(/<(p|figure)\b[^>]*>\s*<\/\1>/gi, "");
 

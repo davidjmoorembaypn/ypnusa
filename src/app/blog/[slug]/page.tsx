@@ -15,6 +15,7 @@ import { AUTHOR_NAME } from "@/lib/author";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { getPostCluster, getRelatedPosts, isThinPost } from "@/lib/seo/clusters";
 import { BLOG_EXTRA_LINKS } from "@/content/blog-silo-links";
+import { FEED_PATH } from "@/lib/blog-feed";
 import { NextStepBlock } from "@/components/next-step";
 import { MetroAreasMentioned } from "@/components/metro-area/metro-area-links";
 import { nextStepForCluster } from "@/lib/cta/next-steps";
@@ -54,6 +55,7 @@ export async function generateMetadata({
   });
   return {
     ...base,
+    alternates: { ...base.alternates, types: { "application/atom+xml": FEED_PATH } },
     openGraph: { ...base.openGraph, type: "article", publishedTime: post.date, authors: [post.author], images: [image] },
     twitter: { ...base.twitter, images: [image.url] },
   };

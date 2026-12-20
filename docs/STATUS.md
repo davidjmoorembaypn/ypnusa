@@ -15,6 +15,7 @@ Read this first each session. Update it after every PR or milestone, before the 
 ## Open
 - #455 B2B conversion and trust: "over 1,000 loans closed" everywhere (was 2,000+, guard test added), ZIP checker moved to the top of metro HMDA pages (light, open/locked only, no counter), compact light trust strip on /claim-territory (under the H1) and /pricing (under the ZIP check). Awaits owner approval of the credential wording; removes the Amazon book link from /pricing.
 - #458 Cerebro Phase 1 database: `cerebro_jobs`, `cerebro_daily_spend`, append-only `cerebro_audit_log` (migration 0003) plus queue helpers; no worker started. Merge only after the RDS cutover is done and checked (migrations run at server start). Next, each needing approval: start the worker behind an off-by-default setting, then the job handlers.
+- #457 (draft) Cerebro Phase 1 migration `0003_cerebro_phase1`: jobs, approvals, insert-only audit log and daily spend caps, with its own tests. Held until after the Dec 21 RDS cutover (migrations run at server start). It overlaps #458 (`0003_cerebro_jobs`, same table names): merge one of them, never both, or the second migration fails at start.
 - #422 probate guide at /guides/...: competes with /mortgage-loans/life-events/inherited-home and conflicts with #448. Hold; reuse its ZIP form and heir buyout estimator in the existing guide if wanted. Stacked on #421.
 - Next: verify the live city pages (200s, Clovis noindex, sitemap).
 

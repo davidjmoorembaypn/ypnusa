@@ -29,3 +29,10 @@ Owner's standing rules. Two kinds of change need the owner's approval in the pul
 | `ypn-market-page` | Adding or editing a city, metro, county or ZIP code page |
 | `/ypn-compare-page <competitor>` | Building or upgrading a "YPN USA vs" page. Runs only when typed |
 | `ypn-aws-preflight` | Before merging to `main` (merging deploys), and to confirm a deploy |
+## GitHub PR & Sitemap Guardrails (Must Follow)
+- Always follow all rules and skills in `AGENTS.md` (`ypn-ymyl-audit`, `ypn-market-page`, `ypn-aws-preflight`).
+- NEVER commit or push directly to `main` (merging to `main` deploys to production). Always work on a new branch and open a Pull Request.
+- Write every PR description in plain English for a non-coder, listing what changed and what needs owner approval.
+- Sitemap & Redirects: Every URL in `sitemap.xml` must return a direct `200 OK` status on `https://ypnus.com` with zero redirects (matching canonical trailing slashes and HTTPS).
+- Blog Internal Links: Every new blog post must link to at least 3 existing YPN USA pages (`/markets`, `/vs`, or related `/blog/` posts) and be linked from `/blog` so there are no orphan pages.
+

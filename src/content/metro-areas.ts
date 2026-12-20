@@ -84,7 +84,11 @@ const pct = (part: number, whole: number) => sharePercent(part, whole);
  * close enough to 2024 that a boundary change is unlikely (see the data file for the flag).
  */
 export function metroAreaStats(m: Pick<MetroAreaMeta, "code">): MetroAreaStats {
-  const d = metroAreaData(m);
+  return statsFromHmda(metroAreaData(m));
+}
+
+/** The same figures from any HMDA record of the same shape (the city market pages use two extra metros). */
+export function statsFromHmda(d: MetroAreaHmda): MetroAreaStats {
   const a = d.y2024.actions;
   const t = d.y2024.loanTypes;
   const p = d.y2024.purposes;

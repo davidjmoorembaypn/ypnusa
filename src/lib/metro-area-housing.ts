@@ -29,18 +29,25 @@ export interface MetroHousing {
 /** Fewer ZIP codes than this cannot show a range, so the page leaves the section out. */
 const MIN_ZIPS = 5;
 
-const inMetro = (m: MetroArea, z: ZipPlace) => m.states.includes(z.state) && m.places.some((p) => p.toLowerCase() === z.city.toLowerCase());
-
 export function metroAreaHousing(m: MetroArea): MetroHousing | null {
+  return housingForPlaces(m.states, m.places);
+}
+
+/**
+ * The same figures for any list of cities in the given states. minZips is the fewest ZIP codes that
+ * can show a range (5 for a metro page; a single city page may pass fewer).
+ */
+export function housingForPlaces(states: readonly string[], places: readonly string[], minZips = MIN_ZIPS): MetroHousing | null {
+  const lower = places.map((p) => p.toLowerCase());
   const zips = allZipPlaces()
-    .filter((z) => inMetro(m, z))
+    .filter((z) => states.includes(z.state) && lower.includes(z.city.toLowerCase()))
     .flatMap((z): MetroHousingZip[] => {
       const market = zipMarket(z.zip);
       if (!market?.medianHomeValue) return [];
       return [{ ...z, homeValue: market.medianHomeValue, topCoded: market.homeValueTopCoded, income: market.medianHouseholdIncome }];
     })
     .sort((a, b) => a.homeValue - b.homeValue || a.zip.localeCompare(b.zip));
-  if (zips.length < MIN_ZIPS) return null;
+  if (zips.length < minZips) return null;
   return {
     zips,
     lowest: zips[0],

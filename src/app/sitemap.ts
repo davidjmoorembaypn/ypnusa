@@ -5,6 +5,9 @@ import { MARKETING_SITE_URL } from "@/lib/site";
 import { cityMarketFacts } from "@/content/california-city-markets";
 import { HOT_MARKET_DATA_FETCHED_ON, LOAN_OFFICER_MARKETS } from "@/content/hot-markets";
 import { REPORT_COUNTIES, countyReportPeriod } from "@/content/market-report";
+import { CITY_MARKETS, CITY_MARKET_HUB_PATH, cityMarketPath } from "@/content/city-markets";
+import { CITY_HMDA_FETCHED_ON } from "@/content/city-markets-data";
+import { isCityMarketIndexable } from "@/lib/city-market";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
 import { INDEXABLE_STATE_MARKETS, stateMarketPath } from "@/lib/state-markets";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
@@ -216,6 +219,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...METRO_AREAS.filter(isMetroAreaIndexable).map((m) => ({
       url: `${origin}${metroAreaPath(m)}`,
       lastModified: METRO_PAGES_UPDATED_ON,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+    // Homebuyer city market pages (pilot). Only pages that pass the uniqueness check are listed.
+    { url: `${origin}${CITY_MARKET_HUB_PATH}`, lastModified: new Date(`${CITY_HMDA_FETCHED_ON}T00:00:00.000Z`), changeFrequency: "monthly", priority: 0.6 },
+    ...CITY_MARKETS.filter(isCityMarketIndexable).map((c) => ({
+      url: `${origin}${cityMarketPath(c)}`,
+      lastModified: new Date(`${CITY_HMDA_FETCHED_ON}T00:00:00.000Z`),
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),

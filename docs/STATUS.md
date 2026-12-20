@@ -10,14 +10,15 @@ Read this first each session. Update it after every PR or milestone, before the 
 - #446: city market pages pilot (/markets/city: Visalia, Fresno, Bakersfield, Houston indexable; Clovis noindex until it has its own lending data). Merged 2026-12-20, deploying.
 - #447: this STATUS.md + CLAUDE.md rule.
 - #450: loan limits page /mortgage-loans/loan-limits (FHFA 2026 + 2027 by state, county, ZIP; builder script scripts/build-loan-limits-data.mjs; rerun when FHFA publishes the next year). #452: links to it from ZIP pages, /mortgage-loans hub, jumbo guide. #453: blog link fixes (src/content/blog-silo-links.ts; two /onboarding links fixed). Merged 2026-12-20, deploying.
-- #448: inherited-home guide: ZIP box now opens the homeowner intake (#445 sent heirs to /check-zip, the loan officer sales page), options table (stacks on phones), "If an heir dies before the estate is settled" section, test that the guide never links to /pricing, /check-zip or /claim-territory. Merged 2026-12-20 on owner's go-ahead, deploying.
-- Deploys for #440, #442-#446 and #448 not yet checked live (check `/api/health` `build.commit`).
+- #448: inherited-home guide: ZIP box now opens the homeowner intake (#445 sent heirs to /check-zip, the loan officer sales page), options table (stacks on phones), "If an heir dies before the estate is settled" section, test that the guide never links to /pricing, /check-zip or /claim-territory. Merged 2026-12-20 on owner's go-ahead. Verified live 2026-12-20 (build `b584b5e`): 200 on `/mortgage-loans/life-events/inherited-home` and `/embed/intake?funnelSource=life-events`, new options table and heir-death section present. The no-`/check-zip`-link rule is covered by the test, not re-checked live.
+- Deploys for #440 and #442-#446 not yet checked live (check `/api/health` `build.commit`; #448 is confirmed, see above).
 
 ## Open
 - #455 B2B conversion and trust: "over 1,000 loans closed" everywhere (was 2,000+, guard test added), ZIP checker moved to the top of metro HMDA pages (light, open/locked only, no counter), compact light trust strip on /claim-territory (under the H1) and /pricing (under the ZIP check). Awaits owner approval of the credential wording; removes the Amazon book link from /pricing.
 - #458 Cerebro Phase 1 database: `cerebro_jobs`, `cerebro_daily_spend`, append-only `cerebro_audit_log` (migration 0003) plus queue helpers; no worker started. Merge only after the RDS cutover is done and checked (migrations run at server start). Next, each needing approval: start the worker behind an off-by-default setting, then the job handlers.
+- #457 (draft) Cerebro Phase 1 migration `0003_cerebro_phase1`: jobs, approvals, insert-only audit log and daily spend caps, with its own tests. Held until after the Dec 21 RDS cutover (migrations run at server start). It overlaps #458 (`0003_cerebro_jobs`, same table names): merge one of them, never both, or the second migration fails at start.
 - #422 probate guide at /guides/...: competes with /mortgage-loans/life-events/inherited-home and conflicts with #448. Hold; reuse its ZIP form and heir buyout estimator in the existing guide if wanted. Stacked on #421.
-- Next: verify the live city pages (200s, Clovis noindex, sitemap) and #448 (form, table, no /check-zip link).
+- Next: verify the live city pages (200s, Clovis noindex, sitemap).
 
 ## Infrastructure
 - AWS support case 179779092200533 (open).

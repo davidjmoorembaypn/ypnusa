@@ -113,7 +113,17 @@
   * *Single Ad Group:* `real estate agent networking strategies`, `loan officer referral partners`, `real estate agent referral pipeline`
 * **Shared Negative Keywords (All Campaigns):**
   * `free ai prompts`
-  * `real estate license course`
-  * `crm software`
-  * `first time home buyer`
+  * `chatgpt prompts free`
+  * `free real estate leads`
   * `zillow leads`
+  * `crm software`
+  * `real estate ai tool`
+  * `underwriting software`
+  * `deal screening platform`
+  * `real estate license course`
+  * `mortgage broker license`
+  * `real estate exam prep`
+  * `first time home buyer`
+  * `how to buy a house`
+  * `mortgage calculator`
+  * `networking events near me`

@@ -29,6 +29,7 @@ import {
   type MetroArea,
 } from "@/content/metro-areas";
 import { homeValueLabel, metroAreaHousing, nearestMetroAreas } from "@/lib/metro-area-housing";
+import { stateCrumb } from "@/lib/state-markets";
 import { metroAreaZips } from "@/lib/metro-area-zips";
 import { MARKET_LABEL } from "@/lib/zip-market";
 import { MetroPaymentCalculator } from "@/components/metro-area/metro-payment-calculator";
@@ -96,7 +97,8 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
   const housing = metroAreaHousing(metro);
   const housingCities = housing ? [...new Set(housing.zips.map((z) => z.city))] : [];
   const neighbors = nearestMetroAreas(metro);
-  const crumbs: BreadcrumbItem[] = homeTrail({ name: "Markets", href: "/markets" }, { name: "Top 100 metros", href: METRO_AREA_HUB_PATH }, { name: `${metro.short} metro`, href: path });
+  const state = stateCrumb(metro.states[0]);
+  const crumbs: BreadcrumbItem[] = homeTrail({ name: "Markets", href: "/markets" }, ...(state.length ? state : [{ name: "Top 100 metros", href: METRO_AREA_HUB_PATH }]), { name: metroAreaPlace(metro), href: path });
   const placesNamed = zips.length ? [...new Set(zips.map((z) => z.city))] : [];
   const a = d.actions;
   const apps = a.originated.count + a.approvedNotAccepted.count + a.denied.count + a.withdrawn.count + a.incomplete.count;
@@ -447,6 +449,11 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
               <Link href={METRO_AREA_HUB_PATH} className="text-[#13254a] underline">
                 All {METRO_AREAS.length} metro markets
               </Link>
+              {state.map((s) => (
+                <Link key={s.href} href={s.href} className="ml-6 text-[#13254a] underline">
+                  {s.name} mortgage markets
+                </Link>
+              ))}
             </p>
           </div>
         </section>

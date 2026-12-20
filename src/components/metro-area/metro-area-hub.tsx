@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { REPORT_PATH } from "@/lib/demand-report";
+import { StateMarketIndex } from "@/components/state-market/state-market-links";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -91,6 +92,8 @@ export function MetroAreaHub() {
                 </tbody>
               </table>
             </div>
+            <h2 className="mb-2 mt-10 text-2xl font-semibold text-[#13254a]">Browse by state</h2>
+            <StateMarketIndex />
             <p className="mt-6 text-sm leading-relaxed text-slate-700">
               Source: CFPB and FFIEC{" "}
               <a href={HMDA_SOURCE_URL} className="font-semibold text-[#13254a] underline" rel="noopener">

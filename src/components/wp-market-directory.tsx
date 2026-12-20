@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StateMarketIndex } from "@/components/state-market/state-market-links";
 import { METRO_AREA_HUB_PATH } from "@/content/metro-areas";
 import { WP_MARKET_PAGES } from "@/content/wp-import";
 
@@ -31,6 +32,10 @@ export function WpMarketDirectory() {
             </li>
           ))}
         </ul>
+        <h2 className="mt-8 text-xl font-semibold text-slate-900">Browse by state</h2>
+        <div className="mt-2">
+          <StateMarketIndex />
+        </div>
         <Link href={METRO_AREA_HUB_PATH} className="mt-5 inline-block font-semibold text-violet-700 underline underline-offset-4">
           Explore the top 100 metro mortgage markets
         </Link>

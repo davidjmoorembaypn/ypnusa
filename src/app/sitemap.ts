@@ -6,6 +6,7 @@ import { cityMarketFacts } from "@/content/california-city-markets";
 import { HOT_MARKET_DATA_FETCHED_ON, LOAN_OFFICER_MARKETS } from "@/content/hot-markets";
 import { REPORT_COUNTIES, countyReportPeriod } from "@/content/market-report";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
+import { INDEXABLE_STATE_MARKETS, stateMarketPath } from "@/lib/state-markets";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
 import { indexableZips, zipCanonicalUrl } from "@/lib/zip-index";
@@ -218,6 +219,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),
+    ...INDEXABLE_STATE_MARKETS.map((s) => ({ url: `${origin}${stateMarketPath(s)}`, lastModified: METRO_PAGES_UPDATED_ON, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...wpPageEntries(origin, "/markets", WP_MARKET_PAGES),
     ...wpPageEntries(origin, "/loan-types", WP_LOAN_TYPE_PAGES),
     ...wpPageEntries(origin, "/vs", WP_VS_PAGES),

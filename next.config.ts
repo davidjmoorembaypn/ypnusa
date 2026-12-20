@@ -12,6 +12,7 @@ import wpPages from "./src/content/wp-import/pages.json";
 import wpPosts from "./src/content/wp-import/posts.json";
 import augustBatchJson from "./src/content/august-batch-redirects.json";
 import duplicatePostRedirects from "./src/content/duplicate-post-redirects.json";
+import { US_STATES } from "./src/content/us-states";
 import bookLinks from "./src/content/book-links.json";
 // Posts folded into a stronger post: the 2026-08-07 batch plus later duplicates.
 const augustBatchRedirects: Record<string, string> = { ...augustBatchJson, ...duplicatePostRedirects };
@@ -300,6 +301,9 @@ const nextConfig: NextConfig = {
       // Junk pages (test posts, form-plugin screens) stay 404 so Google drops them.
       // People type /compliance looking for the licensing page (it 404ed until 2026-11-27).
       { source: "/compliance", destination: "/licensing-disclosures", permanent: true },
+      // Short state addresses go to the state hub. Next matches these in any letter case.
+      ...US_STATES.map(({ code, slug }) => ({ source: `/markets/${code.toLowerCase()}`, destination: `/markets/${slug}`, permanent: true })),
+      ...["dc", "district-of-columbia"].map((s) => ({ source: `/markets/${s}`, destination: "/markets/metro/washington-dc", permanent: true })),
       { source: "/about-us", destination: "/about", permanent: true },
       { source: "/contact-3", destination: "/contact", permanent: true },
       { source: "/cart", destination: "/pricing", permanent: true },

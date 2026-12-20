@@ -55,6 +55,15 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname === MCP_PATH) return NextResponse.next();
   if (pathname.startsWith("/api/")) return handleApiCors(request);
+  if (pathname.startsWith("/markets/")) {
+    // /markets/California -> /markets/california: one address per page. A redirect rule can't do
+    // this, because those match in any letter case and would loop.
+    const lower = pathname.toLowerCase();
+    if (lower === pathname) return NextResponse.next();
+    const url = request.nextUrl.clone();
+    url.pathname = lower;
+    return NextResponse.redirect(url, 308);
+  }
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
@@ -81,5 +90,6 @@ export const config = {
     "/onboarding/:path*",
     "/account/:path*",
     "/billing/:path*",
+    "/markets/:path*",
   ],
 };

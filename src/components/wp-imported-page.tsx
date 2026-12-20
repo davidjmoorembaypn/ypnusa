@@ -9,6 +9,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { NextStepBlock } from "@/components/next-step";
 import { nextStepForWpPage } from "@/lib/cta/next-steps";
+import { marketCrumbs } from "@/lib/state-markets";
 import { wpPageTrail } from "@/lib/seo/breadcrumbs";
 import {
   WP_AUTHOR,
@@ -264,7 +265,7 @@ export function WpImportedPageView({
       ) : null}
       <main id="main-content" className="flex-1">
         <div className={`mx-auto w-full ${selfStyled && !showTitle ? "max-w-6xl" : "max-w-3xl"} px-6 pt-4`}>
-          <Breadcrumbs items={wpPageTrail(sectionPath, path, page.title)} tone="light" />
+          <Breadcrumbs items={marketCrumbs(sectionPath, page.slug, wpPageTrail(sectionPath, path, page.title))} tone="light" />
         </div>
         {showTitle ? (
           <article className="mx-auto w-full max-w-3xl px-6 py-10">

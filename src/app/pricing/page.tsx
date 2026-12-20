@@ -4,7 +4,7 @@ import { MoneyBackGuarantee } from "@/components/money-back-guarantee";
 import { PlanStepUps } from "@/components/plan-step-ups";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { FounderTrustStrip } from "@/components/founder-trust-strip";
+import { CompactTrustStrip } from "@/components/compact-trust-strip";
 import { TestimonialsSection } from "@/components/testimonials-section";
 import {
   CURRENT_PAID_TIER_IDS,
@@ -138,6 +138,7 @@ export default function PricingPage() {
             </p>
             <div id="check-zip" className="mx-auto mt-8 max-w-md scroll-mt-24 text-left">
               <TerritoryClaim source="pricing_hero" />
+              <CompactTrustStrip className="mt-3" />
               <p className="mt-3 text-center text-xs text-white/70">
                 Checking availability is free &mdash; locking a ZIP code takes your first payment on a paid plan.
               </p>
@@ -454,7 +455,6 @@ export default function PricingPage() {
           </div>
         </section>
 
-        <FounderTrustStrip />
         <TestimonialsSection tone="dark" />
 
         {/* FAQ */}

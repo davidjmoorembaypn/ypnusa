@@ -8,7 +8,7 @@ import { TerritoryClaim } from "@/components/territory-claim";
 import { marketingMetadata } from "@/lib/seo";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
-import { AUTHOR_NAME, NMLS_ID } from "@/lib/author";
+import { CompactTrustStrip } from "@/components/compact-trust-strip";
 
 /**
  * Migrated from ypnus.com's WordPress /claim-territory page (see
@@ -40,21 +40,16 @@ export default function ClaimTerritoryPage() {
       <main id="main-content" className="flex-1">
         <section className="mx-auto w-full max-w-3xl px-5 py-16 md:py-20">
           <h1 className="text-3xl font-semibold leading-tight md:text-5xl">Claim your exclusive ZIP code</h1>
+          <CompactTrustStrip className="mt-4 max-w-xl" />
           <p className="mt-4 max-w-xl text-lg text-white/85">
             One licensed loan officer per ZIP code. Tell us which ZIP code you want and we&rsquo;ll confirm
             availability and get you started. Checking is free. A 15-day free trial lets you try the tools; your ZIP code locks at your
             first payment, so pay now if you want it locked today.
           </p>
-          <div className="mt-6 max-w-xl rounded-2xl border border-white/15 bg-white/[0.06] p-4 text-sm text-white/85">
-            <p>
-              <strong className="text-white">{AUTHOR_NAME}</strong> &middot; 25+ years as a loan officer &middot; 2,000+
-              loans closed &middot; formerly Wells Fargo &amp; JPMorgan Chase &middot; NMLS #{NMLS_ID}
-            </p>
-            <p className="mt-1">
-              Territory is first-come, first-served. Once your ZIP code is claimed, no other YPN USA loan officer
-              can take it from you.
-            </p>
-          </div>
+          <p className="mt-4 max-w-xl text-sm text-white/85">
+            Territory is first-come, first-served. Once your ZIP code is claimed, no other YPN USA loan officer
+            can take it from you.
+          </p>
           <div className="mt-8">
             <TerritoryClaim source="claim_territory_page" />
           </div>

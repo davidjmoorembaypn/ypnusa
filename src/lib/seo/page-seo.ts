@@ -53,7 +53,7 @@ export const PAGE_SEO = {
   about: {
     title: "David Jonathan Moore, MBA: Founder of YPN USA & Author",
     description:
-      "Meet David Jonathan Moore, MBA: 25+ years as a loan officer, 2,000+ home loans closed, ex-Wells Fargo and JPMorgan Chase, author, and founder of YPN USA.",
+      "Meet David Jonathan Moore, MBA: 25+ years as a loan officer, 1,000+ home loans closed, ex-Wells Fargo and JPMorgan Chase, author, and founder of YPN USA.",
   },
   media: {
     title: "Media and Interviews: David Jonathan Moore, MBA | YPN USA",

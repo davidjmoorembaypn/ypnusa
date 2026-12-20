@@ -77,7 +77,12 @@ const LOCK_PLAN_PRICES = (["elite", "pro", "growth"] as const)
 /** Loan programs with their own Cerebro question flow (matches the homepage's programs list). */
 const LOAN_FLOWS = ["FHA", "VA", "Conventional", "DSCR", "HELOC"] as const;
 
-export function TerritoryClaim({ source = "territory_section" }: { source?: string }) {
+/**
+ * `statusOnly` (metro HMDA pages): show just the live open/locked result, with no
+ * nationwide "ZIP codes held" counter, and keep the Check button solid so it stands out
+ * on a light page from first paint.
+ */
+export function TerritoryClaim({ source = "territory_section", statusOnly = false }: { source?: string; statusOnly?: boolean }) {
   const zipInputId = useId();
   const zipHintId = `${zipInputId}-hint`;
   const zipInputRef = useRef<HTMLInputElement>(null);
@@ -356,7 +361,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
           disabled={checking}
           data-ready={ready ? "true" : "false"}
           className={`min-h-[52px] shrink-0 whitespace-nowrap rounded-2xl border-2 border-emerald-700 px-4 py-3 text-base font-bold transition duration-200 disabled:cursor-wait disabled:opacity-70 sm:px-6 ${
-            ready ? "bg-emerald-700 text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-800" : "bg-white text-emerald-800 hover:bg-emerald-50"
+            ready || statusOnly ? "bg-emerald-700 text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-800" : "bg-white text-emerald-800 hover:bg-emerald-50"
           }`}
           aria-busy={checking}
         >
@@ -421,7 +426,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             ) : null}
 
             <ZipMarketSnapshot market={check.market ?? null} demandTotal={check.demandTotal} className="mt-3" />
-            {claimedCountLine(check.totalClaimed) ? (
+            {!statusOnly && claimedCountLine(check.totalClaimed) ? (
               <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-slate-600">
                 {claimedCountLine(check.totalClaimed)}
               </p>

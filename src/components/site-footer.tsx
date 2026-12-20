@@ -144,7 +144,7 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
             </p>
           </div>
           <p className="max-w-md text-xs leading-5 md:pt-10">
-            Founded by David Jonathan Moore, MBA (Fresno State) — 25+ years as a loan officer, 2,000+
+            Founded by David Jonathan Moore, MBA (Fresno State) — 25+ years as a loan officer, over 1,000
             loans closed, formerly with Wells Fargo and JPMorgan Chase.{" "}
             {SOCIAL.map((item, i) => (
               <span key={item.href}>

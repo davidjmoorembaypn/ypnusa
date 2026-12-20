@@ -153,6 +153,10 @@ export function MetroMarketPage({ market, origin = MARKETING_SITE_URL }: { marke
               <Stat label="FHA + VA share" value={`${sharePercent(d.loanTypes.fha.count + d.loanTypes.va.count, d.total.count)}%`} note={`FHA ${sharePercent(d.loanTypes.fha.count, d.total.count)}%, VA ${sharePercent(d.loanTypes.va.count, d.total.count)}%`} />
               <Stat label="Avg purchase loan" value={formatDollars(averageLoan(d.purposes.purchase))} />
             </div>
+            <div id="zip-check" className="mt-8 max-w-xl scroll-mt-24">
+              <p className="mb-3 text-base font-semibold text-[#13254a]">Is your {market.city} ZIP code open? See it live, free.</p>
+              <TerritoryClaim source={`metro_market_${market.slug}`} statusOnly />
+            </div>
           </div>
         </section>
 
@@ -234,8 +238,11 @@ export function MetroMarketPage({ market, origin = MARKETING_SITE_URL }: { marke
                 </Link>
               </p>
             </div>
-            <div id="zip-check" className="rounded-3xl bg-[#13254a] p-4 text-white shadow-xl">
-              <TerritoryClaim source={`metro_market_${market.slug}`} />
+            <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
+              <p className="text-slate-800">The ZIP code checker is at the top of this page. It shows live whether a {market.city} ZIP code is open or locked.</p>
+              <a href="#zip-check" className="mt-4 inline-flex min-h-12 items-center rounded-full bg-emerald-700 px-6 font-bold text-white hover:bg-emerald-800">
+                Check a {market.city} ZIP code
+              </a>
             </div>
           </div>
         </section>

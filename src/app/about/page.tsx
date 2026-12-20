@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const CREDENTIALS: Array<[string, string]> = [
   ["Education", "MBA, California State University, Fresno"],
-  ["Experience", "25+ years as a loan officer, formerly with Wells Fargo and JPMorgan Chase; 2,000+ home loans closed"],
+  ["Experience", "25+ years as a loan officer, formerly with Wells Fargo and JPMorgan Chase; over 1,000 home loans closed"],
   ["Licensing", `NMLS #${NMLS_ID}`],
   ["Author", `Author of several books on mortgage and real estate, including ${AI_BOOK.shortTitle} (2026)`],
   ["Founder", "YPN USA and ToInvested.com"],
@@ -88,7 +88,7 @@ export default async function AboutPage() {
             <p className="mt-2 text-lg font-semibold text-white">Founder and CEO, YPN INC (YPN USA)</p>
             <p className="text-sm text-white/70">Dinuba, California</p>
             <p className="mt-5 text-lg text-white/85">
-              I have been a mortgage loan officer for more than 25 years and have closed more than 2,000 loans,
+              I have been a mortgage loan officer for more than 25 years and have closed more than 1,000 loans,
               including time at Wells Fargo and JPMorgan Chase. I hold an MBA from California State University,
               Fresno. NMLS #{NMLS_ID}.
             </p>

@@ -170,6 +170,10 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
               <Stat label="Home purchase share" value={`${s.purchaseShare}%`} note={`cash-out ${s.cashOutShare}%`} />
               <Stat label="Denial rate" value={`${s.denialRate}%`} note={`of decided applications`} />
             </div>
+            <div id="zip-check" className="mt-8 max-w-xl scroll-mt-24">
+              <p className="mb-3 text-base font-semibold text-[#13254a]">Is your {metro.short} ZIP code open? See it live, free.</p>
+              <TerritoryClaim source={`metro_area_${metro.slug}`} statusOnly />
+            </div>
           </div>
         </section>
 
@@ -422,8 +426,11 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
                 ) : null}
               </p>
             </div>
-            <div id="zip-check" className="rounded-3xl bg-[#13254a] p-4 text-white shadow-xl">
-              <TerritoryClaim source={`metro_area_${metro.slug}`} />
+            <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
+              <p className="text-slate-800">The ZIP code checker is at the top of this page. It shows live whether a {metro.short} ZIP code is open or locked.</p>
+              <a href="#zip-check" className="mt-4 inline-flex min-h-12 items-center rounded-full bg-emerald-700 px-6 font-bold text-white hover:bg-emerald-800">
+                Check a {metro.short} ZIP code
+              </a>
             </div>
           </div>
         </section>

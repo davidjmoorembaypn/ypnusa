@@ -30,7 +30,7 @@ export function founderCredentialJsonLd() {
 
 /**
  * The full founder node (education, licenses, profiles). Emitted on /about, in blog-post author
- * boxes and, inside a connected @graph, by AuthorReviewerCard on reviewed pages. Facts match the visible bio: 25+ years, 2,000+ loans, Fresno State MBA.
+ * boxes and, inside a connected @graph, by AuthorReviewerCard on reviewed pages. Facts match the visible bio: 25+ years, over 1,000 loans, Fresno State MBA.
  */
 export function founderPersonJsonLd() {
   const base = founderCredentialJsonLd();
@@ -42,7 +42,7 @@ export function founderPersonJsonLd() {
     jobTitle: "CEO & Founder, YPN USA",
     worksFor: [{ "@id": ORGANIZATION_ID }, { "@type": "Organization", name: "ToInvested.com" }],
     description:
-      "Loan officer for 25+ years with 2,000+ loans closed, formerly with Wells Fargo and JPMorgan Chase. Fresno State MBA. NMLS #787257.",
+      "Loan officer for 25+ years with over 1,000 loans closed, formerly with Wells Fargo and JPMorgan Chase. Fresno State MBA. NMLS #787257.",
     alumniOf: { "@type": "CollegeOrUniversity", name: "California State University, Fresno" },
     hasCredential: [
       { "@type": "EducationalOccupationalCredential", name: "Master of Business Administration", credentialCategory: "degree" },

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { WP_MARKET_PAGES } from "@/content/wp-import";
 import { makeWpSectionRoute } from "@/lib/wp-page-route";
 import { getMetroMarket, metroDescription, metroPath, metroTitle } from "@/content/metro-markets";
+import { FOCUS_CITY_PAGES, focusDescription, focusTitle } from "@/content/metro-focus";
 import { MetroMarketPage } from "@/components/metro-market/metro-market-page";
 import { marketingMetadata } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -26,7 +27,12 @@ export function generateStaticParams() {
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const { slug } = await props.params;
   const metro = getMetroMarket(slug);
-  if (!metro) return wp.generateMetadata(props);
+  if (!metro) {
+    // The owner's title for the cities whose hand-written guide is the page to rank (metro-focus.ts).
+    const place = FOCUS_CITY_PAGES[slug];
+    if (!place) return wp.generateMetadata(props);
+    return marketingMetadata({ title: focusTitle(place), description: focusDescription(place), path: `/markets/${slug}`, absoluteTitle: true, origin: MARKETING_SITE_URL });
+  }
   return marketingMetadata({
     title: metroTitle(metro),
     description: metroDescription(metro),

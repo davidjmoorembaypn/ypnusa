@@ -4,6 +4,7 @@ import { MoneyBackGuarantee } from "@/components/money-back-guarantee";
 import { PlanStepUps } from "@/components/plan-step-ups";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { FounderTrustCard } from "@/components/founder-trust-card";
 import { FounderTrustStrip } from "@/components/founder-trust-strip";
 import { TestimonialsSection } from "@/components/testimonials-section";
 import {
@@ -142,6 +143,12 @@ export default function PricingPage() {
                 Checking availability is free &mdash; locking a ZIP code takes your first payment on a paid plan.
               </p>
             </div>
+          </div>
+        </section>
+
+        <section aria-label="Who you are buying from" className="bg-white pt-8 text-slate-900 sm:pt-10">
+          <div className="mx-auto w-full max-w-3xl px-6">
+            <FounderTrustCard />
           </div>
         </section>
 

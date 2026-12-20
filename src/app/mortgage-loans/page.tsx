@@ -71,6 +71,14 @@ export default function MortgageLoansPage() {
       </p>
 
       <p className="mt-3 text-sm text-white/70">
+        Wondering how much a conforming or FHA loan can be where you live?{" "}
+        <Link href="/mortgage-loans/loan-limits" className="text-violet-300 underline hover:text-violet-200">
+          See the 2026 and 2027 loan limits by county
+        </Link>
+        .
+      </p>
+
+      <p className="mt-3 text-sm text-white/70">
         Divorce, an inherited home, a new job or retirement?{" "}
         <Link href={LIFE_EVENT_HUB_PATH} className="text-violet-300 underline hover:text-violet-200">
           See the mortgage guides for life changes

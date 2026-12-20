@@ -99,7 +99,11 @@ export function ZipMarketPage({
         ) : (
           <section className="mx-auto max-w-3xl px-6 py-12">
             <p className="leading-7 text-slate-700">
-              Loan limits, property taxes and down payment programs differ by county, so a loan officer will confirm what applies to your property. Loan officers can{" "}
+              Loan limits, property taxes and down payment programs differ by county, so a loan officer will confirm what applies to your property.{" "}
+              <Link href="/mortgage-loans/loan-limits" className="font-semibold text-violet-700 underline">
+                See the loan limit for your county
+              </Link>
+              . Loan officers can{" "}
               <Link href={`/claim-territory?zip=${zip}`} className="font-semibold text-violet-700 underline">
                 check whether ZIP code {zip} is open
               </Link>

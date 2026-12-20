@@ -14,6 +14,7 @@ import { homeTrail, topicTrail } from "@/lib/seo/breadcrumbs";
 import { AUTHOR_NAME } from "@/lib/author";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { getPostCluster, getRelatedPosts, isThinPost } from "@/lib/seo/clusters";
+import { BLOG_EXTRA_LINKS } from "@/content/blog-silo-links";
 import { NextStepBlock } from "@/components/next-step";
 import { MetroAreasMentioned } from "@/components/metro-area/metro-area-links";
 import { nextStepForCluster } from "@/lib/cta/next-steps";
@@ -99,6 +100,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const cluster = getPostCluster(post.slug);
   const productLinks = cluster?.pillarLinks.filter(({ href }) => href.startsWith("/") && !href.startsWith("/blog/")).slice(0, 2) ?? [];
   const related = getRelatedPosts(post.slug, 5);
+  const extraLinks = BLOG_EXTRA_LINKS[post.slug];
   const byFounder = post.author === AUTHOR_NAME;
   const photo = blogImageFor(post.slug);
   const body = blogBodyHtml(post.html, Boolean(photo));
@@ -216,6 +218,20 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             />
           ) : null}
           <MetroAreasMentioned text={`${post.title} ${post.html}`} className="mt-10" />
+          {extraLinks ? (
+            <nav aria-label={extraLinks.heading} className="mt-10 rounded-2xl border border-slate-200 p-5">
+              <h2 className="text-lg font-semibold text-slate-900">{extraLinks.heading}</h2>
+              <ul className="mt-3 space-y-2">
+                {extraLinks.links.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="font-semibold text-violet-700 underline underline-offset-4 hover:text-violet-900">
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
           {post.closingHtml ? null : (
             <NextStepBlock step={nextStepForCluster(cluster?.slug)} source={`blog_post:${cluster?.slug ?? "none"}`} className="mt-12" />
           )}

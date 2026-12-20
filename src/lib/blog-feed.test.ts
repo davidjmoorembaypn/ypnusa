@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ALL_BLOG_POSTS } from "@/content/blog-all";
 import { INDEXABLE_POSTS, isThinPost } from "@/lib/seo/clusters";
-import { BLOG_FEED_LIMIT, buildBlogFeed } from "@/lib/blog-feed";
+import { AUTHOR_NAME } from "@/lib/author";
+import { BLOG_FEED_LIMIT, FEED_EXCLUDED_SLUGS, buildBlogFeed } from "@/lib/blog-feed";
 
 const feed = buildBlogFeed(INDEXABLE_POSTS);
 const locs = [...feed.matchAll(/<entry>\s*<id>([^<]+)<\/id>/g)].map((m) => m[1]);
@@ -22,10 +23,18 @@ describe("blog Atom feed", () => {
     for (const p of left) assert.ok(!uncapped.includes(`/blog/${p.slug}</id>`), p.slug);
     for (const p of INDEXABLE_POSTS) assert.ok(!isThinPost(p), p.slug);
     assert.ok(!feed.includes("external-image-for-post"));
+    for (const slug of FEED_EXCLUDED_SLUGS) assert.ok(!uncapped.includes(`/blog/${slug}</id>`), slug);
     const { GET } = await import("@/app/feed.xml/route");
     const res = GET();
     assert.match(res.headers.get("content-type") ?? "", /^application\/atom\+xml/);
     assert.equal(await res.text(), feed);
+  });
+
+  it("names the founder as author and dates the feed by its newest post", () => {
+    assert.ok(feed.includes(`<author><name>${AUTHOR_NAME}</name></author>`));
+    assert.equal((feed.match(/<author>/g) ?? []).length, locs.length);
+    const dates = [...feed.matchAll(/<updated>([^<]+)<\/updated>/g)].map((m) => m[1]);
+    assert.equal(dates[0], [...dates.slice(1)].sort().at(-1));
   });
 
   it("is summary-only, escaped and well formed", () => {

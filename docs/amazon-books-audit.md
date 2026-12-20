@@ -112,3 +112,8 @@
 * **Campaign 4: Insider Networking (`B018NZK5OY`)**
   * *Single Ad Group:* `real estate agent networking strategies`, `loan officer referral partners`, `real estate agent referral pipeline`
 * **Shared Negative Keywords (All Campaigns):**
+  * `free ai prompts`
+  * `real estate license course`
+  * `crm software`
+  * `first time home buyer`
+  * `zillow leads`

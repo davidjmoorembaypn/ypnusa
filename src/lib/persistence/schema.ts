@@ -221,6 +221,150 @@ create table aggregation_state (
 );
 `,
   },
+  {
+    version: "0003_cerebro_phase1",
+    sql: `
+-- Cerebro Phase 1 (docs/plans/cerebro-autonomy-phase-1.md): the work queue, the approval
+-- inbox, the audit trail and the hard daily spend caps. All new tables; nothing existing is altered.
+-- Nothing writes to them until the Cerebro worker (a systemd service) is switched on.
+--
+-- Who owns what: loan_officers, borrower_leads and crm_leads still live in the data file until
+-- Phase 2, so there is no table to point a foreign key at. officer_id, borrower_lead_id and
+-- crm_lead_id are therefore plain text keys (every id in the app is text), checked by the worker.
+-- Tighten them to real foreign keys in the migration that moves those tables. A ZIP code's
+-- officer is resolved the way the ledger already does it:
+--   zip_claims.subscription_id -> revenue_subscriptions.owner_lo_id (= officer_id here).
+
+-- The work queue. One row per thing Cerebro has to do, claimed the way event_outbox rows are.
+create table cerebro_jobs (
+  id               text primary key,
+  -- first_response, lead_score, follow_up, digest ... a new kind needs no migration.
+  job_type         text not null check (job_type ~ '^[a-z][a-z0-9_]{1,63}$'),
+  officer_id       text not null,
+  borrower_lead_id text,
+  crm_lead_id      text,
+  -- The lead's ZIP code and the plan that holds it (ownership via owner_lo_id, see above).
+  -- subscription_id is a plain key, not a foreign key: a foreign key would stop the ledger tables
+  -- from being truncated or reloaded (the hand-over and the repair both rebuild them).
+  zip              text check (zip ~ '^[0-9]{5}$'),
+  subscription_id  text,
+  -- Makes "one first-response job per lead" true even if two servers see the lead at once.
+  idempotency_key  text not null unique,
+  status           text not null default 'pending'
+                   check (status in ('pending', 'processing', 'awaiting_approval', 'done', 'cancelled', 'dead')),
+  run_at           timestamptz not null default now(),
+  attempt_count    integer not null default 0 check (attempt_count >= 0),
+  max_attempts     integer not null default 5 check (max_attempts >= 1),
+  locked_at        timestamptz,
+  locked_by        text,
+  last_error       text,
+  payload          jsonb not null default '{}',
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  completed_at     timestamptz,
+  -- A job is about at most one lead (a digest has none).
+  constraint cerebro_jobs_one_lead check (num_nonnulls(borrower_lead_id, crm_lead_id) <= 1),
+  constraint cerebro_jobs_lock_pair check ((status = 'processing') = (locked_at is not null)),
+  constraint cerebro_jobs_completed_pair check ((status in ('done', 'cancelled', 'dead')) = (completed_at is not null))
+);
+
+-- What the worker's claim reads: jobs that are due, oldest first.
+create index cerebro_jobs_due on cerebro_jobs (run_at, id) where status = 'pending';
+-- Finding claims left behind by a worker that stopped.
+create index cerebro_jobs_processing on cerebro_jobs (locked_at) where status = 'processing';
+create index cerebro_jobs_officer on cerebro_jobs (officer_id, created_at);
+create index cerebro_jobs_subscription on cerebro_jobs (subscription_id) where subscription_id is not null;
+create index cerebro_jobs_borrower_lead on cerebro_jobs (borrower_lead_id) where borrower_lead_id is not null;
+create index cerebro_jobs_crm_lead on cerebro_jobs (crm_lead_id) where crm_lead_id is not null;
+
+-- A message Cerebro drafted that waits for the officer ("approve" mode). Nothing is sent until
+-- a row is approved and its job is picked up again.
+create table cerebro_approvals (
+  id            text primary key,
+  job_id        text not null references cerebro_jobs (id) on delete cascade,
+  officer_id    text not null,
+  channel       text not null check (channel in ('sms', 'email')),
+  proposed_text text not null,
+  status        text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'expired')),
+  requested_at  timestamptz not null default now(),
+  expires_at    timestamptz not null,
+  decided_at    timestamptz,
+  -- Who decided: the officer's id, or null when it simply expired.
+  decided_by    text,
+  decision_note text,
+  constraint cerebro_approvals_decided_pair check ((status = 'pending') = (decided_at is null)),
+  constraint cerebro_approvals_expiry check (expires_at > requested_at)
+);
+
+-- One open question per job, and the officer's inbox of what is still waiting.
+create unique index cerebro_approvals_one_open_per_job on cerebro_approvals (job_id) where status = 'pending';
+create index cerebro_approvals_inbox on cerebro_approvals (officer_id, expires_at) where status = 'pending';
+
+-- The audit trail, and the touch log folded into it: every message sent or blocked, with the rule
+-- that decided, plus every model call and approval step. Insert-only: the database itself refuses
+-- to change or remove a row. No foreign keys, so a row outlives the job and the lead it describes.
+create table cerebro_audit_log (
+  id               bigint generated always as identity primary key,
+  occurred_at      timestamptz not null default now(),
+  actor            text not null check (actor in ('cerebro', 'officer', 'system', 'admin')),
+  -- message_sent, message_blocked, llm_call, approval_requested, approval_decided, job_failed ...
+  action           text not null check (action ~ '^[a-z][a-z0-9_.]{1,63}$'),
+  decision         text check (decision in ('sent', 'blocked', 'queued', 'approved', 'rejected', 'expired', 'error', 'info')),
+  -- The rule that decided, in plain words ("outside 8am-9pm local", "no consent on file").
+  rule             text,
+  channel          text check (channel in ('sms', 'email')),
+  officer_id       text,
+  job_id           text,
+  borrower_lead_id text,
+  crm_lead_id      text,
+  cost_micro_usd   bigint not null default 0 check (cost_micro_usd >= 0),
+  -- Ids and rule inputs only. Never message text or a phone number: this table is kept.
+  detail           jsonb not null default '{}'
+);
+
+create index cerebro_audit_log_time on cerebro_audit_log (occurred_at);
+create index cerebro_audit_log_officer on cerebro_audit_log (officer_id, occurred_at) where officer_id is not null;
+create index cerebro_audit_log_job on cerebro_audit_log (job_id) where job_id is not null;
+create index cerebro_audit_log_borrower_lead on cerebro_audit_log (borrower_lead_id, occurred_at) where borrower_lead_id is not null;
+create index cerebro_audit_log_crm_lead on cerebro_audit_log (crm_lead_id, occurred_at) where crm_lead_id is not null;
+
+create or replace function cerebro_audit_log_refuse_change() returns trigger language plpgsql as $$
+begin
+  raise exception 'cerebro_audit_log is insert-only (% refused)', tg_op using errcode = '42501';
+end;
+$$;
+
+create trigger cerebro_audit_log_no_row_change before update or delete on cerebro_audit_log
+  for each row execute function cerebro_audit_log_refuse_change();
+create trigger cerebro_audit_log_no_truncate before truncate on cerebro_audit_log
+  for each statement execute function cerebro_audit_log_refuse_change();
+
+-- Hard daily caps on what Cerebro may spend on the model ('llm') and on texts ('sms'), counted in
+-- millionths of a US dollar so a fraction of a cent is not lost. The day is the UTC day (the same
+-- reset as the chat message limits). officer_id '*' is the whole platform; a row for one officer
+-- caps just that officer, and a send must fit under both.
+--
+-- Fail closed: a day with no row has no cap and therefore no spending. The worker creates the
+-- day's rows from its configured limits when it starts, and reserves a cost BEFORE the call:
+--   update cerebro_daily_spend
+--      set spent_micro_usd = spent_micro_usd + $4, unit_count = unit_count + 1, updated_at = now()
+--    where spend_date = $1 and resource = $2 and officer_id = $3 and spent_micro_usd + $4 <= cap_micro_usd;
+-- No row updated means the cap is reached: do not make the call. The check constraint below is
+-- the backstop, so even a bug in the worker cannot push a day over its cap.
+create table cerebro_daily_spend (
+  spend_date      date not null,
+  resource        text not null check (resource in ('llm', 'sms')),
+  officer_id      text not null default '*',
+  cap_micro_usd   bigint not null check (cap_micro_usd >= 0),
+  spent_micro_usd bigint not null default 0 check (spent_micro_usd >= 0),
+  -- Calls or texts made, for the report; the dollar cap is what stops spending.
+  unit_count      integer not null default 0 check (unit_count >= 0),
+  updated_at      timestamptz not null default now(),
+  primary key (spend_date, resource, officer_id),
+  constraint cerebro_daily_spend_hard_cap check (spent_micro_usd <= cap_micro_usd)
+);
+`,
+  },
 ];
 
 /** Any 64-bit number: every app instance uses the same one so only one migrates at a time. */

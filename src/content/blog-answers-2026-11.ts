@@ -9,7 +9,7 @@ import type { BlogPost } from "@/content/blog";
  * YPN USA claims are limited to what /cerebro and /pricing say today.
  */
 
-const BYLINE = "By David Jonathan Moore, MBA · 25+ years as a loan officer, 2,000+ loans closed · NMLS #787257";
+const BYLINE = "By David Jonathan Moore, MBA · 25+ years as a loan officer, over 1,000 home loans closed · NMLS #787257";
 const DATE = "2026-11-17";
 const AUTHOR = "David Jonathan Moore, MBA";
 

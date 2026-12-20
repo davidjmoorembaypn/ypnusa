@@ -3,6 +3,7 @@ import { REPORT_PATH } from "@/lib/demand-report";
 import { StateMarketIndex } from "@/components/state-market/state-market-links";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { TerritoryClaim } from "@/components/territory-claim";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { ORGANIZATION_ID, jsonLdScript } from "@/lib/seo";
@@ -50,6 +51,21 @@ export function MetroAreaHub() {
               page shows the local loan mix, approval and denial rates, how the market compares with the other 99, and what that means for a loan officer&apos;s
               marketing. The median average loan across the 100 is {formatDollars(metricMedian("avgLoan"))}; the median purchase share is {metricMedian("purchaseShare")}%.
             </p>
+            <p className="mt-4 max-w-3xl text-slate-700">
+              Within YPN USA, one loan officer holds each ZIP code. Your first payment on a paid plan locks an open ZIP code.
+            </p>
+            <div className="mt-6">
+              <a href="#zip-check" className="inline-flex min-h-12 items-center rounded-full bg-[#13254a] px-6 font-semibold text-white hover:bg-[#0d1a36] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#13254a]">
+                Check your ZIP code free
+              </a>
+            </div>
+          </div>
+        </section>
+        <section id="zip-check" aria-labelledby="zip-check-heading" className="scroll-mt-24 border-b border-slate-200 bg-white py-10">
+          <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+            <h2 id="zip-check-heading" className="text-2xl font-semibold text-[#13254a]">Work in one of these metros? Check your ZIP code.</h2>
+            <p className="mb-5 mt-2 text-slate-700">Checking is free and doesn&apos;t reserve it. It shows whether another YPN USA loan officer already holds it.</p>
+            <TerritoryClaim source="metro_area_hub" />
           </div>
         </section>
         <section className="py-12">

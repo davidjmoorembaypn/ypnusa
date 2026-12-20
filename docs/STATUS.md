@@ -36,3 +36,11 @@ Read this first each session. Update it after every PR or milestone, before the 
 - Compliance wording in #445, #446 and #448 still awaits owner approval (merged on the owner's go-ahead). #448: heir-death section, "When it may fit" column, and "If nobody holds yours yet, your request goes to David".
 - Unclaimed-ZIP requests route to the house officer (David), whose record lists a California license only, so out-of-state homeowner requests reach David.
 - Site header "Check my ZIP code" (to /claim-territory, a loan officer page) shows on homeowner pages too: audience silo leak, site-wide, needs a decision.
+
+## Merged: PR #454 Trust above the fold + metro ZIP check
+- New light `FounderTrustCard` under the ZIP check on /pricing and above the form on /claim-territory (now light theme). No award, no DRE number (removed in #375).
+- Metro pages (/markets/metro/*): high-contrast "Check my ZIP code" button replaces the small pricing link; ZIP box is light with "one seat per ZIP, locks at first payment". Hub page gets a ZIP check section.
+- "2,000+ loans" replaced by "over 1,000 home loans" (1,000+ when compact) everywhere incl. JSON-LD and imported content.
+- Owner approval needed: new loan-count wording and the new trust and ZIP-seat copy.
+- Held: dynamic og:image (separate PR), Quality Business Award (needs proof URL), $19 Founding Member untouched.
+- Tests: 39 pre-existing failures on Windows only (aws installer/auto-update shell tests), same on clean main.

@@ -403,10 +403,13 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
                   </ul>
                 </>
               ) : null}
-              <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[#13254a]">
-                <Link href="/pricing" className="underline">
-                  See plans and pricing
-                </Link>
+              <p className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold text-[#13254a]">
+                <a
+                  href="#zip-check"
+                  className="inline-flex min-h-12 items-center rounded-full bg-[#13254a] px-6 text-base text-white hover:bg-[#0d1a36] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#13254a]"
+                >
+                  Check my ZIP code
+                </a>
                 <Link href="/cerebro" className="underline">
                   What Cerebro does
                 </Link>
@@ -422,7 +425,10 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
                 ) : null}
               </p>
             </div>
-            <div id="zip-check" className="rounded-3xl bg-[#13254a] p-4 text-white shadow-xl">
+            <div id="zip-check" className="scroll-mt-24 rounded-3xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
+              <p className="mb-3 text-sm font-semibold text-[#13254a]">
+                One seat per ZIP code. It locks at your first payment on a paid plan. Checking is free and holds nothing.
+              </p>
               <TerritoryClaim source={`metro_area_${metro.slug}`} />
             </div>
           </div>

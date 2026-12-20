@@ -4,6 +4,19 @@
 
 Owner's standing rules. Two kinds of change need the owner's approval in the pull request: anything on the "must never touch" list in `docs/AUTONOMOUS_IMPROVEMENTS.md`, and any new or reworded compliance, licensing or pricing text.
 
+## Token and context efficiency
+1. **Script before reading.** Never read 10+ files into context one by one. Use small local grep/node/python scripts to scan, count and summarize, and print only compact summary tables.
+2. **Targeted reads only.** Use line ranges/offsets and ripgrep, not whole files. Don't re-read an unchanged file already inspected this session.
+3. **Quiet commands.** Filter noisy output (`--no-cli-pager` and `--query` for the AWS CLI; `--quiet` or show only errors for builds and tests).
+4. **Batch and be concise.** Reply with short tables or bullets. No code recaps, fluff or full diffs unless asked.
+5. **Fresh context.** After each finished PR or milestone, once it is saved to `CLAUDE.md` or `docs/SITE_INDEX.md`, remind the owner to run `/compact` or `/clear`.
+
+## High-leverage SEO and LLM visibility
+1. **Author and entity loop.** Every blog post and research page names "David Jonathan Moore, MBA" as author (not "YPN USA"), backed by Person/Organization JSON-LD `sameAs` links: ORCID `0009-0008-8069-8897`, LinkedIn, SaaSHub, NMLS `#787257`. (The existing rule still holds: never claim a review that did not happen.)
+2. **Citeable HMDA studies.** Turn public HMDA market data into quarterly, citeable report pages: clean HTML summary tables, clear dates, a methodology section.
+3. **Embeddable backlink tools.** Keep the co-branded client calculator as a standalone shareable embed with a subtle "Powered by YPN USA" link to `ypnus.com`.
+4. **Strict audience silos.** Keep B2B loan officer pages (`/pricing`, `/cerebro`, `/features`) and homeowner/local pages (`/markets/*`, `/calculators/*`) separate in internal linking and copy. Never use `app.ypnus.com` (everything is on `ypnus.com`).
+
 ## Brand and compliance
 
 - **What YPN USA is:** a marketing technology platform (YPN Inc.) for licensed mortgage loan officers. Never call it a lender, broker or bank.

@@ -121,7 +121,10 @@ export function loanTypeLinks(slug: string): ContextualLink[] {
     "investor-mortgage-leads": [{ href: "/loan-types/dscr-loan-leads", label: "DSCR loan leads" }],
     "refinance-leads": [{ href: "/loan-types/heloc-leads", label: "HELOC leads" }],
     "heloc-leads": [{ href: "/loan-types/refinance-leads", label: "Refinance leads" }],
-    "probate-inherited-property-leads": [{ href: "/loan-types/refinance-leads", label: "Refinance leads" }],
+    "probate-inherited-property-leads": [
+      { href: "/blog/predictive-analytics-probate-mortgage-opportunities", label: "Predictive analytics for probate leads: what it can and can't do" },
+      { href: "/loan-types/refinance-leads", label: "Refinance leads" },
+    ],
   };
   return [...(related[slug] ?? []), INCOME_CALCULATOR, PRICING];
 }

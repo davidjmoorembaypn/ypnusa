@@ -9,6 +9,7 @@ Read this first each session. Update it after every PR or milestone, before the 
 - #445: inherited-home guide: heirs' financing options, not-legal-advice note, ZIP call to action.
 - #446: city market pages pilot (/markets/city: Visalia, Fresno, Bakersfield, Houston indexable; Clovis noindex until it has its own lending data). Merged 2026-12-20, deploying.
 - #447: this STATUS.md + CLAUDE.md rule.
+- #450: loan limits page /mortgage-loans/loan-limits (FHFA 2026 + 2027 by state, county, ZIP; builder script scripts/build-loan-limits-data.mjs; rerun when FHFA publishes the next year). #452: links to it from ZIP pages, /mortgage-loans hub, jumbo guide. #453: blog link fixes (src/content/blog-silo-links.ts; two /onboarding links fixed). Merged 2026-12-20, deploying.
 - #448: inherited-home guide: ZIP box now opens the homeowner intake (#445 sent heirs to /check-zip, the loan officer sales page), options table (stacks on phones), "If an heir dies before the estate is settled" section, test that the guide never links to /pricing, /check-zip or /claim-territory. Merged 2026-12-20 on owner's go-ahead, deploying.
 - Deploys for #440, #442-#446 and #448 not yet checked live (check `/api/health` `build.commit`).
 
@@ -33,6 +34,7 @@ Read this first each session. Update it after every PR or milestone, before the 
 4. Done: probate/inherited pillar request handled by upgrading the existing guide (#445, #448). No /mortgage-loans/probate-and-inherited-property page, on purpose.
 
 ## Held / needs owner
+- Blog audit items not done (need audience call): `va-loan-fresno-ca-zero-down-payment` (borrower title, loan officer links), `buyer-migration-housing-markets`; `external-image-for-post-5/7` junk pages (ask before removing).
 - "Written & Reviewed by David" card and `reviewedBy`: needs David's review first.
 - Founding Member promo code has no cap or expiry.
 - Compliance wording in #445, #446 and #448 still awaits owner approval (merged on the owner's go-ahead). #448: heir-death section, "When it may fit" column, and "If nobody holds yours yet, your request goes to David".

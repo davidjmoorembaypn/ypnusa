@@ -43,6 +43,7 @@ export function LifeEventGuidePage({ guide }: { guide: LifeEventGuide }) {
       <p className="mt-6 text-xs font-semibold uppercase tracking-[0.25em] text-violet-300">Mortgage guide</p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{guide.title}</h1>
       <p className="mt-5 text-base leading-7 text-white/75">{guide.intro}</p>
+      {guide.topNote ? <p className="mt-3 text-sm leading-6 text-white/60">{guide.topNote}</p> : null}
 
       <section aria-labelledby="key-points" className="mt-8 rounded-2xl border border-white/10 bg-white/5 p-5">
         <h2 id="key-points" className="text-lg font-semibold text-white">Key points</h2>
@@ -112,15 +113,31 @@ export function LifeEventGuidePage({ guide }: { guide: LifeEventGuide }) {
           >
             Start with a few questions
           </TrackedLink>
-          <TrackedLink
-            href="/pricing"
-            event="pricing_click"
-            eventParams={{ source: LIFE_EVENT_FUNNEL_SOURCE }}
-            className="inline-flex rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10"
-          >
-            Loan officer? See plans
-          </TrackedLink>
+          {guide.zipCta ? (
+            <TrackedLink
+              href="/check-zip?utm_source=life_events&utm_medium=guide&utm_campaign=inherited_home"
+              event="generate_lead_click"
+              eventParams={{ source: `${LIFE_EVENT_FUNNEL_SOURCE}-zip` }}
+              className="inline-flex rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10"
+            >
+              Find the loan officer for your ZIP code
+            </TrackedLink>
+          ) : (
+            <TrackedLink
+              href="/pricing"
+              event="pricing_click"
+              eventParams={{ source: LIFE_EVENT_FUNNEL_SOURCE }}
+              className="inline-flex rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10"
+            >
+              Loan officer? See plans
+            </TrackedLink>
+          )}
         </div>
+        {guide.zipCta ? (
+          <p className="mt-4 text-xs leading-5 text-white/60">
+            Each ZIP code on YPN USA is held by one licensed loan officer once it is claimed. Marketing technology only &mdash; not a commitment to lend.
+          </p>
+        ) : null}
       </section>
 
       <section aria-labelledby="sources" className="mt-10">

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import sitemap from "@/app/sitemap";
+import { LifeEventGuidePage } from "@/components/life-event-guide-page";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { parseFunnelSourceParam } from "@/lib/local-seo";
 import { LIFE_EVENT_GUIDES, LIFE_EVENT_HUB_PATH, LIFE_EVENT_FUNNEL_SOURCE, LIFE_EVENT_INTAKE_HREF, LIFE_EVENT_REVIEWED_ON, lifeEventGuidePath, type LifeEventGuide } from "./life-event-mortgages";
@@ -24,7 +27,7 @@ const SOURCE_HOSTS = /^https:\/\/(selling-guide\.fanniemae\.com|servicing-guide\
 function allText(guide: LifeEventGuide): string[] {
   return [
     guide.title, guide.metaTitle, guide.description, guide.intro, ...guide.keyPoints, ...guide.documents,
-    ...guide.sections.flatMap((section) => [section.heading, ...section.paragraphs, ...(section.bullets ?? [])]),
+    ...guide.sections.flatMap((section) => [section.heading, ...section.paragraphs, ...(section.bullets ?? []), ...(section.table ? [section.table.caption, ...section.table.columns, ...section.table.rows.flat()] : [])]),
     ...guide.faqs.flatMap((faq) => [faq.q, faq.a]),
   ];
 }
@@ -72,6 +75,23 @@ describe("life-event mortgage guides", () => {
     assert.equal(parseFunnelSourceParam(LIFE_EVENT_FUNNEL_SOURCE), LIFE_EVENT_FUNNEL_SOURCE);
     // The tag must not say which life event the borrower read about.
     assert.doesNotMatch(LIFE_EVENT_FUNNEL_SOURCE, /divorce|married|marri|family|inherit|retire/i);
+  });
+
+  it("keeps every comparison table complete", () => {
+    for (const guide of LIFE_EVENT_GUIDES) {
+      for (const { table } of guide.sections) {
+        for (const row of table?.rows ?? []) assert.equal(row.length, table?.columns.length, `${guide.slug}: ${row[0]}`);
+      }
+    }
+  });
+
+  it("sends the inherited-home ZIP code to the borrower intake, never to a loan-officer sales page", () => {
+    const guide = LIFE_EVENT_GUIDES.find((item) => item.slug === "inherited-home");
+    assert.ok(guide?.zipCta);
+    const html = renderToStaticMarkup(createElement(LifeEventGuidePage, { guide }));
+    assert.match(html, /<form [^>]*action="\/embed\/intake"/);
+    assert.match(html, /name="zip"/);
+    assert.doesNotMatch(html, /href="\/(pricing|check-zip|claim-territory)/);
   });
 
   it("is in the sitemap with its review date", () => {

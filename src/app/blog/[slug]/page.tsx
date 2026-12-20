@@ -9,12 +9,11 @@ import { ALL_BLOG_POSTS, getAnyBlogPost } from "@/content/blog-all";
 import { faqForSchema } from "@/content/blog";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
-import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, fitTitle, jsonLdScript, pageTitle, socialImageFor } from "@/lib/seo";
+import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript, marketingMetadata, pageTitle, socialImageFor } from "@/lib/seo";
 import { homeTrail, topicTrail } from "@/lib/seo/breadcrumbs";
 import { AUTHOR_NAME } from "@/lib/author";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { getPostCluster, getRelatedPosts, isThinPost } from "@/lib/seo/clusters";
-import { clampDescription } from "@/lib/seo/meta-description";
 import { NextStepBlock } from "@/components/next-step";
 import { MetroAreasMentioned } from "@/components/metro-area/metro-area-links";
 import { nextStepForCluster } from "@/lib/cta/next-steps";
@@ -37,29 +36,25 @@ export async function generateMetadata({
   if (!post) return {};
   const origin = MARKETING_SITE_URL;
   const url = `${origin}/blog/${post.slug}`;
-  const title = post.metaTitle ? pageTitle(post.metaTitle, { absolute: true }) : pageTitle(post.title);
   if (isThinPost(post)) {
+    const title = post.metaTitle ? pageTitle(post.metaTitle, { absolute: true }) : pageTitle(post.title);
     return { title, robots: { index: false, follow: true }, alternates: { canonical: url } };
   }
   const photo = blogImageFor(post.slug);
   const image = photo ? { url: photo.ogUrl, width: 1200, height: 630, alt: photo.alt } : socialImageFor(origin);
-  const socialTitle = fitTitle(post.metaTitle ?? post.title);
-  const description = clampDescription(post.description);
+  // Same canonical, title and description rules as every other page (and the same live overrides from
+  // the site optimizer); a post then swaps in its own article-type social card.
+  const base = marketingMetadata({
+    title: post.metaTitle ?? post.title,
+    description: post.description,
+    path: `/blog/${post.slug}`,
+    absoluteTitle: Boolean(post.metaTitle),
+    origin,
+  });
   return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: "article",
-      title: socialTitle,
-      description,
-      publishedTime: post.date,
-      authors: [post.author],
-      url,
-      siteName: "YPN USA",
-      images: [image],
-    },
-    twitter: { card: "summary_large_image", title: socialTitle, description, images: [image.url] },
+    ...base,
+    openGraph: { ...base.openGraph, type: "article", publishedTime: post.date, authors: [post.author], images: [image] },
+    twitter: { ...base.twitter, images: [image.url] },
   };
 }
 

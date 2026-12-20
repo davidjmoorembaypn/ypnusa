@@ -6,6 +6,7 @@ import {
   getClusterPosts,
   getPostCluster,
   getRelatedPosts,
+  MIN_RELATED_INBOUND,
   isThinPost,
 } from "./clusters";
 
@@ -49,5 +50,21 @@ describe("topic clusters", () => {
       assert.notEqual(r.slug, post.slug);
       assert.equal(getPostCluster(r.slug)?.slug, cluster.slug);
     }
+  });
+});
+
+describe("related posts spread the links around", () => {
+  it("lists every clustered post as related on at least MIN_RELATED_INBOUND other posts", () => {
+    const inbound = new Map<string, number>();
+    for (const post of INDEXABLE_POSTS) {
+      const related = getRelatedPosts(post.slug, 5);
+      const slugs = related.map((r) => r.slug);
+      assert.ok(related.length <= 5, `${post.slug} lists ${related.length}`);
+      assert.equal(new Set(slugs).size, slugs.length, `${post.slug} lists a post twice`);
+      assert.ok(!slugs.includes(post.slug), `${post.slug} lists itself`);
+      for (const slug of slugs) inbound.set(slug, (inbound.get(slug) ?? 0) + 1);
+    }
+    const weak = INDEXABLE_POSTS.filter((p) => getPostCluster(p.slug) && (inbound.get(p.slug) ?? 0) < MIN_RELATED_INBOUND);
+    assert.deepEqual(weak.map((p) => `${p.slug}: ${inbound.get(p.slug) ?? 0}`), []);
   });
 });

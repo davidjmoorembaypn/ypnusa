@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { REPORT_COUNTIES, LATEST_YEAR, sharePercent, averageLoan } from "@/content/market-report";
+import { INDEXABLE_POSTS } from "@/lib/seo/clusters";
+import { TERRITORY_CITY_POSTS } from "@/content/territories/related-posts";
 import { CA_CENTRAL_VALLEY, COUNTY_LIMITS } from "@/content/territories/ca-central-valley";
 import {
   SPOKE_SLUGS,
@@ -178,5 +180,16 @@ describe("territory guides", () => {
     assert.equal(paths.length, 57);
     assert.equal(new Set(paths).size, 57);
     assert.ok(paths.includes("/territories/ca/kingsburg/zip-code-lead-economics"));
+  });
+});
+
+describe("territory city pages link to real blog posts", () => {
+  it("names only published, indexable posts for cities that have a page", () => {
+    const cities = new Set(CA_CENTRAL_VALLEY.map((c) => c.slug));
+    const posts = new Set(INDEXABLE_POSTS.map((p) => p.slug));
+    for (const [city, slugs] of Object.entries(TERRITORY_CITY_POSTS)) {
+      assert.ok(cities.has(city), `${city} has no territory page`);
+      for (const slug of slugs) assert.ok(posts.has(slug), `${city}: ${slug} is not an indexable post`);
+    }
   });
 });

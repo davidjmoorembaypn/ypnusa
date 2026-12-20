@@ -77,7 +77,11 @@ const LOCK_PLAN_PRICES = (["elite", "pro", "growth"] as const)
 /** Loan programs with their own Cerebro question flow (matches the homepage's programs list). */
 const LOAN_FLOWS = ["FHA", "VA", "Conventional", "DSCR", "HELOC"] as const;
 
-export function TerritoryClaim({ source = "territory_section" }: { source?: string }) {
+/**
+ * `hideClaimedCount` (metro data pages): show only the live open/locked result, without the
+ * nationwide "ZIP codes held" line.
+ */
+export function TerritoryClaim({ source = "territory_section", hideClaimedCount = false }: { source?: string; hideClaimedCount?: boolean }) {
   const zipInputId = useId();
   const zipHintId = `${zipInputId}-hint`;
   const zipInputRef = useRef<HTMLInputElement>(null);
@@ -421,7 +425,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             ) : null}
 
             <ZipMarketSnapshot market={check.market ?? null} demandTotal={check.demandTotal} className="mt-3" />
-            {claimedCountLine(check.totalClaimed) ? (
+            {!hideClaimedCount && claimedCountLine(check.totalClaimed) ? (
               <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-slate-600">
                 {claimedCountLine(check.totalClaimed)}
               </p>

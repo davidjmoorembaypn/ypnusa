@@ -234,8 +234,8 @@ export function MetroMarketPage({ market, origin = MARKETING_SITE_URL }: { marke
                 </Link>
               </p>
             </div>
-            <div id="zip-check" className="rounded-3xl bg-[#13254a] p-4 text-white shadow-xl">
-              <TerritoryClaim source={`metro_market_${market.slug}`} />
+            <div id="zip-check" className="scroll-mt-24 rounded-3xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
+              <TerritoryClaim source={`metro_market_${market.slug}`} hideClaimedCount />
             </div>
           </div>
         </section>

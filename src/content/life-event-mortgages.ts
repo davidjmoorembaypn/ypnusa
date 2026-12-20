@@ -17,6 +17,13 @@
 export const LIFE_EVENT_HUB_PATH = "/mortgage-loans/life-events";
 export const LIFE_EVENT_REVIEWED_ON = "2026-11-27";
 
+/** A comparison table. Each row has one cell per column; the first cell is the row's heading. */
+export interface GuideTable {
+  caption: string;
+  columns: string[];
+  rows: string[][];
+}
+
 export interface LifeEventGuide {
   slug: string;
   /** Page heading. */
@@ -28,14 +35,14 @@ export interface LifeEventGuide {
   description: string;
   intro: string;
   keyPoints: string[];
-  sections: { heading: string; paragraphs: string[]; bullets?: string[] }[];
+  sections: { heading: string; paragraphs: string[]; bullets?: string[]; table?: GuideTable }[];
   documents: string[];
   faqs: { q: string; a: string }[];
   sources: { label: string; url: string }[];
   relatedPrograms: { label: string; href: string }[];
   /** Optional plain-language note shown under the intro (for example a not-legal-advice line). */
   topNote?: string;
-  /** Show a "check your ZIP code" step in the call to action and leave out the loan-officer plans link. */
+  /** Put a ZIP code box that opens the borrower intake in the call to action, and leave out the loan-officer plans link. */
   zipCta?: boolean;
 }
 
@@ -183,6 +190,13 @@ export const LIFE_EVENT_GUIDES: LifeEventGuide[] = [
         ],
       },
       {
+        heading: "If an heir dies before the estate is settled",
+        paragraphs: [
+          "Sometimes a person who inherited a home dies before the title or the loan has been sorted out. What happens to that person's share depends on state law, the will or trust, and how far the first estate had gone. In some cases it passes through the heir's own estate, which can mean a second set of court papers.",
+          "The mortgage payments still come due while this is worked out. Tell the servicer in writing about both deaths, and ask which documents it needs from the person who now has a claim to the home. The federal protections above are written around a transfer from the borrower, so do not assume they apply in the same way to a second transfer. An estate attorney can tell you how they apply to your family.",
+        ],
+      },
+      {
         heading: "Buying out the other heirs",
         paragraphs: [
           "When several people inherit and one wants to keep the home, that person usually needs a new loan to pay the others. Under Fannie Mae rules this can be a limited cash-out refinance: all parties sign a written agreement on the transfer and the proceeds, and the usual requirement to show 12 months of joint ownership does not apply to a recent inheritance. A borrower who is not yet on title can still qualify when the property was acquired through inheritance.",
@@ -195,13 +209,37 @@ export const LIFE_EVENT_GUIDES: LifeEventGuide[] = [
         paragraphs: [
           "Which route fits depends on whether you want to keep the home, how many heirs there are, and what the existing loan looks like. This is a plain-language map, not advice on your situation.",
         ],
-        bullets: [
-          "Keep the existing loan: the lender generally cannot demand the balance because the owner died, and an heir who is confirmed as a successor in interest can deal with the servicer. The payments still have to be made.",
-          "Assume the existing loan: an FHA-insured loan can be assumed without a credit review when the home passed by inheritance, if the person assuming it meets the occupancy and payment-history conditions described above.",
-          "Buy out the other heirs with a new loan: one heir refinances to pay the others, usually treated as a limited cash-out refinance or a cash-out refinance, as explained above.",
-          "Estate or probate bridge financing: some lenders offer short-term financing while an estate is settled, for example to cover costs until the home is sold or refinanced. Availability, terms and what a court must approve vary by lender and by state, so ask each lender what it offers.",
-          "Trust financing: when the home is held in a trust, the lender will want to see the trust documents and who has authority to sign. What a lender accepts varies, so ask early and bring the trust paperwork.",
-        ],
+        table: {
+          caption: "Financing options for heirs",
+          columns: ["Option", "When it may fit", "What to know"],
+          rows: [
+            [
+              "Keep the existing loan",
+              "A relative who inherits the home and will live in it",
+              "The lender generally cannot demand the balance because the owner died, and a confirmed successor in interest can deal with the servicer. The payments still have to be made.",
+            ],
+            [
+              "Assume the existing loan",
+              "An heir who wants to take over the loan in their own name",
+              "An FHA-insured loan can be assumed without a credit review when the home passed by inheritance, if the person assuming it can show six months of making the payments. For other loans, ask the servicer what it requires.",
+            ],
+            [
+              "Buy out the other heirs with a new loan",
+              "Several people inherited and one wants to keep the home",
+              "One heir refinances to pay the others, usually as a limited cash-out refinance or a cash-out refinance, as explained above.",
+            ],
+            [
+              "Estate or probate bridge financing",
+              "The estate needs short-term funds before the home is sold or refinanced",
+              "Some lenders offer this while an estate is settled. Availability, terms and what a court must approve vary by lender and by state, so ask each lender what it offers.",
+            ],
+            [
+              "Trust financing",
+              "The home is held in a trust",
+              "The lender will want to see the trust documents and who has authority to sign. What a lender accepts varies, so ask early and bring the trust paperwork.",
+            ],
+          ],
+        },
       },
       {
         heading: "If the loan is a reverse mortgage",

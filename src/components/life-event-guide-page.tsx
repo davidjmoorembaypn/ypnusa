@@ -3,8 +3,56 @@ import { SiloNav } from "@/components/silo-nav";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { TrackedLink } from "@/components/tracked-link";
 import { LIFE_EVENT_GUIDES, LIFE_EVENT_HUB_PATH, LIFE_EVENT_FUNNEL_SOURCE, LIFE_EVENT_INTAKE_HREF, LIFE_EVENT_REVIEWED_ON, lifeEventGuidePath, type LifeEventGuide } from "@/content/life-event-mortgages";
+import { AUTHOR_NAME, NMLS_ID } from "@/lib/author";
 import { faqJsonLd, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL, marketingUrl } from "@/lib/site";
+
+/**
+ * The home's ZIP code goes to the borrower intake, which routes the request by it (see routeLead in
+ * src/lib/crm.ts). Not /check-zip: that page sells ZIP codes to loan officers. A plain form, so it
+ * works without JavaScript.
+ */
+function ZipHandoff() {
+  return (
+    <>
+      <form action="/embed/intake" method="get" className="mt-5">
+        <input type="hidden" name="funnelSource" value={LIFE_EVENT_FUNNEL_SOURCE} />
+        <label htmlFor="guide-zip" className="block text-sm font-semibold text-white">ZIP code of the home</label>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <input
+            id="guide-zip"
+            name="zip"
+            required
+            inputMode="numeric"
+            pattern="[0-9]{5}"
+            maxLength={5}
+            title="Five digits"
+            className="min-h-12 w-36 rounded-full border border-white/25 bg-white px-5 text-base text-[#17152f]"
+          />
+          <button type="submit" className="min-h-12 rounded-full bg-white px-6 text-sm font-bold text-[#17152f] transition hover:bg-violet-100">
+            Find my local loan officer
+          </button>
+        </div>
+      </form>
+      <p className="mt-3 text-sm text-white/70">
+        Not sure of the ZIP code?{" "}
+        <TrackedLink
+          href={LIFE_EVENT_INTAKE_HREF}
+          event="generate_lead_click"
+          eventParams={{ source: LIFE_EVENT_FUNNEL_SOURCE }}
+          className="text-violet-300 underline hover:text-violet-200"
+        >
+          Start with a few questions
+        </TrackedLink>
+      </p>
+      <p className="mt-4 text-xs leading-5 text-white/60">
+        Each ZIP code on YPN USA is held by one licensed loan officer once it is claimed. If nobody holds yours yet, your
+        request goes to {AUTHOR_NAME} (NMLS #{NMLS_ID}). A loan officer can only help with loans in states where they are
+        licensed. Marketing technology only &mdash; not a commitment to lend.
+      </p>
+    </>
+  );
+}
 
 /**
  * Body of a life-event mortgage guide (/mortgage-loans/life-events/after-divorce, ...). Emits
@@ -73,6 +121,31 @@ export function LifeEventGuidePage({ guide }: { guide: LifeEventGuide }) {
               ))}
             </ul>
           ) : null}
+          {section.table ? (
+            <div className="mt-4 overflow-hidden rounded-2xl border border-white/10">
+              {/* Rows stack on phones, so no column is cut off at the screen edge. */}
+              <table className="block w-full border-collapse text-left text-sm leading-6 sm:table">
+                <caption className="sr-only">{section.table.caption}</caption>
+                <thead className="sr-only text-white sm:not-sr-only sm:table-header-group sm:bg-white/10">
+                  <tr>
+                    {section.table.columns.map((column) => (
+                      <th key={column} scope="col" className="px-4 py-3 font-semibold">{column}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="block sm:table-row-group">
+                  {section.table.rows.map(([name, ...cells]) => (
+                    <tr key={name} className="block border-t border-white/10 py-3 align-top first:border-t-0 sm:table-row sm:py-0 sm:first:border-t">
+                      <th scope="row" className="block px-4 py-1 font-semibold text-white sm:table-cell sm:w-1/4 sm:py-3">{name}</th>
+                      {cells.map((cell) => (
+                        <td key={cell} className="block px-4 py-1 text-white/75 sm:table-cell sm:py-3">{cell}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </section>
       ))}
 
@@ -104,25 +177,18 @@ export function LifeEventGuidePage({ guide }: { guide: LifeEventGuide }) {
           The rules above are general. How they apply depends on your loan, your documents and your lender.
           Answer a few questions and a licensed loan officer will follow up. It is free and carries no obligation.
         </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <TrackedLink
-            href={LIFE_EVENT_INTAKE_HREF}
-            event="generate_lead_click"
-            eventParams={{ source: LIFE_EVENT_FUNNEL_SOURCE }}
-            className="inline-flex rounded-full bg-white px-6 py-3 text-sm font-bold text-[#17152f] transition hover:bg-violet-100"
-          >
-            Start with a few questions
-          </TrackedLink>
-          {guide.zipCta ? (
+        {guide.zipCta ? (
+          <ZipHandoff />
+        ) : (
+          <div className="mt-5 flex flex-wrap gap-3">
             <TrackedLink
-              href="/check-zip?utm_source=life_events&utm_medium=guide&utm_campaign=inherited_home"
+              href={LIFE_EVENT_INTAKE_HREF}
               event="generate_lead_click"
-              eventParams={{ source: `${LIFE_EVENT_FUNNEL_SOURCE}-zip` }}
-              className="inline-flex rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10"
+              eventParams={{ source: LIFE_EVENT_FUNNEL_SOURCE }}
+              className="inline-flex rounded-full bg-white px-6 py-3 text-sm font-bold text-[#17152f] transition hover:bg-violet-100"
             >
-              Find the loan officer for your ZIP code
+              Start with a few questions
             </TrackedLink>
-          ) : (
             <TrackedLink
               href="/pricing"
               event="pricing_click"
@@ -131,13 +197,8 @@ export function LifeEventGuidePage({ guide }: { guide: LifeEventGuide }) {
             >
               Loan officer? See plans
             </TrackedLink>
-          )}
-        </div>
-        {guide.zipCta ? (
-          <p className="mt-4 text-xs leading-5 text-white/60">
-            Each ZIP code on YPN USA is held by one licensed loan officer once it is claimed. Marketing technology only &mdash; not a commitment to lend.
-          </p>
-        ) : null}
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="sources" className="mt-10">

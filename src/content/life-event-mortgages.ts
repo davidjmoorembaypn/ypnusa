@@ -33,6 +33,10 @@ export interface LifeEventGuide {
   faqs: { q: string; a: string }[];
   sources: { label: string; url: string }[];
   relatedPrograms: { label: string; href: string }[];
+  /** Optional plain-language note shown under the intro (for example a not-legal-advice line). */
+  topNote?: string;
+  /** Show a "check your ZIP code" step in the call to action and leave out the loan-officer plans link. */
+  zipCta?: boolean;
 }
 
 export const lifeEventGuidePath = (guide: Pick<LifeEventGuide, "slug">) => `${LIFE_EVENT_HUB_PATH}/${guide.slug}`;
@@ -187,6 +191,19 @@ export const LIFE_EVENT_GUIDES: LifeEventGuide[] = [
         ],
       },
       {
+        heading: "Financing options for heirs, side by side",
+        paragraphs: [
+          "Which route fits depends on whether you want to keep the home, how many heirs there are, and what the existing loan looks like. This is a plain-language map, not advice on your situation.",
+        ],
+        bullets: [
+          "Keep the existing loan: the lender generally cannot demand the balance because the owner died, and an heir who is confirmed as a successor in interest can deal with the servicer. The payments still have to be made.",
+          "Assume the existing loan: an FHA-insured loan can be assumed without a credit review when the home passed by inheritance, if the person assuming it meets the occupancy and payment-history conditions described above.",
+          "Buy out the other heirs with a new loan: one heir refinances to pay the others, usually treated as a limited cash-out refinance or a cash-out refinance, as explained above.",
+          "Estate or probate bridge financing: some lenders offer short-term financing while an estate is settled, for example to cover costs until the home is sold or refinanced. Availability, terms and what a court must approve vary by lender and by state, so ask each lender what it offers.",
+          "Trust financing: when the home is held in a trust, the lender will want to see the trust documents and who has authority to sign. What a lender accepts varies, so ask early and bring the trust paperwork.",
+        ],
+      },
+      {
         heading: "If the loan is a reverse mortgage",
         paragraphs: [
           "A reverse mortgage (HECM) becomes due when the last borrower dies. The servicer must notify the estate or heirs, who then have 30 days from that notice to respond. The choices are to pay the balance in full, sell the home for at least the lesser of the loan balance or 95 percent of its current appraised value, or give the lender a deed in lieu of foreclosure. A surviving spouse who was not a borrower may qualify to stay under a deferral.",
@@ -240,6 +257,9 @@ export const LIFE_EVENT_GUIDES: LifeEventGuide[] = [
       { label: "Refinance loans", href: "/mortgage-loans/refi" },
       { label: "FHA loans", href: "/mortgage-loans/fha" },
     ],
+    topNote:
+      "This page is a general overview, not legal advice. An estate attorney can tell you how the law in your state applies to your family.",
+    zipCta: true,
   },
   {
     slug: "getting-married",

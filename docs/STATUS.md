@@ -1,0 +1,34 @@
+# Handoff status (2026-12-20)
+
+Read this first each session. Update it after every PR or milestone, before the `/compact` reminder.
+
+## Merged to `main`
+- #425, #426, #438-#442: launch fixes, $19 Founding Member Intro on /pricing, probate analytics post, plan docs.
+- #443: dashboard "Get live in 3 steps" card (step 1 real; steps 2-3 "Coming soon") + ZIP-required intro button.
+- #444: CLAUDE.md token-efficiency and SEO/LLM rules.
+- #445: inherited-home guide: heirs' financing options, not-legal-advice note, ZIP call to action.
+- #446: city market pages pilot (/markets/city: Visalia, Fresno, Bakersfield, Houston indexable; Clovis noindex until it has its own lending data). Merged 2026-12-20, deploying.
+- #447: this STATUS.md + CLAUDE.md rule.
+- Deploys for #440, #442-#446 not yet checked live (check `/api/health` `build.commit`).
+
+## Open
+- None. Next: verify the live city pages (200s, Clovis noindex, sitemap).
+
+## Infrastructure
+- AWS support case 179779092200533 (open).
+- RDS migration: Step 0 approved; Step 1 done (`ypnus-pg` built and verified). Steps 2-3 need a maintenance window (pending); Step 4 cutover not done.
+- Stripe live webhook `charge.refunded` still to add (staged, not live).
+
+## SEO / LLM visibility
+- Audit done. Pending, in order: (1) add SaaSHub to Organization and founder `sameAs` + test, (2) confirm /embed/calculator snippet has a plain "Powered by YPN USA" link and decide on an indexable share page, (3) dated "Mortgage Opportunity Index" report page (no `reviewedBy` until David reviews it live).
+
+## Next queue
+1. Verify the five city pages and the sitemap live.
+2. SEO items 1-3 above, one small PR each.
+3. Refer 3 = Free build (plan: docs/plans/refer-3-free.md), test lead, text-alert verification (needs Twilio), Cerebro Phase 1 no-rates filter (docs/plans/cerebro-autonomy-phase-1.md).
+4. Done this session, no action: probate/inherited check (existing guide upgraded in #445, no new URL).
+
+## Held / needs owner
+- "Written & Reviewed by David" card and `reviewedBy`: needs David's review first.
+- Founding Member promo code has no cap or expiry.
+- Compliance wording in #445 and #446 still awaits owner approval (merged on the owner's go-ahead).

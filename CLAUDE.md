@@ -4,6 +4,8 @@
 
 Owner's standing rules. Two kinds of change need the owner's approval in the pull request: anything on the "must never touch" list in `docs/AUTONOMOUS_IMPROVEMENTS.md`, and any new or reworded compliance, licensing or pricing text.
 
+At the start of a session, read `docs/STATUS.md` first. Whenever you finish a PR or milestone, update `docs/STATUS.md` before reminding me to run `/compact`.
+
 ## Token and context efficiency
 1. **Script before reading.** Never read 10+ files into context one by one. Use small local grep/node/python scripts to scan, count and summarize, and print only compact summary tables.
 2. **Targeted reads only.** Use line ranges/offsets and ripgrep, not whole files. Don't re-read an unchanged file already inspected this session.

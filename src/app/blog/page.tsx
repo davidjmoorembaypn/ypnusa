@@ -12,15 +12,18 @@ import { MARKETING_SITE_URL } from "@/lib/site";
 import { LIBRARY_GUIDES } from "@/content/library-guides";
 import { needsFullPageLoad } from "@/lib/wp-html";
 import { PostThumb } from "@/components/blog/post-thumb";
+import { BLOG_FEED_PATH } from "@/lib/blog-feed";
 
 export async function generateMetadata(): Promise<Metadata> {
   const origin = MARKETING_SITE_URL;
-  return marketingMetadata({
+  const meta = marketingMetadata({
     ...PAGE_SEO.blog,
     absoluteTitle: true,
     path: "/blog",
     origin,
   });
+  // Lets feed readers and crawlers discover the Atom feed.
+  return { ...meta, alternates: { ...meta.alternates, types: { "application/atom+xml": BLOG_FEED_PATH } } };
 }
 
 function formatDate(iso: string) {

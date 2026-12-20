@@ -58,7 +58,11 @@ export function ZipLocalIntelSection({
                   <a href={LOAN_LIMITS.fhaSource.url} target="_blank" rel="noopener noreferrer" className={EXT}>
                     HUD
                   </a>
-                  . Limits are higher for two- to four-unit homes and change each year.
+                  . Limits are higher for two- to four-unit homes and change each year.{" "}
+                  <Link href="/mortgage-loans/loan-limits" className={EXT}>
+                    See loan limits for every county
+                  </Link>
+                  .
                 </p>
               </article>
               <article className="rounded-2xl border border-slate-200 p-5">

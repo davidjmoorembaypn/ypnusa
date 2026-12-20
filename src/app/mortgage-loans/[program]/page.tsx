@@ -69,6 +69,10 @@ export default async function MortgageLoanProgramPage({ params }: Props) {
   }
 
   // The equity estimate only helps borrowers who already own the home.
-  const related = EQUITY_PROGRAMS.has(program) ? [{ label: "Estimate your home equity (free calculator)", href: "/tools/equity" }] : [];
+  const related = EQUITY_PROGRAMS.has(program)
+    ? [{ label: "Estimate your home equity (free calculator)", href: "/tools/equity" }]
+    : program === "JUMBO"
+      ? [{ label: "Conforming loan limits by county, 2026 and 2027", href: "/mortgage-loans/loan-limits" }]
+      : [];
   return <ProgramPage content={content} path={path} program={program} related={related} />;
 }

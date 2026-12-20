@@ -15,13 +15,16 @@ import type { PricingTierId } from "@/lib/pricing";
  * - "pay_now": same monthly price, no trial; the ZIP code locks at checkout.
  * - "prepaid_5y": one payment; the ZIP code locks for 5 years from payment.
  * - "yearly": Pro billed yearly; the ZIP code locks at checkout. Pro (tier id "growth") only.
+ * - "intro": Pro's Founding Member Intro ($19 first month, then $99 a month); the ZIP code locks at
+ *   checkout. Pro (tier id "growth") only.
  */
-export type PricingCtaVariant = "trial" | "pay_now" | "prepaid_5y" | "yearly";
+export type PricingCtaVariant = "trial" | "pay_now" | "prepaid_5y" | "yearly" | "intro";
 
 function hrefFor(tierId: PricingTierId, variant: PricingCtaVariant, zip?: string): string | null {
   if (variant === "pay_now") return payNowUrlForTier(tierId, zip);
   if (variant === "prepaid_5y") return prepaid5yUrlForTier(tierId, zip);
   if (variant === "yearly") return tierId === "growth" ? stripePlanCheckoutUrl("pro_yearly", zip) : null;
+  if (variant === "intro") return tierId === "growth" ? stripePlanCheckoutUrl("pro_founding_intro", zip) : null;
   return checkoutUrlForTier(tierId, zip);
 }
 
@@ -103,7 +106,7 @@ export function PricingCta({
         );
         if (tierId !== "free") {
           if (variant === "trial") trackTrialStarted(tierId, "pricing");
-          else trackPlanLockClicked(tierId, "pricing", variant === "pay_now" ? "monthly" : variant, Boolean(checkedZip));
+          else trackPlanLockClicked(tierId, "pricing", variant === "pay_now" || variant === "intro" ? "monthly" : variant, Boolean(checkedZip));
         }
         if (tierId !== "free") trackFunnel("checkout_started", { plan: tierId, checkout: variant, source: "pricing" });
       }}

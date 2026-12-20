@@ -41,6 +41,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Offered only once their Stripe Payment Links exist (src/lib/stripe-plans.ts). */
 const PRO_YEARLY_LIVE = stripePlanCheckoutUrl("pro_yearly") !== null;
+const FOUNDING_INTRO_LIVE = stripePlanCheckoutUrl("pro_founding_intro") !== null;
+const FOUNDING_INTRO = STRIPE_PLANS.pro_founding_intro.intro!;
+const FOUNDING_INTRO_PRICE = formatUsd(FOUNDING_INTRO.priceCents / 100);
+const FOUNDING_RENEWAL_PRICE = formatUsd(STRIPE_PLANS.pro_founding_intro.priceCents / 100);
 const EXTRA_ZIP_LIVE = stripePlanCheckoutUrl("extra_zip_monthly") !== null;
 const PRO_YEARLY_PRICE = formatUsd(STRIPE_PLANS.pro_yearly.priceCents / 100);
 const EXTRA_ZIP_PRICES = `${formatUsd(STRIPE_PLANS.extra_zip_monthly.priceCents / 100)} a month or ${formatUsd(STRIPE_PLANS.extra_zip_yearly.priceCents / 100)} a year`;
@@ -70,6 +74,14 @@ const PRICING_FAQ = [
     q: "What do I need to get started?",
     a: "A work email. You sign in with a one-time link, with no password, and a five-step setup walks you through your profile, what Cerebro should handle first, where it may act, a safe test with a made-up borrower, and activation, which gives you your borrower page. The safe test contacts nobody. Live lead delivery and outside automations start with a paid plan.",
   },
+  ...(FOUNDING_INTRO_LIVE
+    ? [
+        {
+          q: "What is the Founding Member Intro?",
+          a: `A new-customer offer on Pro: ${FOUNDING_INTRO_PRICE} for your first month, then ${FOUNDING_RENEWAL_PRICE} a month, cancel anytime. You pay at checkout, so your exclusive ZIP code locks as soon as payment clears. It is for first-time customers only and does not change anyone's existing subscription.`,
+        },
+      ]
+    : []),
   {
     q: "How do borrower inquiries reach me?",
     a: "Borrowers who use your YPN USA pages for your ZIP code talk to Cerebro, which answers their questions and gathers their goal, timeline and contact preference. The inquiry is then handed to you in your dashboard with Cerebro's summary and a drafted follow-up. Cerebro never quotes rates or makes credit decisions; you, the licensed loan officer, take it from there.",
@@ -132,6 +144,52 @@ export default function PricingPage() {
             </div>
           </div>
         </section>
+
+        {FOUNDING_INTRO_LIVE ? (
+          <section id="founding-member" aria-labelledby="founding-heading" className="scroll-mt-24 bg-white pt-16 text-slate-900 sm:pt-20">
+            <div className="mx-auto w-full max-w-4xl rounded-3xl border-2 border-violet-600 bg-white px-6 py-8 shadow-lg sm:px-10 sm:py-10">
+              <p className="inline-flex rounded-full bg-violet-700 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Founding Member Intro</p>
+              <h2 id="founding-heading" className="mt-4 text-balance text-3xl font-semibold text-slate-900 lg:text-4xl">
+                Lock your exclusive ZIP code for {FOUNDING_INTRO_PRICE}
+              </h2>
+              <p className="mt-3 max-w-2xl text-lg text-slate-800">
+                {FOUNDING_INTRO_PRICE} for your first month on Pro, then {FOUNDING_RENEWAL_PRICE} a month. Cancel anytime. Your ZIP code locks the moment
+                payment clears.
+              </p>
+              <ul className="mt-6 grid gap-4 text-base text-slate-800 sm:grid-cols-3">
+                <li className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <strong className="block text-slate-900">One ZIP code, one loan officer</strong>
+                  No other loan officer holds your ZIP code within YPN USA, so the borrowers who find your local pages are yours to help.
+                </li>
+                <li className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <strong className="block text-slate-900">No racing other lenders to the phone</strong>
+                  Inquiries from YPN USA pages for your ZIP code go to you, not to a list that several lenders call at once.
+                </li>
+                <li className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                  <strong className="block text-slate-900">Cerebro works while you sleep</strong>
+                  Cerebro, your AI assistant, answers borrowers 24/7, qualifies them, follows up and hands the ready ones to you. Calendar booking is coming soon.
+                </li>
+              </ul>
+              <div className="mt-8 flex flex-col items-start gap-3">
+                <PricingCta
+                  tierId="growth"
+                  variant="intro"
+                  zipLabel={`Lock {zip} for ${FOUNDING_INTRO_PRICE}`}
+                  noZipNote="Check your ZIP code above first, so the one you lock is the one you checked."
+                  noZipNoteClassName="text-sm text-slate-700"
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-violet-700 px-8 py-3 text-base font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                >
+                  Start for {FOUNDING_INTRO_PRICE}
+                </PricingCta>
+                <p className="max-w-2xl text-sm text-slate-700">
+                  New customers only. After your first month Pro renews at {FOUNDING_RENEWAL_PRICE} a month until you cancel. Existing subscriptions do not change.
+                  Cerebro never quotes rates or makes credit decisions; you, the licensed loan officer, take every borrower from there. Marketing technology only
+                  &mdash; not a commitment to lend.
+                </p>
+              </div>
+            </div>
+          </section>
+        ) : null}
 
         <section id="paid-plans" className="scroll-mt-24 bg-white py-16 text-slate-900 sm:py-20">
           <div className="mx-auto w-full max-w-6xl px-6">
@@ -231,6 +289,11 @@ export default function PricingPage() {
               <h3 className="text-base font-semibold text-slate-900">The full cost, in one place</h3>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>Each paid plan includes one exclusive ZIP code. Plans are billed monthly at the prices above.</li>
+                {FOUNDING_INTRO_LIVE ? (
+                  <li>
+                    New customers can start Pro with the Founding Member Intro: {FOUNDING_INTRO_PRICE} for the first month, then {FOUNDING_RENEWAL_PRICE} a month.
+                  </li>
+                ) : null}
                 {PRO_YEARLY_LIVE ? <li>Pro can be billed yearly instead: {PRO_YEARLY_PRICE} a year.</li> : null}
                 {EXTRA_ZIP_LIVE ? <li>Each extra ZIP code is a separate add-on: {EXTRA_ZIP_PRICES}.</li> : null}
                 <li>Or pay once for 5 years, with the ZIP code locked for the whole term (see the 5-year prices below).</li>

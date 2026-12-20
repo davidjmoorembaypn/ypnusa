@@ -10,6 +10,7 @@ import { CITY_HMDA_FETCHED_ON } from "@/content/city-markets-data";
 import { isCityMarketIndexable } from "@/lib/city-market";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
 import { INDEXABLE_STATE_MARKETS, stateMarketPath } from "@/lib/state-markets";
+import { LOAN_LIMITS_CHECKED_ON, LOAN_LIMITS_HUB_PATH, LOAN_LIMIT_STATES, isLoanLimitStateIndexable, loanLimitStatePath } from "@/lib/loan-limits";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
 import { indexableZips, zipCanonicalUrl } from "@/lib/zip-index";
@@ -146,6 +147,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/consultation`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/blog`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "weekly", priority: 0.7 },
     { url: `${origin}/mortgage-loans`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
+    // County loan limits (FHFA 2026 and 2027). Only states with a county above the baseline are indexable.
+    { url: `${origin}${LOAN_LIMITS_HUB_PATH}`, lastModified: new Date(LOAN_LIMITS_CHECKED_ON), changeFrequency: "monthly", priority: 0.7 },
+    ...LOAN_LIMIT_STATES.filter((s) => isLoanLimitStateIndexable(s.code)).map((s) => ({
+      url: `${origin}${loanLimitStatePath(s)}`,
+      lastModified: new Date(LOAN_LIMITS_CHECKED_ON),
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
     { url: `${origin}/embed`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}/tools/loan-officers`, lastModified: new Date("2026-12-10"), changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/tools/loan-officer-income-calculator`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },

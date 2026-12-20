@@ -1,3 +1,4 @@
+import { withOwnerStyle } from "@/lib/ai/owner-style";
 import Anthropic from "@anthropic-ai/sdk";
 import { generateId } from "@/lib/id";
 import { bookAppointment, listSyncedAvailableSlots } from "@/lib/calendar";
@@ -748,6 +749,14 @@ function officerFieldsFor(input: AssistantTurnInput): Pick<ChatSessionRecord, "o
 }
 
 function systemPromptFor(session: ChatSessionRecord): string {
+  return withOwnerStyle(basePromptFor(session), ownerStyle());
+}
+
+function ownerStyle(): string {
+  return readDb().adminControls.ownerStyle;
+}
+
+function basePromptFor(session: ChatSessionRecord): string {
   const base = buildSystemPrompt(session.mode);
   if (session.mode !== "lead_qualification" || !session.officerSlug) return base;
   const officer = officerChatContext(session.officerSlug);

@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { trackCerebroDemoStarted } from "@/lib/conversion-events";
+import type { DemoScenario, Handoff, HandoffKey } from "@/lib/demo-scenarios";
 import { track } from "@/lib/track";
 
 /** Mirrors DEMO_MAX_TURNS in src/lib/ai/borrower-demo.ts (the server enforces it too). */
@@ -14,60 +15,12 @@ interface Turn {
   content: string;
 }
 
-type HandoffKey = "goal" | "program" | "priceRange" | "area" | "timeline";
-type Handoff = Partial<Record<HandoffKey, string>>;
-
 const HANDOFF_LABELS: readonly [HandoffKey, string][] = [
   ["goal", "Goal"],
   ["program", "Program interest"],
   ["priceRange", "Price range"],
   ["area", "Area"],
   ["timeline", "Timeline"],
-];
-
-interface Scenario {
-  id: string;
-  label: string;
-  /** The borrower's opening line, sent to the live demo when the button is tapped. */
-  opener: string;
-  /** Shown only when the live demo can't answer: a made-up example of the same conversation. */
-  sample: { reply: string; handoff: Handoff; followUp: string };
-}
-
-const SCENARIOS: readonly Scenario[] = [
-  {
-    id: "fha",
-    label: "FHA First-Time Buyer",
-    opener: "We've never bought a home and don't have much saved. We're looking around $380,000 in Visalia and want to move by summer. Can we buy this year?",
-    sample: {
-      reply:
-        "Many first-time buyers look at FHA loans, which are designed for smaller down payments. Your loan officer will confirm what fits you. Is this your first home, and is it OK for them to reach out tomorrow?",
-      handoff: { goal: "First home purchase", program: "FHA", priceRange: "About $380,000", area: "Visalia, CA", timeline: "By summer" },
-      followUp: "Hi, this is [Your Name], your local loan officer. Thanks for asking about a first home in Visalia. Do you have 15 minutes today to go over your options?",
-    },
-  },
-  {
-    id: "va",
-    label: "VA Zero-Down Inquiry",
-    opener: "I served six years in the Army. Somebody told me I can buy with nothing down. I'm renting in Clovis and my lease ends in about 90 days. Thinking $450,000.",
-    sample: {
-      reply:
-        "Thank you for your service. VA loans are a benefit for eligible veterans and service members, and many are made with no down payment. Your loan officer will check your eligibility. Do you have your Certificate of Eligibility yet?",
-      handoff: { goal: "Purchase, currently renting", program: "VA", priceRange: "About $450,000", area: "Clovis, CA", timeline: "About 90 days" },
-      followUp: "Hi, this is [Your Name], your local loan officer. Thank you for your service. I can help you request your Certificate of Eligibility. OK if I call after 4 today?",
-    },
-  },
-  {
-    id: "dscr",
-    label: "DSCR Real Estate Investor",
-    opener: "I own two rentals and I'm self-employed, so my tax returns make it hard. I want a duplex in Fresno around $520,000 in the next 30 days. Any options?",
-    sample: {
-      reply:
-        "Some investors use DSCR loans, where the lender looks mainly at the property's rental income compared with its payment. Your loan officer will tell you what's available. What rent do you expect the duplex to bring in?",
-      handoff: { goal: "Investment purchase (third rental)", program: "DSCR", priceRange: "About $520,000", area: "Fresno, CA", timeline: "Next 30 days" },
-      followUp: "Hi, this is [Your Name], your local loan officer. I work with investors on DSCR and other options. Can I call you tomorrow morning about the Fresno duplex?",
-    },
-  },
 ];
 
 /** Share of the five handoff details the borrower has given, as 0 to 100. Informational, never a credit score. */
@@ -83,7 +36,7 @@ function readinessScore(handoff: Handoff): number {
  * officer. Nothing is saved. If the live demo can't answer the opening message, a made-up sample of
  * the same scenario is shown instead, clearly labeled.
  */
-export function CerebroLiveDemo() {
+export function CerebroLiveDemo({ scenarios, source = "home" }: { scenarios: readonly DemoScenario[]; source?: string }) {
   const inputId = useId();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [handoff, setHandoff] = useState<Handoff>({});
@@ -106,19 +59,19 @@ export function CerebroLiveDemo() {
     track("cerebro_live_demo_restart", { sample });
   }
 
-  function showSample(scenario: Scenario) {
+  function showSample(scenario: DemoScenario, sample: NonNullable<DemoScenario["sample"]>) {
     setTurns([
       { role: "user", content: scenario.opener },
-      { role: "assistant", content: scenario.sample.reply },
+      { role: "assistant", content: sample.reply },
     ]);
-    setHandoff(scenario.sample.handoff);
-    setFollowUp(scenario.sample.followUp);
+    setHandoff(sample.handoff);
+    setFollowUp(sample.followUp);
     setSample(true);
     setError("");
     track("cerebro_live_demo_sample", { scenario: scenario.id });
   }
 
-  async function send(text: string, scenario?: Scenario) {
+  async function send(text: string, scenario?: DemoScenario) {
     const message = text.trim().slice(0, MAX_CHARS);
     if (!message || sending || asked >= MAX_TURNS) return;
     const previous = turns;
@@ -127,11 +80,11 @@ export function CerebroLiveDemo() {
     setDraft("");
     setError("");
     setSending(true);
-    if (previous.length === 0) trackCerebroDemoStarted("home", scenario?.id);
+    if (previous.length === 0) trackCerebroDemoStarted(source, scenario?.id);
     track("cerebro_live_demo_send", { turn: next.filter((turn) => turn.role === "user").length, scenario: scenario?.id });
     const fail = (message_: string) => {
-      if (scenario && previous.length === 0) {
-        showSample(scenario);
+      if (scenario?.sample && previous.length === 0) {
+        showSample(scenario, scenario.sample);
         return;
       }
       // Give the visitor their message back so a retry doesn't lose it.
@@ -179,8 +132,8 @@ export function CerebroLiveDemo() {
 
           {turns.length === 0 ? (
             <div className="mt-4 flex flex-col gap-2">
-              <p className="text-sm text-slate-700">Tap a borrower to start, or type your own question below.</p>
-              {SCENARIOS.map((scenario) => (
+              <p className="text-sm text-slate-700">{scenarios.length ? "Tap a borrower to start, or type your own question below." : "Type a borrower's question below."}</p>
+              {scenarios.map((scenario) => (
                 <button
                   key={scenario.id}
                   type="button"

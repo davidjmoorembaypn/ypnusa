@@ -6,6 +6,7 @@ import path from "path";
 import type {
   MloDripEnrollmentRecord,
   AdminAuditRecord,
+  AdminControlsState,
   AccountRecord,
   LoginTokenRecord,
   StarterKitRecord,
@@ -260,6 +261,7 @@ const emptyDb = (): DbShape => ({
   localListings: [],
   websiteSeoChecks: [],
   adminAudit: [],
+  adminControls: normalizeAdminControls(undefined),
 });
 
 function describeFsError(error: unknown): string {
@@ -272,6 +274,18 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 
 function arrayOrEmpty<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
+}
+
+function normalizeAdminControls(value: unknown): AdminControlsState {
+  const saved = isPlainRecord(value) ? value : {};
+  return {
+    zipNotes: arrayOrEmpty<AdminControlsState["zipNotes"][number]>(saved.zipNotes),
+    sponsors: arrayOrEmpty<AdminControlsState["sponsors"][number]>(saved.sponsors),
+    ownerStyle: typeof saved.ownerStyle === "string" ? saved.ownerStyle : "",
+    demoScenarios: arrayOrEmpty<AdminControlsState["demoScenarios"][number]>(saved.demoScenarios),
+    banner: isPlainRecord(saved.banner) ? (saved.banner as unknown as AdminControlsState["banner"]) : null,
+    flagsOff: arrayOrEmpty<string>(saved.flagsOff),
+  };
 }
 
 /** Fill in any missing collections so older or partial snapshots stay forward-compatible. */
@@ -350,6 +364,7 @@ function normalize(snapshot: unknown): DbShape {
       (record) => typeof record?.userId === "string" && typeof record.url === "string",
     ),
     adminAudit: arrayOrEmpty<AdminAuditRecord>(parsed.adminAudit),
+    adminControls: normalizeAdminControls(parsed.adminControls),
   };
 }
 

@@ -254,6 +254,7 @@ export const LIFE_EVENT_GUIDES: LifeEventGuide[] = [
       { label: "IRS Publication 551, Basis of Assets", url: "https://www.irs.gov/publications/p551" },
     ],
     relatedPrograms: [
+      { label: "Probate, sibling buyouts and heir disputes", href: "/guides/probate-mortgage-lending-and-heir-transfers" },
       { label: "Refinance loans", href: "/mortgage-loans/refi" },
       { label: "FHA loans", href: "/mortgage-loans/fha" },
     ],

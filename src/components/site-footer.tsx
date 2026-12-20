@@ -59,6 +59,8 @@ const MORE: FooterLink[] = [
   { href: "/loan-officers", label: "Loan officer markets" },
   { href: "/research", label: "Market report" },
   { href: "/markets/metro", label: "Top 100 metro markets" },
+  { href: "/guides", label: "Homeowner and heir guides" },
+  { href: "/guides/probate-mortgage-lending-and-heir-transfers", label: "Probate and inherited homes" },
   { href: "/topics", label: "Guides by topic" },
   { href: "/loan-types", label: "Leads by loan type" },
   { href: "/self-employed-mortgage", label: "Self-employed and investor loans" },

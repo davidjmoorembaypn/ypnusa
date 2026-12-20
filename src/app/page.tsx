@@ -23,6 +23,8 @@ import { HOMEPAGE_HEADLINE } from "@/lib/homepage-copy";
 import { AUTHOR_NAME, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
 import { MONEY_BACK_TERMS } from "@/lib/pricing";
 import { MoneyBackGuarantee } from "@/components/money-back-guarantee";
+import { demoScenarios } from "@/lib/admin-controls";
+import { isFeatureOn } from "@/lib/feature-flags";
 import { HomePricing } from "@/components/homepage/home-pricing";
 import { CerebroLiveDemo } from "@/components/homepage/cerebro-live-demo";
 
@@ -162,6 +164,7 @@ const CARD =
 const SUBTLE_LINKS = "mt-4 text-sm text-slate-700";
 
 export default function Home() {
+  const showDemo = isFeatureOn("home_live_demo");
   return (
     // pb reserves room for the sticky ZIP bar, so it never covers the last line of the footer.
     <div className="ypn-light flex min-h-full flex-col overflow-x-clip bg-slate-50 pb-[4.5rem] text-slate-900">
@@ -247,15 +250,19 @@ export default function Home() {
       <section id="cerebro" className="scroll-mt-24 border-b border-slate-200 bg-white py-14 md:py-20">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className={EYEBROW}>Live Cerebro demo, no sign-up</p>
+            <p className={EYEBROW}>{showDemo ? "Live Cerebro demo, no sign-up" : "How Cerebro works"}</p>
             <h2 className={`mt-3 ${H2}`}>From a borrower&rsquo;s first question to your next call</h2>
-            <p className="mt-4 text-slate-700">
-              Play the borrower. Tap a scenario or type your own question, and watch the handoff you&rsquo;d get in your dashboard fill in as Cerebro replies.
-            </p>
+            {showDemo ? (
+              <p className="mt-4 text-slate-700">
+                Play the borrower. Tap a scenario or type your own question, and watch the handoff you&rsquo;d get in your dashboard fill in as Cerebro replies.
+              </p>
+            ) : null}
           </div>
-          <div className="mt-8">
-            <CerebroLiveDemo />
-          </div>
+          {showDemo ? (
+            <div className="mt-8">
+              <CerebroLiveDemo scenarios={demoScenarios()} />
+            </div>
+          ) : null}
 
           <h3 className="mt-10 text-center text-2xl font-semibold text-slate-900 md:mt-14">What Cerebro does for you today</h3>
           <p className="mx-auto mt-3 max-w-2xl text-center text-slate-700">
@@ -548,7 +555,7 @@ export default function Home() {
 
       <SiteFooter tone="light" />
 
-      <StickyZipBar heroId="hero" />
+      {isFeatureOn("home_sticky_zip_bar") ? <StickyZipBar heroId="hero" /> : null}
     </div>
   );
 }

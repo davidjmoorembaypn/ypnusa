@@ -12,6 +12,7 @@ import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { borrowerPathFor } from "@/lib/audience-links";
 import { MLO_MARKETS, marketFaq, type MloMarket } from "@/content/mlo-markets";
+import { cityPageFaq } from "@/content/loan-officer-city-faq";
 import { CA_CITY_MARKETS, CA_TOWN_MARKETS, MIN_TOWN_POPULATION, cityMarketFacts } from "@/content/california-city-markets";
 import { MARKET_LABEL } from "@/lib/zip-market";
 import {
@@ -361,7 +362,7 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
   const hot = market.hot;
   const local = cityMarketFacts(market);
   const url = `${origin}${path}`;
-  const faq = marketFaq(market);
+  const faq = cityPageFaq(market);
   const nearby = nearbyMarketLinks(market);
   const crumbs: BreadcrumbItem[] = homeTrail(
     { name: "Loan officer markets", href: "/loan-officers" },

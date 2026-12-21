@@ -84,7 +84,8 @@ export default function InvestorsPage() {
         <section aria-labelledby="apply" className="mt-14">
           <h2 id="apply" className={`${H2} scroll-mt-24`}>Apply for the seed allocation</h2>
           <p className="mb-6 mt-3 text-slate-700">
-            Tell us about yourself and what you&rsquo;d like to know. Prefer email? Write to <a href={`mailto:${BUSINESS_EMAIL}?subject=Seed%20allocation`} className={A}>{BUSINESS_EMAIL}</a>.
+            Tell us about yourself and what you&rsquo;d like to know. Serious applicants receive the full investor memo and deck — thesis, pricing, diligence status and the 90-day plan — by email after David reviews your application.
+            Prefer email? Write to <a href={`mailto:${BUSINESS_EMAIL}?subject=Seed%20allocation`} className={A}>{BUSINESS_EMAIL}</a>.
           </p>
           <InvestorApplicationForm fallbackEmail={BUSINESS_EMAIL} />
           <p className="mt-6 text-sm leading-6 text-slate-700">{INVESTORS_NOTICE}</p>

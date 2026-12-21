@@ -20,7 +20,7 @@ Read this first each session. Update it after every PR or milestone, before the 
 - #422 probate guide at /guides/...: competes with /mortgage-loans/life-events/inherited-home and conflicts with #448. Hold; reuse its ZIP form and heir buyout estimator in the existing guide if wanted. Stacked on #421.
 - Next: verify the live city pages (200s, Clovis noindex, sitemap).
 
-- BigQuery staging -> analytics_prod load scripts (ops/bigquery/dml, PR below): append-only territory events and audit log, upserts for cerebro_jobs and daily spend. Not run against BigQuery yet; Cerebro columns provisional until #457/#458 is reconciled; no export job, DDL or worker yet.
+- BigQuery staging -> analytics_prod load scripts (ops/bigquery/dml, #464): append-only territory events and audit log, upserts for cerebro_jobs and daily spend. Not run against BigQuery yet; Cerebro columns provisional until #457/#458 is reconciled; no export job, DDL or worker yet. Same PR (#464): column-drop pre-flight (scripts/bigquery-column-drop-check.ts, blocks partition/cluster/key columns, repo references and the append-only audit log without --policy-ref) and runbook docs/BIGQUERY_COLUMN_DEPRECATION.md.
 
 ## Infrastructure
 - AWS support case 179779092200533 (open).

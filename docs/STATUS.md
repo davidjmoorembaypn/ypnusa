@@ -29,7 +29,10 @@ Read this first each session. Update it after every PR or milestone, before the 
 - Audit done. Pending, in order: (1) add SaaSHub to Organization and founder `sameAs` + test, (2) confirm /embed/calculator snippet has a plain "Powered by YPN USA" link and decide on an indexable share page, (3) dated "Mortgage Opportunity Index" report page (no `reviewedBy` until David reviews it live).
 
 ## Next queue
-1. Verify the five city pages and the sitemap live.
+1. ~~Verify the five city pages and the sitemap live.~~ Done 2026-12-21 (nightly autonomous run):
+   all five `/markets/city/<slug>` pages return a direct live `200` with no redirect; Visalia,
+   Fresno, Bakersfield and Houston carry `index, follow` and are in `/sitemap.xml`; Clovis carries
+   `noindex, follow` and is correctly absent from the sitemap, as #446 intended.
 2. SEO items 1-3 above, one small PR each.
 3. Refer 3 = Free build (plan: docs/plans/refer-3-free.md), test lead, text-alert verification (needs Twilio), Cerebro Phase 1 no-rates filter (docs/plans/cerebro-autonomy-phase-1.md).
 4. Done: probate/inherited pillar request handled by upgrading the existing guide (#445, #448). No /mortgage-loans/probate-and-inherited-property page, on purpose.

@@ -20,6 +20,8 @@ Read this first each session. Update it after every PR or milestone, before the 
 - #422 probate guide at /guides/...: competes with /mortgage-loans/life-events/inherited-home and conflicts with #448. Hold; reuse its ZIP form and heir buyout estimator in the existing guide if wanted. Stacked on #421.
 - Next: verify the live city pages (200s, Clovis noindex, sitemap).
 
+- BigQuery staging -> analytics_prod load scripts (ops/bigquery/dml, PR below): append-only territory events and audit log, upserts for cerebro_jobs and daily spend. Not run against BigQuery yet; Cerebro columns provisional until #457/#458 is reconciled; no export job, DDL or worker yet.
+
 ## Infrastructure
 - AWS support case 179779092200533 (open).
 - RDS migration: Step 0 approved; Step 1 done (`ypnus-pg` built and verified). Steps 2-3 need a maintenance window (pending); Step 4 cutover not done.

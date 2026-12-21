@@ -20,6 +20,8 @@ Read this first each session. Update it after every PR or milestone, before the 
 - #422 probate guide at /guides/...: competes with /mortgage-loans/life-events/inherited-home and conflicts with #448. Hold; reuse its ZIP form and heir buyout estimator in the existing guide if wanted. Stacked on #421.
 - Next: verify the live city pages (200s, Clovis noindex, sitemap).
 
+- Analytics: release build sends to one GA4 property, G-CXD3D62J2Q (YPN USA), instead of two (Lighthouse 2026-12-21: duplicate Google tags ~0.7 s main-thread time, speed 77-82). Owner: not running Google Ads now, so the blocked doubleclick/google.com beacons stay blocked; turn off Google signals / Ads links in GA admin to stop the console errors. Check GA_MEASUREMENT_API_SECRET belongs to the G-CXD3D62J2Q stream.
+
 ## Infrastructure
 - AWS support case 179779092200533 (open).
 - RDS migration: Step 0 approved; Step 1 done (`ypnus-pg` built and verified). Steps 2-3 need a maintenance window (pending); Step 4 cutover not done.

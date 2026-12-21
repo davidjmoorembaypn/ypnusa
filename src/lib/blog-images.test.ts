@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { INDEXABLE_POSTS } from "@/lib/seo/clusters";
 import { BLOG_PHOTO_KEYS, BLOG_POST_PHOTOS, blogBodyHtml, blogImageFor } from "@/lib/blog-images";
 
@@ -17,6 +19,16 @@ test("photo entries are Unsplash ids with alt text, and every mapped photo exist
     assert.ok(image?.alt.trim(), `${key} has no alt text`);
   }
   for (const key of Object.values(BLOG_POST_PHOTOS)) assert.ok(BLOG_PHOTO_KEYS.includes(key), `${key} is not in photos.json`);
+});
+
+test("every blog photo has its full, 480px and social image files in public/images/blog", () => {
+  const missing: string[] = [];
+  for (const key of BLOG_PHOTO_KEYS) {
+    for (const suffix of [".webp", "-480.webp", "-og.jpg"]) {
+      if (!existsSync(join(process.cwd(), "public/images/blog", `${key}${suffix}`))) missing.push(`${key}${suffix}`);
+    }
+  }
+  assert.deepEqual(missing, []);
 });
 
 test("a post without its own entry still gets a stable photo", () => {

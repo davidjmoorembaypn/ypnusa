@@ -130,7 +130,7 @@ const FAQ = [
   },
   {
     q: "How much does it cost to start?",
-    a: "Nothing. Run Cerebro’s free growth diagnostic and preview borrower intake with no credit card. Live lead delivery starts with a paid subscription. Paid plans are Pro $99/mo, Growth $199/mo and Exclusive $299/mo, and every paid plan offers a 15-day free trial so you can try the tools. Neither the Free plan nor the trial locks a ZIP code: it locks at your first payment. Pay now, or choose a 5-year plan, to lock it today.",
+    a: "Nothing. Run Cerebro’s free growth diagnostic and preview borrower intake with no credit card. Live lead delivery starts with a paid subscription. Paid plans are Pro $99/mo, Growth $199/mo and Exclusive $299/mo, and every paid plan offers a 15-day free trial so you can try the tools. Neither the Free plan nor the trial locks a ZIP code: it locks at your first payment. You can cancel anytime in the Billing Portal.",
   },
   {
     q: "Is there a money-back guarantee?",
@@ -193,9 +193,8 @@ export default function Home() {
             </h1>
 
             <p className="mt-5 max-w-lg text-base font-medium leading-7 text-white/95 sm:text-lg sm:leading-8">
-              Stop begging Realtors for referrals and stop letting next month&rsquo;s pipeline dry up while you&rsquo;re buried in conditions. Lock one exclusive ZIP code within
-              YPN USA and get Cerebro—your own AI assistant that answers borrower questions, qualifies purchase and refi inquiries, and follows up around the clock while you close
-              the loans that pay you today.
+              Cerebro is your own AI assistant. It answers borrower questions, qualifies purchase and refi inquiries, and follows up around the clock.
+              Each ZIP code belongs to one YPN USA loan officer. See whether yours is available, or try Cerebro free first.
             </p>
           </div>
 
@@ -232,10 +231,10 @@ export default function Home() {
             </ul>
             <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
               <TrackedAnchor href={freeSignupHref("home")} cta="hero_start_free" className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-amber-300 underline-offset-4 hover:text-amber-100">
-                Start free, no card required
+                Explore Free ($0), no card
               </TrackedAnchor>
               <TrackedAnchor href="#cerebro" cta="hero_see_cerebro" className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-violet-300 underline-offset-4 hover:text-violet-200">
-                See Cerebro in action
+                See How Cerebro Works
               </TrackedAnchor>
             </p>
           </div>
@@ -397,7 +396,7 @@ export default function Home() {
             <ul className="mt-6 space-y-3 text-sm text-slate-800">
               {[
                 "One YPN USA loan officer per ZIP code",
-                "First come, first served; it locks at your first payment",
+                "It becomes yours when your first payment confirms",
                 "Add neighboring ZIP codes as paid add-ons, subject to availability",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
@@ -407,7 +406,7 @@ export default function Home() {
               ))}
             </ul>
             <TrackedAnchor href="#claim" cta="territories_check_zip" className={`mt-6 ${BTN_PRIMARY}`}>
-              Check my ZIP code
+              Check ZIP Availability
             </TrackedAnchor>
             <p className={SUBTLE_LINKS}>
               Related reading:{" "}
@@ -510,7 +509,7 @@ export default function Home() {
 
           <p className="mt-6 text-center text-sm text-slate-700">
             <Link href="/pricing" className={LINK}>
-              Compare every plan
+              Compare Plans
             </Link>
             <span aria-hidden> &middot; </span>
             <Link href="/roi" className={LINK}>
@@ -539,7 +538,7 @@ export default function Home() {
           </div>
           <div className="mt-10 text-center">
             <TrackedAnchor href="#claim" cta="faq_check_zip" className={`${BTN_PRIMARY} min-h-[52px] px-8 text-base`}>
-              Check my ZIP code
+              Check ZIP Availability
             </TrackedAnchor>
           </div>
         </div>

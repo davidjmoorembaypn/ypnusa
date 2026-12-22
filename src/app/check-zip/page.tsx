@@ -27,10 +27,10 @@ export default function CheckZipPage() {
       <main id="main-content" className="flex-1">
         <section className="mx-auto w-full max-w-3xl px-5 py-16 md:py-20">
           <h1 className="text-3xl font-semibold leading-tight md:text-5xl">
-            Claim your exclusive ZIP code, with a 24/7 AI assistant that qualifies borrowers
+            Check whether your exclusive ZIP code is available, with a 24/7 AI assistant to qualify borrowers
           </h1>
           <p className="mt-4 max-w-xl text-lg text-slate-700">
-            Stop chasing real estate agents for referrals. See whether your ZIP code is still open within YPN USA, plus an estimate of the households
+            See whether your ZIP code is available within YPN USA, plus an estimate of the households
             that buy, sell or move there in a typical 60 days, built on U.S. Census Bureau data. Checking is free, no credit card. A ZIP code locks at
             your first payment on a paid plan.
           </p>

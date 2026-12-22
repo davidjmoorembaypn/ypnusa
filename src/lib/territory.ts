@@ -98,8 +98,8 @@ function buildResult(zip: string, claimedZips: Set<string>): TerritoryCheckResul
     available: !claimed,
     totalClaimed,
     message: claimed
-      ? `Territory ${zip} is already owned. Join the waitlist and we'll alert you the moment it reopens.`
-      : `Territory ${zip} is available — reserve it before another officer does.`,
+      ? `Territory ${zip} is claimed by another loan officer. Join the waitlist and we'll tell you if it reopens.`
+      : `Territory ${zip} is available.`,
   };
 }
 
@@ -163,8 +163,8 @@ export function checkPaidLedgerTerritory(rawZip: unknown): TerritoryCheckResult 
     available: !taken,
     totalClaimed: claimed.size,
     message: taken
-      ? `Territory ${zip} is already owned. Join the waitlist and we'll alert you the moment it reopens.`
-      : `Territory ${zip} is available. Reserve it before another officer does.`,
+      ? `Territory ${zip} is claimed by another loan officer. Join the waitlist and we'll tell you if it reopens.`
+      : `Territory ${zip} is available.`,
   };
 }
 

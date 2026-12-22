@@ -15,6 +15,8 @@ export interface PricingTier {
   priceMonthlyCents: number;
   cadence: string;
   tagline: string;
+  /** Finishes "Best for ...": who the plan suits, in plain words. */
+  bestFor: string;
   features: string[];
   cta: string;
   highlight: boolean;
@@ -36,14 +38,15 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     price: "$0",
     priceMonthlyCents: 0,
     cadence: "forever / no card",
-    tagline: "Run Cerebro and prove demand before you pay anything",
+    tagline: "See how Cerebro works before you pay anything",
+    bestFor: "testing Cerebro yourself before you decide anything",
     features: [
       "Cerebro AI growth diagnostic",
       "Preview AI borrower intake, qualification and scoring",
-      "Live lead delivery begins with a paid subscription",
-      "Does NOT lock a ZIP code: anyone can take yours until you make a first payment on a paid plan",
+      "A safe test run with a made-up borrower (nobody is contacted)",
+      "Live lead delivery and a ZIP code lock start with a paid plan",
     ],
-    cta: "Start free",
+    cta: "Explore Free ($0)",
     highlight: false,
     zipCapacity: 0,
     zipCapacityLabel: "No ZIP code lock (paid plans only)",
@@ -58,6 +61,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     priceMonthlyCents: 2999,
     cadence: "/mo",
     tagline: "Lock your first exclusive ZIP code",
+    bestFor: "existing Starter subscribers",
     features: [
       "1 included exclusive ZIP code",
       "AI intake + follow-up",
@@ -78,7 +82,8 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     price: "$99",
     priceMonthlyCents: 9999,
     cadence: "/mo",
-    tagline: "Lock your exclusive ZIP code and go live",
+    tagline: "One exclusive ZIP code, with Cerebro answering borrowers",
+    bestFor: "one loan officer who wants a ZIP code and borrower follow-up",
     features: [
       "1 included exclusive ZIP code",
       "Higher automation run limits",
@@ -100,7 +105,8 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     price: "$199",
     priceMonthlyCents: 19999,
     cadence: "/mo",
-    tagline: "For the serious loan officer",
+    tagline: "Everything in Pro, plus your own website",
+    bestFor: "loan officers who also want their own website and local city pages",
     features: [
       "1 included exclusive ZIP code",
       "Portable MLO website",
@@ -121,7 +127,8 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     price: "$299",
     priceMonthlyCents: 29999,
     cadence: "/mo",
-    tagline: "Maximum automation and priority support",
+    tagline: "Everything in Growth, plus unlimited automation",
+    bestFor: "loan officers who want unlimited automation runs and hands-on setup",
     features: [
       "1 included exclusive ZIP code",
       "Priority territory add-on access",

@@ -1,10 +1,13 @@
 /**
- * The plain-words note shown under the "lock this ZIP code" buttons wherever an open ZIP code
- * offers checkout (home page and /claim-territory via TerritoryClaim, and /check-zip). One copy,
- * so the price and the trial rule can never differ between pages.
+ * The one line beside every button that starts a MONTHLY checkout. True of monthly plans only:
+ * never put it beside the yearly or 5-year prepaid buttons.
  */
-export const OPEN_ZIP_CHECKOUT_NOTE =
-  "Pro plan, $99/mo, cancel anytime. Locking pays the first month and locks your ZIP code today; your borrower page builds from your profile right after. The 15-day trial lets you try the tools first, but someone who pays sooner can take the ZIP code.";
+export const MONTHLY_CHECKOUT_NOTE =
+  "Month-to-month · Cancel anytime in Billing Portal · ZIP locks only after payment confirms.";
+
+/** How exclusivity works, said once and calmly wherever a ZIP code comes back available. */
+export const ZIP_EXCLUSIVITY_NOTE =
+  "One YPN USA loan officer holds each ZIP code. It becomes yours when your first payment on a paid plan confirms, and stays yours while that plan is active. The Free plan and the 15-day trial don't hold a ZIP code.";
 
 /*
  * Wording for the ZIP code check result. Every number comes from the paid ledger
@@ -29,5 +32,5 @@ export function claimedCountLine(total: number): string | null {
 
 /** The badge on a ZIP code check result. One loan officer per ZIP code, so "held" is yes or no. */
 export function zipStatusBadge(available: boolean): string {
-  return available ? "Available · Not held by any loan officer" : "Locked · Held by one loan officer";
+  return available ? "Available · Not held by any loan officer" : "Claimed · Held by one loan officer";
 }

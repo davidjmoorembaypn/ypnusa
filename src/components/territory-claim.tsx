@@ -1,14 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ZipMarketSnapshot, toZipMarketView, type ZipMarketView } from "@/components/zip-market-snapshot";
-import { trackPlanLockClicked, trackTrialStarted, trackZipCodeChecked } from "@/lib/conversion-events";
+import { trackZipCodeChecked } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
-import { OPEN_ZIP_CHECKOUT_NOTE, claimedCountLine, zipStatusBadge } from "@/lib/claim-copy";
+import { ZIP_EXCLUSIVITY_NOTE, claimedCountLine, zipStatusBadge } from "@/lib/claim-copy";
 import { postJson } from "@/lib/client-api";
-import { freeSignupHref, checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
-import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
+import { freeSignupHref } from "@/lib/checkout";
 import { usePersonalization } from "@/lib/hooks/usePersonalization";
 import { useCTAEngine } from "@/lib/hooks/useCTAEngine";
 import { ctaForZip, nudgesWithoutDemand } from "@/lib/cta/ctaEngine";
@@ -67,12 +67,6 @@ const VOLUME_OPTIONS = [
 ];
 
 
-
-/** "$299 Exclusive / $199 Growth / $99 Pro", from the public price list so the copy can't drift from /pricing. */
-const LOCK_PLAN_PRICES = (["elite", "pro", "growth"] as const)
-  .map((id) => PUBLIC_PRICING_TIERS.find((tier) => tier.id === id))
-  .flatMap((tier) => (tier ? [`${tier.price} ${tier.name}`] : []))
-  .join(" / ");
 
 /** Loan programs with their own Cerebro question flow (matches the homepage's programs list). */
 const LOAN_FLOWS = ["FHA", "VA", "Conventional", "DSCR", "HELOC"] as const;
@@ -322,8 +316,8 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
   const resultTitle =
     check.status === "result"
       ? check.available
-        ? `ZIP code ${check.zip} is open. Lock out every other YPN USA loan officer here (${LOCK_PLAN_PRICES}).`
-        : `ZIP code ${check.zip} is locked by another loan officer. Join the priority waitlist or check a ZIP code nearby.`
+        ? `ZIP code ${check.zip} is available. No YPN USA loan officer holds it right now.`
+        : `ZIP code ${check.zip} is claimed by another YPN USA loan officer. You can join the waitlist or check a ZIP code nearby.`
       : "";
 
   const ready = isCompleteZip(zip);
@@ -365,7 +359,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
           ) : (
             <>
               <span className="sm:hidden">Check ZIP</span>
-              <span className="hidden sm:inline">Check my ZIP code</span>
+              <span className="hidden sm:inline">Check ZIP Availability</span>
             </>
           )}
         </button>
@@ -374,7 +368,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
         id={zipHintId}
         zip={zip}
         error={check.status === "error" ? check.message : null}
-        idleText="Checking is free and doesn't reserve a ZIP code. It locks at your first payment on a paid plan."
+        idleText="Checking is free and doesn't reserve anything."
       />
 
       <div aria-live="polite" role="status">
@@ -428,27 +422,28 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             ) : null}
             {check.available ? (
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                {/* No checkout here: the visitor sees every plan, including $0, before any payment page. */}
                 <a
-                  href={payNowUrlForTier("growth", check.zip) ?? checkoutUrlForTier("growth", check.zip)}
-                  onClick={() => { trackPlanLockClicked("growth", source, "monthly", true); track("begin_checkout", { plan: "growth", zip: check.zip, source, checkout: "pay_now" }); trackFunnel("checkout_started", { plan: "growth", checkout: "pay_now", source }); }}
-                  className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-emerald-700 px-5 py-3 text-center text-sm font-bold text-white shadow-lg shadow-emerald-900/20 transition duration-200 hover:bg-emerald-800 sm:col-span-2"
+                  href={source === "pricing_hero" ? "#paid-plans" : `/pricing?zip=${check.zip}#paid-plans`}
+                  onClick={() => track("zip_result_click", { cta: "compare_plans", source })}
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-emerald-700 px-5 py-3 text-center text-sm font-bold text-white transition duration-200 hover:bg-emerald-800 sm:col-span-2"
                 >
-                  Lock ZIP code {check.zip} &amp; auto-build my site →
-                </a>
-                <a
-                  href={checkoutUrlForTier("growth", check.zip)}
-                  onClick={() => { trackTrialStarted("growth", source); track("begin_checkout", { plan: "growth", zip: check.zip, source, checkout: "trial" }); trackFunnel("checkout_started", { plan: "growth", checkout: "trial", source }); }}
-                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-slate-400 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
-                >
-                  Start 15-day free trial (ZIP locks at first payment)
+                  Compare Plans
                 </a>
                 <a
                   href={signupHref}
                   onClick={() => track("sign_up_click", { plan: "free", source })}
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-slate-400 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
+                >
+                  Explore Free ($0)
+                </a>
+                <Link
+                  href="/demo"
+                  onClick={() => track("zip_result_click", { cta: "see_cerebro", source })}
                   className="inline-flex min-h-[48px] items-center justify-center rounded-full px-5 py-3 text-center text-sm font-semibold text-violet-800 underline underline-offset-2 hover:text-violet-950"
                 >
-                  Set up my site free first
-                </a>
+                  See How Cerebro Works
+                </Link>
               </div>
             ) : (
               <>
@@ -490,16 +485,16 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
                       : "bg-emerald-700 text-white hover:bg-emerald-800"
                   }`}
                 >
-                  {openNearby.length ? "Check a different ZIP code" : "Check an adjacent ZIP code →"}
+                  {openNearby.length ? "Check a different ZIP code" : "Check another ZIP code"}
                 </button>
                 <a href={signupHref} className="ml-3 inline-flex min-h-[48px] items-center text-sm font-semibold text-violet-800 underline">
-                  Try Cerebro free
+                  Explore Free ($0)
                 </a>
               </>
             )}
             <p className="mt-2 text-[12px] text-slate-700">
               {check.available
-                ? OPEN_ZIP_CHECKOUT_NOTE
+                ? ZIP_EXCLUSIVITY_NOTE
                 : "Join the waitlist below and we'll tell you if this ZIP code opens up."}
             </p>
             {activeNudges.length ? (
@@ -516,7 +511,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
       {showForm && submit.status !== "done" ? (
         <form onSubmit={submitReservation} className="mt-6 grid gap-3" noValidate>
           <p className="text-sm font-semibold text-slate-900">
-            {claimed ? "Join the waitlist for this ZIP code" : `Not ready to claim? Get the details for ZIP code ${check.zip}`}
+            {claimed ? "Join the waitlist for this ZIP code" : `Prefer email? Get the details for ZIP code ${check.zip}`}
           </p>
 
           <Field
@@ -653,7 +648,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
                 href={signupHref}
                 className="mt-3 inline-flex min-h-[48px] items-center justify-center rounded-full bg-emerald-700 px-6 py-3 text-sm font-bold text-white transition hover:bg-emerald-800"
               >
-                Create my free account →
+                Explore Free ($0)
               </a>
             </div>
           )}

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
-import { trackPlanLockClicked, trackTrialStarted, trackZipCodeChecked } from "@/lib/conversion-events";
+import { trackZipCodeChecked } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import { trackFunnel } from "@/lib/funnel-events";
-import { checkoutUrlForTier, freeSignupHref, payNowUrlForTier } from "@/lib/checkout";
-import { OPEN_ZIP_CHECKOUT_NOTE } from "@/lib/claim-copy";
+import { freeSignupHref } from "@/lib/checkout";
+import { ZIP_EXCLUSIVITY_NOTE } from "@/lib/claim-copy";
 import { ZipInput } from "@/components/zip-input";
 import { isCompleteZip } from "@/lib/zip-session";
 import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
@@ -106,7 +106,7 @@ export function ZipDemandCheck() {
               isCompleteZip(zip) ? "bg-emerald-700 text-white hover:bg-emerald-800" : "bg-white text-emerald-800 hover:bg-emerald-50"
             }`}
           >
-            {state.kind === "loading" ? "Checking…" : "Show my 60-day estimate"}
+            {state.kind === "loading" ? "Checking…" : "Check ZIP Availability"}
           </button>
         </div>
         <p className="mt-2 text-[13px] text-slate-700">
@@ -174,56 +174,55 @@ function Result({ data }: { data: CheckResponse }) {
       )}
       <ZipMarketSnapshot market={toZipMarketView(data.market)} className="mt-4" />
       <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900">
-        {data.available ? "Open: this ZIP code is still available. " : "Taken: "}
-        {data.message}
+        {data.available ? (
+          <>
+            <strong>Available.</strong> No YPN USA loan officer holds this ZIP code right now.
+          </>
+        ) : (
+          <>
+            <strong>Claimed.</strong> Another YPN USA loan officer holds this ZIP code.
+          </>
+        )}
       </p>
       {data.available && data.zip ? (
         <>
-          {/* The same three choices the home page offers for an open ZIP code, so nobody has to
-              open a second page to start. */}
+          {/* The same three choices the home page offers for an available ZIP code. */}
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <a
-              href={payNowUrlForTier("growth", data.zip) ?? checkoutUrlForTier("growth", data.zip)}
-              onClick={() => {
-                trackPlanLockClicked("growth", "zip_demand", "monthly", true);
-                track("begin_checkout", { plan: "growth", zip: data.zip, source: "zip_demand", checkout: "pay_now" });
-                trackFunnel("checkout_started", { plan: "growth", checkout: "pay_now", source: "zip_demand" });
-              }}
+            <Link
+              href={`/pricing?zip=${data.zip}#paid-plans`}
+              onClick={() => track("zip_result_click", { cta: "compare_plans", source: "zip_demand" })}
               className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-emerald-700 px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 sm:col-span-2"
             >
-              Lock ZIP code {data.zip} &amp; auto-build my site →
-            </a>
-            <a
-              href={checkoutUrlForTier("growth", data.zip)}
-              onClick={() => {
-                trackTrialStarted("growth", "zip_demand");
-                track("begin_checkout", { plan: "growth", zip: data.zip, source: "zip_demand", checkout: "trial" });
-                trackFunnel("checkout_started", { plan: "growth", checkout: "trial", source: "zip_demand" });
-              }}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-slate-400 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-700"
-            >
-              Start 15-day free trial (ZIP locks at first payment)
-            </a>
+              Compare Plans
+            </Link>
             <a
               href={freeSignupHref("zip", data.zip)}
               onClick={() => track("sign_up_click", { plan: "free", source: "zip_demand" })}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-slate-400 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-700"
+            >
+              Explore Free ($0)
+            </a>
+            <Link
+              href="/demo"
+              onClick={() => track("zip_result_click", { cta: "see_cerebro", source: "zip_demand" })}
               className="inline-flex min-h-[48px] items-center justify-center rounded-full px-5 py-3 text-center text-sm font-semibold text-violet-800 underline underline-offset-2 hover:text-violet-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-700"
             >
-              Set up my site free first
-            </a>
+              See How Cerebro Works
+            </Link>
           </div>
-          <p className="mt-3 text-xs leading-5 text-slate-700">{OPEN_ZIP_CHECKOUT_NOTE}</p>
+          <p className="mt-3 text-xs leading-5 text-slate-700">{ZIP_EXCLUSIVITY_NOTE}</p>
         </>
       ) : null}
-      <div className="mt-4 flex flex-wrap gap-3">
-        {/* An open ZIP code rides along so the pricing buttons lock that ZIP code, not none. */}
-        <Link
-          href={data.available ? `/pricing?zip=${data.zip}` : "/pricing"}
-          className="inline-flex min-h-[48px] items-center rounded-full border border-slate-400 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-700"
-        >
-          {data.available ? "Compare all plans" : "See plans & pricing"}
-        </Link>
-      </div>
+      {data.available ? null : (
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link
+            href="/pricing"
+            className="inline-flex min-h-[48px] items-center rounded-full border border-slate-400 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-700"
+          >
+            Compare Plans
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

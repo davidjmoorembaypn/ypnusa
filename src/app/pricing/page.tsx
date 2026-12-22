@@ -18,6 +18,7 @@ import {
   PUBLIC_PRICING_TIERS,
   getPricingTier,
 } from "@/lib/pricing";
+import { MONTHLY_CHECKOUT_NOTE, ZIP_EXCLUSIVITY_NOTE } from "@/lib/claim-copy";
 import { formatUsd } from "@/lib/format";
 import { TerritoryClaim } from "@/components/territory-claim";
 import { PricingCta } from "@/components/pricing-cta";
@@ -57,7 +58,7 @@ const PRICING_FAQ = [
   },
   {
     q: "Does the 15-day trial lock my ZIP code?",
-    a: `No. The trial lets you try the tools; your ZIP code locks at your first payment. If another loan officer pays for the same ZIP code before you do, it's theirs. To lock your ZIP code today, choose \"Pay now & lock my ZIP code today\" (same monthly price, no trial) or a 5-year plan${PRO_YEARLY_LIVE ? `, or Pro billed yearly at ${PRO_YEARLY_PRICE}` : ""}.`,
+    a: `No. The trial lets you try the tools; your ZIP code locks at your first payment. Until then it stays open to other loan officers. If you would rather not wait, every paid plan can also start without the trial, at the same monthly price.`,
   },
   {
     q: "What happens after the 15-day trial?",
@@ -79,7 +80,7 @@ const PRICING_FAQ = [
     ? [
         {
           q: "What is the Founding Member Intro?",
-          a: `A new-customer offer on Pro: ${FOUNDING_INTRO_PRICE} for your first month, then ${FOUNDING_RENEWAL_PRICE} a month, cancel anytime. You pay at checkout, so your exclusive ZIP code locks as soon as payment clears. It is for first-time customers only and does not change anyone's existing subscription.`,
+          a: `A new-customer offer on Pro: ${FOUNDING_INTRO_PRICE} for your first month, then ${FOUNDING_RENEWAL_PRICE} a month, cancel anytime. You pay at checkout, so your ZIP code locks when payment confirms. It is for first-time customers only and does not change anyone's existing subscription.`,
         },
       ]
     : []),
@@ -93,11 +94,19 @@ const PRICING_FAQ = [
   },
   {
     q: "Can I change plans later?",
-    a: "Yes. You can upgrade at any time to add capability. Your included ZIP code carries with you — upgrading buys more automation and priority, not a second ZIP code.",
+    a: "Yes. Email support@ypnus.com and we'll move you up or down between paid plans. Your ZIP code stays with you when you do. A higher plan adds features, not a second ZIP code.",
   },
   {
-    q: "Do I keep my leads if I cancel?",
-    a: "Yes. Every borrower your AI captures belongs to you, exported and portable, on every plan. Canceling stops new capture and your ZIP code exclusivity — it never takes back what you already own.",
+    q: "How do I cancel?",
+    a: "Open Billing in your account and use the Stripe Billing Portal, or email support@ypnus.com. There is no call and no cancellation fee. Your plan runs to the end of the period you already paid for, and you are not charged again.",
+  },
+  {
+    q: "What happens to my ZIP code if I cancel or move to Free?",
+    a: "You keep it until the end of the period you paid for. After that it is released and another loan officer can claim it. Moving between paid plans does not release it. If a payment fails, you keep the ZIP code while Stripe retries your card; if the plan then ends, the ZIP code is released.",
+  },
+  {
+    q: "Who owns my data and leads?",
+    a: "You do, on every plan. Borrowers Cerebro captures for you are recorded under your account and stay yours if you cancel or change companies. Canceling stops new capture and releases your ZIP code. Save anything you want to keep before your paid period ends, because pages and marketing content are archived after that.",
   },
   {
     q: "What's an exclusive ZIP code?",
@@ -105,10 +114,11 @@ const PRICING_FAQ = [
   },
 ];
 
-const PAID_CARD_TRIAL_NOTE = "Free for 15 days, but the trial does NOT lock your ZIP code. Another loan officer who pays first can take it.";
+const PAID_CARD_TRIAL_NOTE = "Try the tools free for 15 days. The trial doesn't hold a ZIP code.";
 
-const NO_ZIP_NOTE = "No ZIP code checked yet. Check yours at the top of this page first, or pick an open one right after checkout.";
-const PAY_NOW_NOTE = "Charged today at the same monthly price, no trial. Your ZIP code locks to you as soon as payment clears.";
+const NO_ZIP_NOTE = "Free to check. Nothing is charged or reserved.";
+/** Every paid button waits for a checked ZIP code, so nobody pays before knowing it is available. */
+const CHECK_ZIP_FIRST = { needZipLabel: "Check ZIP Availability", checkerHref: "#check-zip" };
 
 const PREPAID_5Y_TERMS = `Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase; no refunds after ${PREPAID_5Y_REFUND_WINDOW_DAYS} days. A refund releases your ZIP code.`;
 
@@ -127,19 +137,15 @@ export default function PricingPage() {
               Pricing
             </span>
             <h1 className="mt-6 text-balance text-4xl font-semibold leading-[1.08] lg:text-5xl">
-              Start free. Lock your territory when you&apos;re ready.
+              Start free. Choose a plan only if it helps.
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-700">
               Run the Cerebro growth diagnostic and preview borrower intake free, with no credit card. Live lead delivery starts with a paid subscription.
             </p>
-            <p className="mx-auto mt-4 max-w-2xl rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-base font-medium text-amber-950">
-              Only paying locks your ZIP code. The 15-day free trial lets you try the tools, but it does not hold your ZIP code. To lock it today, choose
-              &ldquo;Pay now &amp; lock my ZIP code today&rdquo; or a 5-year plan.
-            </p>
             <div id="check-zip" className="mx-auto mt-8 max-w-md scroll-mt-24 text-left">
               <TerritoryClaim source="pricing_hero" />
               <p className="mt-3 text-center text-xs text-slate-600">
-                Checking availability is free &mdash; locking a ZIP code takes your first payment on a paid plan.
+                {ZIP_EXCLUSIVITY_NOTE}
               </p>
             </div>
           </div>
@@ -150,53 +156,6 @@ export default function PricingPage() {
             <FounderTrustCard />
           </div>
         </section>
-
-        {FOUNDING_INTRO_LIVE ? (
-          <section id="founding-member" aria-labelledby="founding-heading" className="scroll-mt-24 bg-white pt-16 text-slate-900 sm:pt-20">
-            <div className="mx-auto w-full max-w-4xl rounded-3xl border-2 border-violet-600 bg-white px-6 py-8 shadow-lg sm:px-10 sm:py-10">
-              <p className="inline-flex rounded-full bg-violet-700 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Founding Member Intro</p>
-              <h2 id="founding-heading" className="mt-4 text-balance text-3xl font-semibold text-slate-900 lg:text-4xl">
-                Lock your exclusive ZIP code for {FOUNDING_INTRO_PRICE}
-              </h2>
-              <p className="mt-3 max-w-2xl text-lg text-slate-800">
-                {FOUNDING_INTRO_PRICE} for your first month on Pro, then {FOUNDING_RENEWAL_PRICE} a month. Cancel anytime. Your ZIP code locks the moment
-                payment clears.
-              </p>
-              <ul className="mt-6 grid gap-4 text-base text-slate-800 sm:grid-cols-3">
-                <li className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <strong className="block text-slate-900">One ZIP code, one loan officer</strong>
-                  No other loan officer holds your ZIP code within YPN USA, so the borrowers who find your local pages are yours to help.
-                </li>
-                <li className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <strong className="block text-slate-900">No racing other lenders to the phone</strong>
-                  Inquiries from YPN USA pages for your ZIP code go to you, not to a list that several lenders call at once.
-                </li>
-                <li className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <strong className="block text-slate-900">Cerebro works while you sleep</strong>
-                  Cerebro, your AI assistant, answers borrowers 24/7, qualifies them, follows up and hands the ready ones to you. Calendar booking is coming soon.
-                </li>
-              </ul>
-              <div className="mt-8 flex flex-col items-start gap-3">
-                <PricingCta
-                  tierId="growth"
-                  variant="intro"
-                  zipLabel={`Lock {zip} for ${FOUNDING_INTRO_PRICE}`}
-                  requireZip={{ needZipLabel: "Check your ZIP code to start", checkerHref: "#check-zip" }}
-                  noZipNote="Check that your ZIP code is open first, so the one you pay for is the one you lock."
-                  noZipNoteClassName="text-sm text-slate-700"
-                  className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-violet-700 px-8 py-3 text-base font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
-                >
-                  Start for {FOUNDING_INTRO_PRICE}
-                </PricingCta>
-                <p className="max-w-2xl text-sm text-slate-700">
-                  New customers only. After your first month Pro renews at {FOUNDING_RENEWAL_PRICE} a month until you cancel. Existing subscriptions do not change.
-                  Cerebro never quotes rates or makes credit decisions; you, the licensed loan officer, take every borrower from there. Marketing technology only
-                  &mdash; not a commitment to lend.
-                </p>
-              </div>
-            </div>
-          </section>
-        ) : null}
 
         <section id="paid-plans" className="scroll-mt-24 bg-white py-16 text-slate-900 sm:py-20">
           <div className="mx-auto w-full max-w-6xl px-6">
@@ -211,13 +170,11 @@ export default function PricingPage() {
                       : "border-slate-200 bg-white text-slate-900 shadow-sm"
                   }`}
                 >
-                  {tier.highlight ? (
-                    <span className="mb-3 inline-flex w-fit rounded-full bg-amber-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#09081b]">
-                      Most popular
-                    </span>
-                  ) : null}
                   <h2 className="text-lg font-semibold">{tier.name}</h2>
-                  <p className={`mt-1 text-sm text-slate-600`}>{tier.tagline}</p>
+                  <p className="mt-1 text-sm text-slate-600">{tier.tagline}</p>
+                  <p className="mt-2 text-[13px] text-slate-800">
+                    <strong>Best for</strong> {tier.bestFor}.
+                  </p>
                   <div className="mt-5 flex items-end gap-1">
                     <span className="text-4xl font-bold">{tier.price}</span>
                     <span className={`pb-1 text-sm text-slate-600`}>{tier.cadence}</span>
@@ -246,7 +203,7 @@ export default function PricingPage() {
                     <>
                       <p
                         id={`trial-note-${tier.id}`}
-                        className={`mt-2 text-center text-xs leading-snug text-slate-600`}
+                        className="mt-2 text-center text-xs leading-snug text-slate-600"
                       >
                         {PAID_CARD_TRIAL_NOTE}
                       </p>
@@ -258,38 +215,27 @@ export default function PricingPage() {
                             ? "border-violet-700 text-violet-800 hover:bg-violet-50 focus-visible:ring-violet-700"
                             : "border-slate-900 text-slate-900 hover:bg-slate-50 focus-visible:ring-violet-500"
                         }`}
-                        aria-label={`Pay now & lock my ZIP code today, ${tier.name} plan`}
-                        zipLabel="Pay now & lock ZIP code {zip} today"
+                        zipLabel={`Choose ${tier.name} for ZIP code {zip}`}
+                        requireZip={CHECK_ZIP_FIRST}
                         noZipNote={NO_ZIP_NOTE}
-                        noZipNoteClassName={`mt-2 text-center text-xs font-semibold leading-snug text-amber-800`}
+                        noZipNoteClassName="mt-2 text-center text-xs leading-snug text-slate-600"
                       >
-                        Pay now &amp; lock my ZIP code today
+                        Choose {tier.name}
                       </PricingCta>
-                      <p className={`mt-2 text-center text-xs leading-snug text-slate-600`}>
-                        {PAY_NOW_NOTE}
-                      </p>
+                      <p className="mt-2 text-center text-xs leading-snug text-slate-600">{MONTHLY_CHECKOUT_NOTE}</p>
                     </>
                   ) : null}
-                  <a
-                    href="#check-zip"
-                    className="mt-3 text-center text-xs font-semibold text-violet-800 underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-700"
-                  >
-                    Check ZIP code availability first
-                  </a>
                 </article>
               ))}
             </div>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-600">
-              {["Free plan needs no card (no ZIP code lock)", "Cancel anytime", "You keep every lead you capture"].map((item) => (
+              {["Free plan needs no card", "Cancel anytime", "You keep every lead you capture"].map((item) => (
                 <span key={item} className="flex items-center gap-1.5">
                   <span aria-hidden className="text-emerald-600">✓</span>
                   {item}
                 </span>
               ))}
             </div>
-            <p className="mt-4 text-center text-xs text-slate-600">
-              ZIP code availability is limited: the first loan officer to pay for a ZIP code locks it. Prices shown are launch rates.
-            </p>
             <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm leading-6 text-slate-700" aria-label="Other ways to pay and what costs extra">
               <h3 className="text-base font-semibold text-slate-900">The full cost, in one place</h3>
               <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -301,121 +247,10 @@ export default function PricingPage() {
                 ) : null}
                 {PRO_YEARLY_LIVE ? <li>Pro can be billed yearly instead: {PRO_YEARLY_PRICE} a year.</li> : null}
                 {EXTRA_ZIP_LIVE ? <li>Each extra ZIP code is a separate add-on: {EXTRA_ZIP_PRICES}.</li> : null}
-                <li>Or pay once for 5 years, with the ZIP code locked for the whole term (see the 5-year prices below).</li>
+                <li>Or pay once for 5 years (see the 5-year prices below).</li>
               </ul>
               <p className="mt-3 text-xs text-slate-600">Payments are processed by Stripe. Prices are in US dollars.</p>
             </div>
-          </div>
-        </section>
-
-        {/* 5-YEAR PREPAID */}
-        <section aria-labelledby="prepaid-5y-heading" className="bg-slate-50 py-16 text-slate-900 sm:py-20">
-          <div className="mx-auto w-full max-w-6xl px-6">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-700">5-year exclusive</p>
-              <h2 id="prepaid-5y-heading" className="mt-3 text-3xl font-semibold lg:text-4xl">
-                Lock your ZIP code for {PREPAID_5Y_YEARS} years with one payment
-              </h2>
-              <p className="mt-4 text-base text-slate-600">
-                Same plans, paid once. Your ZIP code locks the day you pay and stays yours for {PREPAID_5Y_YEARS} years.
-              </p>
-            </div>
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
-              {CURRENT_PAID_TIER_IDS.map((tierId) => {
-                const tier = getPricingTier(tierId);
-                const plan = PREPAID_5Y[tierId];
-                return (
-                  <article key={tierId} className="flex flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-                    <h3 className="text-lg font-semibold">{tier.name} &middot; 5 years</h3>
-                    <div className="mt-4 flex items-end gap-1">
-                      <span className="text-4xl font-bold">{formatUsd(plan.priceCents / 100)}</span>
-                      <span className="pb-1 text-sm text-slate-500">one-time</span>
-                    </div>
-                    <p className="mt-2 text-sm text-slate-600">
-                      vs {formatUsd(plan.monthlyEquivalentCents / 100)} paid monthly &mdash; save about a third
-                    </p>
-                    <ul className="mt-5 flex-1 space-y-2 text-sm text-slate-700">
-                      <li className="flex items-start gap-2">
-                        <span aria-hidden className="text-violet-600">✓</span>
-                        <span>ZIP code locked to you for {PREPAID_5Y_YEARS} years from payment</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span aria-hidden className="text-violet-600">✓</span>
-                        <span>Everything in {tier.name}, for {PREPAID_5Y_YEARS} years</span>
-                      </li>
-                    </ul>
-                    <PricingCta
-                      tierId={tierId}
-                      variant="prepaid_5y"
-                      aria-describedby="prepaid-5y-terms"
-                      zipLabel={`Lock ZIP code {zip} for ${PREPAID_5Y_YEARS} years`}
-                      noZipNote={NO_ZIP_NOTE}
-                      noZipNoteClassName="mt-2 text-center text-xs font-semibold leading-snug text-amber-800"
-                      className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-center text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-                    >
-                      Lock my ZIP code for {PREPAID_5Y_YEARS} years
-                    </PricingCta>
-                  </article>
-                );
-              })}
-            </div>
-            <p id="prepaid-5y-terms" className="mx-auto mt-6 max-w-2xl text-center text-sm text-slate-600">
-              {PREPAID_5Y_TERMS} See the{" "}
-              <Link href="/terms-of-service" className="font-semibold text-violet-700 underline underline-offset-2">
-                Terms of Service
-              </Link>
-              .
-            </p>
-          </div>
-        </section>
-
-        {PRO_YEARLY_LIVE ? (
-          <section aria-labelledby="pro-yearly-heading" className="bg-white pt-16 text-slate-900 sm:pt-20">
-            <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 rounded-3xl border border-violet-200 bg-violet-50 px-6 py-8 text-center sm:px-10">
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-700">Pro, billed yearly</p>
-              <h2 id="pro-yearly-heading" className="text-2xl font-semibold lg:text-3xl">
-                {PRO_YEARLY_PRICE} a year: two months free, ZIP code locked today
-              </h2>
-              <p className="max-w-xl text-sm text-slate-600">
-                Everything in Pro for {formatUsd((PUBLIC_MONTHLY_PRICE_CENTS.growth * 12) / 100)} worth of monthly billing.
-                Your ZIP code locks the day you pay. Renews yearly; cancel anytime.
-              </p>
-              <PricingCta
-                tierId="growth"
-                variant="yearly"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-              >
-                Get Pro yearly for {PRO_YEARLY_PRICE}
-              </PricingCta>
-              {EXTRA_ZIP_LIVE ? (
-                <p className="text-xs text-slate-600">Need more than one ZIP code? Add one for {EXTRA_ZIP_PRICES} from your dashboard.</p>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
-
-        {/* ROI */}
-        <section aria-labelledby="roi-heading" className="bg-white py-16 text-slate-900 sm:py-20">
-          <div className="mx-auto w-full max-w-5xl px-6">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-700">Do the math</p>
-              <h2 id="roi-heading" className="mt-3 text-3xl font-semibold lg:text-4xl">
-                One extra closed loan pays for YPN many times over
-              </h2>
-              <p className="mt-4 text-base text-slate-600">
-                Enter your own numbers to compare one year&apos;s extra commission with what each plan costs per year.
-              </p>
-            </div>
-            <div className="mt-10">
-              <PricingRoiCalculator />
-            </div>
-            <p className="mt-6 text-center text-sm text-slate-700">
-              Prefer to start from loan size and basis points?{" "}
-              <Link href="/roi" className="font-semibold text-violet-700 underline">
-                Use the loans-to-cover calculator
-              </Link>
-              .
-            </p>
           </div>
         </section>
 
@@ -458,6 +293,153 @@ export default function PricingPage() {
           </div>
         </section>
 
+        {FOUNDING_INTRO_LIVE ? (
+          <section id="founding-member" aria-labelledby="founding-heading" className="scroll-mt-24 bg-white py-16 text-slate-900 sm:py-20">
+            <div className="mx-auto w-full max-w-4xl rounded-3xl border border-slate-300 bg-white px-6 py-8 sm:px-10">
+              <p className="inline-flex rounded-full bg-violet-700 px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Founding Member Intro</p>
+              <h2 id="founding-heading" className="mt-4 text-balance text-2xl font-semibold text-slate-900 lg:text-3xl">
+                New customers: {FOUNDING_INTRO_PRICE} for your first month of Pro
+              </h2>
+              <p className="mt-3 max-w-2xl text-lg text-slate-800">
+                Then {FOUNDING_RENEWAL_PRICE} a month until you cancel. Same Pro plan, no trial.
+              </p>
+              <div className="mt-8 flex flex-col items-start gap-3">
+                <PricingCta
+                  tierId="growth"
+                  variant="intro"
+                  zipLabel={`Start Pro for ${FOUNDING_INTRO_PRICE}, ZIP code {zip}`}
+                  requireZip={CHECK_ZIP_FIRST}
+                  noZipNote={NO_ZIP_NOTE}
+                  noZipNoteClassName="text-sm text-slate-700"
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-violet-700 px-8 py-3 text-base font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                >
+                  Start Pro for {FOUNDING_INTRO_PRICE}
+                </PricingCta>
+                <p className="text-sm text-slate-700">{MONTHLY_CHECKOUT_NOTE}</p>
+                <p className="max-w-2xl text-sm text-slate-700">
+                  New customers only. After your first month Pro renews at {FOUNDING_RENEWAL_PRICE} a month until you cancel. Existing subscriptions do not change.
+                  Cerebro never quotes rates or makes credit decisions; you, the licensed loan officer, take every borrower from there. Marketing technology only
+                  &mdash; not a commitment to lend.
+                </p>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {/* 5-YEAR PREPAID */}
+        <section aria-labelledby="prepaid-5y-heading" className="bg-slate-50 py-16 text-slate-900 sm:py-20">
+          <div className="mx-auto w-full max-w-6xl px-6">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-700">Optional: 5-year prepaid</p>
+              <h2 id="prepaid-5y-heading" className="mt-3 text-3xl font-semibold lg:text-4xl">
+                Prefer to pay once? {PREPAID_5Y_YEARS} years, prepaid
+              </h2>
+              <p className="mt-4 text-base text-slate-600">
+                Same plans, one payment, no renewal. This is here if you prefer it.
+              </p>
+            </div>
+            <div className="mt-10 grid gap-6 md:grid-cols-3">
+              {CURRENT_PAID_TIER_IDS.map((tierId) => {
+                const tier = getPricingTier(tierId);
+                const plan = PREPAID_5Y[tierId];
+                return (
+                  <article key={tierId} className="flex flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+                    <h3 className="text-lg font-semibold">{tier.name} &middot; 5 years</h3>
+                    <div className="mt-4 flex items-end gap-1">
+                      <span className="text-4xl font-bold">{formatUsd(plan.priceCents / 100)}</span>
+                      <span className="pb-1 text-sm text-slate-500">one-time</span>
+                    </div>
+                    <p className="mt-2 text-sm text-slate-600">
+                      vs {formatUsd(plan.monthlyEquivalentCents / 100)} paid monthly &mdash; save about a third
+                    </p>
+                    <ul className="mt-5 flex-1 space-y-2 text-sm text-slate-700">
+                      <li className="flex items-start gap-2">
+                        <span aria-hidden className="text-violet-600">✓</span>
+                        <span>ZIP code locked to you for {PREPAID_5Y_YEARS} years from payment</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span aria-hidden className="text-violet-600">✓</span>
+                        <span>Everything in {tier.name}, for {PREPAID_5Y_YEARS} years</span>
+                      </li>
+                    </ul>
+                    <PricingCta
+                      tierId={tierId}
+                      variant="prepaid_5y"
+                      aria-describedby="prepaid-5y-terms"
+                      zipLabel={`Choose ${tier.name} for ${PREPAID_5Y_YEARS} years, ZIP code {zip}`}
+                      requireZip={CHECK_ZIP_FIRST}
+                      noZipNote={NO_ZIP_NOTE}
+                      noZipNoteClassName="mt-2 text-center text-xs leading-snug text-slate-600"
+                      className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-center text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                    >
+                      Choose {tier.name} for {PREPAID_5Y_YEARS} years
+                    </PricingCta>
+                  </article>
+                );
+              })}
+            </div>
+            <p id="prepaid-5y-terms" className="mx-auto mt-6 max-w-2xl text-center text-sm text-slate-600">
+              {PREPAID_5Y_TERMS} See the{" "}
+              <Link href="/terms-of-service" className="font-semibold text-violet-700 underline underline-offset-2">
+                Terms of Service
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
+
+        {PRO_YEARLY_LIVE ? (
+          <section aria-labelledby="pro-yearly-heading" className="bg-white pt-16 text-slate-900 sm:pt-20">
+            <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 rounded-3xl border border-violet-200 bg-violet-50 px-6 py-8 text-center sm:px-10">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-700">Pro, billed yearly</p>
+              <h2 id="pro-yearly-heading" className="text-2xl font-semibold lg:text-3xl">
+                Pro for {PRO_YEARLY_PRICE} a year, two months less than paying monthly
+              </h2>
+              <p className="max-w-xl text-sm text-slate-600">
+                Everything in Pro for {formatUsd((PUBLIC_MONTHLY_PRICE_CENTS.growth * 12) / 100)} worth of monthly billing.
+                Your ZIP code locks when payment confirms. Renews yearly until you cancel.
+              </p>
+              <PricingCta
+                tierId="growth"
+                variant="yearly"
+                zipLabel="Choose Pro yearly for ZIP code {zip}"
+                requireZip={CHECK_ZIP_FIRST}
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+              >
+                Choose Pro yearly
+              </PricingCta>
+              {EXTRA_ZIP_LIVE ? (
+                <p className="text-xs text-slate-600">Need more than one ZIP code? Add one for {EXTRA_ZIP_PRICES} from your dashboard.</p>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        {/* ROI */}
+        <section aria-labelledby="roi-heading" className="bg-white py-16 text-slate-900 sm:py-20">
+          <div className="mx-auto w-full max-w-5xl px-6">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-700">Do the math</p>
+              <h2 id="roi-heading" className="mt-3 text-3xl font-semibold lg:text-4xl">
+                Would it pay for itself?
+              </h2>
+              <p className="mt-4 text-base text-slate-600">
+                Enter your own numbers to compare one year&apos;s extra commission with what each plan costs per year.
+              </p>
+            </div>
+            <div className="mt-10">
+              <PricingRoiCalculator />
+            </div>
+            <p className="mt-6 text-center text-sm text-slate-700">
+              Prefer to start from loan size and basis points?{" "}
+              <Link href="/roi" className="font-semibold text-violet-700 underline">
+                Use the loans-to-cover calculator
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
+
         <FounderTrustStrip />
         <TestimonialsSection />
 
@@ -482,16 +464,15 @@ export default function PricingPage() {
         {/* FINAL CTA */}
         <section className="border-t border-slate-200 bg-violet-50 py-20">
           <div className="mx-auto max-w-3xl px-6 text-center">
-            <h2 className="text-3xl font-semibold lg:text-4xl">Lock your ZIP code before a competitor does.</h2>
+            <h2 className="text-3xl font-semibold lg:text-4xl">Not sure yet? Start with your ZIP code.</h2>
             <p className="mt-4 text-lg text-slate-700">
-              Check availability free. Paying locks your ZIP code today. The 15-day trial lets you try the tools first, but it does not lock your ZIP
-              code.
+              See whether it&rsquo;s available, or explore the Free plan first. Neither needs a card.
             </p>
             <a
               href="#check-zip"
               className="mt-8 inline-flex items-center justify-center rounded-full bg-emerald-700 px-8 py-4 text-base font-semibold text-white shadow-lg shadow-emerald-900/20 transition duration-200 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
             >
-              Check your ZIP code — free
+              Check ZIP Availability
             </a>
           </div>
         </section>

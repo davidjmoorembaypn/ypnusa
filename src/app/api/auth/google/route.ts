@@ -7,6 +7,7 @@ import {
   googleSignInUrl,
   newSignInNonce,
 } from "@/lib/google-signin";
+import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { marketingUrl } from "@/lib/site";
 
 export const runtime = "nodejs";
@@ -16,7 +17,9 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const next = safeNextPath(url.searchParams.get("next"));
-  if (!googleSignInConfigured()) {
+  // A visitor clicked a link, so being over the limit sends them back to sign-in, not to raw JSON.
+  const limited = rateLimit(`google-signin:${clientKey(request)}`, 20, 60_000);
+  if (!googleSignInConfigured() || !limited.ok) {
     return NextResponse.redirect(marketingUrl(`/login?error=google&next=${encodeURIComponent(next)}`));
   }
   const nonce = newSignInNonce();

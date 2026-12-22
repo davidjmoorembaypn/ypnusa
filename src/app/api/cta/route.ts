@@ -1,11 +1,19 @@
 import { buildCtaSet, type CtaContext } from "@/lib/cta/ctaEngine";
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Public — powers the anonymous homepage ZIP checker, not just the dashboard. Pure/cheap, no rate limit needed. */
+/** Public — powers the anonymous homepage ZIP checker, not just the dashboard. Cheap, but still limited per visitor. */
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, {
+    scope: "cta",
+    limit: 60,
+    message: "Too many requests. Please wait a minute and try again.",
+  });
+  if (limited) return limited;
+
   const parsed = await parseJsonBody<unknown>(request);
   if (!parsed.ok) return jsonError(parsed.error, 400, parsed.code);
 

@@ -184,4 +184,98 @@ describe("ZIP code locks only on the first real payment", async () => {
       assert.equal(record("sub_m").status, "cancelled");
     });
   });
+
+  describe("billing edge cases (audit H1, H3)", () => {
+    function subEvent(sub: string, customer: string, subscriptionStatus: string, createdAt: number, eventType = "customer.subscription.updated") {
+      return applyFulfillmentEvent({
+        stripeCustomerId: customer,
+        stripeSubscriptionId: sub,
+        eventType,
+        subscriptionStatus,
+        tier: "growth",
+        eventCreatedAt: createdAt,
+        eventId: `evt_sub_${createdAt}`,
+      });
+    }
+    function checkoutAt(sub: string, customer: string, paymentStatus: "paid" | "no_payment_required", createdAt: number, zip = "93720") {
+      return applyFulfillmentEvent({
+        stripeCustomerId: customer,
+        stripeSubscriptionId: sub,
+        zip,
+        eventType: "checkout.session.completed",
+        paymentStatus,
+        tier: "growth",
+        customerEmail: `${customer}@example.com`,
+        eventCreatedAt: createdAt,
+        eventId: `evt_co_${createdAt}`,
+      });
+    }
+    const find = (sub: string) => readDb().revenueSubscriptions.find((s) => s.stripeSubscriptionId === sub);
+
+    it("an incomplete subscription (first payment not through) creates no plan and grants nothing", async () => {
+      const result = await subEvent("sub_inc", "cus_inc", "incomplete", 1_900_000_000, "customer.subscription.created");
+      assert.equal(result.ok && result.applied, false);
+      assert.equal(find("sub_inc"), undefined);
+      // Once the payment clears, the update to active provisions the plan.
+      await subEvent("sub_inc", "cus_inc", "active", 1_900_000_010);
+      assert.equal(find("sub_inc")?.status, "active");
+    });
+
+    it("an incomplete event never downgrades or releases a plan that is already paid", async () => {
+      await checkoutAt("sub_paid", "cus_p", "paid", 1_900_000_100);
+      assert.deepEqual(find("sub_paid")?.claimedZips, ["93720"]);
+      // Same second as the checkout, delivered after it.
+      const result = await subEvent("sub_paid", "cus_p", "incomplete", 1_900_000_100, "customer.subscription.created");
+      assert.equal(result.ok && result.applied, false);
+      assert.equal(find("sub_paid")?.status, "active");
+      assert.deepEqual(find("sub_paid")?.claimedZips, ["93720"]);
+    });
+
+    it("a paid checkout that arrives after a newer event still locks its ZIP code and records the buyer", async () => {
+      await subEvent("sub_late", "cus_l", "active", 1_900_000_210, "customer.subscription.created");
+      assert.deepEqual(find("sub_late")?.claimedZips, []);
+      const result = await checkoutAt("sub_late", "cus_l", "paid", 1_900_000_200);
+      assert.equal(result.ok && result.applied && result.zipClaimed, true);
+      const saved = find("sub_late")!;
+      assert.deepEqual(saved.claimedZips, ["93720"]);
+      assert.equal(saved.ownerEmail, "cus_l@example.com");
+      assert.equal(saved.status, "active");
+      // The newer event stays the last one applied.
+      assert.equal(saved.lastStripeEventCreatedAt, 1_900_000_210);
+    });
+
+    it("a late trial checkout only remembers the ZIP code; the first paid invoice locks it", async () => {
+      await subEvent("sub_lt", "cus_t", "trialing", 1_900_000_310, "customer.subscription.created");
+      await checkoutAt("sub_lt", "cus_t", "no_payment_required", 1_900_000_300);
+      assert.deepEqual(find("sub_lt")?.claimedZips, []);
+      assert.equal(find("sub_lt")?.pendingZip, "93720");
+      assert.equal(find("sub_lt")?.status, "trialing");
+      const lock = await lockZipOnPaidInvoice({ stripeSubscriptionId: "sub_lt", amountPaidCents: 19900, invoiceStatus: "paid" });
+      assert.equal(lock.zipClaimed, true);
+      assert.deepEqual(find("sub_lt")?.claimedZips, ["93720"]);
+    });
+
+    it("a late checkout for a cancelled plan adds nothing and locks nothing", async () => {
+      await subEvent("sub_gone", "cus_g", "active", 1_900_000_400, "customer.subscription.created");
+      await applyFulfillmentEvent({ stripeCustomerId: "cus_g", stripeSubscriptionId: "sub_gone", eventType: "customer.subscription.deleted", eventCreatedAt: 1_900_000_420, eventId: "evt_del_gone" });
+      const result = await checkoutAt("sub_gone", "cus_g", "paid", 1_900_000_405);
+      assert.equal(result.ok && result.applied, false);
+      assert.deepEqual(find("sub_gone")?.claimedZips, []);
+      assert.equal(find("sub_gone")?.status, "cancelled");
+    });
+
+    it("a late checkout never replaces a ZIP code the plan already holds", async () => {
+      await checkoutAt("sub_has", "cus_h", "paid", 1_900_000_510, "93721");
+      const result = await checkoutAt("sub_has", "cus_h", "paid", 1_900_000_500, "93720");
+      assert.equal(result.ok && result.applied && result.zipClaimed, false);
+      assert.deepEqual(find("sub_has")?.claimedZips, ["93721"]);
+    });
+
+    it("other events that arrive out of order are still skipped", async () => {
+      await subEvent("sub_ord", "cus_o", "active", 1_900_000_610, "customer.subscription.created");
+      const older = await subEvent("sub_ord", "cus_o", "canceled", 1_900_000_600);
+      assert.equal(older.ok && older.applied, false);
+      assert.equal(find("sub_ord")?.status, "active");
+    });
+  });
 });

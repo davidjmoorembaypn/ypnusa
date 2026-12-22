@@ -114,32 +114,31 @@ const PREPAID_5Y_TERMS = `Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} da
 
 export default function PricingPage() {
   return (
-    <div className="flex min-h-full flex-col bg-[#09081b] text-white">
-      <SiteHeader zipCtaHref="#check-zip" />
+    <div className="ypn-light flex min-h-full flex-col bg-slate-50 text-slate-900">
+      <SiteHeader tone="light" zipCtaHref="#check-zip" />
 
       <main id="main-content" className="flex-1">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(softwareApplicationJsonLd()) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(PRICING_FAQ)) }} />
-        <section className="relative isolate overflow-hidden">
-          <div className="ypn-aurora pointer-events-none absolute inset-0" aria-hidden />
-          <div className="relative z-10 mx-auto w-full max-w-4xl px-6 py-16 text-center sm:py-20">
-            <Breadcrumbs items={homeTrail({ name: "Pricing", href: "/pricing" })} className="mb-8 flex justify-center" />
-            <span className="inline-flex rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-violet-100">
+        <section className="border-b border-slate-200 bg-slate-50">
+          <div className="mx-auto w-full max-w-4xl px-6 py-16 text-center sm:py-20">
+            <Breadcrumbs items={homeTrail({ name: "Pricing", href: "/pricing" })} tone="light" className="mb-8 flex justify-center" />
+            <span className="inline-flex rounded-full border border-violet-200 bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-violet-800">
               Pricing
             </span>
             <h1 className="mt-6 text-balance text-4xl font-semibold leading-[1.08] lg:text-5xl">
               Start free. Lock your territory when you&apos;re ready.
             </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-lg text-white/85">
+            <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-700">
               Run the Cerebro growth diagnostic and preview borrower intake free, with no credit card. Live lead delivery starts with a paid subscription.
             </p>
-            <p className="mx-auto mt-4 max-w-2xl rounded-2xl border border-amber-300/40 bg-amber-300/10 px-5 py-3 text-base font-medium text-amber-50">
+            <p className="mx-auto mt-4 max-w-2xl rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-base font-medium text-amber-950">
               Only paying locks your ZIP code. The 15-day free trial lets you try the tools, but it does not hold your ZIP code. To lock it today, choose
               &ldquo;Pay now &amp; lock my ZIP code today&rdquo; or a 5-year plan.
             </p>
             <div id="check-zip" className="mx-auto mt-8 max-w-md scroll-mt-24 text-left">
               <TerritoryClaim source="pricing_hero" />
-              <p className="mt-3 text-center text-xs text-white/70">
+              <p className="mt-3 text-center text-xs text-slate-600">
                 Checking availability is free &mdash; locking a ZIP code takes your first payment on a paid plan.
               </p>
             </div>
@@ -208,7 +207,7 @@ export default function PricingPage() {
                   key={tier.id}
                   className={`flex min-h-full flex-col rounded-3xl border p-6 transition duration-200 hover:-translate-y-1 md:p-8 ${
                     tier.highlight
-                      ? "border-violet-400 bg-[#09081b] text-white shadow-2xl shadow-violet-500/20 ring-2 ring-violet-400/40"
+                      ? "border-violet-700 bg-white text-slate-900 shadow-xl shadow-violet-900/10 ring-2 ring-violet-700"
                       : "border-slate-200 bg-white text-slate-900 shadow-sm"
                   }`}
                 >
@@ -218,16 +217,16 @@ export default function PricingPage() {
                     </span>
                   ) : null}
                   <h2 className="text-lg font-semibold">{tier.name}</h2>
-                  <p className={`mt-1 text-sm ${tier.highlight ? "text-white/70" : "text-slate-500"}`}>{tier.tagline}</p>
+                  <p className={`mt-1 text-sm text-slate-600`}>{tier.tagline}</p>
                   <div className="mt-5 flex items-end gap-1">
                     <span className="text-4xl font-bold">{tier.price}</span>
-                    <span className={`pb-1 text-sm ${tier.highlight ? "text-white/70" : "text-slate-500"}`}>{tier.cadence}</span>
+                    <span className={`pb-1 text-sm text-slate-600`}>{tier.cadence}</span>
                   </div>
                   <ul className="mt-6 flex-1 space-y-3 text-sm">
                     {tier.features.map((f) => (
                       <li key={f} className="flex items-start gap-2">
-                        <span aria-hidden className={tier.highlight ? "text-amber-300" : "text-violet-600"}>✓</span>
-                        <span className={tier.highlight ? "text-white/90" : "text-slate-600"}>{f}</span>
+                        <span aria-hidden className="text-violet-700">✓</span>
+                        <span className="text-slate-700">{f}</span>
                       </li>
                     ))}
                   </ul>
@@ -235,8 +234,8 @@ export default function PricingPage() {
                     tierId={tier.id}
                     className={`mt-8 inline-flex min-h-[48px] items-center justify-center rounded-full px-6 py-3 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 ${
                       tier.highlight
-                        ? "bg-amber-400 text-[#09081b] shadow-lg shadow-amber-500/30"
-                        : "bg-[#09081b] text-white"
+                        ? "bg-violet-700 text-white shadow-lg shadow-violet-900/20"
+                        : "bg-slate-900 text-white"
                     }`}
                     aria-describedby={tier.priceMonthlyCents > 0 ? `trial-note-${tier.id}` : undefined}
                     aria-label={tier.priceMonthlyCents > 0 ? `${tier.cta}, ${tier.name} plan` : undefined}
@@ -247,7 +246,7 @@ export default function PricingPage() {
                     <>
                       <p
                         id={`trial-note-${tier.id}`}
-                        className={`mt-2 text-center text-xs leading-snug ${tier.highlight ? "text-white/75" : "text-slate-600"}`}
+                        className={`mt-2 text-center text-xs leading-snug text-slate-600`}
                       >
                         {PAID_CARD_TRIAL_NOTE}
                       </p>
@@ -256,26 +255,24 @@ export default function PricingPage() {
                         variant="pay_now"
                         className={`mt-3 inline-flex min-h-[48px] items-center justify-center rounded-full border-2 px-6 py-3 text-center text-sm font-semibold transition duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 ${
                           tier.highlight
-                            ? "border-amber-300 text-amber-200 hover:bg-white/10 focus-visible:ring-amber-200"
-                            : "border-[#09081b] text-[#09081b] hover:bg-slate-50 focus-visible:ring-violet-500"
+                            ? "border-violet-700 text-violet-800 hover:bg-violet-50 focus-visible:ring-violet-700"
+                            : "border-slate-900 text-slate-900 hover:bg-slate-50 focus-visible:ring-violet-500"
                         }`}
                         aria-label={`Pay now & lock my ZIP code today, ${tier.name} plan`}
                         zipLabel="Pay now & lock ZIP code {zip} today"
                         noZipNote={NO_ZIP_NOTE}
-                        noZipNoteClassName={`mt-2 text-center text-xs font-semibold leading-snug ${tier.highlight ? "text-amber-200" : "text-amber-800"}`}
+                        noZipNoteClassName={`mt-2 text-center text-xs font-semibold leading-snug text-amber-800`}
                       >
                         Pay now &amp; lock my ZIP code today
                       </PricingCta>
-                      <p className={`mt-2 text-center text-xs leading-snug ${tier.highlight ? "text-white/75" : "text-slate-600"}`}>
+                      <p className={`mt-2 text-center text-xs leading-snug text-slate-600`}>
                         {PAY_NOW_NOTE}
                       </p>
                     </>
                   ) : null}
                   <a
                     href="#check-zip"
-                    className={`mt-3 text-center text-xs font-semibold underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-2 ${
-                      tier.highlight ? "text-white/75 focus-visible:ring-violet-300" : "text-violet-700 focus-visible:ring-violet-500"
-                    }`}
+                    className="mt-3 text-center text-xs font-semibold text-violet-800 underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-700"
                   >
                     Check ZIP code availability first
                   </a>
@@ -354,7 +351,7 @@ export default function PricingPage() {
                       zipLabel={`Lock ZIP code {zip} for ${PREPAID_5Y_YEARS} years`}
                       noZipNote={NO_ZIP_NOTE}
                       noZipNoteClassName="mt-2 text-center text-xs font-semibold leading-snug text-amber-800"
-                      className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#09081b] px-6 py-3 text-center text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                      className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-center text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                     >
                       Lock my ZIP code for {PREPAID_5Y_YEARS} years
                     </PricingCta>
@@ -386,7 +383,7 @@ export default function PricingPage() {
               <PricingCta
                 tierId="growth"
                 variant="yearly"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#09081b] px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
               >
                 Get Pro yearly for {PRO_YEARLY_PRICE}
               </PricingCta>
@@ -423,36 +420,36 @@ export default function PricingPage() {
         </section>
 
         {/* COMPARISON TABLE */}
-        <section id="compare" className="scroll-mt-20 bg-[#0d0b26] py-16 sm:py-20">
+        <section id="compare" className="scroll-mt-20 border-y border-slate-200 bg-white py-16 sm:py-20">
           <div className="mx-auto w-full max-w-5xl px-6">
             <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-300">Compare plans</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-800">Compare plans</p>
               <h2 className="mt-3 text-3xl font-semibold lg:text-4xl">What each step up adds</h2>
-              <p className="mt-3 text-white/70">Each plan includes everything in the one before it, plus:</p>
+              <p className="mt-3 text-slate-700">Each plan includes everything in the one before it, plus:</p>
             </div>
             <div className="mt-10">
-              <PlanStepUps />
+              <PlanStepUps tone="light" />
             </div>
             <h3 className="mt-14 text-center text-2xl font-semibold">Every feature, plan by plan</h3>
-            <div className="mt-8 overflow-x-auto rounded-3xl border border-white/10">
+            <div className="mt-8 overflow-x-auto rounded-3xl border border-slate-200 bg-white">
               <table className="w-full min-w-[640px] border-collapse text-sm">
                 <thead>
-                  <tr className="bg-white/5 text-left text-xs font-semibold uppercase tracking-wide text-white/60">
+                  <tr className="bg-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-700">
                     <th className="px-5 py-4">Feature</th>
                     <th className="px-5 py-4 text-center">Free</th>
-                    <th className="px-5 py-4 text-center text-violet-200">Pro</th>
+                    <th className="px-5 py-4 text-center text-violet-800">Pro</th>
                     <th className="px-5 py-4 text-center">Growth</th>
                     <th className="px-5 py-4 text-center">Exclusive</th>
                   </tr>
                 </thead>
                 <tbody>
                   {PLAN_ENTITLEMENTS.map((row) => (
-                    <tr key={row.label} className="border-t border-white/10">
-                      <td className="px-5 py-3 text-white/80">{row.label}</td>
-                      <td className="px-5 py-3 text-center text-white/60">{row.free}</td>
-                      <td className="px-5 py-3 text-center text-emerald-300">{row.growth}</td>
-                      <td className="px-5 py-3 text-center text-white/60">{row.pro}</td>
-                      <td className="px-5 py-3 text-center text-white/60">{row.elite}</td>
+                    <tr key={row.label} className="border-t border-slate-200">
+                      <td className="px-5 py-3 text-slate-900">{row.label}</td>
+                      <td className="px-5 py-3 text-center text-slate-700">{row.free}</td>
+                      <td className="px-5 py-3 text-center font-semibold text-emerald-800">{row.growth}</td>
+                      <td className="px-5 py-3 text-center text-slate-700">{row.pro}</td>
+                      <td className="px-5 py-3 text-center text-slate-700">{row.elite}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -462,7 +459,7 @@ export default function PricingPage() {
         </section>
 
         <FounderTrustStrip />
-        <TestimonialsSection tone="dark" />
+        <TestimonialsSection />
 
         {/* FAQ */}
         <section className="bg-slate-50 py-16 text-slate-900 sm:py-20">
@@ -483,17 +480,16 @@ export default function PricingPage() {
         </section>
 
         {/* FINAL CTA */}
-        <section className="relative isolate overflow-hidden bg-[#09081b] py-20">
-          <div className="ypn-aurora pointer-events-none absolute inset-0" aria-hidden />
-          <div className="relative z-10 mx-auto max-w-3xl px-6 text-center">
+        <section className="border-t border-slate-200 bg-violet-50 py-20">
+          <div className="mx-auto max-w-3xl px-6 text-center">
             <h2 className="text-3xl font-semibold lg:text-4xl">Lock your ZIP code before a competitor does.</h2>
-            <p className="mt-4 text-lg text-white/85">
+            <p className="mt-4 text-lg text-slate-700">
               Check availability free. Paying locks your ZIP code today. The 15-day trial lets you try the tools first, but it does not lock your ZIP
               code.
             </p>
             <a
               href="#check-zip"
-              className="mt-8 inline-flex items-center justify-center rounded-full bg-amber-400 px-8 py-4 text-base font-semibold text-[#09081b] shadow-xl shadow-amber-500/30 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+              className="mt-8 inline-flex items-center justify-center rounded-full bg-emerald-700 px-8 py-4 text-base font-semibold text-white shadow-lg shadow-emerald-900/20 transition duration-200 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
             >
               Check your ZIP code — free
             </a>
@@ -501,7 +497,7 @@ export default function PricingPage() {
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter tone="light" />
     </div>
   );
 }

@@ -20,8 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function CheckZipPage() {
   return (
-    <div className="flex min-h-full flex-col bg-[#09081b] text-white">
-      <SiteHeader variant="focused" />
+    <div className="ypn-light flex min-h-full flex-col bg-slate-50 text-slate-900">
+      <SiteHeader variant="focused" tone="light" />
       <BreadcrumbSchema items={[{ name: "Home", href: "/" }, { name: "Check your ZIP code", href: "/check-zip" }]} />
       <CheckZipServiceSchema />
       <main id="main-content" className="flex-1">
@@ -29,7 +29,7 @@ export default function CheckZipPage() {
           <h1 className="text-3xl font-semibold leading-tight md:text-5xl">
             Claim your exclusive ZIP code, with a 24/7 AI assistant that qualifies borrowers
           </h1>
-          <p className="mt-4 max-w-xl text-lg text-white/85">
+          <p className="mt-4 max-w-xl text-lg text-slate-700">
             Stop chasing real estate agents for referrals. See whether your ZIP code is still open within YPN USA, plus an estimate of the households
             that buy, sell or move there in a typical 60 days, built on U.S. Census Bureau data. Checking is free, no credit card. A ZIP code locks at
             your first payment on a paid plan.
@@ -37,13 +37,13 @@ export default function CheckZipPage() {
           <div className="mt-8">
             <ZipDemandCheck />
           </div>
-          <p className="mt-10 max-w-2xl border-t border-white/15 pt-6 text-xs leading-6 text-white/75">
+          <p className="mt-10 max-w-2xl border-t border-slate-200 pt-6 text-xs leading-6 text-slate-600">
             YPN Inc. &middot; David Jonathan Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity. Demand figures are estimates, not a
             guarantee of leads or loans. Not a commitment to lend.
           </p>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter tone="light" />
     </div>
   );
 }

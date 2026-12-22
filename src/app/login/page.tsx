@@ -14,6 +14,8 @@ import { websiteCheckPartnerFromSignup } from "@/lib/website-check-campaign";
 export const metadata: Metadata = {
   title: "Sign in",
   robots: { index: false, follow: false },
+  // Every /login?next=... variant points at the one sign-in page, so crawlers group them.
+  alternates: { canonical: "/login" },
 };
 
 const ERROR_MESSAGES: Record<string, string> = {

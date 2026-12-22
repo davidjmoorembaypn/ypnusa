@@ -433,14 +433,14 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
                 <a
                   href={signupHref}
                   onClick={() => track("sign_up_click", { plan: "free", source })}
-                  className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-slate-400 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
+                  className="sm:col-span-2 inline-flex min-h-[48px] items-center justify-center rounded-full border border-slate-400 bg-white px-5 py-3 text-center text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
                 >
                   Explore Free ($0)
                 </a>
                 <Link
                   href="/demo"
                   onClick={() => track("zip_result_click", { cta: "see_cerebro", source })}
-                  className="inline-flex min-h-[48px] items-center justify-center rounded-full px-5 py-3 text-center text-sm font-semibold text-violet-800 underline underline-offset-2 hover:text-violet-950"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-full px-5 py-3 text-center whitespace-nowrap text-sm font-semibold text-violet-800 underline underline-offset-2 hover:text-violet-950 sm:col-span-2"
                 >
                   See How Cerebro Works
                 </Link>

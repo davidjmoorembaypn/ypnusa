@@ -16,6 +16,7 @@ import { MARKETING_SITE_URL } from "@/lib/site";
 import { getPostCluster, getRelatedPosts, isThinPost } from "@/lib/seo/clusters";
 import { BLOG_EXTRA_LINKS } from "@/content/blog-silo-links";
 import { FEED_PATH } from "@/lib/blog-feed";
+import { clampDescription } from "@/lib/seo/meta-description";
 import { NextStepBlock } from "@/components/next-step";
 import { MetroAreasMentioned } from "@/components/metro-area/metro-area-links";
 import { nextStepForCluster } from "@/lib/cta/next-steps";
@@ -48,7 +49,8 @@ export async function generateMetadata({
   // the site optimizer); a post then swaps in its own article-type social card.
   const base = marketingMetadata({
     title: post.metaTitle ?? post.title,
-    description: post.description,
+    // Blog descriptions stop at 155 characters (CLAUDE.md), tighter than the site-wide 160.
+    description: clampDescription(post.description, 155),
     path: `/blog/${post.slug}`,
     absoluteTitle: Boolean(post.metaTitle),
     origin,
@@ -234,6 +236,35 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               </ul>
             </nav>
           ) : null}
+          {/* Related posts sit inside the article, so each post links to its topic hub and sibling posts. */}
+          {cluster ? (
+            <section aria-labelledby="related-heading" className="mt-12">
+              {productLinks.length ? (
+                <nav aria-label={`Tools for ${cluster.name}`} className="mb-7 flex flex-wrap gap-x-6 gap-y-3 border-y border-slate-200 py-4">
+                  {productLinks.map(({ label, href }) => (
+                    <Link href={href} key={href} className="text-sm font-semibold text-violet-700 underline underline-offset-4 hover:text-violet-900">
+                      {label}
+                    </Link>
+                  ))}
+                </nav>
+              ) : null}
+              <h2 id="related-heading" className="text-xl font-semibold text-slate-900">
+                More in{" "}
+                <Link href={`/topics/${cluster.slug}`} className="text-violet-700 underline">
+                  {cluster.name}
+                </Link>
+              </h2>
+              <ul className="mt-4 space-y-2">
+                {related.map((r) => (
+                  <li key={r.slug}>
+                    <Link href={`/blog/${r.slug}`} className="font-semibold text-violet-700 hover:underline">
+                      {r.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           {post.closingHtml ? null : (
             <NextStepBlock step={nextStepForCluster(cluster?.slug)} source={`blog_post:${cluster?.slug ?? "none"}`} className="mt-12" />
           )}
@@ -250,34 +281,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             />
           ) : null}
         </article>
-        {cluster ? (
-          <aside aria-labelledby="related-heading" className="mx-auto w-full max-w-3xl px-6 pb-10">
-            {productLinks.length ? (
-              <nav aria-label={`Tools for ${cluster.name}`} className="mb-7 flex flex-wrap gap-x-6 gap-y-3 border-y border-slate-200 py-4">
-                {productLinks.map(({ label, href }) => (
-                  <Link href={href} key={href} className="text-sm font-semibold text-violet-700 underline underline-offset-4 hover:text-violet-900">
-                    {label}
-                  </Link>
-                ))}
-              </nav>
-            ) : null}
-            <h2 id="related-heading" className="text-xl font-semibold text-slate-900">
-              More in{" "}
-              <Link href={`/topics/${cluster.slug}`} className="text-violet-700 underline">
-                {cluster.name}
-              </Link>
-            </h2>
-            <ul className="mt-4 space-y-2">
-              {related.map((r) => (
-                <li key={r.slug}>
-                  <Link href={`/blog/${r.slug}`} className="font-semibold text-violet-700 hover:underline">
-                    {r.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        ) : null}
         <div className="mx-auto w-full max-w-3xl px-6 pb-16">
           <SiloNav silo="growth" currentPath={`/blog/${post.slug}`} tone="light" />
         </div>

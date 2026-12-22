@@ -43,7 +43,7 @@ export default function ClaimTerritoryPage() {
       <main id="main-content" className="flex-1">
         <section className="border-b border-slate-200 bg-slate-50">
           <div className="mx-auto w-full max-w-3xl px-5 py-12 md:py-16">
-            <h1 className="text-balance text-3xl font-semibold leading-tight text-[#13254a] md:text-5xl">Claim your exclusive ZIP code</h1>
+            <h1 className="text-balance text-3xl font-semibold leading-tight text-[#13254a] md:text-5xl">Check whether your ZIP code is open</h1>
             <p className="mt-4 max-w-xl text-lg text-slate-700">
               Enter your ZIP code to see whether it&rsquo;s available. Checking is free, needs no account and doesn&rsquo;t reserve anything.
             </p>

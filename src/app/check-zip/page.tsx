@@ -10,7 +10,7 @@ import { MARKETING_SITE_URL } from "@/lib/site";
 export async function generateMetadata(): Promise<Metadata> {
   const origin = MARKETING_SITE_URL;
   return marketingMetadata({
-    title: "Claim an Exclusive ZIP Code With 24/7 AI Intake | YPN USA",
+    title: "Check ZIP Code Availability and 24/7 AI Intake | YPN USA",
     description:
       "See if your ZIP code is open, with a Census-based demand estimate. One loan officer per ZIP code within YPN USA, plus a 24/7 AI to qualify borrowers.",
     path: "/check-zip",

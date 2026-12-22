@@ -283,7 +283,7 @@ function SlideOverBody(props: {
           You&rsquo;re in your free trial. Your ZIP code locks to you at your first payment, and until then another
           loan officer can still claim it.
         </p>
-        <p>To lock it today, ask us to start your billing now. You keep the same plan.</p>
+        <p>If you would rather lock it now, you can ask us to start your billing early. You keep the same plan.</p>
         <a
           href={`mailto:${options.supportEmail}?subject=${encodeURIComponent(`Start my billing now and lock ZIP code ${zip}`)}`}
           onClick={() => onCheckout("trial_lock_email")}
@@ -397,7 +397,7 @@ function CheckoutOptions(props: { zip: string; options: UpgradeOptions; onChecko
             className="block rounded-2xl border-2 border-violet-700 bg-violet-700 px-5 py-4 text-white shadow-sm transition hover:bg-violet-800"
           >
             <span className="flex items-baseline justify-between gap-3">
-              <span className="text-base font-semibold">Pay now and lock it today</span>
+              <span className="text-base font-semibold">Start billing now (locks the ZIP code)</span>
               <span className="text-lg font-semibold">{options.monthlyPrice}/mo</span>
             </span>
             <span className="mt-1 block text-sm text-violet-100">Cancel anytime. Your ZIP code stays yours while you&rsquo;re subscribed.</span>
@@ -411,7 +411,7 @@ function CheckoutOptions(props: { zip: string; options: UpgradeOptions; onChecko
             className="block rounded-2xl border border-slate-200 px-5 py-4 transition hover:border-violet-400 hover:bg-violet-50"
           >
             <span className="flex items-baseline justify-between gap-3">
-              <span className="text-base font-semibold">Pay yearly and lock it today</span>
+              <span className="text-base font-semibold">Pay yearly (locks the ZIP code)</span>
               <span className="text-lg font-semibold">{options.yearlyPrice}/yr</span>
             </span>
             <span className="mt-1 block text-sm text-slate-600">

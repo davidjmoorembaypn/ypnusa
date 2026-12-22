@@ -211,7 +211,7 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
             </a>{" "}
             ·{" "}
             <a
-              href="https://business.google.com/add"
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${BUSINESS_NAME} ${BUSINESS_ADDRESS_LINE}`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className={`inline-block py-2 underline transition ${light ? "hover:text-slate-950" : "hover:text-white"}`}

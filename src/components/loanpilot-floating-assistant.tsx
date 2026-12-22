@@ -521,8 +521,8 @@ export function MortgageIntakeChat(props: {
 
   const labelTone =
     brand === "ypn"
-      ? "text-[11px] font-semibold uppercase tracking-[0.16em] text-[#09152a]/60"
-      : "text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500";
+      ? "text-xs font-semibold uppercase tracking-[0.16em] text-[#09152a]/60"
+      : "text-xs font-semibold uppercase tracking-[0.16em] text-slate-500";
 
   const sendGradient =
     brand === "ypn"
@@ -803,7 +803,7 @@ function InnerChrome(props: {
             {funnelSourceLabel(funnel) ? <p className="text-sm text-slate-600">{funnelSourceLabel(funnel)}</p> : null}
           </div>
 
-          <div className="flex flex-col gap-2 text-[11px] text-slate-500">
+          <div className="flex flex-col gap-2 text-xs text-slate-500">
             {variant === "fab" ? (
               <button
                 type="button"
@@ -837,7 +837,7 @@ function InnerChrome(props: {
               style={{ width: `${Math.max(6, Math.min(100, pct))}%` }}
             />
           </div>
-          <p className="text-[11px] text-slate-500">{progressNote}</p>
+          <p className="text-xs text-slate-500">{progressNote}</p>
         </div>
 
         <label className={`mt-4 block ${labelTone}`}>
@@ -855,7 +855,7 @@ function InnerChrome(props: {
             ))}
           </select>
         </label>
-        <p className="mt-2 text-[11px] text-slate-500">You can change this until you start answering.</p>
+        <p className="mt-2 text-xs text-slate-500">You can change this until you start answering.</p>
       </header>
 
       <div ref={scrollerRef} className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
@@ -964,6 +964,8 @@ function InnerChrome(props: {
                 value={contactDraft.name}
                 onChange={(evt) => setContactDraft((d) => ({ ...d, name: evt.target.value }))}
                 type="text"
+                autoComplete="name"
+                aria-label="Full name"
                 className={`min-h-[48px] rounded-2xl border bg-white/90 px-3 py-2 text-sm ${ringFocus}`}
                 placeholder="Full name"
               />
@@ -972,6 +974,8 @@ function InnerChrome(props: {
                 value={contactDraft.phone}
                 onChange={(evt) => setContactDraft((d) => ({ ...d, phone: evt.target.value }))}
                 type="tel"
+                autoComplete="tel"
+                aria-label="Phone"
                 className={`min-h-[48px] rounded-2xl border bg-white/90 px-3 py-2 text-sm ${ringFocus}`}
                 placeholder="(555) 123-9876"
               />
@@ -986,11 +990,13 @@ function InnerChrome(props: {
                   }
                 }}
                 type="email"
+                autoComplete="email"
+                aria-label="Email"
                 className={`min-h-[48px] rounded-2xl border bg-white/90 px-3 py-2 text-sm ${ringFocus}`}
                 placeholder="name@example.com"
               />
             </div>
-            <label className="flex items-start gap-2 text-[11px] leading-4 text-slate-600">
+            <label className="flex items-start gap-2 text-xs leading-4 text-slate-600">
               <input
                 type="checkbox"
                 checked={contactConsent}
@@ -1051,7 +1057,7 @@ function InnerChrome(props: {
         {phase !== "collecting" ? (
           <p className="text-xs text-slate-500">{closedFooter}</p>
         ) : null}
-        <p className="text-[11px] leading-4 text-slate-500">
+        <p className="text-xs leading-4 text-slate-500">
           Chats are answered by AI and saved so we can respond. Please don&rsquo;t share sensitive
           personal or financial details.{" "}
           <a href={marketingUrl("/privacy-policy")} target="_blank" rel="noopener noreferrer" className="underline">

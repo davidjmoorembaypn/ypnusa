@@ -53,11 +53,11 @@ export function ZipMarketSnapshot({
   const dark = tone === "dark";
   return (
     <div className={`${className} rounded-xl border ${dark ? "border-white/15 bg-white/5" : "border-slate-200 bg-white"} p-3`}>
-      <p className={`text-[11px] font-bold uppercase tracking-[0.12em] ${dark ? "text-violet-100" : "text-slate-700"}`}>Local market snapshot</p>
+      <p className={`text-xs font-bold uppercase tracking-[0.12em] ${dark ? "text-violet-100" : "text-slate-700"}`}>Local market snapshot</p>
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
         {cells.map(([label, value]) => (
           <div key={label}>
-            <dt className={`text-[11px] ${dark ? "text-white/75" : "text-slate-600"}`}>{label}</dt>
+            <dt className={`text-xs ${dark ? "text-white/75" : "text-slate-600"}`}>{label}</dt>
             <dd className={`text-sm font-bold ${dark ? "text-white" : "text-slate-900"}`}>{value}</dd>
           </div>
         ))}
@@ -67,7 +67,7 @@ export function ZipMarketSnapshot({
           Homes here run about {market.priceToIncome}× the median household income.
         </p>
       ) : null}
-      <p className={`mt-2 text-[11px] leading-snug ${dark ? "text-white/70" : "text-slate-600"}`}>
+      <p className={`mt-2 text-xs leading-snug ${dark ? "text-white/70" : "text-slate-600"}`}>
         U.S. Census Bureau ACS 2019-2023 survey medians, not current sale prices.{demandTotal ? " Move figures are an estimate, not a lead count." : ""}
       </p>
     </div>

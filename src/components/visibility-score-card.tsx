@@ -141,7 +141,7 @@ export function VisibilityScoreCard({ score, chatAnchorId }: { score: Visibility
                       <span className="flex items-start gap-3 text-sm">
                         <span
                           aria-hidden
-                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                             step.done ? "bg-emerald-500 text-white" : "border border-slate-300 text-transparent"
                           }`}
                         >

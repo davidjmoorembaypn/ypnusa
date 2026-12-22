@@ -4,6 +4,31 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  /* Phones keep the font size the page sets when turned sideways. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Phones and touch screens: a link or button that stands on its own in a row or grid (not a word
+   inside a sentence) gets at least a 24px tall tap area (WCAG 2.2 target size). It is in the base
+   layer, so anything with its own height utility (a fixed-size icon button, say) keeps that size. */
+@layer base {
+  @media (pointer: coarse), (max-width: 767px) {
+    :is(.flex, .inline-flex, .grid) > :is(a, button) {
+      min-height: 24px;
+    }
+  }
+}
+
+/* Phones: every text field, dropdown and text box uses at least 16px text, so Safari on iPhone
+   does not zoom the page in when one is tapped. This rule sits outside Tailwind's layers on
+   purpose: unlayered CSS outranks the utility layer, so it also covers fields styled text-sm. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

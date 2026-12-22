@@ -218,6 +218,34 @@ payment and ZIP code lock, and either database can be filled again from it. Goin
 6. Aurora `database-1`: the owner decides when to delete it (open question 5). After that, the private infra repo
    re-checks databases and security groups before any Terraform import, as its README says.
 
+## Cutover log (2026-12-22)
+
+Run on 2026-12-22, 14:28-14:30 UTC (06:28 Pacific, earlier than the 9 pm window, at the owner's request), with the
+owner approving each gate.
+
+- Backups: Aurora snapshot `database-1-before-rds-cutover-2026-12-22`; data-file backups at 12:08 and 14:26 UTC
+  (off-host copies in S3); Aurora archive dumps in `/var/lib/ypnusa/db-archive/`.
+- `ypnus-pg` admin password: reset and stored as SecureString `/ypnusa/YPNUS_PG_MASTER_PASSWORD`.
+- `ypnusa_app` login: already existed; new password set (sent as a SCRAM verifier, never as plain text);
+  database `ypnusa` now owned by `ypnusa_app`. Its connection address is in root-only `/etc/ypnusa/ypnus-pg.env`.
+- 3.5 and 3.6 passed; counts matched (5 `revenue_subscriptions`, 1 live `zip_claims`, migrations 0001-0002).
+  `zip_claims.claimed_at` differs from Aurora by design (set at copy time; nothing reads it).
+- Smoke tests passed: ZIP checks (locked and open), sign-in and dashboard (owner), admin plans (5), `feed.xml` 200,
+  health after 10 minutes. Aurora shows 0 connections since the switch. Deploys resumed.
+- `ledgerFallbacks` in `/api/health` counts ZIP checks answered from the data file while the in-memory copy was
+  older than 2 minutes (after quiet periods). Harmless; `ledgerRefreshFailures` is what matters.
+
+### Cleanup after the cutover (owner decides each)
+
+1. Remove the temporary IAM inline policy `TEMP-rds-cutover-read-ypnus-pg-master-password` from
+   `ypnusa-app-s3-backup-role` (it lets the server read only `/ypnusa/YPNUS_PG_MASTER_PASSWORD`).
+2. Decide whether to delete `/ypnusa/YPNUS_PG_MASTER_PASSWORD` (the RDS admin password can be reset again from
+   the console whenever needed).
+3. Fix Parameter Store access for `ypnusa-load-secrets`: commands on the server run with no permission to read
+   `/ypnusa/*`, so changed keys in Parameter Store do not reach the site. Needs a scoped `ssm:GetParameter` grant on
+   `/ypnusa/*` for the role the script runs as.
+4. Step 6 items above (after 48 hours clean): #458, `app.env.before-rds`, the dumps after 30 days, Aurora deletion.
+
 ## Owner decisions (2026-12-22)
 
 | # | Decision |

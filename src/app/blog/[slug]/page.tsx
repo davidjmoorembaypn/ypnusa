@@ -237,14 +237,18 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           {post.closingHtml ? null : (
             <NextStepBlock step={nextStepForCluster(cluster?.slug)} source={`blog_post:${cluster?.slug ?? "none"}`} className="mt-12" />
           )}
-          <AuthorReviewerCard
-            path={`/blog/${post.slug}`}
-            pageName={post.title}
-            written={byFounder}
-            pageId={`${MARKETING_SITE_URL}/blog/${post.slug}#article`}
-            pageType="BlogPosting"
-            className="mt-12"
-          />
+          {/* No blog post has a recorded review by the founder (audit 2026-12-21), so posts name him as
+              author only: "Written by", no reviewedBy. A post by someone else shows no founder card. */}
+          {byFounder ? (
+            <AuthorReviewerCard
+              path={`/blog/${post.slug}`}
+              pageName={post.title}
+              reviewed={false}
+              pageId={`${MARKETING_SITE_URL}/blog/${post.slug}#article`}
+              pageType="BlogPosting"
+              className="mt-12"
+            />
+          ) : null}
         </article>
         {cluster ? (
           <aside aria-labelledby="related-heading" className="mx-auto w-full max-w-3xl px-6 pb-10">

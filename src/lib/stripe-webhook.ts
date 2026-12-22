@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import type { FulfillmentPayload } from "@/lib/fulfillment";
-import { stripePlanFrom } from "@/lib/stripe-plans";
+import { stripePlan, stripePlanFrom, type StripePlanKey } from "@/lib/stripe-plans";
 
 /**
  * Verifies a Stripe webhook payload's signature against STRIPE_WEBHOOK_SECRET
@@ -36,12 +36,28 @@ export function tierFromMetadata(metadata: Stripe.Metadata | null | undefined): 
 }
 
 /**
+ * What a subscription is on NOW. Switching plans in Stripe's billing portal changes the price but
+ * leaves the metadata the original Payment Link put on the subscription, so the price's own
+ * `ypnus_tier` wins when it has one. A named plan (e.g. the Founding Member Intro) is dropped once
+ * the price is for a different tier; an add-on grants no tier, so its price never overrides it.
+ */
+function currentPlan(subscription: Stripe.Subscription): { tier?: string; plan?: StripePlanKey } {
+  const price = subscription.items.data[0]?.price;
+  const plan = stripePlanFrom({ metadataPlan: subscription.metadata?.ypnus_plan, priceId: price?.id });
+  const priceTier = tierFromMetadata(price?.metadata);
+  const known = stripePlan(plan);
+  const switchedAway = Boolean(known && !known.addon && priceTier && priceTier !== known.tier);
+  return { tier: priceTier ?? tierFromMetadata(subscription.metadata), plan: switchedAway ? undefined : plan };
+}
+
+/**
  * Maps a verified Stripe event into the same FulfillmentPayload shape
  * @/lib/fulfillment already applies (used today by the internal-secret
  * forwarder route). Returns null for an event type this app doesn't act on —
  * the caller should still ack it with 200 so Stripe stops retrying.
  *
- * Tier resolution prefers Stripe metadata (every current live Payment Link
+ * For a subscription the current price's own metadata comes first (see currentPlan).
+ * Otherwise tier resolution prefers Stripe metadata (every current live Payment Link
  * sets `ypnus_tier` on both the Payment Link itself — copied onto the
  * Checkout Session's own metadata — and on subscription_data.metadata —
  * copied onto the Subscription). This avoids needing to expand line_items,
@@ -106,8 +122,7 @@ export function mapStripeEventToFulfillmentPayload(event: Stripe.Event): Fulfill
         stripeSubscriptionId: subscription.id,
         eventType: event.type,
         subscriptionStatus: subscription.status,
-        tier: tierFromMetadata(subscription.metadata),
-        plan: stripePlanFrom({ metadataPlan: subscription.metadata?.ypnus_plan, priceId: firstItem?.price?.id }),
+        ...currentPlan(subscription),
         priceId: firstItem?.price?.id,
         productId: typeof firstItem?.price?.product === "string" ? firstItem.price.product : undefined,
         eventCreatedAt,

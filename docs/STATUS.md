@@ -25,7 +25,7 @@ Read this first each session. Update it after every PR or milestone, before the 
 
 ## Infrastructure
 - AWS support case 179779092200533 (open).
-- RDS migration: Step 0 approved; Step 1 done (`ypnus-pg` built and verified). Steps 2-3 need a maintenance window (pending); Step 4 cutover not done.
+- RDS migration: Step 0 approved; Step 1 done (`ypnus-pg` built and verified). Steps 2-3 need a maintenance window (pending); Step 4 cutover not done. Runbook for Steps 2-4: `docs/RDS-CUTOVER-RUNBOOK.md` (PR #475, awaiting owner approval; window not scheduled). #458 stays held until it is done. #457 and #461 closed 2026-12-22 as duplicates; #462 and #466 merged and verified live.
 - Stripe live webhook `charge.refunded` still to add (staged, not live).
 
 ## SEO / LLM visibility

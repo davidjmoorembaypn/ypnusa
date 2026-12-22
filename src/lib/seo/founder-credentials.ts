@@ -59,6 +59,11 @@ export interface ReviewedPage {
   /** True when the founder also wrote the page; false when he only reviewed it. */
   written?: boolean;
   /**
+   * False when the founder wrote the page but there is no record that he reviewed it: the page
+   * then names him as author only, with no reviewedBy (CLAUDE.md: only claim a review that happened).
+   */
+  reviewed?: boolean;
+  /**
    * The @id of the node the page already emits for itself (its WebPage, Article, Report...). When
    * given, author and reviewer are attached to THAT node, so search engines merge them into one
    * entity instead of seeing a second, competing page node. Omit it only for a page with no node.
@@ -99,7 +104,7 @@ export function authorReviewerGraphJsonLd(page: ReviewedPage) {
             "@type": page.pageType ?? "WebPage",
             "@id": page.pageId,
             ...(page.written === false ? {} : { author: { "@id": FOUNDER_ID } }),
-            reviewedBy: { "@id": FOUNDER_ID },
+            ...(page.reviewed === false ? {} : { reviewedBy: { "@id": FOUNDER_ID } }),
             publisher: { "@id": ORGANIZATION_ID },
           }
         : {
@@ -108,7 +113,7 @@ export function authorReviewerGraphJsonLd(page: ReviewedPage) {
             url: page.url,
             name: page.name,
             ...(page.written === false ? {} : { author: { "@id": FOUNDER_ID } }),
-            reviewedBy: { "@id": FOUNDER_ID },
+            ...(page.reviewed === false ? {} : { reviewedBy: { "@id": FOUNDER_ID } }),
             publisher: { "@id": ORGANIZATION_ID },
           },
     ],

@@ -18,6 +18,7 @@ Read this first each session. Update it after every PR or milestone, before the 
 - #458 Cerebro Phase 1 database: `cerebro_jobs`, `cerebro_daily_spend`, append-only `cerebro_audit_log` (migration 0003) plus queue helpers; no worker started. Merge only after the RDS cutover is done and checked (migrations run at server start). Next, each needing approval: start the worker behind an off-by-default setting, then the job handlers.
 - #457 (draft) Cerebro Phase 1 migration `0003_cerebro_phase1`: jobs, approvals, insert-only audit log and daily spend caps, with its own tests. Held until after the Dec 21 RDS cutover (migrations run at server start). It overlaps #458 (`0003_cerebro_jobs`, same table names): merge one of them, never both, or the second migration fails at start.
 - #422 probate guide at /guides/...: competes with /mortgage-loans/life-events/inherited-home and conflicts with #448. Hold; reuse its ZIP form and heir buyout estimator in the existing guide if wanted. Stacked on #421.
+- Related-guide links (8 blog posts to the landing page template and realtor referral guides, varied anchors), CollectionPage/ItemList schema on /blog, and a guard test for clean no-slash links and schema URLs: #474 open, not merged.
 - Next: verify the live city pages (200s, Clovis noindex, sitemap).
 
 ## Infrastructure

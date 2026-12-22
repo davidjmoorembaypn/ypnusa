@@ -22,7 +22,7 @@ import { MARKETING_SITE_URL } from "@/lib/site";
  * to /api/territory/check and /api/demo-request).
  *
  * Light theme: the founder trust card sits above the ZIP code check so a loan officer sees who is
- * behind the product before deciding. The wording of the page is unchanged.
+ * behind the product before deciding.
  */
 export async function generateMetadata(): Promise<Metadata> {
   const origin = MARKETING_SITE_URL;
@@ -45,14 +45,12 @@ export default function ClaimTerritoryPage() {
           <div className="mx-auto w-full max-w-3xl px-5 py-12 md:py-16">
             <h1 className="text-balance text-3xl font-semibold leading-tight text-[#13254a] md:text-5xl">Claim your exclusive ZIP code</h1>
             <p className="mt-4 max-w-xl text-lg text-slate-700">
-              One licensed loan officer per ZIP code. Tell us which ZIP code you want and we&rsquo;ll confirm
-              availability and get you started. Checking is free. A 15-day free trial lets you try the tools; your ZIP code locks at your
-              first payment, so pay now if you want it locked today.
+              Enter your ZIP code to see whether it&rsquo;s available. Checking is free, needs no account and doesn&rsquo;t reserve anything.
             </p>
             <FounderTrustCard className="mt-6 max-w-xl" />
             <p className="mt-4 max-w-xl rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm font-medium text-emerald-950">
-              Territory is first-come, first-served. Once your ZIP code is claimed, no other YPN USA loan officer
-              can take it from you.
+              One YPN USA loan officer holds each ZIP code. It becomes yours when your first payment on a paid plan
+              confirms, and stays yours while that plan is active.
             </p>
             <div className="mt-8">
               <TerritoryClaim source="claim_territory_page" />
@@ -70,7 +68,7 @@ export default function ClaimTerritoryPage() {
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-slate-700">
               <li>We confirm your ZIP code is still open. Territory locks only after you are on a paid plan.</li>
               <li>You can start on the Free plan right away: the AI borrower intake assistant and Cerebro diagnostics.</li>
-              <li>Lock the ZIP code whenever you are ready by choosing Pro, Growth or Exclusive.</li>
+              <li>If it suits you, a paid plan holds the ZIP code: choose Pro, Growth or Exclusive.</li>
             </ol>
           </div>
           <p className="mt-8 text-slate-700">
@@ -79,9 +77,9 @@ export default function ClaimTerritoryPage() {
               Check your 60-day ZIP code estimate free
             </Link>
             <br />
-            Ready to lock your ZIP code today?{" "}
+            Want to see what each plan includes?{" "}
             <Link href="/pricing" className="font-semibold text-[#13254a] underline underline-offset-4">
-              See plans &amp; pricing
+              Compare Plans
             </Link>
           </p>
           <p className="mt-10 max-w-2xl border-t border-slate-200 pt-6 text-xs leading-6 text-slate-700">

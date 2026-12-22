@@ -3,8 +3,8 @@ import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
 
 const STEPS: ReadonlyArray<{ title: string; body: string }> = [
   {
-    title: "Check & lock your exclusive ZIP code",
-    body: "Enter your ZIP code. Each ZIP code goes to one YPN USA loan officer, and it locks to you at your first payment, so check it before another MLO claims it.",
+    title: "Check your ZIP code",
+    body: "Enter your ZIP code. Each ZIP code goes to one YPN USA loan officer, and it becomes yours when your first payment on a paid plan confirms. Checking is free.",
   },
   {
     title: "Capture purchase & refinance leads",

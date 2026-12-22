@@ -17,7 +17,7 @@ describe("ZIP code check wording", () => {
 
   it("states held or not held, with no seat counts", () => {
     assert.match(zipStatusBadge(true), /^Available/);
-    assert.match(zipStatusBadge(false), /^Locked/);
+    assert.match(zipStatusBadge(false), /^Claimed/);
     assert.doesNotMatch(zipStatusBadge(true) + zipStatusBadge(false), /seat/i);
   });
 });

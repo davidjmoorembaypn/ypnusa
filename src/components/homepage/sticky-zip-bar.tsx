@@ -2,9 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ZipInput } from "@/components/zip-input";
-import { checkoutUrlForTier, payNowUrlForTier } from "@/lib/checkout";
 import { trackFunnel } from "@/lib/funnel-events";
-import { trackPlanLockClicked, trackZipCodeChecked } from "@/lib/conversion-events";
+import { trackZipCodeChecked } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
 import {
   fetchTerritoryCheck,
@@ -117,25 +116,21 @@ export function StickyZipBar({ heroId = "hero" }: { heroId?: string }) {
               />
               {status.available ? (
                 <>
-                  {status.zip} is OPEN <span className="font-normal text-slate-700">&mdash; Pro $99/mo locks it today</span>
+                  {status.zip} is available <span className="font-normal text-slate-700">&mdash; plans start at $0</span>
                 </>
               ) : (
                 <>
-                  {status.zip} is LOCKED <span className="font-normal text-slate-700">&mdash; try a nearby ZIP code</span>
+                  {status.zip} is claimed <span className="font-normal text-slate-700">&mdash; you can check another</span>
                 </>
               )}
             </p>
             {status.available ? (
               <a
-                href={payNowUrlForTier("growth", status.zip) ?? checkoutUrlForTier("growth", status.zip)}
-                onClick={() => {
-                  trackPlanLockClicked("growth", SOURCE, "monthly", true);
-                  track("begin_checkout", { plan: "growth", zip: status.zip, source: SOURCE, checkout: "pay_now" });
-                  trackFunnel("checkout_started", { plan: "growth", checkout: "pay_now", source: SOURCE });
-                }}
+                href={`/pricing?zip=${status.zip}#paid-plans`}
+                onClick={() => track("zip_result_click", { cta: "compare_plans", source: SOURCE })}
                 className="inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-emerald-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-800"
               >
-                Lock ZIP code<span className="hidden sm:inline">&nbsp;{status.zip}</span>
+                Compare Plans
               </a>
             ) : null}
             <button

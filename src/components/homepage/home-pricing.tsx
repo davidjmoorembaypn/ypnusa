@@ -5,6 +5,7 @@ import { PricingCta } from "@/components/pricing-cta";
 import { formatUsd } from "@/lib/format";
 import { trackPlanLockClicked } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
+import { MONTHLY_CHECKOUT_NOTE } from "@/lib/claim-copy";
 import { useZipStatus } from "@/lib/zip-session";
 import { MobileCollapse } from "./mobile-collapse";
 import {
@@ -109,7 +110,7 @@ function CommissionRoiBar() {
   );
 }
 
-/** ROI bar, the Monthly vs. 5-Year Territory Lock toggle, and the four plan cards. */
+/** ROI bar, the monthly vs. 5-year prepaid toggle, and the four plan cards. */
 export function HomePricing() {
   const [billing, setBilling] = useState<Billing>("monthly");
   const prepaid = billing === "prepaid_5y";
@@ -129,7 +130,7 @@ export function HomePricing() {
           {(
             [
               ["monthly", "Monthly"],
-              ["prepaid_5y", "5-Year Territory Lock"],
+              ["prepaid_5y", "5-year prepaid"],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -155,7 +156,7 @@ export function HomePricing() {
         </div>
         <p className="max-w-2xl text-center text-sm text-slate-700" aria-live="polite">
           {prepaid
-            ? `One payment locks your ZIP code the day you pay and keeps it yours for ${PREPAID_5Y_YEARS} years, for about a third less than paying monthly.`
+            ? `One payment covers your plan and ZIP code for ${PREPAID_5Y_YEARS} years, for about a third less than paying monthly.`
             : "Monthly plans, cancel anytime. Your ZIP code locks at your first payment, not during a trial."}
         </p>
       </div>
@@ -173,13 +174,11 @@ export function HomePricing() {
                 tier.highlight ? "border-emerald-700 shadow-xl shadow-emerald-900/10 ring-2 ring-emerald-700" : "border-slate-200 shadow-sm"
               }`}
             >
-              {tier.highlight ? (
-                <span className="mb-3 inline-flex w-fit rounded-full bg-amber-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-900">
-                  Most popular
-                </span>
-              ) : null}
               <h3 className="text-lg font-semibold">{tier.name}</h3>
               <p className="mt-1 text-sm text-slate-700">{tier.tagline}</p>
+              <p className="mt-2 text-[13px] text-slate-800">
+                <strong>Best for</strong> {tier.bestFor}.
+              </p>
 
               {showPrepaid ? (
                 <div className="mt-5">
@@ -233,27 +232,30 @@ export function HomePricing() {
                         }}
                         className={`${showPrepaid ? BTN_ACCENT : BTN_PRIMARY} w-full`}
                       >
-                        {showPrepaid ? `Lock ZIP Code for ${PREPAID_5Y_YEARS} Years (One Payment)` : "Lock ZIP Code Today (First Payment Now)"}
+                        Check ZIP Availability
                       </a>
-                      <p className="text-center text-xs text-slate-700">Check your ZIP code first, so it is locked with your payment.</p>
+                      <p className="text-center text-xs text-slate-700">Free to check. Nothing is charged or reserved.</p>
                     </>
                   ) : showPrepaid ? (
                     <PricingCta tierId={tier.id} variant="prepaid_5y" aria-describedby={termsId} className={`${BTN_ACCENT} w-full`}>
-                      Lock ZIP Code {lockableZip} for {PREPAID_5Y_YEARS} Years (One Payment)
+                      Choose {tier.name} for {PREPAID_5Y_YEARS} years, ZIP code {lockableZip}
                     </PricingCta>
                   ) : (
                     <PricingCta tierId={tier.id} variant="pay_now" className={`${BTN_PRIMARY} w-full`}>
-                      Lock ZIP Code {lockableZip} Today (First Payment Now)
+                      Choose {tier.name} for ZIP code {lockableZip}
                     </PricingCta>
                   )}
                   <PricingCta tierId={tier.id} variant="trial" className={`${BTN_SECONDARY} w-full`}>
-                    Start 15-Day Free Trial (No ZIP Lock)
+                    Try {tier.name} free for 15 days
                   </PricingCta>
+                  <p className="text-center text-xs text-slate-700">
+                    {showPrepaid ? "The trial is for the monthly plan and doesn't hold a ZIP code." : MONTHLY_CHECKOUT_NOTE}
+                  </p>
                 </div>
               ) : (
                 <div className="mt-6 grid gap-2 md:mt-8">
                   <PricingCta tierId={tier.id} className={`${BTN_SECONDARY} w-full`}>
-                    Start Free (No ZIP Lock)
+                    Explore Free ($0)
                   </PricingCta>
                 </div>
               )}
@@ -265,7 +267,7 @@ export function HomePricing() {
       <p id={termsId} className="mx-auto mt-6 max-w-3xl text-center text-sm text-slate-700">
         {prepaid
           ? `5-year plans: full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase; no refunds after ${PREPAID_5Y_REFUND_WINDOW_DAYS} days. A refund releases your ZIP code.`
-          : "The Free plan and 15-day trials don't lock a ZIP code. It locks at your first payment on a paid plan, so another loan officer who pays first can take it."}
+          : "The Free plan and 15-day trials don't lock a ZIP code. It becomes yours when your first payment on a paid plan confirms."}
       </p>
     </div>
   );

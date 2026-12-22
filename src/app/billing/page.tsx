@@ -56,7 +56,7 @@ export default async function BillingPage() {
             href={CUSTOMER_PORTAL_URL}
             className="rounded-full bg-violet-700 px-5 py-3 text-white transition hover:bg-violet-800"
           >
-            Manage or cancel subscription
+            Change plan, update card or cancel
           </a>
         ) : (
           <Link

@@ -9,10 +9,13 @@ export const MARKETING_SITE_URL =
 export const APP_SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://app.ypnus.com";
 
-/** Stripe customer-portal login (a public link) where Subscribers manage or cancel online. */
+/**
+ * Stripe billing portal sign-in for YPN USA (a public link): change plan, update a card or cancel.
+ * YPN USA has its own portal page; Stripe's default one belongs to ToInvested, which shares the account.
+ */
 export const CUSTOMER_PORTAL_URL =
   process.env.STRIPE_CUSTOMER_PORTAL_URL?.trim() ||
-  "https://billing.stripe.com/p/login/7sYcN41NEc3L7i96GG3AY00";
+  "https://billing.stripe.com/p/login/bJecN4dwmaZH45X4yy3AY01";
 
 export function marketingUrl(path = "/"): string {
   if (!path || path === "/") return MARKETING_SITE_URL;

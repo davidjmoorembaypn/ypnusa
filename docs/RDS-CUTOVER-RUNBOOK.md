@@ -218,7 +218,22 @@ payment and ZIP code lock, and either database can be filled again from it. Goin
 6. Aurora `database-1`: the owner decides when to delete it (open question 5). After that, the private infra repo
    re-checks databases and security groups before any Terraform import, as its README says.
 
-## Open questions only the owner can answer
+## Owner decisions (2026-12-22)
+
+| # | Decision |
+| --- | --- |
+| 1 | AWS past-due balance **not paid yet**. Payment planned Wednesday 2026-12-23. The cutover waits until it is paid (precondition 2.1). |
+| 2 | Whether `ypnusa_app` and database `ypnusa` exist on `ypnus-pg` is **not known**. It is checked read-only as precondition 2.5, through SSM, not assumed. |
+| 3 | Window: a weekday after 9 pm Pacific, 60 minutes. First choice Thursday 2026-12-24 after 9 pm, else Monday 2026-12-28; after AWS is paid and before January traffic. GA4 hourly traffic is checked first to confirm the quietest hour. |
+| 4 | The owner watches. Claude runs the commands, and the owner says yes at each pass/fail check before the next step. |
+| 5 | Aurora `database-1` keeps running for **7 days** after the cutover as the rollback. Its final snapshot is kept **30 days**, then deleted. |
+| 6 | PR #458 is merged the same week, after the cutover has run **24 to 48 hours** clean. |
+| 7 | Phase 1 step 4 (subscriptions to `postgres`) is planned as its own later change, after #458 has settled. Not in the cutover week. |
+
+Effect on the steps above: rollback (Step 5) stays possible for the whole 7 days Aurora runs. Step 6.6 deletes
+Aurora on day 7 and its final snapshot on day 30.
+
+## Open questions only the owner can answer (answered above)
 
 1. **Billing:** is the past-due AWS balance paid (precondition 2.1)?
 2. **`ypnus-pg` set-up:** "Step 1 done" is recorded, but not what was set up. Does the `ypnusa_app` login exist

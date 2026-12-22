@@ -3,7 +3,7 @@ import test, { describe, it } from "node:test";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import mediaManifest from "@/content/wp-import/media-manifest.json";
-import { enforceSingleH1, needsFullPageLoad, normalizeWpHref, normalizeWpHtml, prepareWpHtml, tidyAutoLinks } from "./wp-html";
+import { altFromFileName, enforceSingleH1, needsFullPageLoad, normalizeWpHref, normalizeWpHtml, prepareWpHtml, tidyAutoLinks } from "./wp-html";
 
 test("legacy ZIP check buttons go directly to demand and preserve explicit claim links", () => {
   const html = normalizeWpHtml(
@@ -135,8 +135,8 @@ describe("rehosted WordPress media", () => {
     assert.ok(out.includes('src="/media/uploads/2026/05/real-estate-property-for-sale.jpg"'));
     assert.ok(out.includes("/media/uploads/2026/05/real-estate-property-for-sale-768x419.jpg 768w"));
     assert.ok(out.includes("/wp-content/uploads/2099/01/not-here.jpg"));
-    assert.match(out, /<img width="\d+" height="\d+" decoding="async" src="\/media\/uploads\/2026\/05\/real-estate-property-for-sale\.jpg"/);
-    assert.match(out, /<img decoding="async" loading="lazy" src="\/wp-content\/uploads\/2099/);
+    assert.match(out, /<img width="\d+" height="\d+" decoding="async" alt="real estate property for sale" src="\/media\/uploads\/2026\/05\/real-estate-property-for-sale\.jpg"/);
+    assert.match(out, /<img decoding="async" loading="lazy" alt="not here" src="\/wp-content\/uploads\/2099/);
   });
 
   it("has every manifest file on disk", () => {
@@ -316,4 +316,32 @@ test("no imported post has a script that never closes, which would hide the rest
   for (const post of WP_POSTS) {
     assert.equal((post.html.match(/<script\b/gi) ?? []).length, (post.html.match(/<\/script>/gi) ?? []).length, post.slug);
   }
+});
+
+test("media guards: images without a src go, missing alt text comes from the file name, unnamed images go", () => {
+  const out = prepareWpHtml(
+    [
+      `<p><img src="" alt="empty src"></p>`,
+      `<p><img alt="no src at all"></p>`,
+      `<p><img src="/wp-content/uploads/2026/06/closing-table-handshake-300x200.webp"></p>`,
+      `<p><img src="/wp-content/uploads/2026/06/closing-table-handshake.webp" alt="  "></p>`,
+      `<p><img src="/wp-content/uploads/2026/06/IMG_2041.jpg"></p>`,
+      `<p><img src="/wp-content/uploads/2026/06/a81f3c9d4e.png" alt=""></p>`,
+      `<p><img src="/images/spacer.png" alt="" aria-hidden="true"></p>`,
+      `<p><img src="/images/team.webp" alt="The team"></p>`,
+    ].join(""),
+    true,
+  ).html;
+  assert.doesNotMatch(out, /empty src|no src at all/);
+  assert.equal((out.match(/alt="closing table handshake"/g) ?? []).length, 2);
+  assert.doesNotMatch(out, /IMG_2041|a81f3c9d4e/);
+  assert.match(out, /aria-hidden="true"/);
+  assert.match(out, /alt="The team"/);
+  assert.doesNotMatch(out, /<p>\s*<\/p>/);
+});
+
+test("altFromFileName reads words and refuses camera or hash names", () => {
+  assert.equal(altFromFileName("/a/b/closing-table_handshake-1024x768.jpg?x=1"), "closing table handshake");
+  assert.equal(altFromFileName("/a/IMG_0001.jpg"), "");
+  assert.equal(altFromFileName("/a/12345.png"), "");
 });

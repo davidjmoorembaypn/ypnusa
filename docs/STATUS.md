@@ -54,3 +54,5 @@ Read this first each session. Update it after every PR or milestone, before the 
 - Owner approval needed: new loan-count wording and the new trust and ZIP-seat copy.
 - Held: dynamic og:image (separate PR), Quality Business Award (needs proof URL), $19 Founding Member untouched.
 - Tests: 39 pre-existing failures on Windows only (aws installer/auto-update shell tests), same on clean main.
+
+- Open PR (not merged): /feed.xml Atom feed (30 newest indexable posts, summary only), pricing buttons removed from homeowner mortgage-loan pages, image alt/no-src guards for imported content. Branch feed-atom-media-hardening.

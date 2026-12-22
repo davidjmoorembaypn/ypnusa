@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { INDEXABLE_POSTS, TOPIC_CLUSTERS } from "@/lib/seo/clusters";
 import { marketingMetadata } from "@/lib/seo";
+import { FEED_PATH } from "@/lib/blog-feed";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { LIBRARY_GUIDES } from "@/content/library-guides";
@@ -15,12 +16,13 @@ import { PostThumb } from "@/components/blog/post-thumb";
 
 export async function generateMetadata(): Promise<Metadata> {
   const origin = MARKETING_SITE_URL;
-  return marketingMetadata({
+  const base = marketingMetadata({
     ...PAGE_SEO.blog,
     absoluteTitle: true,
     path: "/blog",
     origin,
   });
+  return { ...base, alternates: { ...base.alternates, types: { "application/atom+xml": FEED_PATH } } };
 }
 
 function formatDate(iso: string) {

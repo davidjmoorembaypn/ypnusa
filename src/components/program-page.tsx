@@ -149,14 +149,6 @@ export function ProgramPage({
           >
             Start with a few questions
           </TrackedLink>
-          <TrackedLink
-            href="/pricing"
-            event="pricing_click"
-            eventParams={{ source: "program_page", program }}
-            className="inline-flex rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10"
-          >
-            Loan officer? See plans
-          </TrackedLink>
         </div>
       </section>
 

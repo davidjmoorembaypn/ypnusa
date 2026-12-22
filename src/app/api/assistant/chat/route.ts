@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { chatHandledBy, chatHandlerName, countUserMessagesToday, dailyMessageLimit, runAssistantTurn, transcriptForSession } from "@/lib/ai/chat-agent";
 import { appendAudit, newAuditId, promptHash, promptPreview } from "@/lib/cerebro/auditLogger";
-import { loadContextConfig } from "@/lib/cerebro/configLoader";
+import { cerebroPaused, loadContextConfig } from "@/lib/cerebro/configLoader";
 import { estimateTokens } from "@/lib/cerebro/model";
 import { planFirstStep } from "@/lib/cerebro/offlinePlanner";
 import { estimateCostUsd } from "@/lib/cerebro/orchestrator";
@@ -11,8 +11,9 @@ import { governedCerebroEnabled, runGovernedTurn } from "@/lib/cerebro/service";
 import { cerebroTierFor } from "@/lib/cerebro/sessionContext";
 import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { emitCerebroPrompt } from "@/lib/events/app-events";
+import { takeDailyBudget } from "@/lib/daily-budget";
 import { readChatSession } from "@/lib/db";
-import { isRecord, jsonError, logApiError, parseJsonBody } from "@/lib/http";
+import { isRecord, jsonError, logApiError, parseJsonBodyLimited } from "@/lib/http";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { AssistantMode } from "@/lib/types";
 
@@ -22,9 +23,11 @@ export const dynamic = "force-dynamic";
 const MODES = new Set<AssistantMode>(["public_site", "mlo_dashboard", "lead_qualification"]);
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_SESSION_ID_LENGTH = 160;
+/** A 4000-character message plus the other fields fits easily; anything larger is refused unread. */
+const MAX_BODY_BYTES = 32 * 1024;
 const DAY_MS = 24 * 60 * 60_000;
 /** Anonymous chats (the site widget, a loan officer's page) are paid model calls with no sign-in. */
-const ANON_DAILY_MESSAGES_PER_VISITOR = 300;
+const ANON_DAILY_MESSAGES_PER_VISITOR = 50;
 const DEFAULT_ANON_DAILY_MESSAGES = 5000;
 /** New chats one visitor can open on one loan officer's page in an hour: each one alerts the officer. */
 const NEW_OFFICER_CHATS_PER_HOUR = 5;
@@ -44,7 +47,8 @@ function anonymousBudgetExceeded(request: Request, newOfficerChat: string | unde
   }
   const visitor = rateLimit(`assistant-anon-day:${caller}`, ANON_DAILY_MESSAGES_PER_VISITOR, DAY_MS);
   if (!visitor.ok) return jsonError(TOO_MANY, 429, "RATE_LIMITED", { headers: { "Retry-After": String(visitor.retryAfter) } });
-  const overall = rateLimit("assistant-anon-day:all", anonDailyCap(), DAY_MS);
+  // The shared daily total is kept on disk, so a restart or deploy does not hand out a fresh budget.
+  const overall = takeDailyBudget("assistant-anon", anonDailyCap());
   if (!overall.ok) {
     return jsonError("The assistant is busy right now. Please try again later.", 429, "RATE_LIMITED", {
       headers: { "Retry-After": String(overall.retryAfter) },
@@ -110,8 +114,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const parsed = await parseJsonBody(request);
-    if (!parsed.ok) return jsonError(parsed.error, 400, parsed.code ?? "INVALID_JSON");
+    const parsed = await parseJsonBodyLimited(request, MAX_BODY_BYTES);
+    if (!parsed.ok) return jsonError(parsed.error, parsed.code === "BODY_TOO_LARGE" ? 413 : 400, parsed.code ?? "INVALID_JSON");
 
     const validated = validateBody(parsed.data);
     if (!validated.ok) return jsonError(validated.error, 400, validated.code);
@@ -166,6 +170,9 @@ export async function POST(request: Request) {
       funnelSource,
       officerSlug,
       userMessage: message,
+      // Kill switch on: public and borrower chats still save the message (and alert the officer)
+      // but make no model call. The dashboard assistant already stopped above with its own message.
+      modelPaused: cerebroPaused(),
     });
 
     // Lead scores, summaries and lead ids are for the loan officer, never a visitor's browser.

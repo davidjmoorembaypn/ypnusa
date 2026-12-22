@@ -3,7 +3,8 @@ import { PROGRAM_CONTENT } from "@/content/mortgage-programs";
 import { BANK_STATEMENT_CONTENT, BANK_STATEMENT_PATH, SELF_EMPLOYED_HUB_PATH } from "@/content/self-employed-loans";
 import { LOCAL_SEO_PROFILES, getLocalSeoPath } from "@/lib/local-seo";
 import { PROGRAM_LIST } from "@/lib/programs";
-import { WP_FEATURES_SUBPAGES, WP_PLATFORM_PAGES } from "@/content/wp-import";
+import { WP_FEATURES_SUBPAGES, WP_LOAN_TYPE_PAGES, WP_MARKET_PAGES, WP_PLATFORM_PAGES, WP_TERRITORY_PAGES, WP_TOP_PAGES, WP_VS_PAGES } from "@/content/wp-import";
+import { indexableZips } from "@/lib/zip-index";
 
 /**
  * Single source of truth for the site's topical silos. Every indexable page belongs to exactly one
@@ -42,6 +43,11 @@ const MORTGAGE_LINKS = (): SiloLink[] => [
     group: "Local mortgage help",
   })),
   { label: "Home Equity Snapshot", href: "/tools/equity", group: "Free tools" },
+  { label: "Mortgage payment calculator", href: "/mortgage-payment-calculator", group: "Free tools" },
+  { label: "Conforming loan limits by state", href: "/mortgage-loans/loan-limits", group: "Free tools" },
+  { label: "City home loan markets", href: "/markets/city", group: "Local mortgage help" },
+  // The ZIP code pages that are in search (flagship and hand-written; paid ZIP codes are added by the ledger at request time).
+  ...indexableZips(new Set()).map((zip) => ({ label: `ZIP code ${zip} home loan guide`, href: `/zip/${zip}`, group: "ZIP code guides" })),
 ];
 
 /** Migrated page titles carry a brand suffix or a sentence-long headline; nav links want a short label. */
@@ -66,6 +72,24 @@ const GROWTH_LINKS = (): SiloLink[] => [
   { label: "Website SEO Checker", href: "/tools/website-seo-check", group: "Free tools" },
   { label: "Google Business Profile Optimizer", href: "/tools/gbp-optimizer", group: "Free tools" },
   { label: "Social Media Marketing Writer", href: "/tools/social-writer", group: "Free tools" },
+  // Research, lead types, comparisons and market guides, so no loan officer page hangs off a single hub.
+  { label: "Central Valley loan data research", href: "/research", group: "Research and reports" },
+  { label: "Quarterly mortgage demand report", href: "/reports/quarterly-mortgage-demand", group: "Research and reports" },
+  { label: "Rate sheets for loan officers", href: "/rate-sheets", group: "Research and reports" },
+  { label: "California loan officer territories", href: "/territories", group: "Research and reports" },
+  { label: "Territory audit for teams", href: "/teams/territory-audit", group: "Research and reports" },
+  { label: "Loan officer income calculator", href: "/tools/loan-officer-income-calculator", group: "Research and reports" },
+  { label: "Book a consultation", href: "/consultation", group: "Research and reports" },
+  { label: "Mortgage leads by loan type", href: "/loan-types", group: "Lead types" },
+  ...WP_LOAN_TYPE_PAGES.map((page) => ({ label: navLabel(page.title), href: `/loan-types/${page.slug}`, group: "Lead types" })),
+  ...WP_VS_PAGES.map((page) => ({ label: navLabel(page.title), href: `/vs/${page.slug}`, group: "Comparisons" })),
+  ...WP_MARKET_PAGES.map((page) => ({ label: navLabel(page.title), href: `/markets/${page.slug}`, group: "Market guides" })),
+  ...WP_TOP_PAGES.filter((page) => page.slug.endsWith("-mortgage-loan-officer")).map((page) => ({
+    label: navLabel(page.title),
+    href: `/${page.slug}`,
+    group: "Market guides",
+  })),
+  ...WP_TERRITORY_PAGES.map((page) => ({ label: navLabel(page.title), href: `/territory/${page.slug}`, group: "Market guides" })),
   ...BLOG_POSTS.map((post) => ({ label: post.title, href: `/blog/${post.slug}`, group: "Guides" })),
 ];
 

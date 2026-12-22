@@ -2,7 +2,7 @@ import { readDb } from "@/lib/db";
 import { isDemoOfficer } from "@/lib/crm";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { errorCategory } from "@/lib/http";
-import { MARKETING_SITE_URL } from "@/lib/site";
+import { CUSTOMER_PORTAL_URL, MARKETING_SITE_URL } from "@/lib/site";
 import { subscriptionRepository } from "@/lib/repositories";
 
 /**
@@ -20,8 +20,6 @@ import { subscriptionRepository } from "@/lib/repositories";
  * Who gets it: the officer whose subscription matches the Stripe subscription
  * id on the failed invoice. Demo officers are skipped.
  */
-
-const BILLING_PORTAL_FALLBACK = `${MARKETING_SITE_URL}/billing`;
 
 export async function notifyPaymentFailed(
   stripeSubscriptionId: string | undefined,
@@ -49,7 +47,7 @@ export async function notifyPaymentFailed(
     if (!email || !email.includes("@")) return;
 
     const firstName = officer?.name?.trim().split(/\s+/)[0] || "there";
-    const billingUrl = hostedInvoiceUrl ?? BILLING_PORTAL_FALLBACK;
+    const billingUrl = hostedInvoiceUrl ?? CUSTOMER_PORTAL_URL;
     const subject = "Action needed: your YPN USA payment did not go through";
 
     const html = `

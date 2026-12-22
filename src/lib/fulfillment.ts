@@ -287,6 +287,8 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload, observe?: 
       ? {
           ...existing,
           tier,
+          // A named plan's own price (e.g. the intro) must not outlive a switch to another tier.
+          monthlyPriceCents: tier === existing.tier ? existing.monthlyPriceCents : undefined,
           status,
           stripeCustomerId,
           ownerEmail: customerEmail ?? existing.ownerEmail,

@@ -106,6 +106,56 @@ describe("Direct Stripe webhook — /api/webhooks/stripe route", async () => {
     assert.deepEqual(stored?.claimedZips, ["93720"]);
   });
 
+  // A plan switched in Stripe's billing portal changes the PRICE; the subscription keeps the metadata
+  // the original Payment Link gave it. The live prices carry their own `ypnus_tier` (a tier id).
+  await it("follows the new price when a plan is switched, not the old plan's metadata, and keeps the ZIP code", async () => {
+    const switched = {
+      ...subscriptionUpdatedEvent({
+        metadata: { ypnus_tier: "pro", pricing: "2026-11" }, // bought as Pro $99 (tier id "growth")
+        items: { object: "list", data: [{ price: { id: "price_exclusive", product: "prod_ypn", metadata: { ypnus_tier: "elite" } } }] },
+      }),
+      id: "evt_switch_up",
+      created: 2_100,
+    };
+    const res = await POST(signedRequest(switched));
+    assert.equal(((await res.json()) as { tier: string }).tier, "elite");
+    const stored = findRevenueSubscriptionByStripeSubscriptionId("sub_1");
+    assert.equal(stored?.tier, "elite");
+    assert.deepEqual(stored?.claimedZips, ["93720"]);
+  });
+
+  await it("a Founding Member Intro plan that moves to a higher price gets the higher plan and its price", async () => {
+    const event = (id: string, created: number, tier: string, cents: number) => ({
+      ...subscriptionUpdatedEvent({
+        id: "sub_intro",
+        metadata: { ypnus_plan: "pro_founding_intro", ypnus_tier: "growth" },
+        items: { object: "list", data: [{ price: { id: `price_${tier}`, product: "prod_ypn", unit_amount: cents, metadata: { ypnus_tier: tier } } }] },
+      }),
+      id,
+      created,
+    });
+    await POST(signedRequest(event("evt_intro_1", 2_200, "growth", 9_900)));
+    assert.equal(findRevenueSubscriptionByStripeSubscriptionId("sub_intro")?.monthlyPriceCents, 9_900);
+    await POST(signedRequest(event("evt_intro_2", 2_300, "pro", 19_900)));
+    const stored = findRevenueSubscriptionByStripeSubscriptionId("sub_intro");
+    assert.equal(stored?.tier, "pro");
+    assert.notEqual(stored?.monthlyPriceCents, 9_900, "the old plan's price must not stay on the new plan");
+  });
+
+  await it("an extra ZIP code add-on stays an add-on when its subscription updates", async () => {
+    const addon = {
+      ...subscriptionUpdatedEvent({
+        id: "sub_addon",
+        metadata: { ypnus_plan: "extra_zip_monthly" },
+        items: { object: "list", data: [{ price: { id: "price_addon", product: "prod_zip", metadata: { ypnus_plan: "extra_zip_monthly" } } }] },
+      }),
+      id: "evt_addon",
+      created: 2_400,
+    };
+    await POST(signedRequest(addon));
+    assert.equal(findRevenueSubscriptionByStripeSubscriptionId("sub_addon")?.addon, "extra_zip");
+  });
+
   await it("still acks 200 for an event type it doesn't act on", async () => {
     const res = await POST(
       signedRequest({ id: "evt_ignore", object: "event", type: "invoice.payment_succeeded", created: 3_000, data: { object: {} } }),

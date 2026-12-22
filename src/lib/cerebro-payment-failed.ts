@@ -14,14 +14,14 @@ import { subscriptionRepository } from "@/lib/repositories";
  *   - Plain subject: "Action needed: your YPN USA payment did not go through"
  *   - One-sentence explanation
  *   - Direct link to Stripe's customer billing portal (from the invoice's
- *     hosted_invoice_url, or the generic billing portal as a fallback)
+ *     hosted_invoice_url, or the /billing page as a fallback)
  *   - No rate, no loan decision, no marketing
  *
  * Who gets it: the officer whose subscription matches the Stripe subscription
  * id on the failed invoice. Demo officers are skipped.
  */
 
-const BILLING_PORTAL_FALLBACK = `${MARKETING_SITE_URL}/dashboard/billing`;
+const BILLING_PORTAL_FALLBACK = `${MARKETING_SITE_URL}/billing`;
 
 export async function notifyPaymentFailed(
   stripeSubscriptionId: string | undefined,

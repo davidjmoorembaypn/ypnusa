@@ -65,7 +65,7 @@ export function MetroAreaHub() {
           <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
             <h2 id="zip-check-heading" className="text-2xl font-semibold text-[#13254a]">Work in one of these metros? Check your ZIP code.</h2>
             <p className="mb-5 mt-2 text-slate-700">Checking is free and doesn&apos;t reserve it. It shows whether another YPN USA loan officer already holds it.</p>
-            <TerritoryClaim source="metro_area_hub" />
+            <TerritoryClaim source="metro_area_hub" hideClaimedCount />
           </div>
         </section>
         <section className="py-12">

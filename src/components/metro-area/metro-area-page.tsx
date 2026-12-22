@@ -429,7 +429,7 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
               <p className="mb-3 text-sm font-semibold text-[#13254a]">
                 One seat per ZIP code. It locks at your first payment on a paid plan. Checking is free and holds nothing.
               </p>
-              <TerritoryClaim source={`metro_area_${metro.slug}`} />
+              <TerritoryClaim source={`metro_area_${metro.slug}`} hideClaimedCount />
             </div>
           </div>
         </section>

@@ -6,7 +6,8 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { INDEXABLE_POSTS, TOPIC_CLUSTERS } from "@/lib/seo/clusters";
-import { marketingMetadata } from "@/lib/seo";
+import { jsonLdScript, marketingMetadata } from "@/lib/seo";
+import { blogIndexJsonLd } from "@/lib/seo/blog-index-schema";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { LIBRARY_GUIDES } from "@/content/library-guides";
@@ -40,6 +41,7 @@ export default function BlogIndexPage() {
   return (
     <div className="flex min-h-full flex-col bg-[#09081b] text-white">
       <SiteHeader />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(blogIndexJsonLd(posts)) }} />
 
       <main id="main-content" className="flex-1">
         <section className="relative isolate overflow-hidden">

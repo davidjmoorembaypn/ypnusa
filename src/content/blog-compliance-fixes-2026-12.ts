@@ -3,11 +3,11 @@ import { AUTHOR_NAME } from "@/lib/author";
 
 /**
  * Corrected versions of two imported posts that conflicted with the mortgage marketing compliance
- * pillar (flagged in PR #485). Each replaces the imported post of the same slug. Every legal
+ * pillar (flagged in PR #485; the flagged lines were first fixed in #488). Each replaces the imported post of the same slug. Every legal
  * statement matches the pillar and links a primary source; there are no industry statistics,
  * because the imported ones had no source. Educational, not legal advice.
  */
-const UPDATED = "2026-12-22";
+const UPDATED = "2026-12-23";
 const PILLAR = "/blog/mortgage-marketing-compliance-guide-for-loan-officers";
 
 const HPPA = "https://www.congress.gov/119/plaws/publ36/PLAW-119publ36.htm";

@@ -6,6 +6,14 @@ import { REWRITTEN_POSTS } from "@/content/blog-rewrites-2026-11";
 import { WP_POSTS } from "@/content/wp-import";
 import { BLOG_SEO_TITLES } from "@/content/blog-seo-titles";
 import { PILLAR_POSTS } from "@/content/blog-pillars";
+import bodyFaqsData from "@/content/blog-body-faqs.json";
+import writtenFaqsData from "@/content/blog-written-faqs.json";
+
+type FaqItems = ReadonlyArray<{ q: string; a: string }>;
+/** FAQs already visible in an imported post's body, copied word for word (scripts/build-blog-body-faqs.ts). */
+export const BODY_FAQS: Readonly<Record<string, FaqItems>> = bodyFaqsData;
+/** FAQs written for posts whose body has no FAQ of their own (rendered under the post). */
+export const WRITTEN_FAQS: Readonly<Record<string, FaqItems>> = writtenFaqsData;
 
 /**
  * Native hand-written posts plus the ~171 canonical posts migrated from
@@ -21,10 +29,22 @@ function withSeoTitle(post: BlogPost): BlogPost {
   return post.metaTitle || !seoTitle ? post : { ...post, metaTitle: seoTitle };
 }
 
+/**
+ * Gives a post with no FAQ data one: a written FAQ shown under the post, or, when the body already
+ * shows an FAQ, FAQPage data for that visible FAQ (schemaFaq). A post's own faq/schemaFaq wins.
+ */
+function withFaq(post: BlogPost): BlogPost {
+  if (post.faq?.length || post.schemaFaq?.length) return post;
+  const written = WRITTEN_FAQS[post.slug];
+  if (written?.length) return { ...post, faq: written };
+  const body = BODY_FAQS[post.slug];
+  return body?.length ? { ...post, schemaFaq: body } : post;
+}
+
 export const ALL_BLOG_POSTS: readonly BlogPost[] = [
   ...NATIVE_POSTS,
   ...WP_POSTS.filter((wp) => !NATIVE_POSTS.some((native) => native.slug === wp.slug)),
-].map(withSeoTitle);
+].map((post) => withFaq(withSeoTitle(post)));
 
 export function getAnyBlogPost(slug: string): BlogPost | undefined {
   return ALL_BLOG_POSTS.find((post) => post.slug === slug);

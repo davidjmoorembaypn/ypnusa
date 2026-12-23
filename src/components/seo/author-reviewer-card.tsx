@@ -12,6 +12,8 @@ interface Props {
   pageName: string;
   /** False when the founder reviewed the page but someone else wrote it (shows "Reviewed by"). */
   written?: boolean;
+  /** False when there is no record that the founder reviewed the page: shows "Written by" and emits no reviewedBy. */
+  reviewed?: boolean;
   /** @id of the node this page already emits for itself, so author/reviewer merge into it. */
   pageId?: string;
   /** @type of that node (default WebPage). */
@@ -25,17 +27,18 @@ interface Props {
  * @graph (Organization, Person, Book, WebPage) that says the same thing to search engines.
  * The facts match /about; do not add reviews, awards or numbers that are not there.
  */
-export function AuthorReviewerCard({ path, pageName, written = true, pageId, pageType, tone = "light", className = "" }: Props) {
+export function AuthorReviewerCard({ path, pageName, written = true, reviewed = true, pageId, pageType, tone = "light", className = "" }: Props) {
   const dark = tone === "dark";
+  const label = reviewed ? (written ? "Written & Reviewed by" : "Reviewed by") : "Written by";
   const link = dark ? "text-violet-200 underline hover:text-white" : "text-violet-700 underline hover:text-violet-900";
   return (
     <aside
-      aria-label={written ? "Author and reviewer" : "Reviewer"}
+      aria-label={reviewed ? (written ? "Author and reviewer" : "Reviewer") : "Author"}
       className={`rounded-2xl border p-5 text-sm ${dark ? "border-white/15 bg-white/5 text-white/85" : "border-slate-200 bg-slate-50 text-slate-700"} ${className}`}
     >
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdScript(authorReviewerGraphJsonLd({ url: `${MARKETING_SITE_URL}${path}`, name: pageName, written, pageId, pageType })) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(authorReviewerGraphJsonLd({ url: `${MARKETING_SITE_URL}${path}`, name: pageName, written, reviewed, pageId, pageType })) }}
       />
       <div className="flex gap-4">
         <Image
@@ -47,7 +50,7 @@ export function AuthorReviewerCard({ path, pageName, written = true, pageId, pag
         />
         <div>
           <p className={`leading-6 ${dark ? "text-white" : "text-slate-900"}`}>
-            <span className="font-semibold">{written ? "Written & Reviewed by" : "Reviewed by"}</span>{" "}
+            <span className="font-semibold">{label}</span>{" "}
             <Link href="/about" rel="author" className={`font-semibold ${link}`}>
               {AUTHOR_NAME}
             </Link>{" "}

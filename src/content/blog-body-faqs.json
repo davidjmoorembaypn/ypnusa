@@ -162,7 +162,7 @@
   "mortgage-trigger-leads-how-they-work": [
     {
       "q": "Are mortgage trigger leads legal?",
-      "a": "Trigger leads were legal under the Fair Credit Reporting Act (FCRA) for decades, provided the purchasing lender made a firm offer of credit to the consumer. That changed with the Homebuyers Privacy Protection Act, signed by President Trump on September 5, 2025 and effective March 5, 2026. The law now prohibits credit bureaus from selling mortgage trigger lead data to unrelated third parties unless the consumer has explicitly opted in or the purchaser has a qualifying existing relationship with the borrower."
+      "a": "Trigger leads were legal under the Fair Credit Reporting Act (FCRA) for decades, provided the purchasing lender made a firm offer of credit to the consumer. That changed with the Homebuyers Privacy Protection Act, signed by President Trump on September 5, 2025 and in effect since early March 2026 (180 days after signing). The law now prohibits credit bureaus from selling mortgage trigger lead data to unrelated third parties unless the consumer has explicitly opted in or the purchaser has a qualifying existing relationship with the borrower."
     },
     {
       "q": "How fast do trigger leads hit the market after a credit pull?",
@@ -174,7 +174,7 @@
     },
     {
       "q": "What’s the TCPA exposure when calling trigger leads?",
-      "a": "Significant. Buying a trigger lead under the FCRA does not give you TCPA consent to contact that person via autodialer or prerecorded message. Those are two separate legal frameworks. The FCC’s one-to-one consent rule, effective January 27, 2025, requires specific written consent naming your business before any automated outreach. TCPA violations in the mortgage industry have resulted in multi-million-dollar settlements. Manual outreach to trigger leads carries less risk, but documented consent is always the safest position."
+      "a": "Significant. Buying a trigger lead under the FCRA does not give you TCPA consent to contact that person via autodialer or prerecorded message. Those are two separate legal frameworks. Automated marketing calls and texts need the borrower’s prior express written consent. The FCC’s one-to-one consent rule never took effect: a federal appeals court vacated it in January 2025. TCPA violations in the mortgage industry have resulted in multi-million-dollar settlements. Manual outreach to trigger leads carries less risk, but documented consent is always the safest position."
     },
     {
       "q": "How do I know if my pipeline is being triggered by competitors?",

@@ -50,7 +50,7 @@
     },
     {
       "q": "Why are credit bureau trigger leads under regulatory scrutiny?",
-      "a": "The CFPB and bipartisan federal legislators have placed trigger leads under severe scrutiny because of systemic consumer harassment, which signals that reliance on multi-sold, reactive lists is coming to an end. Confirm current requirements with your compliance team or counsel."
+      "a": "Regulators and federal lawmakers focused on trigger leads because borrowers were flooded with calls soon after a credit pull. Since early March 2026, the Homebuyers Privacy Protection Act limits the sale of mortgage trigger lead data. Confirm current requirements with your compliance team or counsel."
     },
     {
       "q": "What does first-party data infrastructure mean for a loan officer?",
@@ -814,7 +814,7 @@
   "text-message-marketing-for-loan-officers": [
     {
       "q": "What consent do I need before sending marketing texts to mortgage leads?",
-      "a": "The TCPA requires prior express written consent before marketing texts, meaning leads actively agree through a checkbox on a lead form or a reply-based opt-in. Confirm the exact requirements for your situation with your compliance team or counsel."
+      "a": "Automated marketing texts need prior express written consent under the TCPA, meaning leads actively agree through a checkbox on a lead form or a reply-based opt-in. Confirm the exact requirements for your situation with your compliance team or counsel."
     },
     {
       "q": "What should every text message to a lead include?",

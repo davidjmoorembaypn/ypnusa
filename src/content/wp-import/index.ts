@@ -95,6 +95,8 @@ interface RawPost {
   wpId: number;
   /** Search-result title when it differs from the on-page title (<= 60 characters). */
   metaTitle?: string;
+  /** ISO date of the last substantial edit (dateModified). */
+  updated?: string;
   /** FAQ already visible in `html`, mirrored as FAQPage JSON-LD (see BlogPost.schemaFaq). */
   schemaFaq?: { q: string; a: string }[];
 }
@@ -198,6 +200,7 @@ export const WP_POSTS: readonly BlogPost[] = (postsData as RawPost[]).map((p, i)
   html: p.html,
   ...(p.metaTitle ? { metaTitle: p.metaTitle } : {}),
   ...(p.schemaFaq ? { schemaFaq: p.schemaFaq } : {}),
+  ...(p.updated ? { updated: p.updated } : {}),
 }));
 
 /** Old WordPress path (with and without trailing slash) -> new app path. */

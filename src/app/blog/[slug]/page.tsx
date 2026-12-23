@@ -24,7 +24,8 @@ import { blogImageFor, blogBodyHtml } from "@/lib/blog-images";
 import { CostPerFundedLoanCalculator } from "@/components/cost-per-funded-loan-calculator";
 import { FirstTimeBuyerLandingExample } from "@/components/blog/first-time-buyer-landing-example";
 import { LANDING_PAGE_EXAMPLES } from "@/content/blog-rewrites-2026-11";
-import { getParentPillar, getPillar, pillarToc, pillarWordCount } from "@/content/blog-pillars";
+import { getParentPillar, getPillar, pillarWordCount } from "@/content/blog-pillars";
+import { withSectionAnchors } from "@/lib/blog-toc";
 import { YouTubeFacade } from "@/components/youtube-facade";
 
 export function generateStaticParams() {
@@ -107,17 +108,17 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const productLinks = cluster?.pillarLinks.filter(({ href }) => href.startsWith("/") && !href.startsWith("/blog/")).slice(0, 2) ?? [];
   const related = getRelatedPosts(post.slug, 5);
   const extraLinks = BLOG_EXTRA_LINKS[post.slug];
-  // A pillar guide gets a jump-link table of contents, its video and a list of the posts under it;
+  // A pillar guide gets its video and a list of the posts under it;
   // a post under a pillar links up to it.
   const pillar = getPillar(post.slug);
   const parentPillar = pillar ? undefined : getParentPillar(post.slug);
-  const toc = pillar ? pillarToc(post.html) : [];
   const pillarChildren = pillar
     ? pillar.children.map((slug) => getAnyBlogPost(slug)).filter((p): p is NonNullable<typeof p> => Boolean(p))
     : [];
   const byFounder = post.author === AUTHOR_NAME;
   const photo = blogImageFor(post.slug);
-  const body = blogBodyHtml(post.html, Boolean(photo));
+  // Every post gets "On this page" jump links to its sections.
+  const { html: body, toc } = withSectionAnchors(blogBodyHtml(post.html, Boolean(photo)));
   const showLeadCalculator = post.slug === "mortgage-lead-channels-ranked-for-2026";
   const firstTableEnd = showLeadCalculator ? /<\/table>\s*<\/figure>/.exec(body) : null;
   // The worked first-time homebuyer example sits after the nine page types, before the rules section.

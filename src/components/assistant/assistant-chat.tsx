@@ -79,6 +79,9 @@ function formatCapturedValue(value: string | boolean | undefined): string {
 /** Window event other dashboard widgets fire to send Cerebro a message: detail = { prompt }. */
 export const CEREBRO_ASK_EVENT = "ypn:cerebro-ask";
 
+/** Window event fired after each Cerebro reply on the dashboard, since it may have changed a borrower or a draft. */
+export const CEREBRO_REPLIED_EVENT = "ypn:cerebro-replied";
+
 /** Where a request waits while the browser moves to the page with the chat on it. */
 const PENDING_ASK_KEY = "ypn_cerebro_pending_ask";
 
@@ -298,6 +301,7 @@ export function AssistantChat(props: {
       rememberSession(body.sessionId);
       pushBubble("assistant", body.reply, mode === "mlo_dashboard" ? body.cerebro : undefined);
       setProviderConfigured(body.providerConfigured);
+      if (mode === "mlo_dashboard") window.dispatchEvent(new Event(CEREBRO_REPLIED_EVENT));
 
       if (mode === "lead_qualification") {
         setCapturedFields(body.capturedFields);

@@ -13,6 +13,7 @@ import { executeUpdateMyBorrower, followUpDay } from "./ai/borrower-update-tool"
 import { decideDispatch, dispatchCerebroMessages } from "./cerebro-dispatch";
 import { DUE_DRAFT_NOTE, runCerebroDesk } from "./cerebro-desk";
 import { decideQueuedAction } from "./cerebro-queue";
+import { trackerViewFor, updateTrackedBorrower } from "./borrower-tracker";
 import { readDb, writeDb } from "./db";
 import { finishMove, gameFor, MOVE_POINTS, movesFor, type MoveViewer } from "./moves";
 import type { BorrowerLeadRecord, CrmLeadRecord, LoanOfficerRecord } from "./types";
@@ -223,6 +224,45 @@ describe("Cerebro's desk work", () => {
     assert.equal(runCerebroDesk(NOW).drafted, 0);
   });
 
+  it("still writes the next follow-up after the officer finished a callback or a phone script by hand", () => {
+    borrower("maria", "Maria Lopez", { crm: { status: "contacted", followUpOn: "2026-12-23" } });
+    const done = { createdAt: daysAgo(9), updatedAt: daysAgo(8), loId: viewer.sub, borrowerLeadId: "maria", status: "approved" as const, approvedAt: daysAgo(8), body: "Hi", source: "officer_chat" as const };
+    writeDb((db) => {
+      db.cerebroActions.push({ ...done, id: "cba_cb", kind: "callback_request", channel: "phone" }, { ...done, id: "cba_ph", kind: "nudge_draft", channel: "phone" });
+    });
+    assert.equal(runCerebroDesk(NOW).drafted, 1);
+  });
+
+  it("waits while an approved email is still on its way out", () => {
+    borrower("maria", "Maria Lopez", { crm: { status: "contacted", followUpOn: "2026-12-23" } });
+    writeDb((db) => {
+      db.cerebroActions.push({ id: "cba_out", createdAt: daysAgo(1), updatedAt: daysAgo(1), loId: viewer.sub, borrowerLeadId: "maria", kind: "nudge_draft", status: "approved", approvedAt: daysAgo(1), channel: "email", body: "Hi", source: "follow_up_run" });
+    });
+    assert.equal(runCerebroDesk(NOW).drafted, 0);
+  });
+
+  it("keeps a follow-up the officer sets for today after an email that already went out this morning", () => {
+    borrower("maria", "Maria Lopez", { crm: { status: "contacted" } });
+    const morning = new Date(NOW.getTime() - 2 * 3_600_000).toISOString();
+    writeDb((db) => {
+      db.cerebroActions.push({ id: "cba_am", createdAt: daysAgo(1), updatedAt: morning, loId: viewer.sub, borrowerLeadId: "maria", kind: "nudge_draft", status: "sent", approvedAt: morning, sentAt: morning, channel: "email", body: "Hi", source: "follow_up_run" });
+    });
+    assert.ok(updateTrackedBorrower({ userId: viewer.sub, email: viewer.email }, { leadId: "maria", followUpOn: "2026-12-23" }, NOW).ok);
+    assert.equal(runCerebroDesk(new Date(NOW.getTime() + 300_000)).rescheduled, 0);
+    assert.equal(readDb().crmLeads[0].followUpOn, "2026-12-23");
+    writeDb((db) => {
+      db.cerebroActions = db.cerebroActions.filter((action) => action.status === "sent");
+    });
+    assert.ok(keys().includes("call:maria:2026-12-23"), "and it shows on Today");
+    // Once they're in touch again, it moves on as usual.
+    const later = new Date(NOW.getTime() + 3_600_000);
+    writeDb((db) => {
+      db.cerebroActions = [{ ...db.cerebroActions[0], sentAt: later.toISOString() }];
+    });
+    assert.equal(runCerebroDesk(new Date(later.getTime() + 60_000)).rescheduled, 1);
+    assert.equal(readDb().crmLeads[0].followUpOn, "2026-12-30");
+  });
+
   it("leaves a stage the officer set back alone", () => {
     borrower("maria", "Maria Lopez", { crm: { status: "new_lead", stageUpdatedAt: daysAgo(0) } });
     writeDb((db) => {
@@ -253,6 +293,18 @@ describe("telling Cerebro what happened", () => {
     assert.equal(JSON.parse(executeUpdateMyBorrower(call({ borrowerName: "Maria", stage: "closed" }), tracker, NOW)).error, "more_than_one");
     assert.equal(JSON.parse(executeUpdateMyBorrower(call({ borrowerName: "Zed", stage: "closed" }), tracker, NOW)).error, "not_found");
     assert.ok(readDb().crmLeads.every((crm) => crm.status === "new_lead"));
+  });
+
+  it("asks which one even when the second match is past the first 300 borrowers", () => {
+    borrower("m1", "Maria Lopez", { createdAt: daysAgo(1) });
+    writeDb((db) => {
+      const [lead] = db.borrowerLeads;
+      for (let i = 0; i < 305; i += 1) db.borrowerLeads.push({ ...lead, id: `x${i}`, createdAt: daysAgo(2), answers: { ...lead.answers, name: `Pat Number${i}` } });
+      db.borrowerLeads.push({ ...lead, id: "m2", createdAt: daysAgo(400), answers: { ...lead.answers, name: "Maria Chen" } });
+    });
+    assert.equal(JSON.parse(executeUpdateMyBorrower(call({ borrowerName: "Maria", stage: "underwriting" }), tracker, NOW)).error, "more_than_one");
+    assert.equal(JSON.parse(executeUpdateMyBorrower(call({ borrowerName: "Maria Chen", note: "Called" }), tracker, NOW)).ok, true);
+    assert.equal(trackerViewFor(tracker, NOW).borrowers.length, 300, "the page itself still shows 300");
   });
 
   it("reads spoken days from the officer's own today", () => {

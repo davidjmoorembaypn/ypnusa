@@ -149,7 +149,7 @@ function callBrief(lead: { answers: { timeline?: string; zip?: string } } & Para
   return parts.join(" · ");
 }
 
-function borrowerMoves(viewer: TrackerViewer, busyLeads: ReadonlySet<string>, now: Date): { calls: Move[]; newLeads: Move[]; stages: Move[] } {
+function borrowerMoves(viewer: TrackerViewer, busyLeads: ReadonlySet<string>, handledAt: ReadonlyMap<string, string>, now: Date): { calls: Move[]; newLeads: Move[]; stages: Move[] } {
   const db = readDb();
   const ids = trackerOfficerIds(viewer);
   const officers = new Map(db.loanOfficers.filter((officer) => ids.has(officer.id)).map((officer) => [officer.id, officer]));
@@ -192,6 +192,9 @@ function borrowerMoves(viewer: TrackerViewer, busyLeads: ReadonlySet<string>, no
 
     // A message to them is already waiting for an OK, or a call is on the calendar: no second ask.
     if (!phone || busyLeads.has(lead.id) || upcoming.has(lead.id)) continue;
+    // They just approved a message to them, unless they picked this follow-up day after that.
+    const handled = handledAt.get(lead.id);
+    if (handled && !(due && (crm?.followUpSetAt ?? "") > handled)) continue;
     const contact = canContact({ db, borrowerLeadId: lead.id, channel: "call", legacyConsent: lead.answers.contactConsent === true, now });
     if (!contact.allowed && contact.reason !== "quiet_hours") continue;
     if (due) {
@@ -266,13 +269,14 @@ export function movesFor(viewer: MoveViewer, now: Date = new Date()): MoveList {
   const marketing = approvals.filter((move) => move.kind === "approve" && move.marketing);
   const drafts = approvals.filter((move) => !requests.includes(move) && !marketing.includes(move));
   const waitingIds = new Set(queue.map((item) => item.id));
-  // Waiting on the officer, or approved in the last two days (being sent, or they just handled it).
-  const busyLeads = new Set(
-    db.cerebroActions
-      .filter((action) => waitingIds.has(action.id) || (action.approvedAt && now.getTime() - Date.parse(action.approvedAt) < 2 * DAY_MS))
-      .map((action) => action.borrowerLeadId),
-  );
-  const borrowers = borrowerMoves(trackerViewer(viewer), busyLeads, now);
+  const busyLeads = new Set(db.cerebroActions.filter((action) => waitingIds.has(action.id)).map((action) => action.borrowerLeadId));
+  // Approved in the last two days: being sent, or the officer just handled it.
+  const handledAt = new Map<string, string>();
+  for (const action of db.cerebroActions) {
+    if (!action.approvedAt || now.getTime() - Date.parse(action.approvedAt) >= 2 * DAY_MS) continue;
+    if (action.approvedAt > (handledAt.get(action.borrowerLeadId) ?? "")) handledAt.set(action.borrowerLeadId, action.approvedAt);
+  }
+  const borrowers = borrowerMoves(trackerViewer(viewer), busyLeads, handledAt, now);
 
   const chats: Move[] = listLiveChats({ sub: viewer.sub, role: viewer.role } as Parameters<typeof listLiveChats>[0], now)
     .filter((chat) => chat.awaitingReply && chat.handledBy === "officer" && chat.status === "active")

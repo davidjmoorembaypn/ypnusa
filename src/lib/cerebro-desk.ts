@@ -1,6 +1,7 @@
 import { nudgeDraft, withDisclosures } from "@/lib/ai/follow-up-tools";
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
 import { officerTimeZone } from "@/lib/appointments";
+import { cerebroSendsIt } from "@/lib/cerebro-queue";
 import { canContact } from "@/lib/consent";
 import { borrowerFacingOfficer, HOUSE_OFFICER_ID, houseOfficerRecord, isDemoOfficer } from "@/lib/crm";
 import { readDb, writeDb } from "@/lib/db";
@@ -65,7 +66,9 @@ function draftForDueDay(db: DbShape, ctx: LeadContext, officer: LoanOfficerRecor
   if (!lead.answers.email?.trim() || !followUpsAllowed(ctx.stage, "nurture")) return null;
   if (ctx.appointments.some((item) => item.status !== "cancelled" && Date.parse(item.end) > now.getTime())) return null;
   // One message to a borrower at a time, and at most two of these for the same person.
-  if (ctx.actions.some((action) => action.status === "awaiting_approval" || action.status === "held" || action.status === "approved")) return null;
+  // An approved callback or phone script is one the officer handled by hand: it stays "approved"
+  // for good and nothing more goes out, so it doesn't count as a message on its way.
+  if (ctx.actions.some((action) => action.status === "awaiting_approval" || action.status === "held" || (action.status === "approved" && cerebroSendsIt(action)))) return null;
   const earlier = ctx.actions.filter(isDueDraft);
   if (earlier.length >= MAX_DUE_DRAFTS) return null;
   // The officer already passed on a draft for this same day: they'd rather call.
@@ -117,7 +120,8 @@ export function planDesk(db: DbShape, now: Date): DeskPlan {
       plan.contacted.push({ leadId: lead.id, loId: officer.id, at: touch, zip: lead.answers.zip });
     }
     if (!due || ctx.stage === "closed" || ctx.stage === "lost") continue;
-    if (touch && todayIn(officerTimeZone(officer), new Date(touch)) >= crm.followUpOn!) {
+    // Being in touch settles a follow-up only when it came after the officer set that day.
+    if (touch && touch > (crm.followUpSetAt ?? "") && todayIn(officerTimeZone(officer), new Date(touch)) >= crm.followUpOn!) {
       const to = new Date(Date.parse(`${today}T12:00:00Z`) + NEXT_FOLLOW_UP_DAYS * DAY_MS).toISOString().slice(0, 10);
       plan.reschedule.push({ leadId: lead.id, from: crm.followUpOn!, to });
       continue;
@@ -151,6 +155,7 @@ export function runCerebroDesk(now: Date = new Date()): DeskSummary {
       const crm = crmByLead.get(item.leadId);
       if (crm?.followUpOn !== item.from) continue;
       crm.followUpOn = item.to;
+      crm.followUpSetAt = now.toISOString();
       summary.rescheduled += 1;
     }
     db.cerebroActions.push(...plan.drafts);

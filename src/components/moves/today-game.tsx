@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CEREBRO_REPLIED_EVENT } from "@/components/assistant/assistant-chat";
 import { track } from "@/lib/track";
 import type { GameState, Move, MoveOutcome } from "@/lib/moves";
 import type { PayResult, ProgressView } from "@/lib/progress";
@@ -21,6 +22,16 @@ export function TodayGame({ initial, firstName }: { initial: GameState; firstNam
     setState(next);
     setWin(celebrate && (next.pay.gained > 0 || next.pay.goalMet || next.pay.newBadges.length > 0) ? next.pay : null);
   }
+
+  // Cerebro may have just moved a borrower or a draft in the chat below: show the list as it is now.
+  useEffect(() => {
+    async function reload() {
+      const latest = (await fetch("/api/moves").then((res) => (res.ok ? res.json() : null)).catch(() => null)) as { state?: GameState } | null;
+      if (latest?.state) show(latest.state);
+    }
+    window.addEventListener(CEREBRO_REPLIED_EVENT, reload);
+    return () => window.removeEventListener(CEREBRO_REPLIED_EVENT, reload);
+  }, []);
 
   /** Runs one step on the server; resolves to true when it was saved. */
   async function call(url: string, init: RequestInit | undefined, celebrate: boolean): Promise<boolean> {
@@ -90,7 +101,7 @@ export function TodayGame({ initial, firstName }: { initial: GameState; firstNam
       <section aria-labelledby="move-title" className="mt-5">
         {current ? (
           <>
-            <MoveCard key={current.key} move={current} busy={busy} error={error} onFinish={finish} onDecide={decide} onSaveReviewLink={saveReviewLink} />
+            <MoveCard key={cardKey(current)} move={current} busy={busy} error={error} onFinish={finish} onDecide={decide} onSaveReviewLink={saveReviewLink} />
             {rest.length > 0 ? (
               <div className="mt-3 rounded-2xl border border-slate-200 bg-white px-5 py-4">
                 <h3 className="text-sm font-semibold text-slate-700">Up next</h3>
@@ -122,6 +133,9 @@ export function TodayGame({ initial, firstName }: { initial: GameState; firstNam
     </>
   );
 }
+
+/** A draft rewritten since it was shown gets a fresh card, so the old words can't be approved over the new ones. */
+const cardKey = (move: Move) => (move.kind === "approve" ? `${move.key}:${move.version}` : move.key);
 
 function ProgressPanel({ progress, firstName }: { progress: ProgressView; firstName?: string }) {
   const filled = progress.weekDone ? 100 : Math.min(100, Math.round((progress.weekMoves / progress.weekGoal) * 100));

@@ -219,6 +219,8 @@ export interface CrmLeadRecord {
   officerNote?: string;
   /** The day the officer wants to follow up, YYYY-MM-DD in their own time zone. */
   followUpOn?: string;
+  /** When followUpOn was last changed, so contact made before that doesn't count as doing it. */
+  followUpSetAt?: string;
 }
 
 export interface LoAlertRecord {

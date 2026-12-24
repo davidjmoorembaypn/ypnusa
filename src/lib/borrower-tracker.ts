@@ -95,7 +95,8 @@ function emptyCounts(): Record<LoanStage, number> {
 
 const OPEN = (stage: LoanStage) => stage !== "closed" && stage !== "lost";
 
-export function trackerViewFor(viewer: TrackerViewer, now: Date = new Date()): TrackerView {
+/** `maxRows` limits the list a page shows. Finding a borrower to change must look at all of them. */
+export function trackerViewFor(viewer: TrackerViewer, now: Date = new Date(), maxRows: number = MAX_ROWS): TrackerView {
   const db = readDb();
   const ids = trackerOfficerIds(viewer);
   const today = todayIn(officerTimeZone(db.loanOfficers, ids), now);
@@ -126,7 +127,7 @@ export function trackerViewFor(viewer: TrackerViewer, now: Date = new Date()): T
       };
     })
     .sort(trackerOrder)
-    .slice(0, MAX_ROWS);
+    .slice(0, maxRows);
 
   return { today, settings: settingsFor(db.loanOfficers, ids), borrowers, counts, dueNow };
 }
@@ -277,8 +278,13 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
       if (note) crm.officerNote = note;
       else delete crm.officerNote;
     }
-    if (followUpOn === null) delete crm.followUpOn;
-    else if (followUpOn) crm.followUpOn = followUpOn;
+    if (followUpOn === null) {
+      delete crm.followUpOn;
+      delete crm.followUpSetAt;
+    } else if (followUpOn && followUpOn !== crm.followUpOn) {
+      crm.followUpOn = followUpOn;
+      crm.followUpSetAt = now.toISOString();
+    }
     result = {
       ok: true,
       borrower: { leadId: lead.id, stage: loanStageOf(crm.status), note: crm.officerNote ?? "", followUpOn: crm.followUpOn },

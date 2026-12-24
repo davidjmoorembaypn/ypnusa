@@ -54,7 +54,8 @@ const text = (value: unknown, max: number) => (typeof value === "string" ? value
 export function executeUpdateMyBorrower(call: AiToolCall, viewer: TrackerViewer, now: Date = new Date()): string {
   const wanted = text(call.input.borrowerName, 80).toLowerCase().replace(/\s+/g, " ");
   if (wanted.length < 2) return JSON.stringify({ error: "need_name", note: "Ask which borrower they mean." });
-  const view = trackerViewFor(viewer, now);
+  // Every borrower they have, not the page's first 300: a second Maria further down must be seen.
+  const view = trackerViewFor(viewer, now, Number.POSITIVE_INFINITY);
   const exact = view.borrowers.filter((item) => item.name.toLowerCase().replace(/\s+/g, " ") === wanted);
   const matches = exact.length
     ? exact

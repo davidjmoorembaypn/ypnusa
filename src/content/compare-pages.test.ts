@@ -15,16 +15,19 @@ describe("head-to-head comparison pages", () => {
     assert.deepEqual(COMPARE_PAGES.map((p) => p.path).sort(), [
       "/compare/homebot-vs-cerebro-ai",
       "/compare/lenderhomepage-vs-ypn-usa",
-      "/compare/lendingtree-vs-exclusive-zip-mortgage-leads",
       "/compare/shape-crm-vs-ypn-usa",
       "/compare/surefire-crm-vs-ypn-usa",
+      "/compare/ypn-usa-vs-free-rate-update",
+      "/compare/ypn-usa-vs-jungo-crm",
+      "/compare/ypn-usa-vs-lendingtree",
+      "/compare/ypn-usa-vs-zillow-premier-agent-lenders",
     ]);
     for (const page of COMPARE_PAGES) assert.equal(paths().filter((p) => p === page.path).length, 1, page.path);
   });
 
   for (const page of COMPARE_PAGES) {
     describe(page.slug, () => {
-      const prose = [page.title, page.description, page.h1, page.eyebrow, page.intro, page.searchNote ?? "", ...page.faq.flatMap((f) => [f.q, f.a])];
+      const prose = [page.title, page.description, page.h1, page.eyebrow, page.intro, page.searchNote ?? "", page.verdict ?? "", ...(page.rows ?? []).flatMap((r) => [r.label, r.theirs, r.ours]), ...page.faq.flatMap((f) => [f.q, f.a])];
 
       it("resolves to a sourced competitor entry and the YPN USA entry, with every table cell filled", () => {
         const { competitor, ours, columns } = resolveComparePage(page);

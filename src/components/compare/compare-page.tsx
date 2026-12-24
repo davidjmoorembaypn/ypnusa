@@ -4,14 +4,18 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { TerritoryClaim } from "@/components/territory-claim";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { MonthsCoveredCalculator } from "@/components/compare/months-covered-calculator";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
 import type { GuideOption } from "@/content/comparison-guides";
 import { COMPARE_PAGES, type ResolvedComparePage } from "@/content/compare-pages";
 import { NMLS_ID } from "@/lib/author";
-import { TRIAL_DAYS } from "@/lib/pricing";
+import { PRICING_TIERS, TRIAL_DAYS } from "@/lib/pricing";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
+
+/** The paid plans that can hold a ZIP code, with their public monthly prices. */
+const PAID_PLANS = PRICING_TIERS.filter((t) => ["growth", "pro", "elite"].includes(t.id)).map((t) => ({ name: t.name, price: Number(t.price.replace(/[^0-9.]/g, "")) }));
 
 const H2 = "text-2xl font-semibold text-[#13254a] lg:text-3xl";
 
@@ -75,6 +79,12 @@ export function ComparePageView({ resolved }: { resolved: ResolvedComparePage })
             <Breadcrumbs items={homeTrail({ name: "Compare", href: "/compare" }, { name: page.h1, href: page.path })} tone="light" />
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.25em] text-amber-800">{page.eyebrow}</p>
             <h1 className="mt-3 text-balance text-4xl font-semibold leading-tight text-[#13254a] lg:text-5xl">{page.h1}</h1>
+            {page.verdict ? (
+              <p className="mt-5 max-w-3xl rounded-2xl border-l-4 border-amber-500 bg-white p-5 text-lg leading-relaxed text-slate-800">
+                <strong className="text-[#13254a]">The short answer: </strong>
+                {page.verdict}
+              </p>
+            ) : null}
             <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-700">{page.intro}</p>
             {page.searchNote ? <p className="mt-4 max-w-3xl rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-700">{page.searchNote}</p> : null}
           </div>
@@ -111,16 +121,27 @@ export function ComparePageView({ resolved }: { resolved: ResolvedComparePage })
                       <td className="px-4 py-3 text-slate-700">{ours.table[column.key]}</td>
                     </tr>
                   ))}
-                  <tr className="border-t border-slate-200 align-top">
-                    <th scope="row" className="px-4 py-3 font-semibold text-[#13254a]">
-                      Exclusivity
-                    </th>
-                    <td className="px-4 py-3 text-slate-700">See &ldquo;{theirName}&rdquo; below and its sources. We state only what its own material says.</td>
-                    <td className="px-4 py-3 text-slate-700">One YPN USA loan officer per ZIP code. Exclusivity applies within YPN USA.</td>
-                  </tr>
+                  {page.rows?.map((row) => (
+                    <tr key={row.label} className="border-t border-slate-200 align-top">
+                      <th scope="row" className="px-4 py-3 font-semibold text-[#13254a]">
+                        {row.label}
+                      </th>
+                      <td className="px-4 py-3 text-slate-700">{row.theirs}</td>
+                      <td className="px-4 py-3 text-slate-700">{row.ours}</td>
+                    </tr>
+                  )) ?? (
+                    <tr className="border-t border-slate-200 align-top">
+                      <th scope="row" className="px-4 py-3 font-semibold text-[#13254a]">
+                        Exclusivity
+                      </th>
+                      <td className="px-4 py-3 text-slate-700">See &ldquo;{theirName}&rdquo; below and its sources. We state only what its own material says.</td>
+                      <td className="px-4 py-3 text-slate-700">One YPN USA loan officer per ZIP code. Exclusivity applies within YPN USA.</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
+            <p className="mt-3 text-sm text-slate-600">Prices and terms can change. Confirm them with {theirName} before you decide.</p>
             <div className="mt-8 grid gap-6 lg:grid-cols-2">
               <OptionCard option={competitor} />
               <OptionCard option={ours} />
@@ -146,6 +167,18 @@ export function ComparePageView({ resolved }: { resolved: ResolvedComparePage })
         </section>
 
         <section className="py-12">
+          <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+            <div>
+              <h2 className={H2}>What one commission would pay for</h2>
+              <p className="mt-3 text-slate-700">
+                A flat monthly price is easy to weigh against a commission. Put in what you earn on a typical loan and what you spend on leads or tools today.
+              </p>
+            </div>
+            <MonthsCoveredCalculator plans={PAID_PLANS} />
+          </div>
+        </section>
+
+        <section className="border-t border-slate-200 py-12">
           <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:items-center">
             <div>
               <h2 className={H2}>Is your ZIP code open?</h2>

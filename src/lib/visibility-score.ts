@@ -153,7 +153,7 @@ export function computeVisibilityScore(input: { userId: string; email: string })
       phase: "website",
       label: badgeHost ? `YPN USA badge is on ${badgeHost}` : "Add the YPN USA badge to your own website",
       done: Boolean(badgeHost),
-      href: "/dashboard#marketing-kit",
+      href: "/dashboard/tools#marketing-kit",
       hrefLabel: "Get my badge code",
     },
     {

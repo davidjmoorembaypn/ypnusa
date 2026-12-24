@@ -1,3 +1,4 @@
+import { executeUpdateMyBorrower, UPDATE_MY_BORROWER_TOOL } from "./borrower-update-tool";
 import {
   consumeFreeAction,
   releaseFreeAction,
@@ -73,6 +74,8 @@ export const MLO_TOOL_NAMES = new Set([
   "todays_leads",
   "work_my_leads",
   "my_results",
+  "my_moves",
+  "update_my_borrower",
   ...OFFICER_FOLLOW_UP_TOOL_NAMES,
   ...LOCAL_SEO_TOOL_NAMES,
 ]);
@@ -266,6 +269,13 @@ export const MY_RESULTS_TOOL: AiToolDefinition = {
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
 };
 
+export const MY_MOVES_TOOL: AiToolDefinition = {
+  name: "my_moves",
+  description:
+    "The officer's open moves: the short list on their dashboard of things only they can do, most pressing first, each already prepared by Cerebro, plus their level, points, weekly goal and streak. Call when they ask what to do first, what's next, what needs them, or about their points, level or streak.",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+};
+
 export const MLO_TOOLS: AiToolDefinition[] = [
   GET_MY_PIPELINE_TOOL,
   RUN_WEBSITE_AUTOPILOT_TOOL,
@@ -283,6 +293,8 @@ export const MLO_TOOLS: AiToolDefinition[] = [
   TODAYS_LEADS_TOOL,
   WORK_MY_LEADS_TOOL,
   MY_RESULTS_TOOL,
+  MY_MOVES_TOOL,
+  UPDATE_MY_BORROWER_TOOL,
   ...OFFICER_FOLLOW_UP_TOOLS,
   ...LOCAL_SEO_TOOLS,
 ];
@@ -917,6 +929,23 @@ async function runMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string
           howToReply:
             "Give the lines as they are. These are counts from the officer's own account, not estimates: do not add hours or money saved, and do not say Cerebro closed a loan. If lines is empty, say there is nothing to report for the last 30 days yet.",
         });
+      }
+      case "my_moves": {
+        if (!ctx.userId) return JSON.stringify({ error: "not_signed_in" });
+        const { gameFor } = await import("@/lib/moves");
+        const role = readDb().accounts.find((account) => account.id === ctx.userId)?.role ?? "mlo";
+        const game = gameFor({ sub: ctx.userId, email: ctx.userEmail ?? "", role, status: ctx.paidPlan ? "active" : "none" });
+        const { progress } = game.pay;
+        return JSON.stringify({
+          moves: game.moves.slice(0, 5).map((move) => ({ title: move.title, why: move.why, cerebroAlready: move.prepared, points: move.points })),
+          more: Math.max(0, game.moves.length - 5),
+          progress: { level: progress.level, points: progress.points, toNextLevel: progress.toNext, thisWeek: `${progress.weekMoves} of ${progress.weekGoal}`, weeksInARow: progress.streak },
+          howToReply: "Give the first move and why, in a line or two, and say it is ready on their dashboard under Today. Mention the others only as a count. Points have no cash value.",
+        });
+      }
+      case "update_my_borrower": {
+        if (!ctx.userId) return JSON.stringify({ error: "not_signed_in" });
+        return executeUpdateMyBorrower(call, { userId: ctx.userId, email: ctx.userEmail });
       }
       case "run_follow_ups":
       case "draft_rate_alerts":

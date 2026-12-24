@@ -79,6 +79,25 @@ function formatCapturedValue(value: string | boolean | undefined): string {
 /** Window event other dashboard widgets fire to send Cerebro a message: detail = { prompt }. */
 export const CEREBRO_ASK_EVENT = "ypn:cerebro-ask";
 
+/** Where a request waits while the browser moves to the page with the chat on it. */
+const PENDING_ASK_KEY = "ypn_cerebro_pending_ask";
+
+/** Hands Cerebro a request: right here when the chat is on this page, otherwise on the dashboard. */
+export function askCerebroFrom(prompt: string, chatAnchorId = "cerebro-chat"): void {
+  const chat = document.getElementById(chatAnchorId);
+  if (chat) {
+    chat.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.dispatchEvent(new CustomEvent(CEREBRO_ASK_EVENT, { detail: { prompt } }));
+    return;
+  }
+  try {
+    window.sessionStorage.setItem(PENDING_ASK_KEY, prompt);
+  } catch {
+    // Nothing to remember it in: they still land on the chat and can ask themselves.
+  }
+  window.location.href = "/dashboard#cerebro-chat";
+}
+
 const DEFAULT_MLO_STARTERS = [
   "Help me get visible in my ZIP code",
   "Write my Google Business Profile post",
@@ -205,6 +224,16 @@ export function AssistantChat(props: {
       if (typeof prompt === "string" && prompt.trim()) sendMessageRef.current(prompt.trim());
     }
     window.addEventListener(CEREBRO_ASK_EVENT, onAsk);
+    // A request handed over from another dashboard page (askCerebroFrom).
+    try {
+      const pending = window.sessionStorage.getItem(PENDING_ASK_KEY)?.trim();
+      if (pending) {
+        window.sessionStorage.removeItem(PENDING_ASK_KEY);
+        setTimeout(() => sendMessageRef.current(pending), 0);
+      }
+    } catch {
+      /** noop */
+    }
     return () => window.removeEventListener(CEREBRO_ASK_EVENT, onAsk);
   }, [mode]);
 

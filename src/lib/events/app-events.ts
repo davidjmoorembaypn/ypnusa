@@ -96,11 +96,11 @@ const STAGE_MILESTONES: Record<string, string> = {
  * "closed" is also recorded as its own counted event, once per lead: a lead moved back and
  * forward again does not count twice.
  */
-export function emitStageChange(change: { leadId: string; loId: string; from: string; to: string; zip?: string; via: "officer" | "crm" }): void {
+export function emitStageChange(change: { leadId: string; loId: string; from: string; to: string; zip?: string; via: "officer" | "crm" | "cerebro" }): void {
   const entityId = safeId(change.leadId);
   if (!entityId || change.from === change.to) return;
   const common = {
-    source: change.via === "crm" ? "crm_sync" : "web",
+    source: change.via === "crm" ? "crm_sync" : change.via === "cerebro" ? "cerebro" : "web",
     userId: safeId(change.loId),
     entityType: "lead",
     entityId,

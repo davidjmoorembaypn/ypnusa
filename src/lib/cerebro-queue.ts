@@ -180,7 +180,7 @@ export function decideQueuedAction(input: {
   const subject = action.subject !== undefined && editedSubject ? editedSubject : action.subject;
   const cerebroSends = input.decision === "approve" && cerebroSendsIt(action);
   if (cerebroSends) {
-    const problems = checkMarketingCompliance({ fields: { message: `${subject ?? ""}\n${body}` }, nmlsId: input.officer.nmlsId });
+    const problems = checkMarketingCompliance({ fields: { message: `${subject ?? ""}\n${body}` }, nmlsId: input.officer.nmlsId, companyNmlsId: input.officer.companyNmlsId });
     if (problems.length) return { ok: false, code: "NEEDS_CHANGES", problems };
   }
 

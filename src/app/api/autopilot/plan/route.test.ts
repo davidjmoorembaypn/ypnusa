@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 
 const routeSource = fs.readFileSync(path.join(__dirname, "route.ts"), "utf8");
 const dashboardSource = fs.readFileSync(
-  path.join(__dirname, "../../../dashboard/page.tsx"),
+  path.join(__dirname, "../../../dashboard/tools/page.tsx"),
   "utf8",
 );
 
@@ -60,7 +60,7 @@ describe("Website Autopilot Command Center — /api/autopilot/runs route", () =>
 });
 
 describe("Website Autopilot Command Center — dashboard navigation", () => {
-  it("links to /dashboard/autopilot from the dashboard hub", () => {
+  it("links to /dashboard/autopilot from the More page", () => {
     assert.match(dashboardSource, /\/dashboard\/autopilot/);
     assert.match(dashboardSource, /Website Autopilot/);
   });

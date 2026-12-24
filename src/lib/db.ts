@@ -9,6 +9,7 @@ import type {
   AccountRecord,
   LoginTokenRecord,
   StarterKitRecord,
+  OfficerProgressRecord,
   OfficerProspectRecord,
   CerebroQueuedActionRecord,
   LeadAgentRunRecord,
@@ -260,6 +261,7 @@ const emptyDb = (): DbShape => ({
   localListings: [],
   websiteSeoChecks: [],
   adminAudit: [],
+  officerProgress: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -350,6 +352,15 @@ function normalize(snapshot: unknown): DbShape {
       (record) => typeof record?.userId === "string" && typeof record.url === "string",
     ),
     adminAudit: arrayOrEmpty<AdminAuditRecord>(parsed.adminAudit),
+    officerProgress: arrayOrEmpty<OfficerProgressRecord>(parsed.officerProgress)
+      .filter((record) => typeof record?.userId === "string")
+      .map((record) => ({
+        ...record,
+        paid: arrayOrEmpty<string>(record.paid),
+        milestones: arrayOrEmpty<string>(record.milestones),
+        badges: arrayOrEmpty<OfficerProgressRecord["badges"][number]>(record.badges),
+        snoozed: isPlainRecord(record.snoozed) ? (record.snoozed as Record<string, string>) : {},
+      })),
   };
 }
 

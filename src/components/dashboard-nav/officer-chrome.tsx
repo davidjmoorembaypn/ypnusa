@@ -26,16 +26,13 @@ export async function OfficerChrome({ children }: { children: ReactNode }) {
   const queueOfficer = officerForEmail(session.email);
   const waiting = queueOfficer ? queueViewFor(queueOfficer).waiting.length : 0;
 
+  // Five places, not nine: everything a loan officer opens less than once a week is under More.
   const items: DashboardNavItem[] = [
-    { href: "/dashboard", label: "Home", match: ["/dashboard"] },
-    { href: "/dashboard/borrowers", label: "My borrowers", match: ["/dashboard/borrowers"] },
-    { href: "/dashboard/approvals", label: "Waiting for OK", match: ["/dashboard/approvals"], badge: waiting || undefined },
-    { href: "/portal/live-chats", label: "Live chats", match: ["/portal"] },
-    { href: "/portal/appointments", label: "Appointments & calendar", match: ["/portal/appointments"] },
-    { href: "/dashboard/listings", label: "Google & listings", match: ["/dashboard/listings", "/dashboard/local-seo", "/dashboard/website-seo"] },
-    { href: "/dashboard#all-tools", label: "All tools", match: [] },
-    { href: "/billing", label: "Plan & billing", match: ["/billing"] },
-    { href: "/account", label: "Account", match: ["/account"] },
+    { href: "/dashboard", label: "Today", match: ["/dashboard"], exact: true },
+    { href: "/dashboard/borrowers", label: "Borrowers", match: ["/dashboard/borrowers"] },
+    { href: "/dashboard/approvals", label: "Messages", match: ["/dashboard/approvals", "/portal/live-chats"], badge: waiting || undefined },
+    { href: "/portal/appointments", label: "Calendar", match: ["/portal/appointments"] },
+    { href: "/dashboard/tools", label: "More", match: ["/dashboard", "/portal", "/billing", "/account"] },
   ];
 
   return (

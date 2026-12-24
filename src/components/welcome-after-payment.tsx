@@ -54,9 +54,9 @@ export function WelcomeAfterPayment({
 
   const steps = [
     hasBorrowerPage
-      ? { label: "Share your borrower page: requests from it go straight to you", href: "#borrower-page" }
+      ? { label: "Share your borrower page: requests from it go straight to you", href: "/dashboard/tools#borrower-page" }
       : { label: "Finish your profile so your borrower page goes live", href: "/onboarding?step=profile" },
-    { label: "Work through your Google local checklist, one step at a time", href: "#local-checklist" },
+    { label: "Work through your Google local checklist, one step at a time", href: "/dashboard/tools#local-checklist" },
     { label: "Ask Cerebro what to do first in your market", href: "#cerebro-chat" },
   ];
 

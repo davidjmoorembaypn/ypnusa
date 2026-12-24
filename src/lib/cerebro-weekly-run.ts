@@ -1,12 +1,13 @@
 import { generateId } from "@/lib/id";
+import { isoWeek } from "@/lib/iso-week";
 import { readDb, writeDb, saveCerebroAction } from "@/lib/db";
 import { WEEKLY_MARKETING_LEAD_PREFIX } from "@/lib/cerebro-queue";
 import { isDemoOfficer } from "@/lib/crm";
 import { isLiveSubscription } from "@/lib/subscription-live";
-import { generateSocialPost, generateEmail } from "@/lib/agents/marketingAgent";
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
 import { complianceOfficerOf } from "@/lib/ai/follow-up-tools";
 import { withMarketingDisclosures } from "@/lib/compliance/guardrails";
+import { weeklyCopyFor } from "@/lib/weekly-copy";
 import type { CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
 
 /**
@@ -31,17 +32,6 @@ import type { CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
 
 export function cerebroWeeklyRunEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.CEREBRO_WEEKLY_RUN_ENABLED?.trim().toLowerCase() === "true";
-}
-
-/** ISO week string for a date: "2026-W48". Weeks start Monday per ISO 8601. */
-export function isoWeek(date: Date = new Date()): string {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const day = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - day);
-  const year = d.getUTCFullYear();
-  const startOfYear = new Date(Date.UTC(year, 0, 1));
-  const week = Math.ceil(((d.getTime() - startOfYear.getTime()) / 86400000 + 1) / 7);
-  return `${year}-W${String(week).padStart(2, "0")}`;
 }
 
 const MAX_DRAFTS_PER_RUN = 2;
@@ -81,8 +71,8 @@ export async function runCerebroWeeklyMarketing(
 
   for (const officer of officers) {
     let queued = 0;
-    const brandVoice = "warm, plain-spoken, and factual";
-    const audience = "local home buyers and homeowners";
+    // One borrower topic a week, written for both places (src/lib/weekly-copy.ts).
+    const copy = weeklyCopyFor(officer.id, now);
 
     const allDrafts: Array<{ kind: "social" | "email" }> = [{ kind: "social" }, { kind: "email" }];
     const drafts = allDrafts.slice(0, MAX_DRAFTS_PER_RUN);
@@ -93,26 +83,11 @@ export async function runCerebroWeeklyMarketing(
         let body: string;
 
         if (draft.kind === "social") {
-          const result = generateSocialPost({
-            brandVoice,
-            goal: "Help local home buyers understand what to expect from the mortgage process",
-            audience,
-            channel: "facebook",
-            topic: "A friendly tip about buying a home — what to do first, how to get pre-approved, or a common myth",
-          });
-          subject = result.headline;
-          body = `${result.body}\n\n${result.callToAction}`;
-          if (result.hashtags?.length) body += `\n\n${result.hashtags.join(" ")}`;
+          subject = copy.topic;
+          body = copy.social;
         } else {
-          const result = generateEmail({
-            brandVoice,
-            goal: "Re-engage a prospect who went quiet — no pressure, just a helpful check-in",
-            audience: "a prospect who expressed interest but has not responded recently",
-            channel: "email",
-            topic: "A short, warm email that asks if they are still thinking about buying or refinancing",
-          });
-          subject = result.subject;
-          body = `${result.body}\n\n${result.callToAction}`;
+          subject = copy.email.subject;
+          body = copy.email.body;
         }
 
         // Compliance check — drop silently on fail (re-tried next week).

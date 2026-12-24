@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CEREBRO_ASK_EVENT } from "@/components/assistant/assistant-chat";
+import { askCerebroFrom } from "@/components/assistant/assistant-chat";
 import { track } from "@/lib/track";
 import { VISIBILITY_PHASES } from "@/lib/visibility-phases";
 import type { VisibilityScore, VisibilityStep } from "@/lib/visibility-score";
@@ -14,8 +14,7 @@ import type { VisibilityScore, VisibilityStep } from "@/lib/visibility-score";
 export function VisibilityScoreCard({ score, chatAnchorId }: { score: VisibilityScore; chatAnchorId: string }) {
   function askCerebro(stepId: string, prompt: string) {
     track("visibility_step_cerebro", { step: stepId });
-    document.getElementById(chatAnchorId)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    window.dispatchEvent(new CustomEvent(CEREBRO_ASK_EVENT, { detail: { prompt } }));
+    askCerebroFrom(prompt, chatAnchorId);
   }
 
   const phases = VISIBILITY_PHASES.map((phase) => {

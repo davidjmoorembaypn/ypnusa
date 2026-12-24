@@ -166,6 +166,8 @@ describe("toolsForMode", () => {
         "todays_leads",
         "work_my_leads",
         "my_results",
+        "my_moves",
+        "update_my_borrower",
         "platform_help",
         "run_follow_ups",
         "draft_rate_alerts",

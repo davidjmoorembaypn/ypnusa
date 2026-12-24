@@ -215,7 +215,7 @@ export function decideDispatch(
   if (!to) return { action: "needs_officer", reason: isText ? "Needs your OK: no phone number on the lead." : "Needs your OK: no email address on the lead." };
   if (action.body.includes(NMLS_PLACEHOLDER)) return { action: "needs_officer", reason: "Needs your OK: add your NMLS ID to your profile first." };
 
-  const problems = checkMarketingCompliance({ fields: { message: `${action.subject ?? ""}\n${action.body}` }, nmlsId: officer.nmlsId });
+  const problems = checkMarketingCompliance({ fields: { message: `${action.subject ?? ""}\n${action.body}` }, nmlsId: officer.nmlsId, companyNmlsId: officer.companyNmlsId });
   if (problems.length) return { action: "needs_officer", reason: `Needs your OK: ${problems[0]}` };
 
   // Every text ends with the opt-out line, whoever wrote it. One nobody reviewed also opens by
@@ -311,6 +311,10 @@ export function startCerebroDispatchSchedule(): void {
     if (busy) return;
     busy = true;
     try {
+      // Cerebro's own upkeep first (drafts for follow-ups that are due, stages, next dates), so a
+      // problem there never stops the sends and the sends see an up-to-date list.
+      const { runCerebroDeskSafely } = await import("./cerebro-desk");
+      runCerebroDeskSafely();
       const result = await dispatchCerebroMessages();
       const { retryPendingConfirmations, retryProviderCleanup, sendDueReminders } = await import("./appointments");
       const reminders = await sendDueReminders();

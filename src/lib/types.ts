@@ -213,6 +213,8 @@ export interface CrmLeadRecord {
   crmUpdatedAt?: string;
   /** When the officer last picked a loan stage on /dashboard/borrowers (src/lib/loan-stage.ts). */
   stageUpdatedAt?: string;
+  /** "cerebro" when Cerebro moved the stage itself (src/lib/cerebro-desk.ts); absent when the officer or a CRM did. */
+  stageSetBy?: "cerebro";
   /** The officer's own short note on the borrower, edited in place (borrower personal data). */
   officerNote?: string;
   /** The day the officer wants to follow up, YYYY-MM-DD in their own time zone. */
@@ -793,7 +795,7 @@ export interface CerebroQueuedActionRecord {
   preferredWindow?: string;
   subject?: string;
   body: string;
-  source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change";
+  source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change" | "follow_up_day";
   /** On a past-client check-in: which one ("6mo", "1yr"...), so each is drafted once. */
   checkInMilestone?: string;
   /** On a lead pick (lead_pick_draft): why Cerebro picked this borrower, shown above the draft. */
@@ -1136,6 +1138,35 @@ export interface MloDripState {
   enrollments: MloDripEnrollmentRecord[];
 }
 
+/**
+ * One loan officer's game progress on the dashboard (src/lib/progress.ts): points, weekly goal,
+ * streak and badges. Holds no borrower detail beyond record ids inside the dedupe keys. Points are
+ * for fun only: they are never worth money, credits or plan time.
+ */
+export interface OfficerProgressRecord {
+  /** Signed-in account id (session.sub). */
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
+  points: number;
+  /** Moves finished, ever. */
+  moves: number;
+  /** The officer's ISO week (YYYY-Www) that weekMoves counts. */
+  week: string;
+  weekMoves: number;
+  /** The last week the goal was met, and how many weeks in a row that makes. */
+  goalWeek?: string;
+  streak: number;
+  bestStreak: number;
+  /** Keys of moves already paid, newest last, so nothing pays twice. Trimmed. */
+  paid: string[];
+  /** Keys of one-time setup steps already paid. Never trimmed. */
+  milestones: string[];
+  badges: Array<{ id: string; at: string }>;
+  /** Moves put off with "Not now": move key to the ISO time it comes back. */
+  snoozed: Record<string, string>;
+}
+
 export interface DbShape {
   loanOfficers: LoanOfficerRecord[];
   sessions: IntakeSessionRecord[];
@@ -1174,4 +1205,5 @@ export interface DbShape {
   localListings: LocalListingsRecord[];
   websiteSeoChecks: WebsiteSeoCheckRecord[];
   adminAudit: AdminAuditRecord[];
+  officerProgress: OfficerProgressRecord[];
 }

@@ -8,13 +8,15 @@ export interface DashboardNavItem {
   label: string;
   /** Path prefixes that mark this item as the current page. */
   match: string[];
+  /** Only the page itself, not the pages under it. */
+  exact?: boolean;
   badge?: number;
 }
 
 /**
  * The menu on every signed-in loan officer page: the same links in the same place, a way
- * back to the public site, the plan you're on, and Sign out. On a phone the links scroll
- * sideways in one row so nothing hides behind a menu button.
+ * back to the public site, the plan you're on, and Sign out. Five
+ * links, so on a phone they all fit in one row.
  */
 export function DashboardNav({
   items,
@@ -29,9 +31,9 @@ export function DashboardNav({
 }) {
   const pathname = usePathname() ?? "";
   const router = useRouter();
-  // The most specific match wins, so /dashboard/borrowers lights up "My borrowers", not "Home".
+  // The most specific match wins, so /dashboard/borrowers lights up "Borrowers", not "More".
   const active = items
-    .map((item) => ({ item, length: Math.max(0, ...item.match.filter((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)).map((p) => p.length)) }))
+    .map((item) => ({ item, length: Math.max(0, ...item.match.filter((prefix) => pathname === prefix || (!item.exact && pathname.startsWith(`${prefix}/`))).map((p) => p.length)) }))
     .filter((entry) => entry.length > 0)
     .sort((a, b) => b.length - a.length)[0]?.item.href;
 
@@ -83,15 +85,16 @@ export function DashboardNav({
         </div>
       </div>
       <nav aria-label="Dashboard" className="mx-auto max-w-5xl overflow-x-auto px-2 sm:px-4">
-        <ul className="flex min-w-max gap-1 pb-2">
+        {/* All five fit across a phone; a waiting badge on a very narrow one scrolls. */}
+        <ul className="flex justify-between pb-2 sm:justify-start sm:gap-1">
           {items.map((item) => {
             const current = item.href === active;
             return (
-              <li key={item.href}>
+              <li key={item.href} className="shrink-0">
                 <Link
                   href={item.href}
                   aria-current={current ? "page" : undefined}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+                  className={`inline-flex min-h-10 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[13px] font-semibold transition sm:gap-1.5 sm:px-3 sm:text-sm ${
                     current ? "bg-violet-700 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >

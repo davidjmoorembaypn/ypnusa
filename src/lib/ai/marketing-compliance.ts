@@ -10,7 +10,7 @@
  * - No guarantees or approval promises, no hype or false urgency.
  * - No invented track record: a count of years, loans, families, clients or reviews must match a
  *   number the officer gave in `facts`.
- * - No NMLS number other than the one the officer typed.
+ * - No NMLS number other than the ones the officer typed (their own, and their company's).
  */
 
 const BANNED_PHRASES: Array<{ pattern: RegExp; label: string }> = [
@@ -44,6 +44,11 @@ export interface ComplianceInput {
   facts?: string;
   /** The officer's NMLS ID when they typed it. */
   nmlsId?: string;
+  /**
+   * The officer's company NMLS ID from their profile. The required sender lines name it, so a
+   * message that already carries those lines is re-checked with it (approve, send).
+   */
+  companyNmlsId?: string;
 }
 
 /** Problems as short, fixable sentences ("bio: remove the rate or percentage figure"). Empty when the copy passes. */
@@ -69,7 +74,7 @@ export function checkMarketingCompliance(input: ComplianceInput): string[] {
       }
     }
     for (const match of text.matchAll(NMLS_NUMBER)) {
-      if (!input.nmlsId || match[1] !== input.nmlsId) {
+      if (match[1] !== input.nmlsId && match[1] !== input.companyNmlsId) {
         problems.push(`${field}: do not write an NMLS number yourself; the server adds the officer's real one.`);
       }
     }

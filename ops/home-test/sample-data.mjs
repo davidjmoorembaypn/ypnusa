@@ -84,4 +84,4 @@ function sampleStore(now = Date.now()) {
   };
 }
 
-module.exports = { OFFICER, sampleStore };
+export { OFFICER, sampleStore };

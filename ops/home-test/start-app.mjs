@@ -30,4 +30,5 @@ if (!fs.existsSync(STORE)) {
   console.log("[test copy] made-up sample data added");
 }
 
-require("/app/server.js");
+// The settings above must be in place before the server loads.
+await import("/app/server.js");

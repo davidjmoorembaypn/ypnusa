@@ -72,7 +72,7 @@ export function SocialCoach({
           onCancel={view.answers ? () => setAsking(false) : undefined}
           onSaved={(result) => {
             const first = !view.answers;
-            saved(result, first ? "Your plan is ready. Here's your first post." : "Saved.");
+            saved(result, first ? "Your plan is ready. Here's your first post." : result.view.paid ? "Saved." : "Saved. Your three free posts stay the same.");
             setAsking(false);
             show(null);
           }}

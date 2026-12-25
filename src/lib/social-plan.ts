@@ -273,11 +273,15 @@ function changeRecord(userId: string, now: Date, change: (record: OfficerSocialP
   });
 }
 
-/** Starts the plan, or changes the answers. Finished and edited posts stay where they are. */
+/**
+ * Starts the plan, or changes the answers. Finished and edited posts stay where they are. So do a
+ * free account's three posts, or changing the audience again and again would show it many more.
+ */
 export function saveSocialAnswers(viewer: SocialViewer, answers: SocialAnswers, now: Date = new Date()): SocialResult {
   if (!signerForUser(viewer.sub)) return { ok: false, code: "PROFILE_INCOMPLETE", error: "Add your name and NMLS number first. Every mortgage post has to show them." };
   changeRecord(viewer.sub, now, (record) => {
-    const keep = record.posts.map((id) => {
+    const keep = record.posts.map((id, slot) => {
+      if (!hasPaidSocial(viewer) && !isLocked(viewer, record.block, slot)) return id;
       const key = keyOf(record.block, id);
       return record.done[key] || Object.keys(record.edits).some((edit) => edit.startsWith(`${key}:`)) ? id : null;
     });
@@ -346,6 +350,24 @@ export function finishSocialPost(viewer: SocialViewer, key: string, how: "posted
     for (const edit of Object.keys(record.edits)) if (!current.has(edit.slice(0, edit.lastIndexOf(":")))) delete record.edits[edit];
   });
   return { ok: true, view: socialPlanView(viewer) };
+}
+
+/** Finished posts that earn points: the first each day, and three a week at most. Oldest first. */
+export function socialPostsThatPay(userId: string, timeZone: string): Array<[string, { at: string }]> {
+  const days = new Set<string>();
+  const perWeek = new Map<string, number>();
+  return Object.entries(socialPlanRecordFor(userId)?.done ?? {})
+    .sort(([, a], [, b]) => a.at.localeCompare(b.at))
+    .filter(([, item]) => {
+      const at = new Date(item.at);
+      const day = localDay(at, timeZone);
+      const week = weekOf(at, timeZone);
+      const count = perWeek.get(week) ?? 0;
+      if (days.has(day) || count >= POSTS_PER_WEEK) return false;
+      days.add(day);
+      perWeek.set(week, count + 1);
+      return true;
+    });
 }
 
 /** The post Today should offer now: at most one a day and three a week, so it never piles up. */

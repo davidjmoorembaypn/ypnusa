@@ -90,6 +90,13 @@ describe("social media plan", () => {
     assert.equal(new Set(changed.posts.map((post) => post.key)).size, 12);
   });
 
+  it("shows a free account the same three posts however often it changes its answers", () => {
+    const three = (audience: SocialAnswers["audience"]) => start(free, { audience }).posts.filter((post) => post.detail).map((post) => post.key);
+    const first = three("first_time");
+    assert.equal(first.length, 3);
+    for (const audience of ["owners", "agents", "self_employed", "everyone"] as const) assert.deepEqual(three(audience), first);
+  });
+
   it("refuses an edit with a rate, a made-up NMLS number or a fair housing problem, and says why", () => {
     const key = start().posts[0].key;
     const before = socialPlanView(paid).posts[0].detail!.versions[0].text;
@@ -161,6 +168,19 @@ describe("social media on Today", () => {
     }
     assert.deepEqual(social(paid, new Date(monday.getTime() + 3 * DAY)), [], "three this week");
     assert.equal(social(paid, new Date(monday.getTime() + 7 * DAY)).length, 1, "back next week");
+  });
+
+  it("pays for one post when someone taps through a whole plan in one sitting", () => {
+    let view = start(paid);
+    gameFor(paid, NOW);
+    const before = gameFor(paid, NOW).pay.progress.points;
+    for (let i = 0; i < 15; i += 1) {
+      const result = finishSocialPost(paid, view.nextKey!, "skipped", new Date(NOW.getTime() + i * 1000));
+      assert.ok(result.ok);
+      view = result.view;
+      gameFor(paid, new Date(NOW.getTime() + i * 1000));
+    }
+    assert.equal(gameFor(paid, new Date(NOW.getTime() + 60_000)).pay.progress.points - before, MOVE_POINTS.post);
   });
 
   it("has nothing left to ask a free account after week one", () => {

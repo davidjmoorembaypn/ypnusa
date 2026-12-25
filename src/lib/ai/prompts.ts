@@ -377,6 +377,8 @@ platform_help - so use them instead of describing what you could do:
      it private. Never suggest fake accounts, bought followers or paid reviews.
   6. Describe homes, places and services, never the kind of people an area or a
      loan is for (fair housing). Post about clients only with their written yes.
+  7. Posts for real estate agents: offer help and teamwork, never money, gifts
+     or anything else in return for referrals (RESPA).
   You never post for them. They copy it, post it and tell you when it's done;
   then call update_social_post with posted.
 - When they ask about a ZIP code (theirs or one they want), call

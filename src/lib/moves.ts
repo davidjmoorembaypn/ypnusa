@@ -13,7 +13,7 @@ import { LISTING_SITES, normalizeDoneIds, readLocalListings } from "@/lib/local-
 import { isInContractStage, LOAN_STAGE_LABEL, loanStageOf, todayIn, type LoanStage } from "@/lib/loan-stage";
 import { localDay } from "@/lib/officer-local-time";
 import { isPaidMove, isSnoozed, payMoves, progressRecordFor, snoozeMove, weekOf, type PaidMove, type PayResult } from "@/lib/progress";
-import { declineSocialPlan, hasSocialPlan, signerForUser, socialPlanRecordFor, socialPostDue } from "@/lib/social-plan";
+import { declineSocialPlan, hasSocialPlan, signerForUser, socialPlanRecordFor, socialPostDue, socialPostsThatPay } from "@/lib/social-plan";
 import { setupPath, type SetupPath, type SetupViewer } from "@/lib/setup-path";
 import type { SessionPayload } from "@/lib/session";
 import { isSelfLead, isTestLead } from "@/lib/test-leads";
@@ -428,9 +428,12 @@ function decidedDrafts(viewer: MoveViewer, now: Date): PaidMove[] {
     .map((action) => ({ key: `queue:${action.id}`, points: REQUEST_KINDS.has(action.kind) ? MOVE_POINTS.request : MOVE_POINTS.queue, at: action.decidedAt }));
 }
 
-/** Social posts finished in the last two weeks, on the page or in the chat. Skipping pays the same as posting. */
-function finishedSocialPosts(viewer: MoveViewer, now: Date): PaidMove[] {
-  return Object.entries(socialPlanRecordFor(viewer.sub)?.done ?? {})
+/**
+ * Social posts finished in the last two weeks, on the page or in the chat. Skipping pays the same as
+ * posting, but only at the pace Today offers them, so tapping through a whole plan earns no more.
+ */
+function finishedSocialPosts(viewer: MoveViewer, now: Date, timeZone: string): PaidMove[] {
+  return socialPostsThatPay(viewer.sub, timeZone)
     .filter(([, item]) => now.getTime() - Date.parse(item.at) <= DECISION_WINDOW_DAYS * DAY_MS)
     .map(([key, item]) => ({ key: `social:${key}`, points: MOVE_POINTS.post, at: item.at }));
 }
@@ -448,7 +451,7 @@ export function gameFor(viewer: MoveViewer, now: Date = new Date(), extra: reado
   const record = progressRecordFor(viewer.sub);
   const setup = setupPath(viewer);
   const listingsDone = normalizeDoneIds(readLocalListings(viewer.sub)?.done).length === LISTING_SITES.length;
-  const first = payMoves(viewer.sub, [...finishedMilestones(viewer, setup, record), ...decidedDrafts(viewer, now), ...finishedSocialPosts(viewer, now), ...extra], { now, timeZone, allListingsDone: listingsDone });
+  const first = payMoves(viewer.sub, [...finishedMilestones(viewer, setup, record), ...decidedDrafts(viewer, now), ...finishedSocialPosts(viewer, now, timeZone), ...extra], { now, timeZone, allListingsDone: listingsDone });
   const list = movesFor(viewer, now);
   // Nothing open and nothing put off: that alone meets the week's goal.
   const cleared = list.moves.length === 0 && list.snoozed === 0;

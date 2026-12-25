@@ -63,8 +63,9 @@ export function TodayGame({ initial, firstName }: { initial: GameState; firstNam
     call(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, celebrate);
 
   function finish(move: Move, outcome: MoveOutcome) {
-    track(outcome === "not_now" ? "move_later" : "move_done", { kind: move.kind, outcome });
-    return post("/api/moves", { key: move.key, outcome }, outcome !== "not_now");
+    const done = outcome !== "not_now" && outcome !== "not_for_me";
+    track(done ? "move_done" : "move_later", { kind: move.kind, outcome });
+    return post("/api/moves", { key: move.key, outcome }, done);
   }
 
   async function decide(move: Extract<Move, { kind: "approve" }>, decision: "approve" | "dismiss", text: string) {

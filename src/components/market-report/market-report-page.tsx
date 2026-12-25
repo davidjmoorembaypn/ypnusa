@@ -297,6 +297,10 @@ export function MarketReportHub({ origin = MARKETING_SITE_URL }: { origin?: stri
               <Link href="/reports/quarterly-mortgage-demand" className="font-semibold text-[#13254a] underline">
                 quarterly mortgage demand report
               </Link>
+              . For the rest of the country, see{" "}
+              <Link href="/research/mortgage-denial-rates" className="font-semibold text-[#13254a] underline">
+                mortgage denial rates in 100 metro areas
+              </Link>
               .
             </p>
             <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200">

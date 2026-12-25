@@ -64,7 +64,10 @@ export interface EmbedSnippetInput {
   branding?: EmbedBranding;
   /** Query key for the company / name line: "company" (default) or "name" (the calculator). */
   brandingParam?: "company" | "name";
-  /** Backlink under the widget. */
+  /**
+   * Credit link under the widget. It is nofollow on purpose: Google's spam policy names links in
+   * widgets spread across other sites as link spam, so the credit is there for visitors only.
+   */
   creditPath: string;
   creditText: string;
 }
@@ -77,5 +80,5 @@ export function buildEmbedSnippet(input: EmbedSnippetInput): string {
   const qs = query.toString();
   const src = `${input.origin}${input.path}${qs ? `?${qs}` : ""}`;
   return `<iframe src="${escapeHtmlAttr(src)}" title="${escapeHtmlAttr(input.title)}" width="100%" height="${Math.round(input.height)}" style="border:0;max-width:640px" loading="lazy"></iframe>
-<p style="font-size:12px"><a href="${escapeHtmlAttr(`${input.origin}${input.creditPath}`)}">${escapeHtmlAttr(input.creditText)}</a></p>`;
+<p style="font-size:12px"><a href="${escapeHtmlAttr(`${input.origin}${input.creditPath}`)}" rel="nofollow">${escapeHtmlAttr(input.creditText)}</a></p>`;
 }

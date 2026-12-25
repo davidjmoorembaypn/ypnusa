@@ -1,0 +1,85 @@
+name: Link engine
+
+# Once a day: reads a few public mortgage and housing pages, finds dead links and rival roundups
+# where a ypnus.com page would help the reader, and checks YPN USA's own listings. Writes the result
+# to the link-engine-data branch, never main, so it cannot start a release. It submits nothing and
+# emails nobody. See docs/LINK_ENGINE.md.
+on:
+  schedule:
+    - cron: "17 12 * * *"
+  workflow_dispatch:
+  # A short trial, with no data saved, when a branch changes the engine.
+  push:
+    branches-ignore: [main, link-engine-data]
+    paths:
+      - scripts/link-engine.ts
+      - src/lib/link-engine.ts
+      - ops/link-engine/**
+      - .github/workflows/link-engine.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-engine-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  trial:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx tsx scripts/link-engine.ts "$RUNNER_TEMP/out" --trial
+      - run: cat "$RUNNER_TEMP/out/latest.md" >> "$GITHUB_STEP_SUMMARY"
+
+  daily:
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Get the data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          url="https://github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$url" link-engine-data > /dev/null; then
+            git clone --depth 1 --branch link-engine-data "$url" "$RUNNER_TEMP/data"
+          else
+            git init -b link-engine-data "$RUNNER_TEMP/data"
+            git -C "$RUNNER_TEMP/data" remote add origin "$url"
+          fi
+      - run: npx tsx scripts/link-engine.ts "$RUNNER_TEMP/data"
+      - run: cat "$RUNNER_TEMP/data/latest.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/data"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Link engine $(date -u +%F)"
+          git push origin link-engine-data

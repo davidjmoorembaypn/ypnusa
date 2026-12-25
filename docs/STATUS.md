@@ -38,6 +38,7 @@ Read this first each session. Update it after every PR or milestone, before the 
 - Stripe live webhook `charge.refunded` still to add (staged, not live).
 
 ## SEO / LLM visibility
+- Link engine (branch `feat/daily-link-engine`, docs/LINK_ENGINE.md): daily GitHub Actions run that finds dead links, rival roundups and listing problems, writes to the `link-engine-data` branch and sends nothing; new `/research/mortgage-denial-rates` (100 metros, 2025 vs 2024, CSV); embed and badge credit links are now nofollow. Next: after merge, start the first daily run by hand and check the branch.
 - Audit done. Pending, in order: (1) add SaaSHub to Organization and founder `sameAs` + test, (2) confirm /embed/calculator snippet has a plain "Powered by YPN USA" link and decide on an indexable share page, (3) dated "Mortgage Opportunity Index" report page (no `reviewedBy` until David reviews it live).
 
 ## Next queue

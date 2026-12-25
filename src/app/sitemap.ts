@@ -12,6 +12,7 @@ import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath }
 import { INDEXABLE_STATE_MARKETS, stateMarketPath } from "@/lib/state-markets";
 import { LOAN_LIMITS_CHECKED_ON, LOAN_LIMITS_HUB_PATH, LOAN_LIMIT_STATES, isLoanLimitStateIndexable, loanLimitStatePath } from "@/lib/loan-limits";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
+import { DENIAL_REPORT_PATH, DENIAL_REPORT_PUBLISHED } from "@/lib/metro-outcomes";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
 import { indexableZips, zipCanonicalUrl } from "@/lib/zip-index";
 import { COMPARE_PAGES } from "@/content/compare-pages";
@@ -120,6 +121,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: entry.kind === "city" ? 0.9 : 0.8,
     })),
+    { url: `${origin}${DENIAL_REPORT_PATH}`, lastModified: new Date(DENIAL_REPORT_PUBLISHED), changeFrequency: "yearly", priority: 0.8 },
     { url: `${origin}/research`, lastModified: MARKET_REPORT_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     ...REPORT_COUNTIES.map((county) => ({
       url: `${origin}/research/${county.slug}`,

@@ -40,7 +40,7 @@ describe("Marketing kit", async () => {
 
     it("links to ypnus.com until the borrower page is live", () => {
       const snippet = kit.badgeSnippet({ userId: "acct_1", profile, page: null });
-      assert.match(snippet, /<a href="https:\/\/ypnus\.com\/" target="_blank" rel="noopener"><img/);
+      assert.match(snippet, /<a href="https:\/\/ypnus\.com\/" target="_blank" rel="nofollow noopener"><img/);
     });
 
     it("escapes the officer's name in the SVG", () => {

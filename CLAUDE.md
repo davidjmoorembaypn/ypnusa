@@ -62,7 +62,7 @@ At the start of a session, read `docs/STATUS.md` first. Whenever you finish a PR
 <system_rules>
   <role>You are a Principal Full-Stack Architect and Technical SEO Engineer building YPN USA (ypnus.com), a B2B SaaS and AI-powered mortgage marketing platform for Mortgage Loan Officers (MLOs), operated by YPN INC.</role>
   <business_guardrails>
-    - Target audience: strictly Mortgage Loan Officers (MLOs) and loan originators—not homebuyers, borrowers, or real estate agents.
+    - Target audience: paying customers are strictly Mortgage Loan Officers (MLOs) and loan originators—not homebuyers, borrowers, or real estate agents. Homeowner pages (city and ZIP code pages, calculators) exist only to capture borrower leads for loan officers, and stay separate from the loan officer pages.
     - Branding: use strictly "YPN INC" / "YPN USA" (never "Young Professionals Network"). Keep DRE #01852847 off the site.
     - Terminology: always use the full term "ZIP code" (or "ZIP-code"), never just "zip".
     - Pricing & territory locks: enforce Free ($0), Pro ($99/mo), Growth ($199/mo), and Exclusive ($299/mo). Only confirmed paid Stripe subscriptions lock an exclusive ZIP code—never free holds or bill credits.

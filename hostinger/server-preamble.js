@@ -5,6 +5,13 @@ process.env.LOANPILOT_DATA_DIR =
   process.env.LOANPILOT_DATA_DIR ||
   "/home/u853154979/domains/ypnus.com/app/persistent-data"
 
+// Keep idle connections open for an hour. Apache keeps its connections to this app open and
+// reuses them for later visitors, but Node closes an idle one after 5 to 6 seconds by default.
+// A request that Apache sent at that same moment was lost, and the visitor got a random
+// "502 Proxy Error" (about 1 page load in 1,000, Dec 2026). Only Apache on this server connects
+// here, so holding idle connections open is cheap. Next's server.js reads this right below.
+process.env.KEEP_ALIVE_TIMEOUT = process.env.KEEP_ALIVE_TIMEOUT || "3600000"
+
 // YPN-ENV-LOADER: Hostinger has no environment-variable screen, so load app/.env
 // only when systemd has not already injected the required server settings. On AWS,
 // /etc/ypnusa/app.env is root-only and EnvironmentFile= supplies SESSION_SECRET.

@@ -23,28 +23,17 @@ describe("retired WordPress paths", () => {
     }
   });
 
-  it("Apache no longer proxies /wp-login.php, but still proxies the retained WordPress paths", () => {
+  it("Apache proxies to the Next.js app only, never to ypnus.com, which is the server itself", () => {
     const conf = fs.readFileSync("aws/apache/zz-ypnus-com.conf.tmpl", "utf8");
     const directives = conf
       .split("\n")
       .map((line) => line.trim())
       .filter((line) => /^ProxyPass(Reverse|Match)?\s/.test(line));
-    // Nothing proxies the login form to WordPress, so it falls through to the Next.js 410 route.
-    assert.equal(directives.some((line) => line.includes("wp-login")), false, "wp-login.php is still proxied");
-    // Retained: images, includes and the legacy .html pages without a native page keep working.
-    for (const kept of ["/wp-content/", "/wp-includes/"]) {
-      assert.ok(directives.some((line) => /^ProxyPass\s/.test(line) && line.includes(` ${kept} `)), `${kept} lost its ProxyPass`);
-      assert.ok(directives.some((line) => /^ProxyPassReverse\s/.test(line) && line.includes(` ${kept} `)), `${kept} lost its ProxyPassReverse`);
-    }
-    const htmlMatch = directives.find((line) => /^ProxyPassMatch\s/.test(line) && line.includes("ypn-ai-borrower-intake"));
-    assert.ok(htmlMatch, "legacy .html ProxyPassMatch is gone");
-    // Pages with a native twin are not proxied: the app 308s them (legacy-redirects.json).
-    const pattern = new RegExp(htmlMatch.split('"')[1]);
-    for (const kept of ["/lo-other.html", "/ypn-ai-borrower-intake.html"]) assert.ok(pattern.test(kept), `${kept} is no longer proxied`);
-    for (const native of ["/pricing.html", "/check-zip.html", "/onboarding.html", "/predictive-intelligence.html", "/lo-signup.html", "/lo-dashboard.html", "/lo-website-builder.html"]) {
-      assert.equal(pattern.test(native), false, `${native} is still proxied to WordPress`);
-    }
-    // The Next.js app is still the catch-all.
-    assert.ok(directives.some((line) => /^ProxyPass\s+\/\s+http:\/\/127\.0\.0\.1:3000\/$/.test(line)), "catch-all to Next.js is gone");
+    // Old WordPress addresses fall through to the app (404, 410 or a redirect). A rule that sent them
+    // to https://ypnus.com/ looped back to this server and froze the site in Dec 2026.
+    assert.deepEqual(directives, [
+      "ProxyPass        / http://127.0.0.1:3000/",
+      "ProxyPassReverse / http://127.0.0.1:3000/",
+    ]);
   });
 });

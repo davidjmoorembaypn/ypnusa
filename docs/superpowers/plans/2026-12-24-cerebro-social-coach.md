@@ -17,10 +17,10 @@
 - Account with no profile: sent to add name and NMLS number first.
 
 ## Tasks
-- [ ] 1. `src/content/social-posts.ts` + test: 36 posts (12 tip, 6 question, 6 local, 12 story), all pass the advertising check.
-- [ ] 2. `src/lib/social-plan.ts` + test; `OfficerSocialPlanRecord` in types and db: `socialPlanView`, `saveSocialAnswers`, `saveSocialEdit`, `finishSocialPost`.
-- [ ] 3. `src/lib/moves.ts`: setup and post moves, points. Weekly run skips its social draft for an officer with a plan.
-- [ ] 4. `src/app/api/social-plan/route.ts`.
-- [ ] 5. `src/lib/ai/social-tools.ts`, prompt section, tool registration.
-- [ ] 6. `/dashboard/social` page and `src/components/social/social-coach.tsx`; link from More.
-- [ ] 7. Lint, types, full tests, build, browser check on phone and desktop sizes, STATUS.md, pull request.
+- [x] 1. `src/content/social-posts.ts` + test: 36 posts (12 tip, 6 question, 6 local, 12 story), all pass the advertising check.
+- [x] 2. `src/lib/social-plan.ts` + test; `OfficerSocialPlanRecord` in types and db: `socialPlanView`, `saveSocialAnswers`, `saveSocialEdit`, `finishSocialPost`.
+- [x] 3. `src/lib/moves.ts`: setup and post moves, points. Weekly run skips its social draft for an officer with a plan.
+- [x] 4. `src/app/api/social-plan/route.ts`.
+- [x] 5. `src/lib/ai/social-tools.ts`, prompt section, tool registration.
+- [x] 6. `/dashboard/social` page and `src/components/social/social-coach.tsx`; link from More.
+- [x] 7. Lint, types, full tests, build, browser check on phone and desktop sizes, STATUS.md, pull request.

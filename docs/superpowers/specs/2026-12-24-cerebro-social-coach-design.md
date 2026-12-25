@@ -1,6 +1,6 @@
 # Cerebro social media coach: design
 
-Approved by David in chat on 2026-12-24 ("yes"), including week one free and the full plan for paid members.
+David replied "yes" to the proposed design in chat on 2026-12-24. The free/paid split and the post wording are listed for his approval in the pull request.
 
 ## Intent
 Loan officers (MLOs) who sign up want to start posting on social media and don't know what to say. Cerebro asks three questions, then hands them a prepared post at a time. Goal: a quick win for new sign-ups, a posting habit, borrowers sent to their own page, and a reason to go paid.

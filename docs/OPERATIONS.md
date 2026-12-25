@@ -227,3 +227,7 @@ Never paste any of these values into GitHub, a chat, an email or a document.
 The app's own unit has one drop-in, `/etc/systemd/system/ypnusa.service.d/clean-stop.conf`, with
 `SuccessExitStatus=143`: Node exits with 143 when systemd stops it, and without the line every normal restart is
 logged as "Failed with result 'exit-code'". New servers get the line from [aws/bootstrap/new-server.sh](../aws/bootstrap/new-server.sh).
+
+A second drop-in, `stop-timeout.conf`, sets `TimeoutStopSec=15`: a hung stop once kept the site on 503 for 70 seconds
+(Dec 25, 2026). `/etc/httpd/conf.d/01-ypnusa-http2.conf` (`Protocols h2 http/1.1`) turns on HTTP/2. To undo either one,
+delete the file, then run `systemctl daemon-reload` or `systemctl reload httpd`.

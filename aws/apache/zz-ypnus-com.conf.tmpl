@@ -1,9 +1,7 @@
 # ypnus.com + www.ypnus.com "front door" on the AWS host.
 # Rendered by aws/apache/install-front-door.sh (never edit the rendered copy by hand).
 #
-# Routing rule: WordPress keeps ONLY what the Next.js app cannot do yet (sign-in/SSO
-# hand-off, signup + checkout pages, the Stripe webhook, the live ZIP ledger, media
-# uploads). Everything else is served by the Next.js app on 127.0.0.1:3000.
+# Routing rule: everything is served by the Next.js app on 127.0.0.1:3000.
 # Nothing here changes app.ypnus.com's own virtual host (ypnusa.conf).
 #
 # Named zz-* so it loads AFTER ypnusa.conf. Apache's default for unknown hostnames on
@@ -51,30 +49,13 @@
     RewriteEngine On
     RewriteRule ^/(sitemap_index|wp-sitemap)\.xml$ /sitemap.xml [R=301,L]
 
-    # --- Routed to the retained WordPress origin ---
-    # The origin is addressed by the NAME ypnus.com, which install-front-door.sh pins to the
-    # origin IP in /etc/hosts (marker: ypnusa-wp-origin). Full TLS verification stays ON:
-    # certificate chain, expiry AND hostname, so the origin cannot be impersonated.
-    SSLProxyEngine On
-    SSLProxyVerify require
-    SSLProxyVerifyDepth 3
-    SSLProxyCACertificateFile /etc/pki/tls/certs/ca-bundle.crt
-    SSLProxyCheckPeerName on
-    SSLProxyCheckPeerCN on
-    SSLProxyCheckPeerExpire on
-
-    # /wp-json/, /wp-admin/ and /wp-login.php are NOT proxied (removed Nov 2026, WordPress retired).
-    # They fall through to the Next.js app below, which answers 410 Gone (src/lib/gone.ts), so no
-    # public WordPress login form remains. Do not add them back.
-    ProxyPass        /wp-content/ https://@WP_ORIGIN_HOST@/wp-content/
-    ProxyPassReverse /wp-content/ https://@WP_ORIGIN_HOST@/wp-content/
-    ProxyPass        /wp-includes/ https://@WP_ORIGIN_HOST@/wp-includes/
-    ProxyPassReverse /wp-includes/ https://@WP_ORIGIN_HOST@/wp-includes/
-    # Old static pages still served from the WordPress host. pricing, check-zip, onboarding,
-    # predictive-intelligence, lo-signup, lo-dashboard and lo-website-builder .html duplicated
-    # native pages (Search Console: duplicates / broken redirect to app.ypnus.com), so they now
-    # fall through to the app, which 308s each to its native page (src/content/legacy-redirects.json).
-    ProxyPassMatch   "^/((lo-(?!(?:signup|dashboard|website-builder)\.html$)[A-Za-z0-9_-]+|ypn-ai-borrower-intake)\.html)$" "https://@WP_ORIGIN_HOST@/$1"
+    # --- Old WordPress addresses ---
+    # WordPress is retired, so nothing is proxied to it any more: /wp-content/, /wp-includes/ and the old
+    # .html pages fall through to the app below, which redirects the ones with a new page
+    # (src/content/legacy-redirects.json) and answers 404 or 410 for the rest.
+    # Never proxy to https://ypnus.com/ from here: that name is THIS server. From Dec 6 to 25, 2026 such a
+    # rule sent each old address back to this server in a loop until every Apache thread was busy, and
+    # the whole site could stop answering for about a minute. It was set off about 40 times a day.
 
     # --- Everything else: the Next.js app ---
     ProxyPass        / http://127.0.0.1:3000/

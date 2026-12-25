@@ -12,6 +12,24 @@ process.env.LOANPILOT_DATA_DIR =
 // here, so holding idle connections open is cheap. Next's server.js reads this right below.
 process.env.KEEP_ALIVE_TIMEOUT = process.env.KEEP_ALIVE_TIMEOUT || "3600000"
 
+// Stop quickly when a release restarts the app. Node closes idle connections once when it starts to
+// stop, but one that was busy at that moment then stays open until its idle limit, and Apache can keep
+// sending requests down it. The app refused new visitors for 71 seconds that way on Dec 25, 2026, and
+// with the hour set above it would wait until systemd kills it. So keep closing idle ones until done.
+;(function () {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- spliced into Next's CommonJS standalone server.js
+  var proto = require("http").Server.prototype;
+  var close = proto.close;
+  proto.close = function () {
+    var server = this; // eslint-disable-line @typescript-eslint/no-this-alias -- the timer below needs it
+    var result = close.apply(server, arguments);
+    var timer = setInterval(function () { server.closeIdleConnections(); }, 200);
+    timer.unref();
+    server.once("close", function () { clearInterval(timer); });
+    return result;
+  };
+})()
+
 // YPN-ENV-LOADER: Hostinger has no environment-variable screen, so load app/.env
 // only when systemd has not already injected the required server settings. On AWS,
 // /etc/ypnusa/app.env is root-only and EnvironmentFile= supplies SESSION_SECRET.

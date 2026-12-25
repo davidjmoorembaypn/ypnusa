@@ -62,7 +62,7 @@ export function ZipConflictBanner(props: { takenZip?: string; nearby: string[]; 
       <p className="mt-1">
         {takenZip
           ? "Your plan is active. Choose an open ZIP code to lock it to you, or ask us for a refund."
-          : "Borrower requests are routed by ZIP code, so none can reach you until you lock one. Enter an open ZIP code to lock it now."}
+          : "Borrower requests are routed by ZIP code, so none can reach you until you lock one. Enter an open ZIP code to see your options."}
       </p>
       {nearby.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-2">

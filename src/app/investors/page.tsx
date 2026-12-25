@@ -77,7 +77,7 @@ export default function InvestorsPage() {
         <section aria-labelledby="founder" className="mt-14">
           <h2 id="founder" className={H2}>Founder</h2>
           <p className="mt-3 max-w-3xl leading-7 text-slate-700">
-            {AUTHOR_NAME}, is a mortgage industry veteran and the author of <cite>The AI Mortgage Lender</cite> and <cite>AI Powered Real Estate</cite>. <Link href="/about" className={A}>More about David</Link>.
+            {AUTHOR_NAME}, is a mortgage industry veteran and the author of <cite>The AI Real Estate Advantage</cite> (formerly <cite>The AI Mortgage Lender</cite>) and <cite>AI Powered Real Estate</cite>. <Link href="/about" className={A}>More about David</Link>.
           </p>
         </section>
 

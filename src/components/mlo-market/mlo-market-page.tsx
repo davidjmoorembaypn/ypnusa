@@ -40,7 +40,7 @@ const CEREBRO_POINTS: Array<[string, string]> = [
 const HOW_ZIP_CODES_WORK: Array<[string, string]> = [
   ["Check a ZIP code", "Enter the ZIP code you work most. Checking is free and doesn't reserve it."],
   ["Pick a plan", "Pro $99, Growth $199 or Exclusive $299 a month. Each paid plan includes one ZIP code and a 15-day free trial."],
-  ["It locks at your first payment", "While you hold it, no other YPN USA loan officer can claim it. Pay now or prepay 5 years to lock it today."],
+  ["It locks at your first payment", "While you hold it, no other YPN USA loan officer can claim it. Compare plans to see the monthly, yearly and 5-year options."],
   ["Borrowers reach you", "Inquiries from YPN USA pages for your ZIP code route to you, and Cerebro answers them 24/7."],
 ];
 

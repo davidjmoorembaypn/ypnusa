@@ -1,6 +1,7 @@
 import fs from "fs";
 import { claimHolderKey, isLiveSubscription } from "@/lib/subscription-live";
 import { openSnapshot, sealSnapshot } from "@/lib/crypto/pii-snapshot";
+import { maskPersonalData } from "@/lib/log-redact";
 import type { Stats } from "fs";
 import path from "path";
 import type {
@@ -15,6 +16,7 @@ import type {
   LeadAgentRunRecord,
   ConsentRecord,
   SmsOptInRecord,
+  SmsStopRecord,
   ProcessedKeyRecord,
   PushSubscriptionRecord,
   CrmConnectionRecord,
@@ -251,6 +253,7 @@ const emptyDb = (): DbShape => ({
   mloDrip: { enrollments: [] },
   consents: [],
   smsOptIns: [],
+  smsStops: [],
   processedKeys: [],
   pushSubscriptions: [],
   crmConnections: [],
@@ -333,6 +336,7 @@ function normalize(snapshot: unknown): DbShape {
     },
     consents: arrayOrEmpty<ConsentRecord>(parsed.consents),
     smsOptIns: arrayOrEmpty<SmsOptInRecord>(parsed.smsOptIns),
+    smsStops: arrayOrEmpty<SmsStopRecord>(parsed.smsStops),
     processedKeys: arrayOrEmpty<ProcessedKeyRecord>(parsed.processedKeys),
     pushSubscriptions: arrayOrEmpty<PushSubscriptionRecord>(parsed.pushSubscriptions),
     crmConnections: arrayOrEmpty<CrmConnectionRecord>(parsed.crmConnections),
@@ -1103,6 +1107,8 @@ export function appendAnalytics(event: Omit<AnalyticsEventRecord, "id" | "create
   writeDb((db) => {
     db.analyticsEvents.push({
       ...event,
+      // Nothing personal belongs in here; this catches a caller that forgets.
+      payload: maskPersonalData(event.payload),
       id: `evt_${Date.now()}_${db.analyticsEvents.length}`,
       createdAt: new Date().toISOString(),
     });
@@ -1260,6 +1266,23 @@ export function claimCerebroActionForSend(
     claimed = { ...record };
   });
   return claimed;
+}
+
+/**
+ * Puts a text the send gate kept back in line, after newer rules let it through (src/lib/cerebro-gate/replay.ts).
+ * Only one still waiting for that reason: an officer who decided or edited it meanwhile wins.
+ */
+export function reopenKeptAction(id: string, reasonPrefix: string, now = new Date()): boolean {
+  let reopened = false;
+  writeDb((db) => {
+    const record = db.cerebroActions.find((item) => item.id === id);
+    if (!record || record.status !== "awaiting_approval" || !record.holdReason?.startsWith(reasonPrefix)) return;
+    record.status = "held";
+    record.holdReason = undefined;
+    record.updatedAt = now.toISOString();
+    reopened = true;
+  });
+  return reopened;
 }
 
 export function listCerebroActions(loId: string): CerebroQueuedActionRecord[] {

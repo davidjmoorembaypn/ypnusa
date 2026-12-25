@@ -37,6 +37,26 @@ export function redact(text: string): string {
   return out;
 }
 
+const PERSONAL = [
+  ...PATTERNS.filter(({ replace }) => ["[email]", "[ssn]", "[phone]"].includes(replace)),
+  // The form numbers are stored in, "+15595550100": in a log the long-number rule above catches it.
+  { pattern: /(?<![\d.])(?:\+\d{10,15}|1\d{10})(?!\d)/g, replace: "[phone]" },
+];
+
+/**
+ * A copy of an analytics event's details with emails, phone numbers and SSNs masked in every text
+ * value. Ids and campaign tags are left alone: they can be ten digits long and must stay usable.
+ */
+export function maskPersonalData<T>(value: T, key = ""): T {
+  if (typeof value === "string") {
+    if (/(^|_)id$|Id$|^utm/.test(key)) return value;
+    return PERSONAL.reduce((text, { pattern, replace }) => text.replace(pattern, replace), value as string) as T;
+  }
+  if (Array.isArray(value)) return value.map((item) => maskPersonalData(item, key)) as T;
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, maskPersonalData(item, name)])) as T;
+}
+
 /** Redacts one console argument. Errors keep their name and stack (redacted). */
 export function redactLogArg(arg: unknown): unknown {
   if (typeof arg === "string") return redact(arg);

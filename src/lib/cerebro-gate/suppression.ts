@@ -76,7 +76,7 @@ export async function recordStop(db: SqlClient, ring: PepperRing, input: StopInp
       [newest.hash, newest.pepperVersion, input.source, at],
     );
     const consents = await tx.query(
-      `update tcpa_consent_records set revoked_at = $2, revoked_source = $3
+      `update tcpa_consent_records set revoked_at = greatest($2::timestamptz, granted_at), revoked_source = $3
         where phone_hash = any($1::text[]) and revoked_at is null`,
       [candidates, at, input.source],
     );

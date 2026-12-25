@@ -242,9 +242,9 @@ describe("what Cerebro sends without the officer doing anything", () => {
         emails.push(input);
         return { sent: true };
       },
-      async (to, body) => {
+      async ({ to, body }) => {
         texts.push({ to, body });
-        return { sent: true };
+        return { status: "sent" };
       },
     );
     return { result, emails, texts };
@@ -345,11 +345,12 @@ describe("what Cerebro sends without the officer doing anything", () => {
 
   it("a text that fails to send is kept and retried, not marked sent", async () => {
     const officer = addOfficer();
-    const leadId = textLead(officer.id);
+    // Its own number: an earlier test here replies STOP from the shared one.
+    const leadId = addLead(officer.id, { phone: "+15595550199" });
     textOptIn(leadId);
     const action = queue(officer.id, leadId, { channel: "text", ...fresh });
     await withTexting(async () => {
-      await dispatchCerebroMessages(after, async () => ({ sent: true }), async () => ({ sent: false, reason: "carrier error" }));
+      await dispatchCerebroMessages(after, async () => ({ sent: true }), async () => ({ status: "failed", reason: "carrier error" }));
     });
     assert.equal(stored(action.id).status, "held");
     assert.equal(stored(action.id).holdReason, "Text didn't send: carrier error");

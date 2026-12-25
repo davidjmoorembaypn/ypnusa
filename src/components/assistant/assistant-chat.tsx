@@ -85,8 +85,12 @@ export const CEREBRO_REPLIED_EVENT = "ypn:cerebro-replied";
 /** Where a request waits while the browser moves to the page with the chat on it. */
 const PENDING_ASK_KEY = "ypn_cerebro_pending_ask";
 
-/** Hands Cerebro a request: right here when the chat is on this page, otherwise on the dashboard. */
-export function askCerebroFrom(prompt: string, chatAnchorId = "cerebro-chat"): void {
+/**
+ * Hands Cerebro a request: right here when the chat is on this page, otherwise on the dashboard.
+ * `navigate` (e.g. a Next.js router's `push`) does the cross-page move, so this stays a client-side
+ * transition instead of a full page reload.
+ */
+export function askCerebroFrom(prompt: string, navigate: (path: string) => void, chatAnchorId = "cerebro-chat"): void {
   const chat = document.getElementById(chatAnchorId);
   if (chat) {
     chat.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -98,7 +102,7 @@ export function askCerebroFrom(prompt: string, chatAnchorId = "cerebro-chat"): v
   } catch {
     // Nothing to remember it in: they still land on the chat and can ask themselves.
   }
-  window.location.href = "/dashboard#cerebro-chat";
+  navigate("/dashboard#cerebro-chat");
 }
 
 const DEFAULT_MLO_STARTERS = [

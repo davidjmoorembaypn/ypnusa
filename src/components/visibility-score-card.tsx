@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { askCerebroFrom } from "@/components/assistant/assistant-chat";
 import { track } from "@/lib/track";
 import { VISIBILITY_PHASES } from "@/lib/visibility-phases";
@@ -12,9 +13,10 @@ import type { VisibilityScore, VisibilityStep } from "@/lib/visibility-score";
  * Finished stages fold away so the officer only sees what's left.
  */
 export function VisibilityScoreCard({ score, chatAnchorId }: { score: VisibilityScore; chatAnchorId: string }) {
+  const router = useRouter();
   function askCerebro(stepId: string, prompt: string) {
     track("visibility_step_cerebro", { step: stepId });
-    askCerebroFrom(prompt, chatAnchorId);
+    askCerebroFrom(prompt, (path) => router.push(path), chatAnchorId);
   }
 
   const phases = VISIBILITY_PHASES.map((phase) => {

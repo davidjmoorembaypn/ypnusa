@@ -99,6 +99,8 @@ describe("chances", () => {
       { url: "https://recipes.com/soup", anchor: "Soup" },
     ];
     assert.deepEqual(linksToCheck(links, config.topics).map((l) => [l.url, l.topic.target]), [["https://www.ffiec.gov/hmda/old.htm", "/research/mortgage-denial-rates"]]);
+    // On a page about one of our topics every content link is tested, marked for a person to judge.
+    assert.deepEqual(linksToCheck([...links].reverse(), config.topics, config.topics[2]).map((l) => [l.anchor, l.match]), [["HMDA data", "link"], ["Soup", "page"]]);
   });
   it("needs two rivals and no ypnus.com link", () => {
     const link = (url: string) => ({ url, anchor: "" });

@@ -23,7 +23,7 @@ That is why the credit lines in our embeds and badges are `rel="nofollow"` (`src
 | Step | What it does |
 | --- | --- |
 | Read | Up to 60 public mortgage and housing pages from `ops/link-engine/config.json` and those sites' own sitemaps. Obeys robots.txt, waits between requests to a site, re-reads a page after 45 days |
-| Dead links | Tests on-topic links on those pages. Only 404, 410 or a host name that no longer exists counts, and it is tested twice. Pairs each with the ypnus.com page that covers the topic |
+| Dead links | Tests the links on those pages, on-topic ones first. Only 404, 410 or a host name that no longer exists counts, and it is tested twice. Pairs each with the ypnus.com page that covers the topic |
 | Rival roundups | Notes pages that link to two or more rival products and not to ypnus.com |
 | Listings | Reads each live listing: is the link there, is it followed, are the details right |
 | Data story | Drafts one metro area's 2025 denial rates for a local housing reporter, a different metro each day for 100 days |

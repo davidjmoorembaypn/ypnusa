@@ -148,6 +148,8 @@ export interface Chance {
   topic: string;
   /** The ypnus.com path to offer. */
   target: string;
+  /** "link": the link itself is about the topic. "page": only the page around it is. */
+  match: "link" | "page";
   firstSeen: string;
 }
 
@@ -155,14 +157,24 @@ export const chanceKey = (c: Pick<Chance, "kind" | "page" | "link">) => `${c.kin
 
 const NOT_CONTENT = /(^|\.)(facebook|twitter|x|instagram|linkedin|youtube|pinterest|tiktok|t|bit|goo|amzn|apple|google|googletagmanager|wa|whatsapp|reddit|vimeo|calendly|typeform)\.[a-z]{2,3}$/i;
 
-/** Outbound links worth checking: on topic, and not a social, app or tracking address. */
-export function linksToCheck(links: readonly PageLink[], topics: readonly EngineTopic[]): Array<PageLink & { topic: EngineTopic }> {
-  return links.flatMap((link) => {
+/**
+ * Outbound links worth checking: not a social, app or tracking address, and either about one of our
+ * topics or on a page that is. Links about a topic come first; for the rest ("page" matches) a
+ * person has to see whether our page really replaces the dead one.
+ */
+export function linksToCheck(
+  links: readonly PageLink[],
+  topics: readonly EngineTopic[],
+  pageTopic: EngineTopic | null = null,
+): Array<PageLink & { topic: EngineTopic; match: Chance["match"] }> {
+  const wanted = links.flatMap((link) => {
     const url = new URL(link.url);
     if (NOT_CONTENT.test(url.hostname)) return [];
-    const topic = topicFor(`${link.anchor} ${url.hostname} ${url.pathname}`, topics);
-    return topic ? [{ ...link, topic }] : [];
+    const own = topicFor(`${link.anchor} ${url.hostname} ${url.pathname}`, topics);
+    const topic = own ?? pageTopic;
+    return topic ? [{ ...link, topic, match: own ? ("link" as const) : ("page" as const) }] : [];
   });
+  return [...wanted.filter((w) => w.match === "link"), ...wanted.filter((w) => w.match === "page")];
 }
 
 /**
@@ -292,7 +304,7 @@ export function reportMarkdown(report: DailyReport): string {
   if (report.newChances.length) {
     lines.push("| Kind | Page | Link there now | What to offer |", "| --- | --- | --- | --- |");
     for (const c of report.newChances) {
-      lines.push(`| ${c.kind === "dead-link" ? "Dead link" : "Lists rivals"} | ${cell(c.pageTitle) || "Untitled"} <${c.page}> | ${cell(c.anchor) || "no text"} <${c.link}> | https://ypnus.com${c.target} |`);
+      lines.push(`| ${c.kind === "dead-link" ? "Dead link" : "Lists rivals"} | ${cell(c.pageTitle) || "Untitled"} <${c.page}> | ${cell(c.anchor) || "no text"} <${c.link}> | https://ypnus.com${c.target}${c.match === "page" ? " (check that it fits)" : ""} |`);
     }
   } else lines.push("None today.");
   lines.push("", "## Listings", "", "| Listing | State | Link |", "| --- | --- | --- |");

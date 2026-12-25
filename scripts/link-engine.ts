@@ -57,7 +57,7 @@ if (!outDir) {
 }
 const trial = flag === "--trial";
 const config = JSON.parse(readFileSync(join(process.cwd(), "ops/link-engine/config.json"), "utf8")) as Config;
-const limits = trial ? { ...config.limits, pagesPerDay: 24, linksPerDay: 80, sitemapsPerDay: 6 } : config.limits;
+const limits = trial ? { ...config.limits, pagesPerDay: 24, linksPerDay: 150, sitemapsPerDay: 6 } : config.limits;
 const today = new Date().toISOString().slice(0, 10);
 
 const USER_AGENT = "Mozilla/5.0 (compatible; link-check)";
@@ -196,7 +196,7 @@ async function main() {
     known.add(chanceKey(chance));
     newChances.push(chance);
   };
-  const toTest: Array<{ page: string; title: string; url: string; anchor: string; topic: EngineTopic }> = [];
+  const toTest: Array<{ page: string; title: string; url: string; anchor: string; topic: EngineTopic; match: Chance["match"] }> = [];
   let pagesRead = 0;
   await inParallel(pages, 6, async (page) => {
     if (!(await allowed(page))) {
@@ -217,13 +217,15 @@ async function main() {
       const rivals = rivalsListed(links, config.rivals, config.ownHosts);
       if (rivals.length) {
         const topic = topicFor(`${title} ${new URL(page).pathname}`, config.topics);
-        add({ kind: "rival-listed", page, pageTitle: title, link: rivals[0].url, anchor: rivals.map((r) => registrableDomain(new URL(r.url).hostname)).join(", "), topic: topic?.name ?? "Loan officer tools", target: topic?.target ?? "/", firstSeen: today });
+        add({ kind: "rival-listed", page, pageTitle: title, link: rivals[0].url, anchor: rivals.map((r) => registrableDomain(new URL(r.url).hostname)).join(", "), topic: topic?.name ?? "Loan officer tools", target: topic?.target ?? "/", match: "page", firstSeen: today });
       }
     }
-    for (const link of linksToCheck(links, config.topics)) toTest.push({ page, title, ...link });
+    const pageTopic = topicFor(`${title} ${new URL(page).pathname}`, config.topics);
+    for (const link of linksToCheck(links, config.topics, pageTopic)) toTest.push({ page, title, ...link });
   });
 
   // 3. Test those links. A "gone" answer is asked for twice before it counts.
+  toTest.sort((a, b) => Number(b.match === "link") - Number(a.match === "link"));
   const addresses = [...new Set(toTest.map((t) => t.url))].slice(0, limits.linksPerDay);
   const dead = new Set<string>();
   await inParallel(addresses, 10, async (url) => {
@@ -233,7 +235,7 @@ async function main() {
     if (linkState(await request(url)) === "dead") dead.add(url);
   });
   for (const t of toTest) {
-    if (dead.has(t.url)) add({ kind: "dead-link", page: t.page, pageTitle: t.title, link: t.url, anchor: t.anchor, topic: t.topic.name, target: t.topic.target, firstSeen: today });
+    if (dead.has(t.url)) add({ kind: "dead-link", page: t.page, pageTitle: t.title, link: t.url, anchor: t.anchor, topic: t.topic.name, target: t.topic.target, match: t.match, firstSeen: today });
   }
 
   // 4. Listings that already exist.

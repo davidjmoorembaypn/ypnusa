@@ -38,16 +38,29 @@ export function tierFromMetadata(metadata: Stripe.Metadata | null | undefined): 
 /**
  * What a subscription is on NOW. Switching plans in Stripe's billing portal changes the price but
  * leaves the metadata the original Payment Link put on the subscription, so the price's own
- * `ypnus_tier` wins when it has one. A named plan (e.g. the Founding Member Intro) is dropped once
- * the price is for a different tier; an add-on grants no tier, so its price never overrides it.
+ * `ypnus_tier` wins when it has one. A named plan (e.g. the Founding Member Intro) gives way to the
+ * plan the price itself is known by (e.g. Pro yearly), and is dropped once the price is for a
+ * different tier. The intro's own $99 price is shared, so it maps to no plan and the intro stays.
+ * An add-on grants no tier, so its price never overrides it.
  */
 function currentPlan(subscription: Stripe.Subscription): { tier?: string; plan?: StripePlanKey } {
   const price = subscription.items.data[0]?.price;
   const plan = stripePlanFrom({ metadataPlan: subscription.metadata?.ypnus_plan, priceId: price?.id });
   const priceTier = tierFromMetadata(price?.metadata);
+  const tier = priceTier ?? tierFromMetadata(subscription.metadata);
   const known = stripePlan(plan);
-  const switchedAway = Boolean(known && !known.addon && priceTier && priceTier !== known.tier);
-  return { tier: priceTier ?? tierFromMetadata(subscription.metadata), plan: switchedAway ? undefined : plan };
+  if (!known || known.addon) return { tier, plan };
+  if (priceTier && priceTier !== known.tier) return { tier, plan: undefined };
+  const pricePlan = stripePlan(stripePlanFrom({ priceId: price?.id }));
+  return { tier, plan: pricePlan && !pricePlan.addon ? pricePlan.key : plan };
+}
+
+/** What a Stripe price costs per month, in cents (a yearly price divided by 12); undefined when it can't be told. */
+function monthlyCentsOf(price: Stripe.Price | undefined): number | undefined {
+  const every = price?.recurring;
+  if (!every || typeof price.unit_amount !== "number") return undefined;
+  const months = { month: 1, year: 12 }[every.interval as string];
+  return months ? Math.round(price.unit_amount / (months * (every.interval_count || 1))) : undefined;
 }
 
 /**
@@ -124,6 +137,7 @@ export function mapStripeEventToFulfillmentPayload(event: Stripe.Event): Fulfill
         subscriptionStatus: subscription.status,
         ...currentPlan(subscription),
         priceId: firstItem?.price?.id,
+        priceMonthlyCents: monthlyCentsOf(firstItem?.price),
         productId: typeof firstItem?.price?.product === "string" ? firstItem.price.product : undefined,
         eventCreatedAt,
         eventId,

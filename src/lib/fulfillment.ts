@@ -88,6 +88,8 @@ export interface FulfillmentPayload {
    * this), checked before falling back to priceId/productId resolution.
    */
   tier?: unknown;
+  /** What the subscription's current Stripe price costs per month, in cents (a yearly price divided by 12). */
+  priceMonthlyCents?: unknown;
   /** A plan from src/lib/stripe-plans.ts (Pro yearly, extra ZIP code add-on), when recognised. */
   plan?: unknown;
   /**
@@ -283,12 +285,15 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload, observe?: 
     const now = new Date().toISOString();
     const customerEmail = optionalText(payload.customerEmail, 320);
     const userId = optionalText(payload.userId, 200);
+    const priceMonthlyCents =
+      Number.isInteger(payload.priceMonthlyCents) && Number(payload.priceMonthlyCents) > 0 ? Number(payload.priceMonthlyCents) : undefined;
     const record: RevenueSubscriptionRecord = existing
       ? {
           ...existing,
           tier,
-          // A named plan's own price (e.g. the intro) must not outlive a switch to another tier.
-          monthlyPriceCents: tier === existing.tier ? existing.monthlyPriceCents : undefined,
+          // Stripe's current price wins. Without it, a named plan's own price (e.g. the intro) must
+          // not outlive a switch to another tier.
+          monthlyPriceCents: priceMonthlyCents ?? (tier === existing.tier ? existing.monthlyPriceCents : undefined),
           status,
           stripeCustomerId,
           ownerEmail: customerEmail ?? existing.ownerEmail,
@@ -308,6 +313,7 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload, observe?: 
           ownerEmail: customerEmail,
           ownerLoId: userId,
           claimedZips: [],
+          ...(priceMonthlyCents ? { monthlyPriceCents: priceMonthlyCents } : {}),
           lastStripeEventId: eventId,
           lastStripeEventCreatedAt: eventCreatedAt,
         };

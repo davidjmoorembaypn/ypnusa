@@ -12,7 +12,7 @@ services:
   app:
     <<: *app
     build:
-      context: ${YPNUS_TEST_SOURCE:-https://github.com/davidjmoorembaypn/ypnusa.git#a4e5c9b4bbbb08daa3110b21ffd9013a25cb3f6c:ops/home-test}
+      context: ${YPNUS_TEST_SOURCE:-https://github.com/davidjmoorembaypn/ypnusa.git#93ae97a0884b0c8a41578f80e68f091222bf5726:ops/home-test}
     environment:
       LOANPILOT_DATA_DIR: /data
       PORT: "3000"

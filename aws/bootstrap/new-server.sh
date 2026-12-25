@@ -99,6 +99,9 @@ Restart=always
 RestartSec=3
 # Node exits with 143 on a normal SIGTERM stop; count that as a clean stop.
 SuccessExitStatus=143
+# A healthy stop takes under a second. On 2026-12-25 one hung for 70 s and the site answered 503
+# the whole time, so stop waiting after 15 s (systemd's default is 90).
+TimeoutStopSec=15
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
@@ -110,6 +113,10 @@ WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
 systemctl enable ypnusa.service
+
+# ---------------------------------------------------------------- Apache: HTTP/2
+# One connection carries all of a page's files instead of six at a time.
+printf 'Protocols h2 http/1.1\n' > /etc/httpd/conf.d/01-ypnusa-http2.conf
 
 # ---------------------------------------------------------------- Apache: app.ypnus.com vhost
 install -d /var/www/letsencrypt/.well-known/acme-challenge

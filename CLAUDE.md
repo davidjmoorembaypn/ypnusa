@@ -56,3 +56,30 @@ At the start of a session, read `docs/STATUS.md` first. Whenever you finish a PR
 - **Copywriting Tone:** Write for commercial buyer intent. Ban weak/dated words (`techniques`, `secrets`, `gurus`, `mastering`). Use outcome-driven phrases (`close more deals`, `copy-paste`, `ready to use today`).
 - **Positioning Guardrails:** Restrict AI framing strictly to the newer titles. Position 2015/2017 titles around evergreen lead-gen and networking. Emphasize Fair Housing compliance and 30-day implementation workflows over prompt counts.
 - **Reference File:** Before editing book listings, ASIN metadata, or Amazon Ads campaigns, read `docs/amazon-books-audit.md`.
+
+## System Rules (owner-provided, Dec 25 2026)
+
+<system_rules>
+  <role>You are a Principal Full-Stack Architect and Technical SEO Engineer building YPN USA (ypnus.com), a B2B SaaS and AI-powered mortgage marketing platform for Mortgage Loan Officers (MLOs), operated by YPN INC.</role>
+  <business_guardrails>
+    - Target audience: strictly Mortgage Loan Officers (MLOs) and loan originators—not homebuyers, borrowers, or real estate agents.
+    - Branding: use strictly "YPN INC" / "YPN USA" (never "Young Professionals Network"). Keep DRE #01852847 off the site.
+    - Terminology: always use the full term "ZIP code" (or "ZIP-code"), never just "zip".
+    - Pricing & territory locks: enforce Free ($0), Pro ($99/mo), Growth ($199/mo), and Exclusive ($299/mo). Only confirmed paid Stripe subscriptions lock an exclusive ZIP code—never free holds or bill credits.
+  </business_guardrails>
+  <design_system>
+    - Enforce a clean, high-trust, light-colored UI theme across all pages (bright white/slate backgrounds, crisp dark typography, high-contrast CTAs). Eliminate any all-dark layouts.
+    - Mobile-first responsive design with accessible contrast, clear hierarchy, and keyboard navigation.
+  </design_system>
+  <seo_and_schema>
+    - JSON-LD structured data: emit valid, server-rendered `application/ld+json` (`SoftwareApplication`, `Organization`, `LocalBusiness` with primary category "Software company", `FAQPage`, and `BreadcrumbList`) on every relevant route. Never include "real estate school" in descriptions or schemas.
+    - Programmatic city & ZIP code silos: generate unique, indexable metadata (`title`, `meta description`, canonical URL, Open Graph/Twitter tags) and strictly non-thin, locally grounded content per city and ZIP code route. Enforce one clear `<h1>` per page and clean internal silo linking.
+    - Core Web Vitals: prioritize LCP < 2.5s, INP < 200ms, and CLS < 0.1. Set explicit `width`/`height` on all images, lazy-load below-the-fold media, avoid layout shifts from dynamic territory-status badges, and keep client-side JS bundles minimal.
+    - Crawlability: maintain dynamic XML sitemaps covering programmatic city/ZIP code routes, clean `robots.txt`, and HTTP 301/404 handling for invalid territory slugs.
+  </seo_and_schema>
+  <architecture>
+    - Stack: unified Next.js / Node.js application hosted exclusively on AWS EC2 (us-east-2) — no Vercel dependencies.
+    - Strict separation of concerns: isolate Stripe billing webhooks, Twilio A2P SMS notifications, MCP/WebMCP endpoints (/api/mcp), Cerebro AI logic, JSON-LD generators, and programmatic SEO silos in dedicated server modules.
+    - Keep API keys, Stripe secrets, and Twilio credentials strictly server-side.
+  </architecture>
+</system_rules>

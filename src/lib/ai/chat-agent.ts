@@ -156,7 +156,7 @@ const PUBLIC_PLAN_TO_TIER: Readonly<Record<string, PricingTierId>> = {
   pro: "growth",
   growth: "pro",
   exclusive: "elite",
-  starter: "starter",
+  // No "starter": the retired $29.99 plan is hidden on the site, so Cerebro never offers it.
   elite: "elite",
 };
 

@@ -34,6 +34,4 @@ Run in order on the exact changed state, nothing skipped:
 `9967142` — pushed directly to `main` (no PR), per `docs/AUTONOMOUS_IMPROVEMENTS.md`.
 
 ## Live verification
-Pending — will check `https://ypnus.com/api/health` `build.commit` a few minutes after push (the auto-updater polls every ~10 minutes) and append the result below.
-
-**Update:** _(to be filled in once checked)_
+Confirmed live. `https://ypnus.com/api/health` reported `build.commit: 11538a9` (unchanged) at +0, +3, and +8 minutes after the push, then `build.commit: 6c8537a` (the report-commit push, which includes the fix from `9967142`) at ~+13 minutes, `builtAt: 2026-12-25T10:40:59.294Z`. No rollback — the auto-updater installed and kept the new build.

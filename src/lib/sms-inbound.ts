@@ -2,6 +2,7 @@ import { BUSINESS_EMAIL, BUSINESS_PHONE_DISPLAY } from "@/lib/author";
 import { isStopKeyword, latestConsent, recordConsent, recordOptOutAllChannels } from "@/lib/consent";
 import { cancelPendingFollowUps, flushDbDurably, readDb } from "@/lib/db";
 import { claimKey, isKeyClaimed } from "@/lib/idempotency";
+import { phoneKey } from "@/lib/phone-key";
 import { applyLoanOfficerSmsKeyword } from "@/lib/sms-opt-in-store";
 
 /**
@@ -29,20 +30,6 @@ export interface InboundSmsResult {
   leads: number;
   /** Text to send back, when there is one. */
   reply?: string;
-}
-
-/**
- * One phone number however it was typed: a 10-digit US number and the same number with a
- * leading 1 give the same key; any other number keeps all its digits (country code included),
- * so two international numbers that only share their last ten digits never match. Empty when
- * there are fewer than ten digits.
- */
-export function phoneKey(raw: string | undefined): string {
-  const digits = (raw ?? "").replace(/\D/g, "");
-  if (digits.length < 10) return "";
-  if (digits.length === 10) return digits;
-  if (digits.length === 11 && digits.startsWith("1")) return digits.slice(1);
-  return digits;
 }
 
 const OPT_OUT_CHANNELS = ["sms", "call", "email", "ai_voice"] as const;

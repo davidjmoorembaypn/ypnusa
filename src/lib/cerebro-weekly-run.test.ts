@@ -98,4 +98,15 @@ describe("weekly marketing drafts", () => {
     for (const action of mine()) assert.equal(decideDispatch(action, undefined, officer, db, new Date()).action, "skip");
     assert.equal(cerebroSendsIt(stored), false);
   });
+
+  it("leaves the social post to the social media plan when the officer has one, found by email", async () => {
+    const week = new Date("2026-12-14T16:00:00Z");
+    writeDb((db) => {
+      db.accounts.push({ id: "acct_signin", email: officer.email, role: "mlo", createdAt: week.toISOString(), source: "email_signup" });
+      db.officerSocialPlans.push({ userId: "acct_signin", createdAt: week.toISOString(), updatedAt: week.toISOString(), apps: ["facebook"], audience: "everyone", onCamera: false, block: 0, posts: ["home-folder"], done: {}, edits: {} });
+    });
+    await runCerebroWeeklyMarketing(week);
+    const kinds = mine().filter((action) => action.createdAt === week.toISOString()).map((action) => action.kind);
+    assert.deepEqual(kinds, ["marketing_email_draft"]);
+  });
 });

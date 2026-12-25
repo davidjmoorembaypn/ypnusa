@@ -1169,6 +1169,31 @@ export interface OfficerProgressRecord {
   snoozed: Record<string, string>;
 }
 
+/**
+ * One loan officer's social media plan (src/lib/social-plan.ts), kept by account id, so a free
+ * account with no loan officer record has one too. Only the officer's own words are stored here:
+ * the library's wording and the disclosure lines are added when a post is shown.
+ */
+export interface OfficerSocialPlanRecord {
+  /** Signed-in account id (session.sub). */
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Said "Not for me" on Today. Setting up a plan later clears it. */
+  declined?: boolean;
+  apps: string[];
+  audience: string;
+  onCamera: boolean;
+  /** The current set of 12 posts, counting from 0. */
+  block: number;
+  /** Library ids of the current set, in order. Empty until the questions are answered. */
+  posts: string[];
+  /** Finished posts: post key to how and when. */
+  done: Record<string, { how: "posted" | "skipped"; at: string }>;
+  /** The officer's own wording: "post key:app" to text. */
+  edits: Record<string, string>;
+}
+
 export interface DbShape {
   loanOfficers: LoanOfficerRecord[];
   sessions: IntakeSessionRecord[];
@@ -1208,4 +1233,5 @@ export interface DbShape {
   websiteSeoChecks: WebsiteSeoCheckRecord[];
   adminAudit: AdminAuditRecord[];
   officerProgress: OfficerProgressRecord[];
+  officerSocialPlans: OfficerSocialPlanRecord[];
 }

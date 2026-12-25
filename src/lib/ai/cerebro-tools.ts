@@ -30,6 +30,7 @@ import {
 } from "./follow-up-tools";
 import { executeLocalSeoTool, LOCAL_SEO_TOOL_NAMES, LOCAL_SEO_TOOLS } from "./local-seo-tools";
 import { getAiProvider, type AiToolCall, type AiToolDefinition } from "./provider";
+import { executeSocialTool, SOCIAL_TOOL_NAMES, SOCIAL_TOOLS } from "./social-tools";
 import { rateLimit } from "@/lib/rate-limit";
 import { reviewSite } from "@/lib/website-seo/autopilot-review";
 import { cleanPlace, contextForUser, readLastWebsiteCheck, saveAutopilotReview, saveWebsiteCheck, storedReport } from "@/lib/website-seo/officer";
@@ -78,6 +79,7 @@ export const MLO_TOOL_NAMES = new Set([
   "update_my_borrower",
   ...OFFICER_FOLLOW_UP_TOOL_NAMES,
   ...LOCAL_SEO_TOOL_NAMES,
+  ...SOCIAL_TOOL_NAMES,
 ]);
 
 export const GET_MY_PIPELINE_TOOL: AiToolDefinition = {
@@ -297,6 +299,7 @@ export const MLO_TOOLS: AiToolDefinition[] = [
   UPDATE_MY_BORROWER_TOOL,
   ...OFFICER_FOLLOW_UP_TOOLS,
   ...LOCAL_SEO_TOOLS,
+  ...SOCIAL_TOOLS,
 ];
 
 function str(value: unknown, max = 400): string | undefined {
@@ -943,6 +946,10 @@ async function runMloTool(call: AiToolCall, ctx: MloToolContext): Promise<string
           howToReply: "Give the first move and why, in a line or two, and say it is ready on their dashboard under Today. Mention the others only as a count. Points have no cash value.",
         });
       }
+      case "my_social_plan":
+      case "set_social_plan":
+      case "update_social_post":
+        return executeSocialTool(call, ctx);
       case "update_my_borrower": {
         if (!ctx.userId) return JSON.stringify({ error: "not_signed_in" });
         return executeUpdateMyBorrower(call, { userId: ctx.userId, email: ctx.userEmail });

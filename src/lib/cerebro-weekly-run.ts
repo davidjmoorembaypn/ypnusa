@@ -7,6 +7,7 @@ import { isLiveSubscription } from "@/lib/subscription-live";
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
 import { complianceOfficerOf } from "@/lib/ai/follow-up-tools";
 import { withMarketingDisclosures } from "@/lib/compliance/guardrails";
+import { hasSocialPlan } from "@/lib/social-plan";
 import { weeklyCopyFor } from "@/lib/weekly-copy";
 import type { CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
 
@@ -54,6 +55,14 @@ function eligibleOfficers(now: Date): LoanOfficerRecord[] {
   );
 }
 
+/** Plans are kept by account id; officers and accounts are matched by email, as sign-in does. */
+function onSocialPlan(officer: LoanOfficerRecord): boolean {
+  const db = readDb();
+  const email = officer.email.trim().toLowerCase();
+  const ids = new Set([officer.id, ...db.accounts.filter((account) => account.email.trim().toLowerCase() === email).map((account) => account.id)]);
+  return db.officerSocialPlans.some((plan) => ids.has(plan.userId) && hasSocialPlan(plan) && !plan.declined);
+}
+
 interface WeeklyRunSummary {
   officers: number;
   draftsQueued: number;
@@ -74,7 +83,8 @@ export async function runCerebroWeeklyMarketing(
     // One borrower topic a week, written for both places (src/lib/weekly-copy.ts).
     const copy = weeklyCopyFor(officer.id, now);
 
-    const allDrafts: Array<{ kind: "social" | "email" }> = [{ kind: "social" }, { kind: "email" }];
+    // An officer with a social media plan already gets prepared posts from it (src/lib/social-plan.ts).
+    const allDrafts: Array<{ kind: "social" | "email" }> = onSocialPlan(officer) ? [{ kind: "email" }] : [{ kind: "social" }, { kind: "email" }];
     const drafts = allDrafts.slice(0, MAX_DRAFTS_PER_RUN);
 
     for (const draft of drafts) {

@@ -41,6 +41,7 @@ function ZipHandoff({ zip }: { zip?: string }) {
         <div className="mt-2 flex flex-wrap gap-3">
           <input
             id="ll-intake-zip"
+            autoComplete="postal-code"
             name="zip"
             required
             defaultValue={zip}
@@ -76,6 +77,7 @@ function ZipLookupForm({ zip }: { zip?: string }) {
       <div className="mt-2 flex flex-wrap gap-3">
         <input
           id="ll-lookup-zip"
+          autoComplete="postal-code"
           name="zip"
           required
           defaultValue={zip}

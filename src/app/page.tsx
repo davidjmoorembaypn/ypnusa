@@ -184,7 +184,7 @@ export default function Home() {
         </div>
         <div className="mx-auto grid w-full max-w-7xl items-center gap-7 px-4 pb-12 pt-10 sm:px-8 sm:py-16 lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-16 lg:gap-y-6 lg:px-14 lg:py-24">
           <div data-cerebro-avoid="" className="max-w-xl [text-shadow:0_1px_2px_rgb(2_6_23/0.6),0_2px_14px_rgb(2_6_23/0.45)] lg:col-start-1 lg:row-start-1 lg:self-end">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-50 [text-shadow:none]">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-violet-50 [text-shadow:none]">
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgb(52_211_153/0.25)]" />
               For licensed mortgage loan officers nationwide
             </p>
@@ -201,7 +201,7 @@ export default function Home() {
           <div id="claim" className="relative w-full max-w-md scroll-mt-24 rounded-[1.9rem] border border-white/25 bg-white/10 p-1.5 shadow-2xl shadow-black/40 backdrop-blur-sm lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
             <TerritoryClaim source="hero" />
             <div className="px-3 pb-2 pt-3 text-white [text-shadow:0_1px_2px_rgb(2_6_23/0.6)]">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-violet-100">Built by {AUTHOR_NAME}, a working loan officer</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-100">Built by {AUTHOR_NAME}, a working loan officer</p>
               <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-semibold" aria-label="Founder credentials">
                 {HERO_PROOF.map(([label, value], i) => (
                   <li key={label} className="flex items-center gap-3">

@@ -79,7 +79,7 @@ export function BorrowerQuickStart({ zip, city }: { zip: string; city: string })
       >
         {goal === "refinance" ? "Check my refinance options" : "Get pre-approved"}
       </button>
-      <p className="mt-3 text-[11px] leading-4 text-slate-500">
+      <p className="mt-3 text-xs leading-4 text-slate-500">
         Starting is not an application or a commitment to lend. A licensed loan officer for ZIP code {zip} follows up.
       </p>
     </form>

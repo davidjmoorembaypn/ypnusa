@@ -57,7 +57,7 @@ export function FounderTrustStrip() {
           <span className="max-w-[11rem] text-xs leading-5 text-slate-700">
             <span className="block font-semibold text-slate-900">Author of {AI_BOOK.shortTitle}</span>
             {AI_BOOK_PRICE_LINE} &rarr;
-            <span className="mt-1 block text-[11px] text-slate-600">{AMAZON_ASSOCIATE_DISCLOSURE}</span>
+            <span className="mt-1 block text-xs text-slate-600">{AMAZON_ASSOCIATE_DISCLOSURE}</span>
           </span>
         </a>
       </div>

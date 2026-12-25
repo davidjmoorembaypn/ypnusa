@@ -144,17 +144,17 @@ export function LiveChatsConsole() {
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{chat.borrowerLabel}</span>
                     {chat.handledBy === "officer" ? (
-                      <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-100">
+                      <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-xs font-semibold text-emerald-100">
                         You
                       </span>
                     ) : (
-                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-white/70">
+                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/70">
                         Cerebro
                       </span>
                     )}
                   </span>
                   <span className="mt-1 block truncate text-xs text-white/60">{chat.lastMessagePreview}</span>
-                  <span className="mt-1 block text-[11px] text-white/50">
+                  <span className="mt-1 block text-xs text-white/50">
                     {formatDateTime(chat.updatedAt)}
                     {chat.awaitingReply && chat.handledBy === "officer" ? " · waiting for you" : ""}
                   </span>
@@ -212,7 +212,7 @@ export function LiveChatsConsole() {
                         : "self-end bg-violet-600/60"
                   }`}
                 >
-                  <span className="mb-1 block text-[11px] font-semibold text-white/70">
+                  <span className="mb-1 block text-xs font-semibold text-white/70">
                     {message.from === "borrower" ? "Borrower" : message.from === "officer" ? "You" : "Cerebro"} ·{" "}
                     {formatDateTime(message.createdAt)}
                   </span>
@@ -247,7 +247,7 @@ export function LiveChatsConsole() {
             ) : (
               <p className="mt-3 text-xs text-white/50">Take over to reply yourself.</p>
             )}
-            <p className="mt-2 text-[11px] text-white/50">
+            <p className="mt-2 text-xs text-white/50">
               Your replies go to the borrower as you. Don&apos;t quote rates or approval in chat.
             </p>
           </>

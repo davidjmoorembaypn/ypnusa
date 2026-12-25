@@ -72,7 +72,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     keywords: [
-      `mortgage broker ${zipcode}`,
+      `mortgage help ${zipcode}`,
       `exclusive mortgage leads ${intel.city} ${zipcode}`,
       `${intel.city} ${zipcode} home loans`,
       ...(profile ? [`mortgage professional ${profile.county}`, ...profile.neighborhoods.map((n) => `${n} home financing`)] : []),

@@ -404,7 +404,7 @@ export async function LocationPage({ profile, business, zipIntel }: LocationPage
                     className="rounded-2xl bg-white p-5 font-semibold text-slate-900 ring-1 ring-slate-200 transition hover:ring-violet-300"
                   >
                     {related.kind === "city"
-                      ? `Mortgage broker in ${related.city}, ${related.stateCode}`
+                      ? `Home loans in ${related.city}, ${related.stateCode}`
                       : `${related.city} mortgage help in ZIP code ${related.slug}`}
                   </Link>
                 ))}

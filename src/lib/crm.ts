@@ -41,7 +41,7 @@ const DEFAULT_WEEKLY_WINDOWS: LoanOfficerRecord["weeklyWindows"] = [1, 2, 3, 4, 
 
 export const HOUSE_OFFICER_ID = "lo_house_owner";
 /** Used in borrower outreach when a paying MLO hasn't given a name yet ("virtual assistant for your loan officer"). */
-const PLACEHOLDER_OFFICER_NAME = "your loan officer";
+export const PLACEHOLDER_OFFICER_NAME = "your loan officer";
 
 const DEMO_OFFICER_IDS = new Set(["lo_jordan_lee", "lo_priya_nandakumar", "lo_mateo_rosales"]);
 

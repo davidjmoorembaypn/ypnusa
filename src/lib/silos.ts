@@ -37,7 +37,7 @@ const MORTGAGE_LINKS = (): SiloLink[] => [
   { label: BANK_STATEMENT_CONTENT.label, href: BANK_STATEMENT_PATH, group: "Loan programs" },
   { label: "Self-employed and investor mortgages", href: SELF_EMPLOYED_HUB_PATH, group: "Local mortgage help" },
   ...LOCAL_SEO_PROFILES.filter((profile) => profile.kind === "city").map((profile) => ({
-    label: `Mortgage broker in ${profile.city}, ${profile.stateCode}`,
+    label: `Home loans in ${profile.city}, ${profile.stateCode}`,
     href: getLocalSeoPath(profile),
     group: "Local mortgage help",
   })),

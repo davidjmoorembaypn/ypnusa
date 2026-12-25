@@ -303,6 +303,234 @@ create trigger cerebro_audit_log_no_truncate
   for each statement execute function cerebro_audit_log_append_only();
 `,
   },
+  {
+    version: "0004_cerebro_compliance",
+    sql: `
+-- Cerebro's compliance records: one audit log (extended from 0003, not a second one), send leases,
+-- text consent, the number-level STOP list, and the clean-up rules. See docs/CEREBRO_COMPLIANCE.md.
+-- New tables, plus new columns on the audit log. No row of any existing table is changed.
+--
+-- A phone number is never stored here, only a keyed hash of it ('v1:' or 'v2:' and 64 hex digits),
+-- and the checks below refuse anything else.
+
+-- 1. The audit log also records opt-outs and gate decisions, which belong to no one loan officer.
+alter table cerebro_audit_log alter column mlo_user_id drop not null;
+alter table cerebro_audit_log drop constraint cerebro_audit_log_actor_check;
+alter table cerebro_audit_log add constraint cerebro_audit_log_actor_check
+  check (actor in ('cerebro:worker', 'cerebro:gate', 'cerebro:replay', 'cerebro:retention', 'cerebro:sync', 'webhook:twilio') or actor ~ '^user:.+');
+alter table cerebro_audit_log
+  add column event_ref      text,
+  add column phone_hash     text check (phone_hash ~ '^v[0-9]+:[0-9a-f]{64}$'),
+  add column decision       text,
+  add column severity       text check (severity in ('P1', 'P2', 'P3')),
+  add column policy_version text,
+  add column payload_hash   text check (payload_hash ~ '^[0-9a-f]{64}$');
+create index cerebro_audit_log_event_ref on cerebro_audit_log (event_ref) where event_ref is not null;
+create index cerebro_audit_log_phone on cerebro_audit_log (phone_hash, created_at desc) where phone_hash is not null;
+create index cerebro_audit_log_created on cerebro_audit_log using brin (created_at);
+
+-- Lines can be added, never changed or removed. Replaces 0003's trigger with one named function.
+create or replace function prevent_audit_mutation() returns trigger
+language plpgsql as $$
+begin
+  raise exception 'cerebro_audit_log is append-only: % refused', tg_op using errcode = 'restrict_violation';
+end
+$$;
+drop trigger cerebro_audit_log_no_change on cerebro_audit_log;
+drop trigger cerebro_audit_log_no_truncate on cerebro_audit_log;
+drop function cerebro_audit_log_append_only();
+create trigger trg_cerebro_audit_no_update
+  before update or delete on cerebro_audit_log
+  for each row execute function prevent_audit_mutation();
+create trigger trg_cerebro_audit_no_truncate
+  before truncate on cerebro_audit_log
+  for each statement execute function prevent_audit_mutation();
+
+-- 2. One row per message Cerebro may send. Whoever holds the lease is the only one who may send it.
+create table cerebro_dispatch_leases (
+  id                  bigint generated always as identity primary key,
+  event_id            text not null,
+  tenant_id           text not null,
+  channel             text not null check (channel in ('sms', 'email', 'gbp', 'schema', 'crm')),
+  phone_hash          text check (phone_hash ~ '^v[0-9]+:[0-9a-f]{64}$'),
+  payload_hash        text not null check (payload_hash ~ '^[0-9a-f]{64}$'),
+  policy_version      text not null,
+  status              text not null default 'PENDING' check (status in (
+                        'PENDING', 'IN_FLIGHT', 'SENT', 'FAILED', 'BLOCKED', 'QUARANTINED', 'CANCELLED')),
+  severity            text check (severity in ('P1', 'P2', 'P3')),
+  reason              text,
+  lease_owner         text,
+  lease_expires_at    timestamptz,
+  -- Goes up each time the lease is taken. A holder that lost its lease has an old number and is refused.
+  attempt             integer not null default 0 check (attempt >= 0),
+  provider_message_id text,
+  created_at          timestamptz not null default now(),
+  updated_at          timestamptz not null default now(),
+  finished_at         timestamptz,
+  constraint cerebro_dispatch_leases_one_per_event unique (tenant_id, event_id, channel),
+  constraint cerebro_dispatch_leases_sms_has_hash check (channel <> 'sms' or phone_hash is not null),
+  constraint cerebro_dispatch_leases_in_flight_is_held
+    check ((status = 'IN_FLIGHT') = (lease_owner is not null and lease_expires_at is not null)),
+  constraint cerebro_dispatch_leases_quarantine_has_severity check ((status = 'QUARANTINED') = (severity is not null)),
+  constraint cerebro_dispatch_leases_finished
+    check ((status in ('SENT', 'FAILED', 'BLOCKED', 'CANCELLED')) = (finished_at is not null))
+);
+create index cerebro_dispatch_leases_expiring on cerebro_dispatch_leases (lease_expires_at) where status = 'IN_FLIGHT';
+create index cerebro_dispatch_leases_replay on cerebro_dispatch_leases (id) where status = 'QUARANTINED' and severity in ('P2', 'P3');
+create index cerebro_dispatch_leases_waiting_phone on cerebro_dispatch_leases (phone_hash) where status in ('PENDING', 'QUARANTINED');
+create index cerebro_dispatch_leases_finished_at on cerebro_dispatch_leases (finished_at) where finished_at is not null;
+create index cerebro_dispatch_leases_tenant on cerebro_dispatch_leases (tenant_id, updated_at desc);
+
+-- A message that went out stays recorded as sent, and a lease is removed only once it is over and 90 days old.
+create or replace function protect_dispatch_lease() returns trigger
+language plpgsql as $$
+begin
+  if tg_op = 'UPDATE' then
+    if old.status = 'SENT' then
+      raise exception 'cerebro_dispatch_leases: a SENT lease cannot be changed' using errcode = 'restrict_violation';
+    end if;
+    return new;
+  end if;
+  if old.finished_at is null or old.finished_at > now() - interval '90 days' then
+    raise exception 'cerebro_dispatch_leases: only leases finished more than 90 days ago can be removed' using errcode = 'restrict_violation';
+  end if;
+  return old;
+end
+$$;
+create trigger trg_cerebro_dispatch_leases_protect
+  before update or delete on cerebro_dispatch_leases
+  for each row execute function protect_dispatch_lease();
+
+-- 3. Consent to be texted or called, one row per consent entry of the data file (same id).
+create table tcpa_consent_records (
+  id             text primary key,
+  tenant_id      text,
+  lead_id        text,
+  subject        text not null check (subject in ('borrower', 'loan_officer')),
+  channel        text not null check (channel in ('sms', 'call', 'ai_voice')),
+  phone_hash     text not null,
+  -- Which pepper made the hash, so a rotation can find the rows still on the old one.
+  pepper_version integer not null check (pepper_version > 0),
+  source         text not null,
+  -- Fingerprint of the wording shown (src/lib/consent.ts consentTextVersion). The words stay in the data file.
+  text_version   text,
+  granted_at     timestamptz not null,
+  revoked_at     timestamptz,
+  revoked_source text,
+  recorded_at    timestamptz not null default now(),
+  constraint tcpa_consent_records_hash check (phone_hash ~ ('^v' || pepper_version || ':[0-9a-f]{64}$')),
+  constraint tcpa_consent_records_revoked_pair check ((revoked_at is null) = (revoked_source is null))
+);
+create index tcpa_consent_records_active on tcpa_consent_records (phone_hash, channel) where revoked_at is null;
+create index tcpa_consent_records_revoked on tcpa_consent_records (revoked_at) where revoked_at is not null;
+create index tcpa_consent_records_pepper on tcpa_consent_records (pepper_version);
+
+-- Where a consent goes 24 months after it was withdrawn. Kept: this is the proof it once existed.
+create table tcpa_consent_records_archive (
+  like tcpa_consent_records including defaults including constraints,
+  archived_at timestamptz not null default now(),
+  primary key (id)
+);
+create index tcpa_consent_records_archive_phone on tcpa_consent_records_archive (phone_hash);
+
+-- 4. Numbers that said STOP. Never deleted: a START reply marks the row lifted and keeps it.
+create table sms_global_suppression (
+  phone_hash       text primary key,
+  pepper_version   integer not null check (pepper_version > 0),
+  active           boolean not null default true,
+  source           text not null,
+  first_stopped_at timestamptz not null default now(),
+  last_stopped_at  timestamptz not null default now(),
+  stop_count       integer not null default 1 check (stop_count > 0),
+  lifted_at        timestamptz,
+  lifted_source    text,
+  constraint sms_global_suppression_hash check (phone_hash ~ ('^v' || pepper_version || ':[0-9a-f]{64}$')),
+  constraint sms_global_suppression_lifted check (active = (lifted_at is null) and (lifted_at is null) = (lifted_source is null))
+);
+create index sms_global_suppression_pepper on sms_global_suppression (pepper_version);
+
+create or replace function prevent_suppression_delete() returns trigger
+language plpgsql as $$
+begin
+  raise exception 'sms_global_suppression is never deleted: % refused', tg_op using errcode = 'restrict_violation';
+end
+$$;
+create trigger trg_sms_global_suppression_no_delete
+  before delete on sms_global_suppression
+  for each row execute function prevent_suppression_delete();
+create trigger trg_sms_global_suppression_no_truncate
+  before truncate on sms_global_suppression
+  for each statement execute function prevent_suppression_delete();
+
+-- 5. Clean-up. Moves consents withdrawn more than 24 months ago to the archive and removes leases
+-- finished more than 90 days ago. Never touches sms_global_suppression or cerebro_audit_log, except
+-- to add one line saying what it did. Nothing calls this until CEREBRO_RETENTION is on.
+create or replace function cerebro_run_retention(out consents_archived integer, out leases_removed integer)
+language plpgsql as $$
+begin
+  with moved as (
+    delete from tcpa_consent_records where revoked_at < now() - interval '24 months' returning *
+  )
+  insert into tcpa_consent_records_archive
+    (id, tenant_id, lead_id, subject, channel, phone_hash, pepper_version, source, text_version, granted_at, revoked_at, revoked_source, recorded_at)
+  select id, tenant_id, lead_id, subject, channel, phone_hash, pepper_version, source, text_version, granted_at, revoked_at, revoked_source, recorded_at
+    from moved;
+  get diagnostics consents_archived = row_count;
+
+  delete from cerebro_dispatch_leases where finished_at < now() - interval '90 days';
+  get diagnostics leases_removed = row_count;
+
+  if consents_archived > 0 or leases_removed > 0 then
+    insert into cerebro_audit_log (event, actor, metadata)
+    values ('retention_run', 'cerebro:retention',
+            jsonb_build_object('consents_archived', consents_archived, 'leases_removed', leases_removed));
+  end if;
+end
+$$;
+
+-- 6. One line per loan officer for a week: what Cerebro sent, stopped and is holding for them.
+create or replace function cerebro_weekly_lo_digest(p_from timestamptz, p_to timestamptz)
+returns table (
+  tenant_id text, sent bigint, blocked bigint, failed bigint, cancelled bigint,
+  waiting_p1 bigint, waiting_p2 bigint, waiting_p3 bigint, oldest_waiting_at timestamptz,
+  text_consents_added bigint, text_consents_withdrawn bigint, top_reason text
+)
+language sql stable as $$
+  with lease as (
+    select l.tenant_id,
+      count(*) filter (where l.status = 'SENT'      and l.finished_at >= p_from and l.finished_at < p_to) as sent,
+      count(*) filter (where l.status = 'BLOCKED'   and l.finished_at >= p_from and l.finished_at < p_to) as blocked,
+      count(*) filter (where l.status = 'FAILED'    and l.finished_at >= p_from and l.finished_at < p_to) as failed,
+      count(*) filter (where l.status = 'CANCELLED' and l.finished_at >= p_from and l.finished_at < p_to) as cancelled,
+      count(*) filter (where l.status = 'QUARANTINED' and l.severity = 'P1' and l.created_at < p_to) as waiting_p1,
+      count(*) filter (where l.status = 'QUARANTINED' and l.severity = 'P2' and l.created_at < p_to) as waiting_p2,
+      count(*) filter (where l.status = 'QUARANTINED' and l.severity = 'P3' and l.created_at < p_to) as waiting_p3,
+      min(l.created_at) filter (where l.status = 'QUARANTINED' and l.created_at < p_to) as oldest_waiting_at,
+      mode() within group (order by l.reason) filter (
+        where l.reason is not null and ((l.status = 'QUARANTINED' and l.created_at < p_to)
+           or (l.status in ('BLOCKED', 'FAILED', 'CANCELLED') and l.finished_at >= p_from and l.finished_at < p_to))) as top_reason
+    from cerebro_dispatch_leases l
+    group by l.tenant_id
+  ), consent as (
+    select c.tenant_id,
+      count(*) filter (where c.granted_at >= p_from and c.granted_at < p_to) as added,
+      count(*) filter (where c.revoked_at >= p_from and c.revoked_at < p_to) as withdrawn
+    from tcpa_consent_records c
+    where c.channel = 'sms' and c.subject = 'borrower' and c.tenant_id is not null
+    group by c.tenant_id
+  )
+  select coalesce(lease.tenant_id, consent.tenant_id),
+    coalesce(lease.sent, 0), coalesce(lease.blocked, 0), coalesce(lease.failed, 0), coalesce(lease.cancelled, 0),
+    coalesce(lease.waiting_p1, 0), coalesce(lease.waiting_p2, 0), coalesce(lease.waiting_p3, 0), lease.oldest_waiting_at,
+    coalesce(consent.added, 0), coalesce(consent.withdrawn, 0), lease.top_reason
+  from lease full join consent on consent.tenant_id = lease.tenant_id
+  where coalesce(lease.sent, 0) + coalesce(lease.blocked, 0) + coalesce(lease.failed, 0) + coalesce(lease.cancelled, 0)
+      + coalesce(lease.waiting_p1, 0) + coalesce(lease.waiting_p2, 0) + coalesce(lease.waiting_p3, 0)
+      + coalesce(consent.added, 0) + coalesce(consent.withdrawn, 0) > 0
+  order by 1
+$$;
+`,
+  },
 ];
 
 /** Any 64-bit number: every app instance uses the same one so only one migrates at a time. */

@@ -197,17 +197,17 @@ export async function recordGateDecision(db: SqlClient, request: Omit<LeaseReque
 }
 
 /**
- * The only way back for a message that was kept or stopped: a person decided it. One kept for its
- * wording needs new wording (the gate would only keep the same words again); one that was blocked
- * or whose send failed needs their approval. It goes to PENDING and through the whole gate again.
+ * The only way back for a message that was kept or stopped: a person decided it, after it was
+ * stopped. One kept for its wording needs new wording (the gate would only keep the same words
+ * again); any other needs their approval. It goes to PENDING and through the whole gate again.
  */
-export async function releaseByPerson(db: SqlClient, key: LeaseKey, by: { userId: string; payloadHash: string }): Promise<boolean> {
+export async function releaseByPerson(db: SqlClient, key: LeaseKey, by: { userId: string; payloadHash: string; approvedAt?: Date }): Promise<boolean> {
   if (!by.userId.trim()) throw new Error("A release needs the person who made it.");
   return db.transaction(async (tx) => {
     const { rowCount } = await tx.query(
       `update cerebro_dispatch_leases set status = 'PENDING', severity = null, reason = null, finished_at = null, payload_hash = $4, updated_at = now()
-        where ${BY_KEY} and ((status = 'QUARANTINED' and payload_hash <> $4) or status in ('BLOCKED', 'FAILED'))`,
-      [key.tenantId, key.eventId, key.channel, by.payloadHash],
+        where ${BY_KEY} and updated_at < $5 and ((status = 'QUARANTINED' and payload_hash <> $4) or status in ('BLOCKED', 'FAILED', 'CANCELLED'))`,
+      [key.tenantId, key.eventId, key.channel, by.payloadHash, (by.approvedAt ?? new Date()).toISOString()],
     );
     if (rowCount === 0) return false;
     await appendAudit(tx, { event: "released_by_person", actor: `user:${by.userId}`, tenantId: key.tenantId, eventRef: key.eventId, decision: "PENDING", payloadHash: by.payloadHash, metadata: { channel: key.channel } });

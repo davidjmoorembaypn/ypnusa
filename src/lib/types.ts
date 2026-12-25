@@ -921,6 +921,20 @@ export interface SmsOptInRecord {
   at: string;
 }
 
+/**
+ * A phone number that replied STOP, or START after one (src/lib/sms-stops.ts). The newest entry for
+ * a number wins, for every loan officer and whether or not the number is on a lead.
+ */
+export interface SmsStopRecord {
+  id: string;
+  /** phoneKey() of the number: digits only (encrypted at rest). */
+  phone: string;
+  stopped: boolean;
+  /** "sms_stop" or "sms_start". */
+  source: string;
+  at: string;
+}
+
 /** A webhook or job key already handled, so a retried delivery is not processed twice. */
 export interface ProcessedKeyRecord {
   key: string;
@@ -1197,6 +1211,7 @@ export interface DbShape {
   mloDrip: MloDripState;
   consents: ConsentRecord[];
   smsOptIns: SmsOptInRecord[];
+  smsStops: SmsStopRecord[];
   processedKeys: ProcessedKeyRecord[];
   pushSubscriptions: PushSubscriptionRecord[];
   crmConnections: CrmConnectionRecord[];

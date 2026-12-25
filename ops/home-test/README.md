@@ -19,7 +19,7 @@ Never put real borrower data or live keys in it.
 | Open it | <http://localhost:3000> |
 | Sign in as the made-up loan officer | <http://localhost:3000/test-copy/sign-in> |
 | Back up now | `docker compose -f compose.yml run --rm backup now` |
-| Restore the newest backup | `docker compose -f compose.yml stop app`, then `docker compose -f compose.yml run --rm --no-deps backup restore`, then `docker compose -f compose.yml up -d` |
+| Restore the newest backup (add a file name after `restore` to pick another) | `docker compose -f compose.yml stop app`, then `docker compose -f compose.yml run --rm --no-deps backup restore`, then `docker compose -f compose.yml up -d` |
 | Stop | `docker compose -f compose.yml stop` |
 | Remove everything except the backups folder | `docker compose -f compose.yml down -v --rmi all` |
 

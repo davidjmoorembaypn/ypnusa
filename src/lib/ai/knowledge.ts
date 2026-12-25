@@ -51,6 +51,14 @@ export const PLATFORM_HELP: KnowledgeTopic[] = [
     link: "/check-zip",
   },
   {
+    id: "social_media",
+    title: "Social media posts",
+    keywords: ["social", "facebook", "instagram", "linkedin", "post", "posting", "content", "video", "script"],
+    answer:
+      "Cerebro is also a social media coach. An officer answers three questions (which apps, who they want to reach, on camera or not) and gets prepared posts for Facebook, Instagram and LinkedIn, each with a photo idea, their NMLS and Equal Housing lines, and a short video script if they go on camera. A free account gets the first week, three posts. Paid plans get a four-week plan of twelve, then a new set when they finish. The officer copies and posts them: Cerebro never posts for them, and nobody can promise views or leads.",
+    link: "/dashboard/social",
+  },
+  {
     id: "setup",
     title: "Getting set up",
     keywords: ["set up", "setup", "onboarding", "profile", "nmls", "license", "photo", "start", "get started", "page"],

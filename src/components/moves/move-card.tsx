@@ -97,6 +97,11 @@ export function MoveCard({
           Not now
         </button>
       ) : null}
+      {move.kind === "link" && move.optional ? (
+        <button type="button" disabled={busy} onClick={() => onFinish(move, "not_for_me")} className="ml-5 mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-slate-600 underline hover:text-slate-900 disabled:opacity-60">
+          Not for me
+        </button>
+      ) : null}
     </div>
   );
 }

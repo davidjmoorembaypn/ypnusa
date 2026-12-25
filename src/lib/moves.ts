@@ -1,4 +1,3 @@
-import { complianceOfficerOf } from "@/lib/ai/follow-up-tools";
 import { officerTimeZone } from "@/lib/appointments";
 import { trackerOfficerIds, updateTrackedBorrower, type TrackerViewer } from "@/lib/borrower-tracker";
 import { isMarketingDraft, officerForEmail, QUEUE_KIND_LABEL, queueViewFor, type QueueItem } from "@/lib/cerebro-queue";
@@ -14,6 +13,7 @@ import { LISTING_SITES, normalizeDoneIds, readLocalListings } from "@/lib/local-
 import { isInContractStage, LOAN_STAGE_LABEL, loanStageOf, todayIn, type LoanStage } from "@/lib/loan-stage";
 import { localDay } from "@/lib/officer-local-time";
 import { isPaidMove, isSnoozed, payMoves, progressRecordFor, snoozeMove, weekOf, type PaidMove, type PayResult } from "@/lib/progress";
+import { declineSocialPlan, hasSocialPlan, signerForUser, socialPlanRecordFor, socialPostDue } from "@/lib/social-plan";
 import { setupPath, type SetupPath, type SetupViewer } from "@/lib/setup-path";
 import type { SessionPayload } from "@/lib/session";
 import { isSelfLead, isTestLead } from "@/lib/test-leads";
@@ -78,7 +78,7 @@ export type Move =
   | (MoveBase & { kind: "stage"; leadId: string; stageLabel: string; nextLabel: string })
   | (MoveBase & { kind: "post"; body: string })
   | (MoveBase & { kind: "review_link" })
-  | (MoveBase & { kind: "link"; href: string; button: string; minutes?: number });
+  | (MoveBase & { kind: "link"; href: string; button: string; minutes?: number; /** Can be turned down for good. */ optional?: boolean });
 
 export interface MoveList {
   moves: Move[];
@@ -226,17 +226,9 @@ function borrowerMoves(viewer: TrackerViewer, busyLeads: ReadonlySet<string>, ha
 
 /** This week's Google post with the officer's own disclosure lines, or null until their profile is saved. */
 export function weeklyGooglePost(userId: string, now: Date): { topic: string; body: string } | null {
-  const profile = readDb().agentOnboarding.find((record) => record.userId === userId)?.officerProfile;
-  if (!profile?.fullName || !profile.nmlsId) return null;
+  const officer = signerForUser(userId);
+  if (!officer) return null;
   const copy = weeklyCopyFor(userId, now);
-  const officer = complianceOfficerOf({
-    name: profile.fullName,
-    nmlsId: profile.nmlsId,
-    company: profile.company,
-    companyNmlsId: profile.companyNmlsId,
-    licenses: profile.licenses,
-    equalHousing: profile.equalHousing,
-  } as LoanOfficerRecord);
   return { topic: copy.topic, body: withMarketingDisclosures(copy.google, officer, "social_caption").text };
 }
 
@@ -250,6 +242,43 @@ const trackerViewer = (viewer: MoveViewer): TrackerViewer => ({ userId: viewer.s
 
 export function timeZoneFor(viewer: MoveViewer): string {
   return officerTimeZone(officerForViewer(viewer) ?? ({} as LoanOfficerRecord));
+}
+
+/** The social media coach: set it up once, then one prepared post at a time (src/lib/social-plan.ts). */
+function socialMovesFor(viewer: MoveViewer, now: Date, timeZone: string): Move[] {
+  const record = socialPlanRecordFor(viewer.sub);
+  if (record?.declined) return [];
+  if (!hasSocialPlan(record)) {
+    return [
+      {
+        kind: "link",
+        key: "social:setup",
+        title: "Start posting on social media",
+        why: "Answer three quick questions and Cerebro hands you posts that are ready to go.",
+        prepared: "Cerebro wrote your first posts",
+        points: MOVE_POINTS.setup,
+        href: "/dashboard/social",
+        button: "Start posting",
+        minutes: 1,
+        optional: true,
+      },
+    ];
+  }
+  const post = socialPostDue(viewer, now, timeZone);
+  if (!post) return [];
+  return [
+    {
+      kind: "link",
+      key: `social:${post.key}`,
+      title: `Share a post: ${post.title}`,
+      why: post.detail?.versions.some((version) => version.hasBlanks) ? "Fill in the blanks, copy it and post it." : "Copy it, add a photo and post it.",
+      prepared: "Cerebro wrote it",
+      points: MOVE_POINTS.post,
+      href: "/dashboard/social",
+      button: "Open my post",
+      minutes: 3,
+    },
+  ];
 }
 
 /**
@@ -344,6 +373,9 @@ export function movesFor(viewer: MoveViewer, now: Date = new Date()): MoveList {
       ]
     : [];
 
+  const socialMoves = profileDone ? socialMovesFor(viewer, now, timeZone) : [];
+  const paying = viewer.role === "admin" || viewer.status === "active" || viewer.status === "trialing";
+
   const ordered: Move[] = [
     ...chats,
     ...requests,
@@ -352,8 +384,11 @@ export function movesFor(viewer: MoveViewer, now: Date = new Date()): MoveList {
     ...borrowers.calls,
     ...borrowers.newLeads,
     ...borrowers.stages,
+    // A free account gets its quick win before it is asked to buy anything.
+    ...(paying ? [] : socialMoves),
     ...(profileDone ? openSetup : []),
     ...(googleDone ? postMoves : []),
+    ...(paying ? socialMoves : []),
     ...marketing,
     ...listingMoves,
   ];
@@ -378,6 +413,7 @@ function finishedMilestones(viewer: MoveViewer, setup: SetupPath, record: Office
       .filter((step) => step.done && step.id !== "google")
       .map((step) => ({ key: `setup:${step.id}`, points: MOVE_POINTS.setup, milestone: true, at })),
     ...done.map((id) => ({ key: `listing:${id}`, points: MOVE_POINTS.listing, milestone: true, at })),
+    ...(hasSocialPlan(socialPlanRecordFor(viewer.sub)) ? [{ key: "social:setup", points: MOVE_POINTS.setup, milestone: true, at }] : []),
   ];
 }
 
@@ -390,6 +426,13 @@ function decidedDrafts(viewer: MoveViewer, now: Date): PaidMove[] {
   return readDb()
     .cerebroActions.filter((action) => action.loId === officer.id && action.decidedBy === officer.id && action.decidedAt && now.getTime() - Date.parse(action.decidedAt) <= DECISION_WINDOW_DAYS * DAY_MS)
     .map((action) => ({ key: `queue:${action.id}`, points: REQUEST_KINDS.has(action.kind) ? MOVE_POINTS.request : MOVE_POINTS.queue, at: action.decidedAt }));
+}
+
+/** Social posts finished in the last two weeks, on the page or in the chat. Skipping pays the same as posting. */
+function finishedSocialPosts(viewer: MoveViewer, now: Date): PaidMove[] {
+  return Object.entries(socialPlanRecordFor(viewer.sub)?.done ?? {})
+    .filter(([, item]) => now.getTime() - Date.parse(item.at) <= DECISION_WINDOW_DAYS * DAY_MS)
+    .map(([key, item]) => ({ key: `social:${key}`, points: MOVE_POINTS.post, at: item.at }));
 }
 
 export interface GameState extends MoveList {
@@ -405,7 +448,7 @@ export function gameFor(viewer: MoveViewer, now: Date = new Date(), extra: reado
   const record = progressRecordFor(viewer.sub);
   const setup = setupPath(viewer);
   const listingsDone = normalizeDoneIds(readLocalListings(viewer.sub)?.done).length === LISTING_SITES.length;
-  const first = payMoves(viewer.sub, [...finishedMilestones(viewer, setup, record), ...decidedDrafts(viewer, now), ...extra], { now, timeZone, allListingsDone: listingsDone });
+  const first = payMoves(viewer.sub, [...finishedMilestones(viewer, setup, record), ...decidedDrafts(viewer, now), ...finishedSocialPosts(viewer, now), ...extra], { now, timeZone, allListingsDone: listingsDone });
   const list = movesFor(viewer, now);
   // Nothing open and nothing put off: that alone meets the week's goal.
   const cleared = list.moves.length === 0 && list.snoozed === 0;
@@ -418,8 +461,8 @@ export function gameFor(viewer: MoveViewer, now: Date = new Date(), extra: reado
   };
 }
 
-export type MoveOutcome = "talked" | "no_answer" | "same_stage" | "next_stage" | "posted" | "not_now";
-export const MOVE_OUTCOMES: readonly MoveOutcome[] = ["talked", "no_answer", "same_stage", "next_stage", "posted", "not_now"];
+export type MoveOutcome = "talked" | "no_answer" | "same_stage" | "next_stage" | "posted" | "not_now" | "not_for_me";
+export const MOVE_OUTCOMES: readonly MoveOutcome[] = ["talked", "no_answer", "same_stage", "next_stage", "posted", "not_now", "not_for_me"];
 
 export type FinishResult = { ok: true; state: GameState } | { ok: false; code: "NOT_FOUND" | "INVALID"; error: string };
 
@@ -441,6 +484,12 @@ export function finishMove(viewer: MoveViewer, key: string, outcome: MoveOutcome
     // Back tomorrow; a one-time setup step or listing gives them a few days.
     const days = move.kind === "link" || move.kind === "review_link" ? 3 : 1;
     snoozeMove(viewer.sub, key, new Date(now.getTime() + days * DAY_MS), { now, timeZone });
+    return { ok: true, state: gameFor(viewer, now) };
+  }
+
+  if (outcome === "not_for_me") {
+    if (key !== "social:setup") return { ok: false, code: "INVALID", error: "That doesn't fit this move." };
+    declineSocialPlan(viewer.sub, now);
     return { ok: true, state: gameFor(viewer, now) };
   }
 

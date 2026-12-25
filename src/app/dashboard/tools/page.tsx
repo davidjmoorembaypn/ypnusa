@@ -29,6 +29,7 @@ interface Tool {
 const TOOLS: readonly Tool[] = [
   { href: "/portal/live-chats", title: "Live chats", description: "Borrowers talking with Cerebro on your page. Step in any time." },
   { href: "/dashboard/listings", title: "Free listings", description: "Google, Bing, Apple Maps, Yelp and 3 more, with every answer filled in." },
+  { href: "/dashboard/social", title: "Social media coach", description: "Prepared posts for Facebook, Instagram and LinkedIn, one at a time." },
   { href: "/dashboard/google-profile", title: "Google profile kit", description: "Posts, review replies and your description, ready to copy." },
   { href: "/dashboard/website-seo", title: "Website check", description: "Score your own website for local search and get plain fixes." },
   { href: "/dashboard/flyer", title: "Open house flyer", description: "A flyer with your details and a code buyers can scan." },

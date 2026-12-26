@@ -1,5 +1,6 @@
 import { YpnEmbedIntake } from "@/components/loanpilot-floating-assistant";
 import { EmbedAttribution } from "@/components/embed/embed-attribution";
+import { FOUNDER_LICENSE } from "@/lib/founder-license";
 import { parseFunnelSourceParam } from "@/lib/local-seo";
 import { findPublicOfficerPage, shortIdFromSlug } from "@/lib/officer-profile";
 import { coerceLoanProgram } from "@/lib/programs";
@@ -37,7 +38,7 @@ export default async function EmbedIntakePage({
   const officerPage = officerSlug ? findPublicOfficerPage(officerSlug) : null;
   const nmlsLine = officerPage
     ? `${officerPage.profile.fullName} · NMLS #${officerPage.profile.nmlsId}`
-    : "NMLS #787257";
+    : FOUNDER_LICENSE.label;
   return (
     <main
       aria-label="YPN borrower intake embed"
@@ -52,7 +53,7 @@ export default async function EmbedIntakePage({
         />
       </div>
       <p className="mt-2 max-w-lg text-center text-xs leading-4 text-slate-500">
-        {nmlsLine} · Equal Housing Opportunity · Marketing technology only — not a commitment to
+        {nmlsLine ? `${nmlsLine} · ` : ""}Equal Housing Opportunity · Marketing technology only — not a commitment to
         lend.
       </p>
       <EmbedAttribution tone="light" />

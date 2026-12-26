@@ -3,7 +3,7 @@
  * never put it beside the yearly or 5-year prepaid buttons.
  */
 export const MONTHLY_CHECKOUT_NOTE =
-  "Month-to-month · Cancel anytime in Billing Portal · ZIP locks only after payment confirms.";
+  "Month-to-month · Cancel anytime in Billing Portal · ZIP code locks only after payment confirms.";
 
 /** How exclusivity works, said once and calmly wherever a ZIP code comes back available. */
 export const ZIP_EXCLUSIVITY_NOTE =

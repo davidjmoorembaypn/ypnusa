@@ -6,7 +6,7 @@ const ids = (text: string, channel?: "social" | "email" | "sms" | "ad") =>
   checkMarketingCompliance(text, channel).findings.map((finding) => finding.id);
 
 const CLEAN =
-  "Buying a home? I can walk you through your options. David Jonathan Moore, MBA, NMLS #787257. Equal Housing Opportunity.";
+  "Buying a home? I can walk you through your options. Jane Doe, NMLS #1234567. Equal Housing Opportunity.";
 
 describe("marketing compliance screen", () => {
   it("passes clean, properly identified copy", () => {
@@ -23,7 +23,7 @@ describe("marketing compliance screen", () => {
 
   it("flags promised approval and superlative rate claims as must-fix", () => {
     const result = checkMarketingCompliance(
-      `Guaranteed approval and the lowest rates in town! NMLS #787257 Equal Housing Opportunity`,
+      `Guaranteed approval and the lowest rates in town! NMLS #1234567 Equal Housing Opportunity`,
     );
     assert.equal(result.readyForReview, false);
     assert.ok(result.findings.map((f) => f.id).includes("guaranteed_approval"));
@@ -37,20 +37,20 @@ describe("marketing compliance screen", () => {
   });
 
   it("recognises common NMLS formats", () => {
-    for (const nmls of ["NMLS #787257", "NMLS ID 787257", "NMLS# 787257", "NMLS: 787257", "nmls 787257"]) {
+    for (const nmls of ["NMLS #1234567", "NMLS ID 1234567", "NMLS# 1234567", "NMLS: 1234567", "nmls 1234567"]) {
       assert.ok(!ids(`Hello. ${nmls}`).includes("missing_nmls"), nmls);
     }
   });
 
   it("flags rate, payment and down-payment figures for disclosure review", () => {
     for (const text of ["Rates as low as 5.5% APR", "Payments from $1,200/mo", "Just 3% down!"]) {
-      assert.ok(ids(`${text} NMLS #787257 Equal Housing`).includes("trigger_terms"), text);
+      assert.ok(ids(`${text} NMLS #1234567 Equal Housing`).includes("trigger_terms"), text);
     }
   });
 
   it("flags pre-approval wording, government affiliation, urgency and no-cost claims for review", () => {
     const found = ids(
-      "Get pre-approved today, FHA approved, act now! No closing costs. NMLS #787257 Equal Housing",
+      "Get pre-approved today, FHA approved, act now! No closing costs. NMLS #1234567 Equal Housing",
     );
     for (const id of ["preapproved_wording", "government_affiliation", "urgency_pressure", "no_cost_claim"]) {
       assert.ok(found.includes(id), id);
@@ -59,14 +59,14 @@ describe("marketing compliance screen", () => {
 
   it("flags fair-housing preference language as must-fix", () => {
     const result = checkMarketingCompliance(
-      "Perfect for young couples, no kids. NMLS #787257 Equal Housing Opportunity",
+      "Perfect for young couples, no kids. NMLS #1234567 Equal Housing Opportunity",
     );
     assert.equal(result.readyForReview, false);
     assert.ok(result.findings.map((f) => f.id).includes("fair_housing_preference"));
   });
 
   it("flags a Social Security number pattern", () => {
-    assert.ok(ids("My SSN is 123-45-6789 NMLS #787257 Equal Housing").includes("sensitive_number"));
+    assert.ok(ids("My SSN is 123-45-6789 NMLS #1234567 Equal Housing").includes("sensitive_number"));
   });
 
   it("requires unsubscribe for email and recommends a postal address", () => {
@@ -94,7 +94,7 @@ describe("marketing compliance screen", () => {
 
   it("does not flag the owner's approved launch messages as must-fix", () => {
     const linkedin =
-      "Most lead vendors sell the same borrower inquiry to several loan officers. I built the opposite: one YPN loan officer per zip code, plus an AI assistant that answers and qualifies borrowers in that area around the clock. There's a free plan. Paid plans start with a 15-day trial (card required, cancel online anytime). David Jonathan Moore, MBA · NMLS #787257";
+      "Most lead vendors sell the same borrower inquiry to several loan officers. I built the opposite: one YPN loan officer per zip code, plus an AI assistant that answers and qualifies borrowers in that area around the clock. There's a free plan. Paid plans start with a 15-day trial (card required, cancel online anytime). Jane Doe · NMLS #1234567";
     const result = checkMarketingCompliance(linkedin, "social");
     assert.equal(result.readyForReview, true, JSON.stringify(result.findings));
   });

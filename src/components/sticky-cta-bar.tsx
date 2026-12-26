@@ -3,13 +3,14 @@ import { TrackedLink } from "@/components/tracked-link";
 /**
  * Slim bar pinned to the bottom of the screen on phones only (hidden from md up), so the
  * ZIP code check is one tap away while someone reads a long guide. Not a pop-up: it never
- * covers content, never opens by itself, and the page reserves room for it.
+ * covers content, never opens by itself, and the page reserves room for it. The Cerebro launcher
+ * moves up while this bar is on the page (see `data-sticky-cta-bar` in globals.css).
  */
 export function StickyCtaBar({ source }: { source: string }) {
   return (
     <>
       <div aria-hidden className="h-[72px] md:hidden" />
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-300 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
+      <div data-sticky-cta-bar="" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-300 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <p className="text-[13px] leading-tight text-slate-900">One loan officer per ZIP code. Is yours open?</p>
           <TrackedLink

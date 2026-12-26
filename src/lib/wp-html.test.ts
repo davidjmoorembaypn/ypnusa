@@ -48,7 +48,7 @@ test("retired WordPress paths are rewritten to their replacements", () => {
 
 test("external, anchor and non-http hrefs are left alone", () => {
   for (const href of [
-    "https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257/",
+    "https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/1234567/",
     "https://evil-ypnus.com/x/",
     "#faq",
     "mailto:support@ypnus.com",

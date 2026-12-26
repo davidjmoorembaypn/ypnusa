@@ -9,6 +9,14 @@ html {
   text-size-adjust: 100%;
 }
 
+/* Guide pages pin a ZIP code bar to the bottom on phones (StickyCtaBar, hidden from md up). This
+   tells the Cerebro launcher to sit above it, so the launcher never covers the bar's button. */
+@media (max-width: 767.98px) {
+  :root:has([data-sticky-cta-bar]) {
+    --ypn-sticky-zip-bar: 4.5rem;
+  }
+}
+
 /* Phones and touch screens: a link or button that stands on its own in a row or grid (not a word
    inside a sentence) gets at least a 24px tall tap area (WCAG 2.2 target size). It is in the base
    layer, so anything with its own height utility (a fixed-size icon button, say) keeps that size. */

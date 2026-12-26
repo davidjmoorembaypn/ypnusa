@@ -1,13 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AI_BOOK, AUTHOR_NAME, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AI_BOOK, AUTHOR_NAME } from "@/lib/author";
+import { FOUNDER_LICENSE } from "@/lib/founder-license";
 
 /**
  * Compact, light-theme trust card for loan officer conversion pages (/pricing, /claim-territory).
  * It sits next to the ZIP code check so the person deciding to pay sees who is behind the product.
  * Facts come from src/lib/author.ts and the same bio as /about. Never add a review, award or count
- * here that is not verifiable; an award goes in only once David supplies its proof link. The CA DRE
- * number stays off the site on purpose (removed in #375 at the owner's request); NMLS stays.
+ * here that is not verifiable; an award goes in only once David supplies its proof link. His
+ * license numbers stay off until src/lib/founder-license.ts has verified ones.
  */
 export function FounderTrustCard({ className = "" }: { className?: string }) {
   return (
@@ -27,13 +28,13 @@ export function FounderTrustCard({ className = "" }: { className?: string }) {
         <p className="text-slate-700">
           Licensed loan officer for 25+ years &middot; over 1,000 home loans closed &middot; formerly with Wells Fargo and JPMorgan Chase
         </p>
-        <p className="mt-1 text-xs font-semibold text-slate-800">
-          NMLS #{NMLS_ID}
-        </p>
+        {FOUNDER_LICENSE.label ? <p className="mt-1 text-xs font-semibold text-slate-800">{FOUNDER_LICENSE.label}</p> : null}
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-[#13254a]">
-          <a href={NMLS_CONSUMER_ACCESS_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-            Verify on NMLS Consumer Access
-          </a>
+          {FOUNDER_LICENSE.nmlsUrl ? (
+            <a href={FOUNDER_LICENSE.nmlsUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+              Verify on NMLS Consumer Access
+            </a>
+          ) : null}
           <Link href="/about" className="underline underline-offset-2">
             Full bio
           </Link>

@@ -358,8 +358,8 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             "Checking…"
           ) : (
             <>
-              <span className="sm:hidden">Check ZIP</span>
-              <span className="hidden sm:inline">Check ZIP Availability</span>
+              <span className="sm:hidden">Check ZIP code</span>
+              <span className="hidden sm:inline">Check ZIP code availability</span>
             </>
           )}
         </button>

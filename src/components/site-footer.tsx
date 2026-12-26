@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PROGRAM_CONTENT } from "@/content/mortgage-programs";
+import { FounderDisclosure } from "@/components/founder-disclosure";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { LOCAL_SEO_PROFILES, getLocalSeoPath } from "@/lib/local-seo";
 import { FREE_SIGNUP_HREF } from "@/lib/checkout";
@@ -20,7 +21,7 @@ const PRODUCT: FooterLink[] = [
   { href: "/teams", label: "For Teams" },
   { href: "/roi", label: "ROI Calculator" },
   { href: "/tools/loan-officer-income-calculator", label: "LO Income Calculator" },
-  { href: "/claim-territory", label: "Claim ZIP" },
+  { href: "/claim-territory", label: "Claim a ZIP code" },
 ];
 
 /** Loan programs only: FHA, VA, Conventional, DSCR, HELOC, Refinance, Jumbo. City pages live under Markets. */
@@ -58,6 +59,8 @@ const COMPANY_LEGAL: FooterLink[] = [
 const MORE: FooterLink[] = [
   { href: "/loan-officers", label: "Loan officer markets" },
   { href: "/research", label: "Market report" },
+  { href: "/research/mortgage-denial-rates", label: "Mortgage denial rates" },
+  { href: "/research/central-valley-housing-monitor", label: "Central Valley housing monitor" },
   { href: "/markets/metro", label: "Top 100 metro markets" },
   { href: "/topics", label: "Guides by topic" },
   { href: "/loan-types", label: "Leads by loan type" },
@@ -190,17 +193,9 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
       <div className={`border-t ${c.rule}`}>
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs sm:px-6">
           <p>
-            David Jonathan Moore, MBA · NMLS #787257 · Equal Housing Opportunity · Marketing
-            technology only — not a commitment to lend. Cerebro never quotes or locks rates or makes
-            credit decisions. ·{" "}
-            <a
-              href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-block py-2 underline transition ${light ? "hover:text-slate-950" : "hover:text-white"}`}
-            >
-              NMLS Consumer Access
-            </a>
+            <FounderDisclosure linkClassName={`inline-block py-2 underline transition ${light ? "hover:text-slate-950" : "hover:text-white"}`} /> ·
+            Marketing technology only — not a commitment to lend. Cerebro never quotes or locks
+            rates or makes credit decisions.
           </p>
           <p>
             {BUSINESS_NAME} · {BUSINESS_ADDRESS_LINE} ·{" "}

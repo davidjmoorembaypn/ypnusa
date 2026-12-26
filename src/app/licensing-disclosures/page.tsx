@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FounderLicenseText } from "@/components/founder-disclosure";
 import { LegalPageLayout } from "@/components/legal-page-layout";
+import { AUTHOR_NAME } from "@/lib/author";
+import { FOUNDER_LICENSE } from "@/lib/founder-license";
 import { marketingMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = marketingMetadata({
   title: "Licensing & Disclosures",
-  description: "NMLS #787257 licensing, Equal Housing Opportunity and fair lending disclosures for YPN Inc. and the YPN USA platform.",
+  description: "Equal Housing Opportunity, fair lending and not-a-commitment-to-lend disclosures for YPN Inc. and the YPN USA platform.",
   path: "/licensing-disclosures",
 });
 
-const LAST_UPDATED = "September 13, 2026";
+const LAST_UPDATED = "December 25, 2026";
 
 export default function LicensingDisclosuresPage() {
   return (
@@ -29,14 +32,17 @@ export default function LicensingDisclosuresPage() {
       </p>
 
       <h2>NMLS licensing</h2>
-      <p>
-        David J. Moore, MBA &middot; NMLS #787257.
-      </p>
+      {FOUNDER_LICENSE.label ? (
+        <p>
+          {AUTHOR_NAME}
+          <FounderLicenseText />.
+        </p>
+      ) : null}
       <p>
         Current state-by-state licensing information, branch details, and regulatory status can be
         verified at{" "}
         <a
-          href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257"
+          href="https://www.nmlsconsumeraccess.org/"
           target="_blank"
           rel="noopener noreferrer"
         >

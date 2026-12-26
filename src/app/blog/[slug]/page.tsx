@@ -3,6 +3,7 @@ import { SiloNav } from "@/components/silo-nav";
 import Link from "next/link";
 import { StickyCtaBar } from "@/components/sticky-cta-bar";
 import { notFound } from "next/navigation";
+import { ShareLinks } from "@/components/share/share-links";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ALL_BLOG_POSTS, getAnyBlogPost } from "@/content/blog-all";
@@ -323,6 +324,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               dangerouslySetInnerHTML={{ __html: rewriteCrossSiloLinks(post.closingHtml, "loan-officer") }}
             />
           ) : null}
+          <ShareLinks url={`${MARKETING_SITE_URL}/blog/${post.slug}`} title={post.title} label={pillar ? "Share this guide" : "Share this post"} className="mt-10" />
           <MetroAreasMentioned text={`${post.title} ${post.html}`} className="mt-10" />
           {extraLinks ? (
             <nav aria-label={extraLinks.heading} className="mt-10 rounded-2xl border border-slate-200 p-5">

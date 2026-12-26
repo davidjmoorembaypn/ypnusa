@@ -15,9 +15,8 @@ import {
   AI_BOOK_PRICE_LINE,
   AMAZON_ASSOCIATE_DISCLOSURE,
   BOOK_AMAZON_URL,
-  NMLS_CONSUMER_ACCESS_URL,
-  NMLS_ID,
 } from "@/lib/author";
+import { FOUNDER_LICENSE } from "@/lib/founder-license";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const CREDENTIALS: Array<[string, string]> = [
   ["Education", "MBA, California State University, Fresno"],
   ["Experience", "25+ years as a loan officer, formerly with Wells Fargo and JPMorgan Chase; over 1,000 home loans closed"],
-  ["Licensing", `NMLS #${NMLS_ID}`],
+  ...(FOUNDER_LICENSE.label ? [["Licensing", FOUNDER_LICENSE.label] as [string, string]] : []),
   ["Author", `Author of several books on mortgage and real estate, including ${AI_BOOK.shortTitle} (2026)`],
   ["Founder", "YPN USA and ToInvested.com"],
 ];
@@ -90,7 +89,7 @@ export default async function AboutPage() {
             <p className="mt-5 text-lg text-white/85">
               I have been a mortgage loan officer for more than 25 years and have closed over 1,000 home loans,
               including time at Wells Fargo and JPMorgan Chase. I hold an MBA from California State University,
-              Fresno. NMLS #{NMLS_ID}.
+              Fresno.{FOUNDER_LICENSE.nmlsLabel ? ` ${FOUNDER_LICENSE.nmlsLabel}.` : ""}
             </p>
             <p className="mt-4 text-white/80">
               I started YPN USA because loan officers keep paying for leads that are sold to five other people at
@@ -119,18 +118,15 @@ export default async function AboutPage() {
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-xs text-white/70">
-              Verify licensing at{" "}
-              <a
-                href={NMLS_CONSUMER_ACCESS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline hover:text-white"
-              >
-                NMLS Consumer Access
-              </a>
-              .
-            </p>
+            {FOUNDER_LICENSE.nmlsUrl ? (
+              <p className="mt-3 text-xs text-white/70">
+                Verify licensing at{" "}
+                <a href={FOUNDER_LICENSE.nmlsUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
+                  NMLS Consumer Access
+                </a>
+                .
+              </p>
+            ) : null}
 
             <h2 className="mt-12 text-2xl font-semibold">Why YPN USA exists</h2>
             <p className="mt-4 text-white/80">

@@ -17,6 +17,7 @@ export const PILLAR_PROBATE: PillarPost = {
   description:
     "Probate mortgage lending means financing homes that pass through an estate. Learn who can sign, the loan paths, rules to verify and how to earn referrals.",
   date: "2026-12-23",
+  updated: "2026-12-26",
   author: AUTHOR_NAME,
   readingMinutes: 13,
   cluster: "loan-programs-and-niches",
@@ -172,6 +173,7 @@ export const PILLAR_PROBATE: PillarPost = {
 <li><a href="/blog/2026-probate-boom-mlo-survival-guide">2026 probate boom MLO survival guide</a>: how estate timelines, title issues and family dynamics shape a probate pipeline.</li>
 <li><a href="/blog/predictive-analytics-probate-mortgage-opportunities">Predictive analytics for probate mortgage leads</a>: what area data can show, and why it should never single out a family.</li>
 <li><a href="/blog/easier-mortgage-niches-to-win-divorce-probate-and-self-employed-borrowers">Easier mortgage niches to win</a>: how probate compares with divorce and self-employed lending as a focus niche.</li>
+<li><a href="/tools/loan-officers">Free tools directory for loan officers</a>: FHA, VA and USDA lookups for the property, plus flood maps.</li>
 </ul>
 <p>For local context, the <a href="/research">county market research</a> pages show area-level housing data, and <a href="/markets">our markets</a> list the areas YPN USA covers. One loan officer holds each ZIP code in YPN USA, and only the first payment on a paid plan locks a ZIP code; a free account does not hold one. How we research and cite is in our <a href="/editorial-policy">editorial policy</a>, and licensing details are in our <a href="/licensing-disclosures">licensing disclosures</a>.</p>`,
   faq: [

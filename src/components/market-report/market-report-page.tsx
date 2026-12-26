@@ -4,15 +4,15 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { TerritoryClaim } from "@/components/territory-claim";
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/seo/breadcrumbs";
+import { ShareLinks } from "@/components/share/share-links";
 import { CopyCitation } from "@/components/reports/copy-citation";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { ORGANIZATION_ID, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import {
-  DATA_FETCHED_ON,
   HMDA_SOURCE_URL,
+  HUB_YEAR,
   LATEST_YEAR,
-  PREVIOUS_YEAR,
   REPORT_COUNTIES,
   REPORT_REGION,
   averageLoan,
@@ -26,6 +26,7 @@ import {
   percentChange,
   regionTotals,
   sharePercent,
+  UPDATE_FETCHED_ON,
   type CountSum,
   type CountyYear,
   type ReportCounty,
@@ -34,13 +35,13 @@ import {
 export const REPORT_HUB_PATH = "/research";
 export const reportCountyPath = (county: ReportCounty) => `${REPORT_HUB_PATH}/${county.slug}`;
 const REGION_PERIOD: { year: number; previousYear: number; fetchedOn: string } = {
-  year: LATEST_YEAR,
-  previousYear: PREVIOUS_YEAR,
-  fetchedOn: DATA_FETCHED_ON,
+  year: HUB_YEAR,
+  previousYear: LATEST_YEAR,
+  fetchedOn: UPDATE_FETCHED_ON,
 };
 
-export const REPORT_HUB_TITLE = `Central Valley Mortgage Market Report ${LATEST_YEAR} for Loan Officers | YPN USA`;
-export const REPORT_HUB_DESCRIPTION = `How many home loans were made in ${REPORT_REGION} in ${LATEST_YEAR}? County HMDA data for loan officers: originations, FHA and VA share, purchase vs refinance, and change since ${PREVIOUS_YEAR}.`;
+export const REPORT_HUB_TITLE = `Central Valley Mortgage Market Report ${HUB_YEAR} for Loan Officers | YPN USA`;
+export const REPORT_HUB_DESCRIPTION = `How many home loans were made in ${REPORT_REGION} in ${HUB_YEAR}? County HMDA data for loan officers: originations, FHA and VA share, purchase vs refinance, and change since ${LATEST_YEAR}.`;
 
 export function countyTitle(county: ReportCounty) {
   return `${county.name}, ${county.stateCode} Mortgage Market Report ${countyReportPeriod(county).year} | YPN USA`;
@@ -222,6 +223,7 @@ function Methodology({ name, url, period = REGION_PERIOD }: { name: string; url:
           <CopyCitation label="Plain text" text={citations.text} />
           <CopyCitation label="HTML link" text={citations.html} />
         </div>
+        <ShareLinks url={url} title={`${name} mortgage market report ${period.year}`} className="mt-6" />
       </div>
     </section>
   );
@@ -253,10 +255,10 @@ function ZipCta({ source }: { source: string }) {
 
 export function MarketReportHub({ origin = MARKETING_SITE_URL }: { origin?: string }) {
   const url = `${origin}${REPORT_HUB_PATH}`;
-  const now = regionTotals(LATEST_YEAR);
-  const before = regionTotals(PREVIOUS_YEAR);
+  const now = regionTotals(HUB_YEAR);
+  const before = regionTotals(LATEST_YEAR);
   const crumbs: BreadcrumbItem[] = homeTrail({ name: "Market report", href: REPORT_HUB_PATH });
-  const counties = [...REPORT_COUNTIES].sort((a, b) => b.years[LATEST_YEAR].total.count - a.years[LATEST_YEAR].total.count);
+  const counties = [...REPORT_COUNTIES].sort((a, b) => b.years[HUB_YEAR].total.count - a.years[HUB_YEAR].total.count);
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
@@ -265,7 +267,7 @@ export function MarketReportHub({ origin = MARKETING_SITE_URL }: { origin?: stri
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: jsonLdScript(datasetJsonLd(url, `Central Valley mortgage originations ${PREVIOUS_YEAR}-${LATEST_YEAR}`, REPORT_HUB_DESCRIPTION, REPORT_REGION)),
+            __html: jsonLdScript(datasetJsonLd(url, `Central Valley mortgage originations ${LATEST_YEAR}-${HUB_YEAR}`, REPORT_HUB_DESCRIPTION, REPORT_REGION)),
           }}
         />
         <section className="border-b border-slate-200 bg-slate-50">
@@ -273,15 +275,15 @@ export function MarketReportHub({ origin = MARKETING_SITE_URL }: { origin?: stri
             <Breadcrumbs items={crumbs} tone="light" />
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.25em] text-amber-800">Loan Officer Market Report</p>
             <h1 className="mt-3 text-balance text-4xl font-semibold leading-tight text-[#13254a] lg:text-5xl">
-              Central Valley mortgage market, {LATEST_YEAR}
+              Central Valley mortgage market, {HUB_YEAR}
             </h1>
             <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-700">
               {formatCount(now.total.count)} home loans worth about {formatDollarsCompact(now.total.sum)} were originated across{" "}
-              {REPORT_COUNTIES.length} Central Valley counties in {LATEST_YEAR}, {formatChange(percentChange(before.total.count, now.total.count))}{" "}
-              from {PREVIOUS_YEAR}. County numbers below come from public HMDA data.
+              {REPORT_COUNTIES.length} Central Valley counties in {HUB_YEAR}, {formatChange(percentChange(before.total.count, now.total.count))}{" "}
+              from {LATEST_YEAR}. County numbers below come from public HMDA data.
             </p>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Stat label={`Loans ${LATEST_YEAR}`} value={formatCount(now.total.count)} note={`${formatChange(percentChange(before.total.count, now.total.count))} vs ${PREVIOUS_YEAR}`} />
+              <Stat label={`Loans ${HUB_YEAR}`} value={formatCount(now.total.count)} note={`${formatChange(percentChange(before.total.count, now.total.count))} vs ${LATEST_YEAR}`} />
               <Stat label="Home purchase share" value={`${sharePercent(now.purposes.purchase.count, now.total.count)}%`} />
               <Stat label="FHA share" value={`${sharePercent(now.loanTypes.fha.count, now.total.count)}%`} />
               <Stat label="VA share" value={`${sharePercent(now.loanTypes.va.count, now.total.count)}%`} />
@@ -297,16 +299,24 @@ export function MarketReportHub({ origin = MARKETING_SITE_URL }: { origin?: stri
               <Link href="/reports/quarterly-mortgage-demand" className="font-semibold text-[#13254a] underline">
                 quarterly mortgage demand report
               </Link>
+              . For new homes and jobs, see the{" "}
+              <Link href="/research/central-valley-housing-monitor" className="font-semibold text-[#13254a] underline">
+                Central Valley housing monitor
+              </Link>
+              , updated monthly. For the rest of the country, see{" "}
+              <Link href="/research/mortgage-denial-rates" className="font-semibold text-[#13254a] underline">
+                mortgage denial rates in 100 metro areas
+              </Link>
               .
             </p>
             <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <caption className="sr-only">Originated home loans by county, {LATEST_YEAR} vs {PREVIOUS_YEAR}</caption>
+                <caption className="sr-only">Originated home loans by county, {HUB_YEAR} vs {LATEST_YEAR}</caption>
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
                   <tr>
                     <th scope="col" className="px-4 py-2">County</th>
-                    <th scope="col" className="px-4 py-2 text-right">Loans {LATEST_YEAR}</th>
-                    <th scope="col" className="px-4 py-2 text-right">Change vs {PREVIOUS_YEAR}</th>
+                    <th scope="col" className="px-4 py-2 text-right">Loans {HUB_YEAR}</th>
+                    <th scope="col" className="px-4 py-2 text-right">Change vs {LATEST_YEAR}</th>
                     <th scope="col" className="px-4 py-2 text-right">Purchase share</th>
                     <th scope="col" className="px-4 py-2 text-right">FHA share</th>
                     <th scope="col" className="px-4 py-2 text-right">VA share</th>
@@ -315,7 +325,7 @@ export function MarketReportHub({ origin = MARKETING_SITE_URL }: { origin?: stri
                 </thead>
                 <tbody>
                   {counties.map((c) => {
-                    const y = c.years[LATEST_YEAR];
+                    const y = c.years[HUB_YEAR];
                     return (
                       <tr key={c.slug} className="border-b border-slate-100 last:border-0">
                         <th scope="row" className="px-4 py-2 font-medium">
@@ -324,7 +334,7 @@ export function MarketReportHub({ origin = MARKETING_SITE_URL }: { origin?: stri
                           </Link>
                         </th>
                         <td className="px-4 py-2 text-right">{formatCount(y.total.count)}</td>
-                        <td className="px-4 py-2 text-right">{formatChange(percentChange(c.years[PREVIOUS_YEAR].total.count, y.total.count))}</td>
+                        <td className="px-4 py-2 text-right">{formatChange(percentChange(c.years[LATEST_YEAR].total.count, y.total.count))}</td>
                         <td className="px-4 py-2 text-right">{sharePercent(y.purposes.purchase.count, y.total.count)}%</td>
                         <td className="px-4 py-2 text-right">{sharePercent(y.loanTypes.fha.count, y.total.count)}%</td>
                         <td className="px-4 py-2 text-right">{sharePercent(y.loanTypes.va.count, y.total.count)}%</td>
@@ -406,7 +416,7 @@ export function MarketReportCounty({ county, origin = MARKETING_SITE_URL }: { co
 
         <section className="pb-12">
           <div className="mx-auto w-full max-w-5xl space-y-8 px-4 sm:px-6">
-            {county.years[2025] ? <LoanPurposeTrend county={county} /> : null}
+            <LoanPurposeTrend county={county} />
             <CompareTable caption="By loan type" rows={TYPE_ROWS} now={now.loanTypes} before={before.loanTypes} total={now.total.count} year={year} previousYear={previousYear} />
             <CompareTable caption="By loan purpose" rows={PURPOSE_ROWS} now={now.purposes} before={before.purposes} total={now.total.count} year={year} previousYear={previousYear} />
           </div>

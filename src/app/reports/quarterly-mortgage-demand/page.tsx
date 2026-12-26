@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
 import { CopyCitation } from "@/components/reports/copy-citation";
-import { NMLS_ID } from "@/lib/author";
+import { FounderDisclosure } from "@/components/founder-disclosure";
 import { REPORT_EDITION, REPORT_PATH, REPORT_PUBLISHED, buildDemandReport, reportCitations } from "@/lib/demand-report";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { FOUNDER_ID, ORGANIZATION_ID, jsonLdScript, marketingMetadata } from "@/lib/seo";
@@ -224,7 +224,7 @@ export default function QuarterlyMortgageDemandReport() {
             </p>
             <p className="mt-3">
               YPN USA is a marketing technology platform for licensed mortgage loan officers. It is not a lender and does not quote rates. Nothing here is a promise of
-              leads or loans, or a commitment to lend. David Jonathan Moore, MBA &middot; NMLS #{NMLS_ID} &middot; Equal Housing Opportunity.
+              leads or loans, or a commitment to lend. <FounderDisclosure />.
             </p>
             <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-semibold text-[#13254a]">
               <Link href="/research" className="underline">

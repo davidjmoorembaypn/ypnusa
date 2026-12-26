@@ -232,7 +232,7 @@ export function HomePricing() {
                         }}
                         className={`${showPrepaid ? BTN_ACCENT : BTN_PRIMARY} w-full`}
                       >
-                        Check ZIP Availability
+                        Check ZIP code availability
                       </a>
                       <p className="text-center text-xs text-slate-700">Free to check. Nothing is charged or reserved.</p>
                     </>

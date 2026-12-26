@@ -8,6 +8,7 @@ import { escapeHtml, sendEmail } from "@/lib/email";
 import { followUpsAllowed, stageForLead, stageStopReason } from "@/lib/loan-stage";
 import { sendTextMessage, textingConfigured } from "@/lib/outreach";
 import { BUSINESS_ADDRESS_LINE, BUSINESS_NAME } from "@/lib/business-profile";
+import { isNumberStopped } from "@/lib/sms-stops";
 import { unsubscribeHeaders, unsubscribeUrl } from "@/lib/unsubscribe-link";
 import type { BorrowerLeadRecord, CerebroQueuedActionRecord, LoanOfficerRecord } from "@/lib/types";
 import { isTestLead } from "./test-leads";
@@ -213,6 +214,7 @@ export function decideDispatch(
   if (action.channel !== "email" && !textsIt) return { action: "hold", reason: "Texts and calls wait until texting is set up." };
   const to = (isText ? lead.answers.phone : lead.answers.email)?.trim();
   if (!to) return { action: "needs_officer", reason: isText ? "Needs your OK: no phone number on the lead." : "Needs your OK: no email address on the lead." };
+  if (isText && isNumberStopped(db, to)) return { action: "needs_officer", reason: "Needs your OK: this number replied STOP, so it won't be texted." };
   if (action.body.includes(NMLS_PLACEHOLDER)) return { action: "needs_officer", reason: "Needs your OK: add your NMLS ID to your profile first." };
 
   const problems = checkMarketingCompliance({ fields: { message: `${action.subject ?? ""}\n${action.body}` }, nmlsId: officer.nmlsId, companyNmlsId: officer.companyNmlsId });
@@ -279,17 +281,34 @@ export async function dispatchCerebroMessages(
     // borrower's new request can't rewrite it, so the email matches the record it is saved as.
     const claimed = claimCerebroActionForSend(action.id, action, stamp, SEND_CLAIM_MS);
     if (!claimed) continue;
-    const outcome =
-      decision.channel === "text"
-        ? await sendText(decision.to, decision.body)
-        : await send({
-            to: decision.to,
-            subject: decision.subject,
-            html: emailHtml(decision.body, officer, action.borrowerLeadId, decision.sentWithoutReview),
-            replyTo: officer.email,
-            fromName: `${officer.name} via YPN USA`,
-            headers: unsubscribeHeaders(action.borrowerLeadId),
-          });
+    let outcome: { sent: boolean; reason?: string };
+    if (decision.channel === "text") {
+      const text = await sendText(
+        { eventId: action.id, officer, lead: lead as BorrowerLeadRecord, to: decision.to, body: decision.body, ...(decision.sentWithoutReview ? {} : { approvedAt: action.approvedAt ?? action.updatedAt }) },
+        now,
+      );
+      if (text.status === "held") {
+        // The send gate: not now, but it can clear by itself.
+        saveCerebroAction({ ...claimed, sendingAt: undefined, status: "held", holdReason: text.reason, updatedAt: stamp });
+        result.held++;
+        continue;
+      }
+      if (text.status === "person" || text.status === "stopped") {
+        saveCerebroAction({ ...claimed, sendingAt: undefined, status: "awaiting_approval", holdReason: text.reason, updatedAt: stamp });
+        result.toOfficer++;
+        continue;
+      }
+      outcome = text.status === "sent" ? { sent: true } : { sent: false, reason: text.reason };
+    } else {
+      outcome = await send({
+        to: decision.to,
+        subject: decision.subject,
+        html: emailHtml(decision.body, officer, action.borrowerLeadId, decision.sentWithoutReview),
+        replyTo: officer.email,
+        fromName: `${officer.name} via YPN USA`,
+        headers: unsubscribeHeaders(action.borrowerLeadId),
+      });
+    }
     if (!outcome.sent) {
       saveCerebroAction({ ...claimed, sendingAt: undefined, status: "held", holdReason: `${decision.channel === "text" ? "Text" : "Email"} didn't send: ${outcome.reason ?? "unknown error"}`, updatedAt: stamp });
       result.held++;

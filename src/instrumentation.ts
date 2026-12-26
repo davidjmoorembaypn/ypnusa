@@ -43,4 +43,12 @@ export async function register() {
   } catch (error) {
     console.error("[cerebro-dispatch] could not start", error);
   }
+  // The send gate's upkeep, only with CEREBRO_GATE_MODE=shadow or enforce (docs/CEREBRO_COMPLIANCE.md):
+  // copies consents and STOPs to the database every 5 minutes. Never blocks startup.
+  try {
+    const { startGateUpkeep } = await import("./lib/cerebro-gate/upkeep");
+    startGateUpkeep();
+  } catch (error) {
+    console.error("[cerebro-gate] could not start", error);
+  }
 }

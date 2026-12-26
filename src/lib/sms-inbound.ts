@@ -1,16 +1,18 @@
 import { BUSINESS_EMAIL, BUSINESS_PHONE_DISPLAY } from "@/lib/author";
 import { isStopKeyword, latestConsent, recordConsent, recordOptOutAllChannels } from "@/lib/consent";
-import { cancelPendingFollowUps, flushDbDurably, readDb } from "@/lib/db";
+import { cancelPendingFollowUps, flushDbDurably, readDb, writeDb } from "@/lib/db";
 import { claimKey, isKeyClaimed } from "@/lib/idempotency";
 import { phoneKey } from "@/lib/phone-key";
 import { applyLoanOfficerSmsKeyword } from "@/lib/sms-opt-in-store";
+import { pushNumberKeyword } from "@/lib/sms-stops";
 
 /**
  * What to do with a text message a borrower sends to our number.
  *
  * - STOP (and the other carrier opt-out words): every lead with that phone number is opted out
  *   of texts, calls and email in the consent ledger, and anything still queued for them is
- *   cancelled. Nothing is sent to them again unless they opt back in.
+ *   cancelled. Nothing is sent to them again unless they opt back in. The number itself goes on
+ *   the STOP list too (src/lib/sms-stops.ts), so it counts even when no lead has it yet.
  * - START or UNSTOP: texts are allowed again for those leads. Other channels stay as they were.
  * - HELP or INFO: a short reply saying who this is and how to reach a person or opt out.
  * - Anything else: no automated reply.
@@ -43,7 +45,13 @@ function keyword(body: string): string {
   return body.trim().toLowerCase().replace(/[^a-z ]/g, "").replace(/\s+/g, " ");
 }
 
-export function handleInboundSms(input: { from: string; body: string; messageSid?: string }): InboundSmsResult {
+export function handleInboundSms(input: {
+  from: string;
+  body: string;
+  messageSid?: string;
+  /** Twilio's own reading of the text, sent when its opt-out handling is on ("STOP", "START", "HELP"). Catches opt-out words in other languages. */
+  optOutType?: string;
+}): InboundSmsResult {
   const key = phoneKey(input.from);
   const leadIds = key
     ? readDb()
@@ -51,19 +59,20 @@ export function handleInboundSms(input: { from: string; body: string; messageSid
         .map((lead) => lead.id)
     : [];
   const word = keyword(input.body);
-  const stop = isStopKeyword(input.body);
-  const start = START_WORDS.has(word);
+  const stop = isStopKeyword(input.body) || input.optOutType === "STOP";
+  const start = !stop && (START_WORDS.has(word) || input.optOutType === "START");
 
-  if (HELP_WORDS.has(word)) return { action: "help", leads: leadIds.length, reply: SMS_HELP_REPLY };
+  if (!stop && !start && HELP_WORDS.has(word)) return { action: "help", leads: leadIds.length, reply: SMS_HELP_REPLY };
   if (!stop && !start) return { action: "none", leads: leadIds.length };
 
   if (stop) {
     // STOP claims its message ID only after every write, and skips leads that are already
-    // opted out everywhere. If the server stops part way through, Twilio's redelivery finishes
-    // the leads that were missed instead of being dropped as a duplicate.
+    // opted out everywhere. If the server stops part way through and the text is delivered
+    // again, the leads that were missed are finished instead of dropped as a duplicate.
     if (input.messageSid && isKeyClaimed(IDEMPOTENCY_SCOPE, input.messageSid)) {
       return { action: "duplicate", leads: leadIds.length };
     }
+    writeDb((db) => pushNumberKeyword(db, key, "stop"));
     applyLoanOfficerSmsKeyword(key, "stop");
     for (const leadId of leadIds) {
       if (!optedOutEverywhere(leadId)) recordOptOutAllChannels(leadId, "sms_stop");
@@ -81,6 +90,7 @@ export function handleInboundSms(input: { from: string; body: string; messageSid
     return { action: "duplicate", leads: leadIds.length };
   }
 
+  writeDb((db) => pushNumberKeyword(db, key, "start"));
   applyLoanOfficerSmsKeyword(key, "start");
   for (const leadId of leadIds) {
     recordConsent({ borrowerLeadId: leadId, channel: "sms", granted: true, source: "sms_start", textShown: input.body.trim().slice(0, 80) });

@@ -4,11 +4,12 @@ import { automationDailyLimitFor, resolveOfficerEntitlement } from "./entitlemen
 import { generateId } from "./id";
 import { inContractEmailsOn, IN_CONTRACT_DELAY_DAYS, IN_CONTRACT_SUMMARY, isInContractPlan, isStatusUpdatePlan, STATUS_UPDATE_SUMMARY, statusUpdateStage } from "./in-contract-emails";
 import { followUpKindForPlan, followUpsAllowed, LOAN_STAGE_LABEL, stageForLead, stageStopReason } from "./loan-stage";
-import { deliverOutreach, OutreachBlockedError, OutreachNotConfiguredError } from "./outreach";
+import { deliverOutreach, OutreachBlockedError, OutreachHeldError, OutreachNotConfiguredError } from "./outreach";
 import { buildZipContext } from "./agents/zipContext";
 import { buildCountyEvents } from "./agents/countyEvents";
 import { scoreLead, type Lead } from "./agents/predictiveAgent";
 import { buildPersonalization, type PersonalizationSummary } from "./personalization/personalizationEngine";
+import { isNumberStopped } from "./sms-stops";
 import type {
   BorrowerAnswers,
   BorrowerLeadRecord,
@@ -230,6 +231,7 @@ function sendTimeStop(jobId: string, now: Date): { message: string; event: strin
     legacyConsent: lead?.answers.contactConsent === true,
     now,
   });
+  if (job.channel === "sms" && isNumberStopped(db, job.recipient)) return { message: "Cancelled: the number replied STOP.", event: "opted_out" };
   if (!decision.allowed && decision.reason !== "quiet_hours") {
     return {
       message: decision.reason === "opted_out" ? "Cancelled: borrower opted out." : "Cancelled: no contact consent.",
@@ -377,7 +379,7 @@ export async function processDueFollowUps(options?: {
         events.push(`${job.plan}:${job.channel}:${lateStop.event}`);
         continue;
       }
-      const delivery = await deliverOutreach(job, { lead, officer, personalization });
+      const delivery = await deliverOutreach(job, { lead, officer, personalization }, clock);
       writeDb((db) => {
         const current = db.followUps.find((item) => item.id === jobId);
         if (!current) return;
@@ -390,17 +392,19 @@ export async function processDueFollowUps(options?: {
       processed += 1;
       events.push(`${job.plan}:${job.channel}:${delivery.provider}`);
     } catch (error) {
-      if (error instanceof OutreachNotConfiguredError) {
-        // Not the lead's fault and not a failed attempt: hold the job until a provider exists.
+      if (error instanceof OutreachNotConfiguredError || error instanceof OutreachHeldError) {
+        // Not the lead's fault and not a failed attempt: hold the job until a provider exists, or
+        // until the send gate says it may go.
         writeDb((db) => {
           const current = db.followUps.find((item) => item.id === jobId);
           if (!current) return;
           current.status = "pending";
           current.attemptCount = Math.max(0, (current.attemptCount ?? 1) - 1);
-          current.scheduledAt = new Date(Date.now() + 60 * 60_000).toISOString();
+          const retryAt = error instanceof OutreachHeldError ? error.retryAt : undefined;
+          current.scheduledAt = retryAt ?? new Date(Date.now() + 60 * 60_000).toISOString();
           current.lastError = error.message;
         });
-        events.push(`${job.plan}:${job.channel}:provider_not_configured`);
+        events.push(`${job.plan}:${job.channel}:${error instanceof OutreachHeldError ? "held" : "provider_not_configured"}`);
         continue;
       }
       if (error instanceof OutreachBlockedError) {

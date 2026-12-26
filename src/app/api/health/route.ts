@@ -3,6 +3,7 @@ import { googleSignInConfigured } from "@/lib/google-signin";
 import { backupHealth } from "@/lib/backup-status";
 import { piiEncryptionStatus } from "@/lib/crypto/pii";
 import { storageMode } from "@/lib/db";
+import { gateStatus } from "@/lib/cerebro-gate/live";
 import { eventPipelineStatus } from "@/lib/events/pipeline";
 import { jsonError, jsonOk, logApiError } from "@/lib/http";
 import { persistenceStatus } from "@/lib/repositories";
@@ -73,6 +74,8 @@ export async function GET() {
       // The event pipeline's background workers (see docs/EVENT_PIPELINE.md). Counts and times
       // only. An empty "workers" list means it is off, which is the default.
       events: eventPipelineStatus(),
+      // Cerebro's send gate for texts (see docs/CEREBRO_COMPLIANCE.md). "off" is the default.
+      cerebroGate: gateStatus(),
       // Whether outgoing email (Cerebro's borrower follow-ups, lead alerts) can send. On/off only.
       email: process.env.RESEND_API_KEY?.trim() ? "on" : "off",
       // Whether the Google login (Continue with Google, Connect Google Calendar) is set up. On/off only.

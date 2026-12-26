@@ -6,6 +6,7 @@ import { OfficerPageChat } from "@/components/assistant/officer-page-chat";
 import { officerChatContext } from "@/lib/live-chat";
 import { notFound, permanentRedirect } from "next/navigation";
 import { serializeJsonLd } from "@/lib/local-seo";
+import { officerJsonLd } from "@/lib/seo/officer-json-ld";
 import {
   findPublicOfficerPage,
   formatUsPhone,
@@ -95,36 +96,7 @@ export default async function LoanOfficerPage({ params }: Props) {
   const zipLabel = page.zips.length === 1 ? "ZIP code" : "ZIP codes";
   const chatOfficer = officerChatContext(page.slug);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Person",
-        "@id": `${url}#person`,
-        name: fullName,
-        jobTitle: "Mortgage Loan Officer",
-        url,
-        telephone: `+1${phone}`,
-        ...(photoPath ? { image: `${MARKETING_SITE_URL}${photoPath}` } : {}),
-        identifier: { "@type": "PropertyValue", propertyID: "NMLS ID", value: nmlsId },
-        ...(company ? { worksFor: { "@type": "Organization", name: company } } : {}),
-      },
-      {
-        "@type": "FinancialService",
-        "@id": `${url}#service`,
-        name: company ? `${fullName}, ${company}` : `${fullName}, Mortgage Loan Officer`,
-        url,
-        telephone: `+1${phone}`,
-        ...(photoPath ? { image: `${MARKETING_SITE_URL}${photoPath}` } : {}),
-        employee: { "@id": `${url}#person` },
-        areaServed: page.zips.map((zip) => ({
-          "@type": "Place",
-          name: `ZIP code ${zip}`,
-          address: { "@type": "PostalAddress", postalCode: zip, addressCountry: "US" },
-        })),
-      },
-    ],
-  };
+  const jsonLd = officerJsonLd({ profile: page.profile, url, imageUrl: photoPath ? `${MARKETING_SITE_URL}${photoPath}` : null, zips: page.zips });
 
   return (
     <div className="min-h-screen bg-[#f6f2e9] text-[#102239]">

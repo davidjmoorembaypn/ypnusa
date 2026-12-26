@@ -55,7 +55,8 @@ compliance_tests() {
     ls src/lib/cerebro-jobs.test.ts src/lib/persistence/schema.test.ts \
       src/lib/persistence/cerebro-compliance-schema.test.ts src/lib/consent.test.ts src/lib/consent-gaps.test.ts \
       src/lib/consent-evidence.test.ts src/lib/compliance-messaging.test.ts src/lib/sms-opt-in.test.ts \
-      src/lib/cerebro-dispatch.test.ts src/lib/privacy-requests.test.ts src/lib/env-example.test.ts
+      src/lib/cerebro-dispatch.test.ts src/lib/privacy-requests.test.ts src/lib/env-example.test.ts \
+      src/lib/sms-stops.test.ts src/lib/log-redact.test.ts src/lib/seo/officer-json-ld.test.ts
   )
   out="$OUT/tests.tap"
   "$BIN/tsx" --test --test-reporter=spec --test-reporter-destination=stdout \

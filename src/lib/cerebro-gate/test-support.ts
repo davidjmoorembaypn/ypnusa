@@ -35,7 +35,7 @@ const url = process.env.TEST_DATABASE_URL?.trim();
 export const needsServer = { skip: url ? false : "TEST_DATABASE_URL is not set" } as const;
 
 /** An empty database of its own on the test server, with every migration run, and how to remove it. */
-export async function freshDatabase(name: string, poolSize = 10): Promise<{ db: SqlClient; drop: () => Promise<void> }> {
+export async function freshDatabase(name: string, poolSize = 10): Promise<{ db: SqlClient; address: string; drop: () => Promise<void> }> {
   const settings = (connectionString: string) => ({ ...databaseSettings({ ...process.env, DATABASE_URL: connectionString })!, poolSize, connectTimeoutMs: 20_000, statementTimeoutMs: 20_000 });
   const database = `cerebro_${name}_${process.pid}_${randomBytes(3).toString("hex")}`;
   const admin = await createPgClient(settings(url!));
@@ -46,6 +46,7 @@ export async function freshDatabase(name: string, poolSize = 10): Promise<{ db: 
   await runSchemaMigrations(db);
   return {
     db,
+    address: address.toString(),
     drop: async () => {
       await db.close();
       await admin.exec(`drop database ${database}`);

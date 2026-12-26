@@ -12,6 +12,7 @@ import { applyComplianceGuardrails, describeBlock } from "./compliance/guardrail
 import { escapeHtml, sendEmail } from "./email";
 import { borrowerFacingOfficer } from "./crm";
 import { inContractBody, inContractSubject, inPartnerServiceArea, isInContractPlan, isStatusUpdatePlan, partnerOffersOn, statusUpdateBody, statusUpdateSubject } from "./in-contract-emails";
+import { sendGuardedText, type GuardedResult, type GuardedText, type ProviderResult } from "./cerebro-gate/live";
 import { unsubscribeHeaders, unsubscribeUrl } from "./unsubscribe-link";
 
 export interface OutreachContext {
@@ -42,6 +43,20 @@ export class OutreachBlockedError extends Error {
   constructor(readonly reason: string) {
     super(`Outreach blocked: ${reason}`);
     this.name = "OutreachBlockedError";
+  }
+}
+
+/**
+ * This text may go out later but not now: the hour where the borrower is, the carrier registration,
+ * or the safety check not being reachable. Not a failed try: the job waits.
+ */
+export class OutreachHeldError extends Error {
+  constructor(
+    readonly reason: string,
+    readonly retryAt?: string,
+  ) {
+    super(`Outreach held: ${reason}`);
+    this.name = "OutreachHeldError";
   }
 }
 
@@ -228,10 +243,13 @@ async function responseMessageId(response: Response): Promise<string | undefined
   }
 }
 
+/** The provider answered, and the answer was no: the message did not go out. */
+class ProviderRejectedError extends Error {}
+
 async function assertSuccessful(response: Response, provider: string): Promise<void> {
   if (response.ok) return;
   const detail = (await response.text()).slice(0, 300);
-  throw new Error(`${provider} rejected outreach (${response.status}): ${detail || response.statusText}`);
+  throw new ProviderRejectedError(`${provider} rejected outreach (${response.status}): ${detail || response.statusText}`);
 }
 
 async function deliverWebhook(
@@ -284,30 +302,41 @@ export function textingConfigured(): boolean {
   return textingAccount() !== null;
 }
 
-/**
- * Sends one already-checked text through the texting provider. The caller has done the consent,
- * opt-out, quiet-hours, advertising and licensing checks (src/lib/cerebro-dispatch.ts); this only
- * delivers. Never throws: a failure comes back as a reason.
- */
-export async function sendTextMessage(to: string, body: string): Promise<{ sent: boolean; reason?: string; messageId?: string }> {
-  const account = textingAccount();
-  if (!account) return { sent: false, reason: "texting is not set up" };
+/** Hands one text to a provider and says what came of it. Never throws. */
+async function handOver(post: () => Promise<OutreachDeliveryResult>): Promise<ProviderResult & { provider?: OutreachDeliveryResult["provider"] }> {
   try {
-    const delivery = await postTwilio(to, body, account.accountSid, account.authToken, account.fromNumber);
-    return { sent: true, messageId: delivery.messageId };
+    const delivery = await post();
+    return { sent: true, messageId: delivery.messageId, provider: delivery.provider };
   } catch (error) {
-    return { sent: false, reason: error instanceof Error ? error.message.slice(0, 200) : "unknown error" };
+    // The provider answered "no", or no answer came and the text may have gone.
+    const answered = error instanceof ProviderRejectedError;
+    return { sent: false, reason: error instanceof Error ? error.message.slice(0, 200) : "unknown error", ...(answered ? {} : { uncertain: true }) };
   }
 }
 
-async function deliverTwilio(
-  job: ScheduledFollowUpRecord,
-  body: string,
-  accountSid: string,
-  authToken: string,
-  fromNumber: string,
-): Promise<OutreachDeliveryResult> {
-  return postTwilio(job.recipient, body, accountSid, authToken, fromNumber);
+/**
+ * Sends one text Cerebro wrote. The caller has done the consent, opt-out, quiet-hours, advertising
+ * and licensing checks (src/lib/cerebro-dispatch.ts); the STOP list is checked again here, and the
+ * send gate when it is on (src/lib/cerebro-gate/live.ts). Never throws.
+ */
+export async function sendTextMessage(message: GuardedText, now = new Date()): Promise<GuardedResult> {
+  const account = textingAccount();
+  if (!account) return { status: "failed", reason: "texting is not set up" };
+  return sendGuardedText(message, () => handOver(() => postTwilio(message.to, message.body, account.accountSid, account.authToken, account.fromNumber)), now);
+}
+
+/** A follow-up text, through the same gate. Throws the reason it did not go out. */
+async function deliverText(job: ScheduledFollowUpRecord, context: OutreachContext, body: string, post: () => Promise<OutreachDeliveryResult>, now: Date): Promise<OutreachDeliveryResult> {
+  let provider: OutreachDeliveryResult["provider"] = "twilio";
+  const result = await sendGuardedText({ eventId: job.id, officer: context.officer, lead: context.lead, to: job.recipient, body }, async () => {
+    const answer = await handOver(post);
+    provider = answer.provider ?? provider;
+    return answer;
+  }, now);
+  if (result.status === "sent") return { provider, messageId: result.messageId };
+  if (result.status === "held") throw new OutreachHeldError(result.reason, result.retryAt);
+  if (result.status === "failed") throw new Error(result.reason);
+  throw new OutreachBlockedError(result.reason);
 }
 
 async function postTwilio(to: string, body: string, accountSid: string, authToken: string, fromNumber: string): Promise<OutreachDeliveryResult> {
@@ -373,13 +402,15 @@ async function deliverSendGrid(
 export async function deliverOutreach(
   job: ScheduledFollowUpRecord,
   context: OutreachContext,
+  now = new Date(),
 ): Promise<OutreachDeliveryResult> {
   context = { ...context, officer: borrowerFacingOfficer(context.officer) };
   // Throws OutreachBlockedError before any provider is contacted.
   const prepared = prepareOutreach(job, context);
   const webhookUrl = process.env.OUTREACH_WEBHOOK_URL?.trim();
   if (webhookUrl) {
-    return deliverWebhook(job, context, prepared, webhookUrl);
+    const post = () => deliverWebhook(job, context, prepared, webhookUrl);
+    return job.channel === "sms" ? deliverText(job, context, prepared.text, post, now) : post();
   }
 
   if (job.channel === "sms") {
@@ -387,7 +418,7 @@ export async function deliverOutreach(
     const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
     const fromNumber = process.env.TWILIO_FROM_NUMBER?.trim();
     if (accountSid && authToken && fromNumber) {
-      return deliverTwilio(job, prepared.text, accountSid, authToken, fromNumber);
+      return deliverText(job, context, prepared.text, () => postTwilio(job.recipient, prepared.text, accountSid, authToken, fromNumber), now);
     }
   } else {
     const apiKey = process.env.SENDGRID_API_KEY?.trim();

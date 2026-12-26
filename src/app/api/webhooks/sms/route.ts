@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { logApiError } from "@/lib/http";
 import { APP_SITE_URL, MARKETING_SITE_URL } from "@/lib/site";
+import { copyKeywordToDatabase } from "@/lib/cerebro-gate/live";
 import { handleInboundSms } from "@/lib/sms-inbound";
 import { validateTwilioSignature } from "@/lib/voice/twilio";
 
@@ -39,16 +40,21 @@ export async function POST(request: Request) {
     );
     if (!signed) return new NextResponse(EMPTY, { status: authToken ? 403 : 503, headers: XML });
 
-    const result = handleInboundSms({ from: params.From ?? "", body: params.Body ?? "", messageSid: params.MessageSid });
+    const result = handleInboundSms({ from: params.From ?? "", body: params.Body ?? "", messageSid: params.MessageSid, optOutType: params.OptOutType });
     if (result.action === "opted_out" || result.action === "opted_in") {
       // The sender's number is never logged, only what happened.
       console.log(`[sms] ${result.action} for ${result.leads} lead(s)`);
+      // The data file has it on disk by now and is what decides. The database gets its copy in one
+      // transaction (off unless CEREBRO_GATE_MODE is on); this never throws and never takes long.
+      await copyKeywordToDatabase({ phone: params.From ?? "", keyword: result.action === "opted_out" ? "stop" : "start", messageSid: params.MessageSid });
     }
     const body = result.reply ? `<?xml version="1.0" encoding="UTF-8"?><Response><Message>${escapeXml(result.reply)}</Message></Response>` : EMPTY;
     return new NextResponse(body, { headers: XML });
   } catch (error) {
     logApiError("/api/webhooks/sms", error);
-    // A 500 makes Twilio retry, so a STOP is not lost to a passing fault.
+    // Reached only when the STOP could not be saved to disk. By default Twilio does not send a text
+    // again after a 500: it does with a fallback address set on the number (docs/CEREBRO_COMPLIANCE.md),
+    // and either way it blocks our later texts to a number that said STOP on its own side.
     return new NextResponse(EMPTY, { status: 500, headers: XML });
   }
 }

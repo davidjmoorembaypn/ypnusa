@@ -18,6 +18,7 @@ export const PILLAR_MARKETING_COMPLIANCE: PillarPost = {
   description:
     "Mortgage marketing compliance for loan officers: RESPA co-marketing, Reg Z ad rules, TCPA text consent, trigger leads, fair housing and reviews.",
   date: "2026-12-23",
+  updated: "2026-12-26",
   author: AUTHOR_NAME,
   readingMinutes: 14,
   cluster: "loan-officer-marketing",
@@ -209,6 +210,7 @@ export const PILLAR_MARKETING_COMPLIANCE: PillarPost = {
 <li><a href="/blog/how-to-get-more-google-reviews-as-a-loan-officer">How to get more Google reviews as a loan officer</a>, the honest way.</li>
 <li><a href="/blog/aged-mortgage-leads-roi-math-cadence-compliance">Aged mortgage leads: ROI math, cadence and compliance</a>, including consent questions on older leads.</li>
 <li><a href="/blog/managing-regulatory-friction-staying-audit-ready-in-2026">Managing regulatory friction: staying audit-ready in 2026</a>, on documenting your marketing workflows.</li>
+<li><a href="/tools/loan-officers">Free tools directory for loan officers</a>: NMLS Consumer Access, the Do Not Call Registry for businesses and other official lookups in one place.</li>
 </ul>
 <p>For terms used here, see the <a href="/mlo-marketing/mortgage-marketing-glossary">mortgage marketing glossary</a>, and browse the <a href="/topics/loan-officer-marketing">loan officer marketing topic hub</a>. If you use YPN USA, <a href="/cerebro">Cerebro</a> texts borrowers only with consent, uses quiet hours of 8am to 9pm, handles STOP, adds unsubscribe links and your NMLS ID line, and checks license states. Those hours match the federal window, so if you market into a state with a narrower window, confirm timing with your compliance team. Our research standards are in the <a href="/editorial-policy">editorial policy</a>, and license details are on the <a href="/licensing-disclosures">licensing disclosures</a> page.</p>`,
   faq: [

@@ -16,6 +16,7 @@ export const PILLAR_HARD_MONEY: PillarPost = {
   description:
     "Hard money loans are short-term, asset-based private loans for investors. How loan officers originate them, stay compliant and refinance into DSCR.",
   date: "2026-12-23",
+  updated: "2026-12-26",
   author: AUTHOR_NAME,
   readingMinutes: 13,
   cluster: "loan-programs-and-niches",
@@ -178,6 +179,7 @@ export const PILLAR_HARD_MONEY: PillarPost = {
 <li><a href="/blog/financing-the-missing-middle-townhomes-and-duplexes">Financing the missing middle: townhomes and duplexes</a>: small multifamily deals where owner-occupancy rules matter most.</li>
 <li><a href="/blog/mortgage-lead-sources-by-loan-type">Mortgage lead sources by loan type</a>: which channels bring investor borrowers compared with other loan types.</li>
 <li><a href="/topics/loan-programs-and-niches">All loan programs and niches guides</a>: the full topic hub for niche lending.</li>
+<li><a href="/research/central-valley-housing-monitor">Central Valley housing monitor</a>: new homes authorized by county each month, useful when you talk with builders and investors.</li>
 </ul>
 <p>How we research and update these guides is described in our <a href="/editorial-policy">editorial policy</a>.</p>`,
   faq: [

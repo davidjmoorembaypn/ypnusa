@@ -10,6 +10,7 @@ import outcomes from "@/content/metro-outcomes.generated.json";
 import { METRO_AREAS, metroAreaPath } from "@/content/metro-areas";
 
 export const DENIAL_REPORT_PATH = "/research/mortgage-denial-rates";
+export const DENIAL_EMBED_PATH = "/embed/denial-rates";
 export const DENIAL_REPORT_CSV_PATH = `${DENIAL_REPORT_PATH}/data.csv`;
 export const DENIAL_REPORT_PUBLISHED = "2026-12-25";
 export const OUTCOME_YEAR = 2025;

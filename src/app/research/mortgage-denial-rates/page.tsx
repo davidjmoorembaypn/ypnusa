@@ -4,9 +4,11 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { AuthorReviewerCard } from "@/components/seo/author-reviewer-card";
+import { ShareAndEmbed } from "@/components/embed/share-and-embed";
 import { CopyCitation } from "@/components/reports/copy-citation";
 import { HMDA_SOURCE_URL } from "@/content/market-report";
 import {
+  DENIAL_EMBED_PATH,
   DENIAL_REPORT_CSV_PATH,
   DENIAL_REPORT_PATH,
   DENIAL_REPORT_PUBLISHED,
@@ -190,6 +192,18 @@ export default function MortgageDenialRatesPage() {
           </div>
         </section>
 
+        <ShareAndEmbed
+          path={DENIAL_REPORT_PATH}
+          shareTitle={HEADLINE}
+          embed={{
+            path: DENIAL_EMBED_PATH,
+            title: "Mortgage denial rate lookup",
+            height: 480,
+            text: `Readers pick one of ${s.metros} metro areas and see its denial rate, the change in a year and where it ranks. Works in WordPress, Wix, Squarespace or any HTML page.`,
+            creditText: "Mortgage denial rates by metro area, by YPN USA",
+          }}
+        />
+
         <section className="border-t border-slate-200 bg-slate-50 py-12">
           <div className="mx-auto w-full max-w-4xl px-4 text-sm leading-relaxed text-slate-700 sm:px-6">
             <h2 className={H2}>Source and method</h2>
@@ -220,7 +234,8 @@ export default function MortgageDenialRatesPage() {
             </div>
             <p className="mt-6">
               Related: <Link href="/markets/metro" className={LINK}>100 metro market pages</Link>,{" "}
-              <Link href="/research" className={LINK}>Central Valley market report</Link> and the{" "}
+              <Link href="/research" className={LINK}>Central Valley market report</Link>, the{" "}
+              <Link href="/research/central-valley-housing-monitor" className={LINK}>Central Valley housing monitor</Link> and the{" "}
               <Link href="/blog/hmda-data-guide-for-loan-officers" className={LINK}>HMDA data guide for loan officers</Link>.
             </p>
           </div>

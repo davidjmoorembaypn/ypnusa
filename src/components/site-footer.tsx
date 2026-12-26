@@ -59,6 +59,7 @@ const MORE: FooterLink[] = [
   { href: "/loan-officers", label: "Loan officer markets" },
   { href: "/research", label: "Market report" },
   { href: "/research/mortgage-denial-rates", label: "Mortgage denial rates" },
+  { href: "/research/central-valley-housing-monitor", label: "Central Valley housing monitor" },
   { href: "/markets/metro", label: "Top 100 metro markets" },
   { href: "/topics", label: "Guides by topic" },
   { href: "/loan-types", label: "Leads by loan type" },

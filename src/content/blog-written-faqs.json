@@ -160,7 +160,7 @@
     },
     {
       "q": "Which co-marketing campaigns are easiest to price and document?",
-      "a": "Campaigns that can be documented and priced clearly work best, such as a co-branded buyer education page, a local home search funnel, or a ZIP-based lead capture campaign. Costs can be divided by usage or predetermined market rates, not by loan closings. Check the structure with your compliance team or counsel."
+      "a": "Campaigns that can be documented and priced clearly work best, such as a co-branded buyer education page, a local home search funnel, or a ZIP code based lead capture campaign. Costs can be divided by usage or predetermined market rates, not by loan closings. Check the structure with your compliance team or counsel."
     },
     {
       "q": "What does RESPA Section 8 mean for MLO and agent co-marketing?",
@@ -295,11 +295,11 @@
       "a": "Start with the estimate, then add what you already know locally: home values, inventory levels, and how quickly listings are moving. Together these can help you decide where to spend marketing dollars and which ZIP codes to prioritize."
     },
     {
-      "q": "How do I turn a ZIP demand estimate into a campaign?",
+      "q": "How do I turn a ZIP code demand estimate into a campaign?",
       "a": "Map the estimate to specific offers. For strong purchase demand, use first-time buyer education or payment readiness checklists, and for areas that skew toward move-up buyers, use messaging about equity, timing, and larger loan scenarios."
     },
     {
-      "q": "How can ZIP-level demand data improve conversations with agents?",
+      "q": "How can ZIP code level demand data improve conversations with agents?",
       "a": "Agents want to know which neighborhoods show strong estimated buyer demand, which price ranges are moving, and where a territory is still open. Sharing that positions you as a market resource rather than just another mortgage contact."
     },
     {
@@ -354,7 +354,7 @@
   "leveraging-local-housing-market-data-to-win-exclusive-borrower-leads": [
     {
       "q": "What kind of local housing data should MLOs use?",
-      "a": "Focus on ZIP-level demand estimates that show which ZIP codes are trending and where buyer and seller activity is likely concentrated. Useful signals include population trends, housing-mobility patterns and projected buyer or seller activity."
+      "a": "Focus on ZIP code level demand estimates that show which ZIP codes are trending and where buyer and seller activity is likely concentrated. Useful signals include population trends, housing-mobility patterns and projected buyer or seller activity."
     },
     {
       "q": "How do local market trends turn into borrower conversations?",
@@ -551,12 +551,12 @@
   ],
   "fresno-93711-mlo-leads-ai-driven-insights": [
     {
-      "q": "What does a ZIP territory lead engine combine for a Fresno loan officer?",
-      "a": "It pairs exclusive ZIP territory control with an AI-driven lead engine, hyper-local SEO pages, and fast response workflows designed to capture demand early. A ZIP code is held only after the first payment on a paid plan; a free account or trial does not hold one."
+      "q": "What does a ZIP code territory lead engine combine for a Fresno loan officer?",
+      "a": "It pairs exclusive ZIP code territory control with an AI-driven lead engine, hyper-local SEO pages, and fast response workflows designed to capture demand early. A ZIP code is held only after the first payment on a paid plan; a free account or trial does not hold one."
     },
     {
-      "q": "Where should I start before building out a Fresno ZIP territory?",
-      "a": "Begin with a free ZIP demand check to see where capacity exists, then set up a free loan officer account and borrower page under your brand, then AI intake so the first response goes out under your name."
+      "q": "Where should I start before building out a Fresno ZIP code territory?",
+      "a": "Begin with a free ZIP code demand check to see where capacity exists, then set up a free loan officer account and borrower page under your brand, then AI intake so the first response goes out under your name."
     },
     {
       "q": "How should follow-up sequences be set up for this kind of territory?",
@@ -680,10 +680,10 @@
   "exclusive-zip-territory-vs-shared-mortgage-leads": [
     {
       "q": "What is the main difference between shared leads and an exclusive ZIP code territory?",
-      "a": "Shared mortgage leads are often sold to multiple loan officers, so you end up racing other LOs on the same inquiry. An exclusive ZIP territory system like YPN USA is designed to give you owned local demand under your own name instead of a contact several lenders already received."
+      "a": "Shared mortgage leads are often sold to multiple loan officers, so you end up racing other LOs on the same inquiry. An exclusive ZIP code territory system like YPN USA is designed to give you owned local demand under your own name instead of a contact several lenders already received."
     },
     {
-      "q": "How does the exclusive ZIP model work on YPN USA?",
+      "q": "How does the exclusive ZIP code model work on YPN USA?",
       "a": "The model is built around one loan officer per locked ZIP code on the platform. You can check demand and start free, then lock capacity as you grow. A ZIP code is held only after the first payment on a paid plan; a free account or trial does not hold one."
     },
     {
@@ -691,7 +691,7 @@
       "a": "With shared leads you are paying for a phone number that has already rung for other lenders. The inquiry language may sound high intent, but conversion tends to collapse when response becomes a race instead of a relationship."
     },
     {
-      "q": "What benefits can an exclusive ZIP model offer a loan officer?",
+      "q": "What benefits can an exclusive ZIP code model offer a loan officer?",
       "a": "Benefits include fewer multi-sold conversations, brand equity built under your own name rather than a lead vendor's, AI intake that can cover after-hours inquiries, and a clear path from a free start to paid territory. These are designed to help, not commitments of loan volume."
     }
   ],
@@ -706,7 +706,7 @@
     },
     {
       "q": "Why pair AI intake with exclusive demand instead of shared lead lists?",
-      "a": "AI on a shared lead list still leaves you in a multi-sold fight. YPN USA pairs hyper-local pages under your name and an exclusive ZIP model with AI intake on inquiries you own. A ZIP code is held only after the first payment on a paid plan."
+      "a": "AI on a shared lead list still leaves you in a multi-sold fight. YPN USA pairs hyper-local pages under your name and an exclusive ZIP code model with AI intake on inquiries you own. A ZIP code is held only after the first payment on a paid plan."
     },
     {
       "q": "Who handles compliance when using AI borrower intake?",
@@ -733,12 +733,12 @@
   ],
   "mlo-benefits-of-ypnus-owned-demand": [
     {
-      "q": "How does the YPN USA exclusive ZIP model work?",
+      "q": "How does the YPN USA exclusive ZIP code model work?",
       "a": "Locked markets on YPN USA are built around one loan officer per ZIP code on the platform, so the economics look more like territory ownership than a reverse auction. A ZIP code is held only after the first payment on a paid plan; a free account or trial does not hold one."
     },
     {
       "q": "Can I see local demand before I pay for anything?",
-      "a": "Yes. YPN USA offers a free ZIP check that shows 60-day demand, with no account and no sales call required to look, so you can see the market before you decide to spend."
+      "a": "Yes. YPN USA offers a free ZIP code check that shows 60-day demand, with no account and no sales call required to look, so you can see the market before you decide to spend."
     },
     {
       "q": "Do I need a credit card to start on YPN USA?",

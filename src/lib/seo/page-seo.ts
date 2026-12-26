@@ -104,7 +104,7 @@ export const PAGE_SEO = {
   embed: {
     title: "Free Embeddable Tools for Loan Officers | YPN USA",
     description:
-      "Add a free home equity calculator and an AI borrower intake assistant to your own site. Copy, paste, done. No coding needed.",
+      "Free widgets for your own site: payment calculator, home equity, AI borrower intake, denial rates and market data. Copy, paste, done. No coding needed.",
   },
 } as const satisfies Record<string, PageSeo>;
 

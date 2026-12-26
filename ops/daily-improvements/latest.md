@@ -1,37 +1,41 @@
-# Nightly autonomous improvements — 2026-12-25
+# Nightly autonomous improvements — 2026-12-26
 
 ## Pre-flight checks
-- `git status` on a fresh pull of `main`: clean.
-- `main` HEAD (`11538a9`) matched the live `build.commit` from `https://ypnus.com/api/health` (also `11538a9`, built 2026-12-24T11:03:56.901Z). No prior run mid-deploy.
-- AWS SSM `ypnusa-auto-update status` check (ROLLBACK_FAILED detection): **not possible this run** — the AWS MCP tool needed interactive re-authentication, which this unattended session cannot complete. Proceeded on the git/health checks only, per the runbook's allowance for a missing SSM tool. No other signal suggested a rollback problem (the git+health match above is itself a strong sign the last deploy landed cleanly). Worth a human (or a future run with a fresh AWS sign-in) checking directly — this is now three runs in a row this has been skipped (see 2026-12-23 report).
+- `git status` on a fresh pull of `main`: clean (HEAD was briefly detached by the checkout process; re-pointed `main` at `origin/main` before doing anything else).
+- `main` HEAD (`d09bd8f`) matched the live `build.commit` from `https://ypnus.com/api/health` (also `d09bd8f`, built 2026-12-26T04:07:31.578Z). No sign of a stuck or mid-deploy state.
+- AWS SSM `ypnusa-auto-update status` check (`ROLLBACK_FAILED` detection): **not possible this run** — the AWS MCP tool needed interactive re-authentication, which this unattended session cannot complete. Proceeded on the git/health checks only, per the runbook's explicit allowance for a missing SSM tool. This is now the fifth run in a row this has been skipped (see 2026-12-23, -24, -25 reports); flagging again below.
 
 ## What changed
-One small fix, chosen because it was the only concrete, verifiable issue found tonight (see "What I looked at and found nothing" below):
+One small, verifiable doc fix:
 
-- **`src/components/assistant/assistant-chat.tsx` / `src/components/visibility-score-card.tsx`**: `askCerebroFrom()` used `window.location.href = "/dashboard#cerebro-chat"` for the hand-off from the Visibility Score card on `/dashboard/tools` to the Cerebro chat on `/dashboard`. This was the repo's one standing ESLint warning (`@next/next/no-location-assign-relative-destination`). Changed the function to take a `navigate` callback and had its one caller pass the Next.js router's `push`, so the hand-off is a client-side transition instead of a full page reload. Same destination, same behavior (pending prompt still goes through `sessionStorage` + the existing pickup on `/dashboard`); nothing about scope, copy, pricing, auth, ZIP locking, or anything else on the denylist was touched.
+- **`docs/STATUS.md`**: the header line read `# Handoff status (2026-12-20)` despite the file having been edited by at least a dozen merges to `main` since then, most recently by today's `8d1104f` (license-number removal). Bumped the header date to `2026-12-26` to match, and added this run's own "Merged to `main`" entry, per the file's own instruction ("Update it after every PR or milestone"). No application code, schema, pricing, compliance copy, or anything else was touched.
 
 ## Gate results
 Run in order on the exact changed state, nothing skipped:
-1. `npm run lint` — **0 errors, 0 warnings** (was 1 warning before the fix).
+1. `npm run lint` — **0 errors, 0 warnings**.
 2. `npm run build` — succeeded, full route manifest generated, no errors.
-3. `npm test` — **2399/2399 tests passed**, 0 failures, 0 skipped.
+3. `npm test` — **2462/2462 tests passed**, 0 failures, 0 skipped.
 
-(Note: `node_modules` wasn't present at the start of this session, so `npm install` was run first from the committed `package-lock.json`. It touched `package-lock.json` with a cosmetic `libc` metadata diff from a newer local npm version — no dependency changes. That diff was discarded before committing; only the two source files above were committed.)
+(Note: `node_modules` wasn't present at the start of this session, so `npm install` was run first from the committed `package-lock.json`. As on 2026-12-25, this produced a cosmetic `package-lock.json` diff — metadata from a newer local npm version, no dependency changes — which was discarded with `git checkout -- package-lock.json` before making or committing any change. Only `docs/STATUS.md` was committed.)
 
 ## What I looked at and found nothing worth changing
-- **Internal links**: scanned every `href="/..."` across `src/` (216 unique links) and every markdown-style `](/...)` link in `src/content/` against the actual Next.js route tree (129 routes, including dynamic segments) — no broken internal links found.
-- **SEO metadata coverage**: every one of the 129 `page.tsx`/`page.ts` files either exports `metadata`/`generateMetadata` itself or is covered by a `layout.tsx` that does (checked the 4 `/embed/*` pages specifically — each has a `layout.tsx` with `robots: { index: false, follow: false }`, as `CLAUDE.md` requires).
-- **Title/description length**: parsed all 26 entries in `src/lib/seo/page-seo.ts` — no title over 60 chars, no description over 155.
-- **Accessibility**: no `<img>` without `alt`, no `next/image` usage missing `alt`.
-- **Dead code / console.log leftovers**: the `console.log` calls present are all intentional server-side operational logging (cerebro-desk, cerebro-dispatch, persistence, events pipeline), not debug leftovers.
-- **Stale doc references**: a broad regex scan of `docs/*.md` for backtick-quoted file paths flagged 74 "potentially stale" references, but spot-checking showed this approach is too noisy to trust unattended — most are bare filenames mentioned in prose (e.g. a doc discussing `instrumentation.ts` without a path prefix) or planning docs describing files not yet built. I did not act on any of them; flagging the method itself as unreliable rather than guessing which of the 74 are real.
+A fresh static scan (broken internal links, SEO title/description length, missing `alt` text, dead-code/TODO markers, stale year strings) turned up nothing real:
 
-## Recommendations for a human (not acted on — out of scope or needs judgment)
-- STATUS.md's open items list two stale legal/compliance claims in blog content (`mortgage-trigger-leads-how-they-work` calling trigger leads legal, out of date since the Homebuyers Privacy Protection Act; `text-message-marketing-for-loan-officers` citing "$1,500 per message" when the statute is $500 per violation, trebled if willful). These are legal-accuracy fixes to published copy, which is adjacent to CLAUDE.md's "no new or reworded compliance/licensing/pricing text without owner approval" rule — leaving these for a human PR rather than rewording them unattended.
-- The AWS SSM `ROLLBACK_FAILED` check has now been skipped for multiple consecutive nightly runs (re-auth needed each time). Worth either fixing the AWS MCP auth for this scheduled session, or having a human spot-check `ypnusa-auto-update status` directly.
+- **Broken internal links**: scanned every literal `href="/..."` in `src/` against the actual Next.js route tree. One apparent miss, `/api/cerebro/approvals/export` in `src/app/dashboard/approvals/page.tsx`, is a real API route (`src/app/api/cerebro/approvals/export/route.ts`), not a page route — my route-tree builder only indexed `page.tsx`/`page.ts` files, so this was a false positive in the scan method, not a site bug.
+- **SEO title/description length**: found 10 pages whose literal source `description` string (in a `marketingMetadata({...})` call) is longer than 155-160 characters. Checked `src/lib/seo.ts`'s `marketingMetadata()`: every description it emits is passed through `clampDescription()` (max 160 chars, cuts at a sentence or word boundary, never mid-word) before being returned, so the HTML actually served is already within Google's display limit regardless of the source string's length. `CLAUDE.md`'s "Descriptions in `PAGE_SEO` stop at 155" rule is specifically about the separate `src/lib/seo/page-seo.ts` dictionary (checked: 0 entries over 155, confirmed again tonight), not about every `marketingMetadata()` call site, which has its own clamp. No fix needed.
+- **Missing `alt` text**: a regex scan flagged two `<img>` hits in `src/components/homepage/HeroVideo.tsx`. Both turned out to be the literal text "`<img>`" inside two code comments (one in the file's doc comment, one inline), not an actual tag — the file's one real `<img>` element already has a descriptive `alt`. No real `<img>`/`<Image>` anywhere in `src/` is missing `alt`.
+- **TODO/FIXME/XXX markers**: exactly one hit (`src/lib/ai/provider.ts`), an intentional "how to extend this" doc comment, not a stale marker.
+- **Stale copyright year**: `src/components/site-footer.tsx` already computes `new Date().getFullYear()`; no hardcoded year anywhere.
+- **New pages since 2026-12-24** (`/research/central-valley-housing-monitor`, `/research/mortgage-denial-rates`, `/embed/central-valley`, `/embed/denial-rates`, `/embed/loan-officer-tools`): each has its own `generateMetadata()` or a `layout.tsx` with `robots: { index: false, follow: false }` for the embed pages, exactly as `CLAUDE.md` requires for `/embed/*`. New interactive components (`ShareAndEmbed`, `CopyCitation`, `EmbedCodeModal`) all use real `<button>` elements with visible focus rings, not click-handled `<div>`s.
+
+## Recommendations for a human (not acted on)
+- The AWS SSM `ROLLBACK_FAILED` check has now been skipped for **five** consecutive nightly runs (interactive re-auth needed each time, which an unattended session can't complete). Each night's git/health commit match is a reasonable substitute signal, but it is not the same check the runbook asks for. Worth either fixing the AWS MCP auth so it survives a scheduled, unattended session, or having a human run `ypnusa-auto-update status` on the production host directly once to confirm there's no stuck `ROLLBACK_FAILED` state.
+- Everything else on tonight's radar (two stale legal-accuracy claims in blog posts, flagged 2026-12-25; the License numbers / Linkable assets branches awaiting owner approval, per `docs/STATUS.md`) is unchanged from prior nights and still correctly out of this run's scope.
 
 ## Commit
-`9967142` — pushed directly to `main` (no PR), per `docs/AUTONOMOUS_IMPROVEMENTS.md`.
+`b425874` — pushed directly to `main` (no PR), per `docs/AUTONOMOUS_IMPROVEMENTS.md`.
 
 ## Live verification
-Confirmed live. `https://ypnus.com/api/health` reported `build.commit: 11538a9` (unchanged) at +0, +3, and +8 minutes after the push, then `build.commit: 6c8537a` (the report-commit push, which includes the fix from `9967142`) at ~+13 minutes, `builtAt: 2026-12-25T10:40:59.294Z`. No rollback — the auto-updater installed and kept the new build.
+Pending — will check `https://ypnus.com/api/health`'s `build.commit` over the next several minutes (the live auto-updater polls roughly every 10 minutes) and append the result below once known.
+
+**Update:** _(to be filled in before this report is finalized)_

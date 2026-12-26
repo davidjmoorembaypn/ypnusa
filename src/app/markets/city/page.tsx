@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NextStepBlock } from "@/components/next-step";
+import { borrowerStep } from "@/lib/cta/next-steps";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -17,7 +19,7 @@ export const metadata: Metadata = marketingMetadata({
 });
 
 export default function CityMarketHub() {
-  const crumbs = homeTrail({ name: "Markets", href: "/markets" }, { name: "City home loan markets", href: CITY_MARKET_HUB_PATH });
+  const crumbs = homeTrail({ name: "City home loan markets", href: CITY_MARKET_HUB_PATH });
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
       <SiteHeader />
@@ -43,6 +45,7 @@ export default function CityMarketHub() {
               );
             })}
           </ul>
+          <NextStepBlock step={borrowerStep("markets-city")} source="markets_city_hub" className="mt-10" />
           <p className="mt-8 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-700">
             Marketing technology only — not a commitment to lend. Lending numbers are public HMDA data for each metro area; they are not rate quotes or credit decisions.
           </p>

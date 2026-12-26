@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { siloSafeHref } from "@/lib/silo-links";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -45,7 +46,9 @@ export function CityMarketPage({ market, origin = MARKETING_SITE_URL }: { market
   const others = CITY_MARKETS.filter((c) => c.slug !== market.slug);
   const zipLinks = housing ? [...housing.zips].sort((a, b) => a.zip.localeCompare(b.zip)).slice(0, MAX_ZIP_LINKS) : [];
   const dataDate = CITY_HMDA_FETCHED_ON > METRO_AREA_DATA_FETCHED_ON ? CITY_HMDA_FETCHED_ON : METRO_AREA_DATA_FETCHED_ON;
-  const crumbs = homeTrail({ name: "Markets", href: "/markets" }, { name: market.stateName, href: market.stateHubPath }, { name: place, href: path });
+  // Homeowner page: the trail stays in the homeowner pages (the state hubs are loan officer market reports).
+  const crumbs = homeTrail({ name: "City home loan markets", href: CITY_MARKET_HUB_PATH }, { name: place, href: path });
+  const related = market.related.filter((link) => siloSafeHref(link.href, "homeowner") !== null);
 
   const webPage = {
     "@context": "https://schema.org",
@@ -249,14 +252,11 @@ export function CityMarketPage({ market, origin = MARKETING_SITE_URL }: { market
                 Start with a few questions
               </TrackedLink>
             </div>
-            {market.related.length || others.length ? (
+            {related.length || others.length ? (
               <nav aria-label="Related pages" className="mt-8">
                 <h3 className="text-lg font-semibold text-[#13254a]">Keep reading</h3>
                 <ul className="mt-3 space-y-1.5 text-sm">
-                  <li>
-                    <Link href={market.stateHubPath} className="text-[#13254a] underline">{market.stateName} home loan markets</Link>
-                  </li>
-                  {market.related.map((link) => (
+                  {related.map((link) => (
                     <li key={link.href}>
                       <Link href={link.href} className="text-[#13254a] underline">{link.label}</Link>
                     </li>

@@ -81,8 +81,9 @@ export default async function EmbedLandingPage() {
             allowBranding
           />
           <p className="mt-2 text-xs text-white/50">
-            <Link href="/tools/equity" className="underline hover:text-white">
-              See the full-page version
+            {/* Loan officer page: preview the embeddable widget, not the homeowner tool page. */}
+            <Link href="/embed/equity" className="underline hover:text-white">
+              Preview the embeddable version
             </Link>
           </p>
         </section>

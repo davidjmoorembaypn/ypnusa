@@ -168,9 +168,8 @@ export default function QuarterlyMortgageDemandReport() {
                     <tr key={row.zip} className="border-t border-slate-200">
                       <td className={TD}>{row.rank}</td>
                       <th scope="row" className={`${TD} font-semibold`}>
-                        <Link href={`/zip/${row.zip}`} className="text-[#13254a] underline">
-                          {row.zip}
-                        </Link>
+                        {/* Loan officer report: the ZIP code's own page is for homeowners, so the row links to the ZIP check instead. */}
+                        {row.zip}
                       </th>
                       <td className={TD}>{row.city}</td>
                       <td className={TD}>{row.county}</td>

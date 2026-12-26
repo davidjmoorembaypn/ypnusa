@@ -191,7 +191,8 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs sm:px-6">
           <p>
             David Jonathan Moore, MBA · NMLS #787257 · Equal Housing Opportunity · Marketing
-            technology only — not a commitment to lend. ·{" "}
+            technology only — not a commitment to lend. Cerebro never quotes or locks rates or makes
+            credit decisions. ·{" "}
             <a
               href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257"
               target="_blank"

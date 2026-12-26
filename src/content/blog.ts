@@ -195,7 +195,7 @@ A: Mortgage leads (buyer leads) go to you. Seller/listing leads go to the realto
 <p><strong>Q: What if the realtor partner sends me unqualified leads?</strong><br>
 A: This is where a strong pre-qualification step pays off — an AI intake assistant that screens leads before they reach you also trains realtors, over time, to understand your target borrower profile.</p>
 
-<p><em>David Moore is a licensed mortgage loan officer (NMLS #787257) and the founder of YPN USA, an AI-powered mortgage growth platform for loan officers.</em></p>`,
+<p><em>David Moore is a mortgage loan officer and the founder of YPN USA, an AI-powered mortgage growth platform for loan officers.</em></p>`,
   },
   {
     slug: "how-to-get-realtor-referrals",

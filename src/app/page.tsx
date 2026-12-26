@@ -20,7 +20,8 @@ import { FOUNDER_ID, faqJsonLd, jsonLdScript, liveHeadline, marketingMetadata, s
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { HOMEPAGE_HEADLINE } from "@/lib/homepage-copy";
-import { AUTHOR_NAME, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AUTHOR_NAME } from "@/lib/author";
+import { FOUNDER_LICENSE } from "@/lib/founder-license";
 import { MONEY_BACK_TERMS } from "@/lib/pricing";
 import { MoneyBackGuarantee } from "@/components/money-back-guarantee";
 import { HomePricing } from "@/components/homepage/home-pricing";
@@ -59,12 +60,12 @@ const NEVER = [
   "Send a borrower to another lender",
 ];
 
-/** Proof strip under the hero. Every figure restates FOUNDER_CREDENTIALS and the licenses shown on this page. */
+/** Proof strip under the hero. Every figure restates FOUNDER_CREDENTIALS and, once verified, his license. */
 const HERO_PROOF: ReadonlyArray<[string, string]> = [
   ["Experience", "25+ years"],
   ["Loans closed", "1,000+"],
   ["Formerly", "Chase & Wells Fargo"],
-  ["Licensed", `NMLS #${NMLS_ID}`],
+  ...(FOUNDER_LICENSE.nmlsLabel ? [["Licensed", FOUNDER_LICENSE.nmlsLabel] as [string, string]] : []),
 ];
 
 /** Trust row under the hero copy. Every line restates terms already on /pricing. */
@@ -207,7 +208,7 @@ export default function Home() {
                   <li key={label} className="flex items-center gap-3">
                     {i > 0 ? <span aria-hidden className="text-white/40">·</span> : null}
                     {label === "Licensed" ? (
-                      <a href={NMLS_CONSUMER_ACCESS_URL} target="_blank" rel="noopener noreferrer" className="underline decoration-white/40 underline-offset-2 hover:decoration-white">
+                      <a href={FOUNDER_LICENSE.nmlsUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-white/40 underline-offset-2 hover:decoration-white">
                         {value}
                       </a>
                     ) : (
@@ -336,21 +337,23 @@ export default function Home() {
                     <dd className="font-semibold text-slate-900">{value}</dd>
                   </div>
                 ))}
-                <div className="contents">
-                  <dt className="text-slate-700">License</dt>
-                  <dd className="font-semibold text-slate-900">
-                    NMLS #{NMLS_ID}
-                  </dd>
-                </div>
+                {FOUNDER_LICENSE.label ? (
+                  <div className="contents">
+                    <dt className="text-slate-700">License</dt>
+                    <dd className="font-semibold text-slate-900">{FOUNDER_LICENSE.label}</dd>
+                  </div>
+                ) : null}
               </dl>
-              <a
-                href={NMLS_CONSUMER_ACCESS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`mt-4 inline-flex min-h-[32px] items-center text-sm ${LINK}`}
-              >
-                Verify on NMLS Consumer Access
-              </a>
+              {FOUNDER_LICENSE.nmlsUrl ? (
+                <a
+                  href={FOUNDER_LICENSE.nmlsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`mt-4 inline-flex min-h-[32px] items-center text-sm ${LINK}`}
+                >
+                  Verify on NMLS Consumer Access
+                </a>
+              ) : null}
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link href="/consultation" className={BTN_PRIMARY}>

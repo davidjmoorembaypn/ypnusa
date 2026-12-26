@@ -27,7 +27,7 @@ const profile = {
   phone: "5595120372",
   company: "Valley Home Loans of the Central San Joaquin Valley",
   companyNmlsId: "7890",
-  licenses: [{ state: "CA", type: "ca_dre" as const, number: "01852847" }],
+  licenses: [{ state: "CA", type: "ca_dre" as const, number: "01234567" }],
   slug: officerSlug("Ana Ruiz", "acct_pack"),
   updatedAt: "2026-12-05T00:00:00Z",
 };
@@ -114,7 +114,7 @@ describe("Cerebro's done-for-you listing packs", () => {
       fullName: "Alexandria Catherine Montgomery-Vasquez de la Fuente",
       company: "Valley Home Loans and Mortgage Services of the Greater Central San Joaquin Valley Region",
       licenses: [
-        { state: "CA", type: "ca_dre" as const, number: "01852847" },
+        { state: "CA", type: "ca_dre" as const, number: "01234567" },
         { state: "CA", type: "ca_dfpi_cfl" as const, number: "60DBO12345" },
         { state: "TX", type: "mlo" as const },
         { state: "FL", type: "mlo" as const },

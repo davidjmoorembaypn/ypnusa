@@ -5,6 +5,7 @@ import { REPORT_PATH, buildDemandReport, reportCitations } from "../lib/demand-r
 import { businessEntityJsonLd } from "../lib/business-profile";
 import { authorReviewerGraphJsonLd } from "../lib/seo/founder-credentials";
 import { COMPARE_PAGES, resolveComparePage } from "./compare-pages";
+import { FOUNDER_LICENSE } from "../lib/founder-license";
 
 const paths = () => sitemap().map((entry) => new URL(entry.url).pathname);
 
@@ -127,7 +128,7 @@ describe("author and reviewer graph", () => {
     assert.equal(org.address.postalCode, "93618");
     assert.match(org.telephone, /559-512-0372/);
     const sameAs = byType("Person").sameAs as string[];
-    for (const host of ["nmlsconsumeraccess.org", "orcid.org", "linkedin.com", "facebook.com"]) assert.ok(sameAs.some((u) => u.includes(host)), host);
+    for (const host of [...(FOUNDER_LICENSE.nmlsUrl ? ["nmlsconsumeraccess.org"] : []), "orcid.org", "linkedin.com", "facebook.com"]) assert.ok(sameAs.some((u) => u.includes(host)), host);
     assert.ok(!JSON.stringify(graph).includes("tag="), "no affiliate link in structured data");
   });
 

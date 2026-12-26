@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { TrackedLink } from "@/components/tracked-link";
-import { AUTHOR_NAME, NMLS_ID } from "@/lib/author";
+import { AUTHOR_NAME } from "@/lib/author";
+import { FOUNDER_NMLS_PARENTHETICAL } from "@/lib/founder-license";
 import { faqJsonLd, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL, marketingUrl } from "@/lib/site";
 import {
@@ -65,7 +66,7 @@ function ZipHandoff({ zip }: { zip?: string }) {
       </p>
       <p className="mt-4 text-xs leading-5 text-white/60">
         Each ZIP code on YPN USA is held by one licensed loan officer once it is claimed. If nobody holds yours yet, your request goes to{" "}
-        {AUTHOR_NAME} (NMLS #{NMLS_ID}). A loan officer can only help with loans in states where they are licensed. {DISCLAIMER}
+        {AUTHOR_NAME}{FOUNDER_NMLS_PARENTHETICAL}. A loan officer can only help with loans in states where they are licensed. {DISCLAIMER}
       </p>
     </section>
   );

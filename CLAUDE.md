@@ -14,7 +14,7 @@ At the start of a session, read `docs/STATUS.md` first. Whenever you finish a PR
 5. **Fresh context.** After each finished PR or milestone, once it is saved to `CLAUDE.md` or `docs/SITE_INDEX.md`, remind the owner to run `/compact` or `/clear`.
 
 ## High-leverage SEO and LLM visibility
-1. **Author and entity loop.** Every blog post and research page names "David Jonathan Moore, MBA" as author (not "YPN USA"), backed by Person/Organization JSON-LD `sameAs` links: ORCID `0009-0008-8069-8897`, LinkedIn, SaaSHub, NMLS `#787257`. (The existing rule still holds: never claim a review that did not happen.)
+1. **Author and entity loop.** Every blog post and research page names "David Jonathan Moore, MBA" as author (not "YPN USA"), backed by Person/Organization JSON-LD `sameAs` links: ORCID `0009-0008-8069-8897`, LinkedIn, SaaSHub. No license record until a verified number exists (see License numbers below). (The existing rule still holds: never claim a review that did not happen.)
 2. **Citeable HMDA studies.** Turn public HMDA market data into quarterly, citeable report pages: clean HTML summary tables, clear dates, a methodology section.
 3. **Embeddable backlink tools.** Keep the co-branded client calculator as a standalone shareable embed with a subtle "Powered by YPN USA" link to `ypnus.com`.
 4. **Strict audience silos.** Keep B2B loan officer pages (`/pricing`, `/cerebro`, `/features`) and homeowner/local pages (`/markets/*`, `/calculators/*`) separate in internal linking and copy. Never use `app.ypnus.com` (everything is on `ypnus.com`).
@@ -25,7 +25,8 @@ At the start of a session, read `docs/STATUS.md` first. Whenever you finish a PR
 - **Disclaimer:** a page with a calculator, rates or lead projections must say "Marketing technology only — not a commitment to lend", and that Cerebro never quotes or locks rates or makes credit decisions.
 - **Never promise** leads, closings, approvals, rates or search rankings.
 - **ZIP codes:** only the first payment on a paid plan locks a ZIP code. A free account or trial does not hold one.
-- **Byline and reviewer:** guides, market reports and comparison pages show a visible byline and carry `reviewedBy` schema for David Jonathan Moore, MBA (NMLS #787257), and link to `/editorial-policy` and `/licensing-disclosures`. Use `AuthorReviewerCard` (`src/components/seo/author-reviewer-card.tsx`), which renders both; take the name and number from `src/lib/author.ts`, never retype them.
+- **Byline and reviewer:** guides, market reports and comparison pages show a visible byline and carry `reviewedBy` schema for David Jonathan Moore, MBA, and link to `/editorial-policy` and `/licensing-disclosures`. Use `AuthorReviewerCard` (`src/components/seo/author-reviewer-card.tsx`), which renders both; take the name from `src/lib/author.ts`, never retype it.
+- **License numbers:** David's own NMLS and California DRE numbers are off the site, emails, schema and listings until he supplies verified ones (owner, Dec 25 2026). Never add, guess or copy back a number, a license-record link or "individually licensed" wording. Verified digits go in one file only, `src/lib/founder-license.ts`; `src/lib/founder-license.test.ts` fails if a retired number returns. A subscribing loan officer's own NMLS ID on their own pages is separate and stays.
 - **Only claim a review that happened.** Do not add `reviewedBy` or a "last reviewed" date to a page David has not reviewed. Say so in the pull request instead.
 
 ## Next.js and SEO
@@ -63,7 +64,7 @@ At the start of a session, read `docs/STATUS.md` first. Whenever you finish a PR
   <role>You are a Principal Full-Stack Architect and Technical SEO Engineer building YPN USA (ypnus.com), a B2B SaaS and AI-powered mortgage marketing platform for Mortgage Loan Officers (MLOs), operated by YPN INC.</role>
   <business_guardrails>
     - Target audience: paying customers are strictly Mortgage Loan Officers (MLOs) and loan originators—not homebuyers, borrowers, or real estate agents. Homeowner pages (city and ZIP code pages, calculators) exist only to capture borrower leads for loan officers, and stay separate from the loan officer pages.
-    - Branding: use strictly "YPN INC" / "YPN USA" (never "Young Professionals Network"). Keep DRE #01852847 off the site.
+    - Branding: use strictly "YPN INC" / "YPN USA" (never "Young Professionals Network"). Keep David's own license numbers (NMLS and DRE) off the site until he supplies verified ones; see "License numbers" above.
     - Terminology: always use the full term "ZIP code" (or "ZIP-code"), never just "zip".
     - Pricing & territory locks: enforce Free ($0), Pro ($99/mo), Growth ($199/mo), and Exclusive ($299/mo). Only confirmed paid Stripe subscriptions lock an exclusive ZIP code—never free holds or bill credits.
   </business_guardrails>

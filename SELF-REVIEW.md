@@ -5,7 +5,7 @@
 - **Removed or weakened a disclosure?** No. Searched the built HTML of `/` and `/pricing` after the
   changes; all of these are still present on both:
   - "Marketing technology only — not a commitment to lend" (footer)
-  - "Equal Housing Opportunity", "NMLS #787257", "California DRE #01852847" (footer and founder card)
+  - "Equal Housing Opportunity", the founder's NMLS and California DRE numbers (since removed) (footer and founder card)
   - "Exclusivity applies within YPN USA; other lenders can still market in your area" (homepage FAQ,
     comparison note, and now the "Not shared leads" card)
   - "What Cerebro never does: Offer or lock rates · Make credit decisions…" (homepage guardrails, unchanged)

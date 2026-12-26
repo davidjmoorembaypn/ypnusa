@@ -1,3 +1,4 @@
+import { FOUNDER_NMLS_SUFFIX } from "@/lib/founder-license";
 import type { BlogPost } from "@/content/blog";
 
 /**
@@ -7,7 +8,7 @@ import type { BlogPost } from "@/content/blog";
  * FAQPage JSON-LD), so the two can't drift apart.
  */
 
-const BYLINE = "By David Jonathan Moore, MBA · 25+ years as a loan officer, over 1,000 home loans closed · NMLS #787257";
+const BYLINE = `By David Jonathan Moore, MBA · 25+ years as a loan officer, over 1,000 home loans closed${FOUNDER_NMLS_SUFFIX}`;
 
 export const MORTGAGE_MARKETING_IDEAS: BlogPost = {
   slug: "mortgage-marketing-ideas-for-loan-officers",

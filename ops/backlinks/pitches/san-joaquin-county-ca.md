@@ -30,7 +30,7 @@ The full page, with FHA, VA, purchase and refinance tables and the 2023 comparis
 
 You're welcome to quote or chart any of it. The page has the source, the method and a credit line you can paste. If you need a cut it doesn't show, tell me and I'll pull it.
 
-I'm the founder of YPN USA and a loan officer of 25+ years (NMLS #787257), so please weigh this accordingly. If it isn't useful, no problem at all.
+I'm the founder of YPN USA and a loan officer of 25+ years, so please weigh this accordingly. If it isn't useful, no problem at all.
 
 Thanks,
 David

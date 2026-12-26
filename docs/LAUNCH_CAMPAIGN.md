@@ -25,7 +25,7 @@ There's a free plan. Paid plans start at $99.99 a month and begin with a 15-day 
 Questions? Just reply to this email and I'll answer personally.
 
 David J. Moore, MBA
-NMLS #787257 · support@ypnus.com · (559) 512-0372
+support@ypnus.com · (559) 512-0372
 YPN Inc., 247 N L Street, Dinuba, CA 93618
 (Include an unsubscribe link in the email tool. Send only to people who opted in or have a real relationship with the owner.)
 
@@ -36,12 +36,12 @@ Want to know if your zip code is open? Check it free, takes about 10 seconds:
 https://app.ypnus.com/check-zip?utm_source=linkedin&utm_medium=social&utm_campaign=first3
 
 There's a free plan. Paid plans start with a 15-day trial (card required, cancel online anytime).
-David J. Moore, MBA · NMLS #787257
+David J. Moore, MBA
 
 ## 3. Facebook post
 Loan officers: is your zip code still open? I built YPN USA so one loan officer can have a zip code's borrower inquiries to themselves, with an AI assistant working around the clock. Check your zip code free (about 10 seconds): https://app.ypnus.com/check-zip?utm_source=facebook&utm_medium=social&utm_campaign=first3
 
-Free plan available. Paid plans start with a 15-day trial (card required, cancel anytime). NMLS #787257
+Free plan available. Paid plans start with a 15-day trial (card required, cancel anytime).
 
 ## Known copy inconsistency (resolved by the native page)
 The old WordPress check-zip.html said "then claim exclusive territory free", but a zip code is locked only when a paid plan starts.

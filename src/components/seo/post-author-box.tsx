@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AUTHOR_NAME, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AUTHOR_NAME } from "@/lib/author";
+import { FOUNDER_LICENSE } from "@/lib/founder-license";
 import { jsonLdScript } from "@/lib/seo";
 import { founderPersonJsonLd } from "@/lib/seo/founder-credentials";
 
@@ -31,13 +32,21 @@ export function PostAuthorBox() {
             Loan officer for 25+ years with over 1,000 home loans closed, formerly with Wells Fargo and JPMorgan Chase. Fresno
             State MBA.
           </p>
-          <p className="mt-1 text-xs text-slate-600">
-            NMLS #{NMLS_ID} (
-            <a href={NMLS_CONSUMER_ACCESS_URL} target="_blank" rel="noopener noreferrer" className="underline">
-              verify
-            </a>
-            )
-          </p>
+          {FOUNDER_LICENSE.label ? (
+            <p className="mt-1 text-xs text-slate-600">
+              {FOUNDER_LICENSE.label}
+              {FOUNDER_LICENSE.nmlsUrl ? (
+                <>
+                  {" "}
+                  (
+                  <a href={FOUNDER_LICENSE.nmlsUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                    verify
+                  </a>
+                  )
+                </>
+              ) : null}
+            </p>
+          ) : null}
         </div>
       </div>
     </aside>

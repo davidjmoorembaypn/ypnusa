@@ -20,6 +20,7 @@ import {
   topicFor,
   type EngineTopic,
 } from "./link-engine";
+import { FOUNDER_NMLS_PARENTHETICAL } from "./founder-license";
 
 const config = JSON.parse(readFileSync(join(process.cwd(), "ops/link-engine/config.json"), "utf8")) as {
   topics: EngineTopic[];
@@ -135,7 +136,7 @@ describe("story of the day", () => {
       const { subject, body } = storyDraft(row);
       assert.match(body, /\/research\/mortgage-denial-rates/);
       assert.match(body, /reply "no thanks"/);
-      assert.match(body, /NMLS #787257/);
+      assert.ok(body.includes(`loan officer for 25+ years${FOUNDER_NMLS_PARENTHETICAL}.`));
       assert.doesNotMatch(`${subject} ${body}`, /DRE|guarantee|undefined|NaN|\bZIP\b(?! code)/);
     }
   });

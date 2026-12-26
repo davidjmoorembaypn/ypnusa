@@ -41,7 +41,7 @@ An automated content batch (dated Aug 26–28) had left several broken or duplic
 
 ## 6. Sitewide mechanical/compliance fixes
 
-- Fixed the fake **`NMLS #XXXX`** placeholder on 22 pages → real `NMLS #787257`.
+- Fixed the fake **`NMLS #XXXX`** placeholder on 22 pages → the founder's NMLS number (removed again in Dec 2026, unverified).
 - Removed the generic "Comprehensive Overview: [Page Title]" filler paragraph (a reused template with nonsensical mail-merge text, e.g. "Understanding **Blog** allows Mortgage Loan Originators...") from 18 pages.
 - Fixed 4 pages with broken/unwrapped JSON-LD — one had raw, unescaped HTML `<a>` tags inside a JSON string, breaking the JSON entirely.
 - Bulk-removed a fabricated, templated FAQ schema (identical placeholder Q&A referencing each page's own title) and an invented "YPN USA MLO Suite" SoftwareApplication schema found on **310 of 328 published pages/posts** — this had been stamped across virtually the entire site by an earlier automated pass.
@@ -57,7 +57,7 @@ An automated content batch (dated Aug 26–28) had left several broken or duplic
 This site runs a second, hand-built static site alongside WordPress (`index.html`, `pricing.html`, `features.html`, `lo-signup.html`, `check-zip.html`, etc.), used for parts of the live conversion funnel.
 
 **Quarantined (renamed off their public URLs, files preserved on disk, fully reversible):**
-- **`_archived-static-index.html`** — an explicitly "archived" alternate homepage still live and displaying **`NMLS #1230391`** instead of the real, verified number, **`#787257`** — a real public-facing licensing-compliance risk.
+- **`_archived-static-index.html`** — an explicitly "archived" alternate homepage still live and displaying **`NMLS #1230391`** instead of the founder's own number — a real public-facing licensing-compliance risk.
 - **`post3593_fixed.html`** — a raw, unstyled content fragment (no header/nav/footer) sitting publicly at its own URL.
 - **`preview-direction-a/b/c.html`** — three internal design mockups ("Elevated Dark and Gold," "Light Corporate Trust," "Luxury Fintech Hybrid") with no noindex tag, fully crawlable by Google.
 - **`readme.html`** — WordPress's own stock installer readme, exposed at `/readme.html` (security-hygiene / fingerprinting risk; low priority, `noindex,nofollow` already set).

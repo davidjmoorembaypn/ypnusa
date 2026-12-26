@@ -43,7 +43,7 @@ State clearly that competitor pricing and terms vary by market and tier. Never i
 
 - Exact sentence on the page: "Marketing technology only — not a commitment to lend".
 - Say that exclusivity applies within YPN USA: other lenders can still market in the ZIP code. Only the first payment on a paid plan locks it.
-- Reviewer: David Jonathan Moore, MBA (NMLS #787257), through `AuthorReviewerCard`, which the template already renders. It claims a review, so ask David to read the page in the pull request, and do not merge until that has happened.
+- Reviewer: David Jonathan Moore, MBA, through `AuthorReviewerCard`, which the template already renders. It claims a review, so ask David to read the page in the pull request, and do not merge until that has happened.
 
 ## 5. Links and schema
 

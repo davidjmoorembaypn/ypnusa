@@ -194,7 +194,8 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs sm:px-6">
           <p>
             <FounderDisclosure linkClassName={`inline-block py-2 underline transition ${light ? "hover:text-slate-950" : "hover:text-white"}`} /> ·
-            Marketing technology only — not a commitment to lend.
+            Marketing technology only — not a commitment to lend. Cerebro never quotes or locks
+            rates or makes credit decisions.
           </p>
           <p>
             {BUSINESS_NAME} · {BUSINESS_ADDRESS_LINE} ·{" "}

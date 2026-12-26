@@ -4,6 +4,7 @@ import path from "node:path";
 import { claimedZipsForEmail } from "@/lib/accounts";
 import { officerPhotoDir, readDb } from "@/lib/db";
 import type { OfficerLicense } from "@/lib/compliance/rules";
+import { isRetiredLicenseNumber } from "@/lib/retired-license";
 import type { AgentOnboardingRecord, OfficerPhotoRecord, OfficerProfileRecord } from "@/lib/types";
 
 /**
@@ -126,6 +127,7 @@ export function validateOfficerProfileInput(input: Record<string, unknown>): Pro
   if (!fullName) return { ok: false, field: "fullName", error: "Enter your full name (letters, spaces, hyphens and apostrophes)." };
   const nmlsId = normalizeNmlsId(input.nmlsId);
   if (!nmlsId) return { ok: false, field: "nmlsId", error: "Enter your NMLS ID: 4 to 10 digits." };
+  if (isRetiredLicenseNumber(nmlsId)) return { ok: false, field: "nmlsId", error: "This NMLS ID was taken off the site because it isn't verified. Enter the verified one." };
   const phone = normalizeUsPhone(input.phone);
   if (!phone) return { ok: false, field: "phone", error: "Enter a US phone number with area code, like (559) 512-0372." };
   const companyRaw = cleanText(input.company, 200);

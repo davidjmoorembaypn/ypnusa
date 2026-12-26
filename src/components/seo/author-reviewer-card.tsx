@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE } from "@/lib/author";
+import { FOUNDER_LICENSE, FOUNDER_NMLS_PARENTHETICAL } from "@/lib/founder-license";
 import { jsonLdScript } from "@/lib/seo";
 import { authorReviewerGraphJsonLd } from "@/lib/seo/founder-credentials";
 import { MARKETING_SITE_URL } from "@/lib/site";
@@ -54,13 +55,15 @@ export function AuthorReviewerCard({ path, pageName, written = true, reviewed = 
             <Link href="/about" rel="author" className={`font-semibold ${link}`}>
               {AUTHOR_NAME}
             </Link>{" "}
-            &mdash; Licensed Mortgage Loan Officer (NMLS #{NMLS_ID}) &middot; 25+ Years Experience &middot; 1,000+ Loans
+            &mdash; Mortgage Loan Officer{FOUNDER_NMLS_PARENTHETICAL} &middot; 25+ Years Experience &middot; 1,000+ Loans
             Closed &middot; Formerly Wells Fargo &amp; JPMorgan Chase.
           </p>
           <p className={`mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs ${dark ? "text-white/70" : "text-slate-600"}`}>
-            <a href={NMLS_CONSUMER_ACCESS_URL} target="_blank" rel="noopener noreferrer" className={link}>
-              Verify on NMLS Consumer Access
-            </a>
+            {FOUNDER_LICENSE.nmlsUrl ? (
+              <a href={FOUNDER_LICENSE.nmlsUrl} target="_blank" rel="noopener noreferrer" className={link}>
+                Verify on NMLS Consumer Access
+              </a>
+            ) : null}
             <a href={AUTHOR_PROFILES.linkedin} target="_blank" rel="noopener noreferrer" className={link}>
               LinkedIn
             </a>

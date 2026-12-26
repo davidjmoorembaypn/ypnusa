@@ -18,6 +18,7 @@ export const PILLAR_ASSET_DEPLETION: PillarPost = {
   description:
     "Asset depletion loans let borrowers qualify on savings and retirement assets, not paychecks. Agency formulas, Freddie Mac's 2027 change, who fits.",
   date: "2026-12-23",
+  updated: "2026-12-26",
   author: AUTHOR_NAME,
   readingMinutes: 12,
   cluster: "loan-programs-and-niches",
@@ -178,6 +179,7 @@ export const PILLAR_ASSET_DEPLETION: PillarPost = {
 <li><a href="/blog/niche-non-qm-loan-strategies">Niche and non-QM loan strategies</a>: how asset-based options sit beside bank statement and DSCR programs.</li>
 <li><a href="/blog/bank-statement-loans-for-self-employed-buyers-an-mlo-lead-generation-guide">Bank statement loans for self-employed buyers</a>: the other main alternative for borrowers whose tax returns understate their means.</li>
 <li><a href="/topics/loan-programs-and-niches">All loan programs and niches guides</a>: the full topic hub for niche lending.</li>
+<li><a href="/research/mortgage-denial-rates">Mortgage denial rates in 100 metro areas</a>: public data on how often home purchase applications were turned down in your market.</li>
 </ul>
 <p>How we research and update these guides is described in our <a href="/editorial-policy">editorial policy</a>, and how YPN USA describes its role is in our <a href="/licensing-disclosures">licensing disclosures</a>.</p>`,
   faq: [

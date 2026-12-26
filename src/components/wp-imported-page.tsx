@@ -8,7 +8,15 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { NextStepBlock } from "@/components/next-step";
-import { nextStepForWpPage } from "@/lib/cta/next-steps";
+import { audienceOf, rewriteCrossSiloLinks, siloSafeHref } from "@/lib/silo-links";
+import { HOMEOWNER_NEXT_LINKS, isHomeownerPath, nextStepForWpPage } from "@/lib/cta/next-steps";
+
+/** A homeowner page's related links: its own borrower links, topped up with the borrower hubs. */
+function homeownerLinks(links: readonly { href: string; label: string }[]): { href: string; label: string }[] {
+  const own = links.filter((l) => isHomeownerPath(l.href.split(/[?#]/)[0]));
+  const extra = HOMEOWNER_NEXT_LINKS.filter((l) => !own.some((o) => o.href === l.href));
+  return [...own, ...extra].slice(0, 4);
+}
 import { marketCrumbs } from "@/lib/state-markets";
 import { wpPageTrail } from "@/lib/seo/breadcrumbs";
 import {
@@ -21,7 +29,7 @@ import {
   WP_TERRITORY_PAGES,
 } from "@/content/wp-import";
 import { FOUNDER_ID, faqJsonLd, jsonLdScript, softwareApplicationJsonLd } from "@/lib/seo";
-import { NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { FOUNDER_LICENSE } from "@/lib/founder-license";
 import { needsFullPageLoad, prepareWpHtml } from "@/lib/wp-html";
 import { COMPARE_PAGES } from "@/content/compare-pages";
 import { COMPARISON_GUIDES } from "@/content/comparison-guides";
@@ -57,6 +65,20 @@ function absolute(origin: string, href: string) {
   return /^https?:/.test(href) ? href : `${origin}${href}`;
 }
 
+/** His loan originator license, once src/lib/founder-license.ts has a verified number. */
+function founderLicenseCredential(): typeof WP_AUTHOR.credentials {
+  if (!FOUNDER_LICENSE.nmlsUrl) return [];
+  return [
+    {
+      name: "Mortgage Loan Originator License",
+      category: "license",
+      identifier: FOUNDER_LICENSE.nmlsLabel,
+      recognizedBy: "Nationwide Multistate Licensing System (NMLS)",
+      recognizedByUrl: FOUNDER_LICENSE.nmlsUrl,
+    },
+  ];
+}
+
 function personJsonLd(origin: string) {
   const a = WP_AUTHOR;
   const alumni = typeof a.alumniOf === "string" ? { name: a.alumniOf } : a.alumniOf;
@@ -71,7 +93,7 @@ function personJsonLd(origin: string) {
     ...(a.knowsAbout.length ? { knowsAbout: a.knowsAbout } : {}),
     ...(a.sameAs.length ? { sameAs: a.sameAs } : {}),
     ...(alumni ? { alumniOf: { "@type": "CollegeOrUniversity", ...alumni } } : {}),
-    hasCredential: a.credentials.map((c) => ({
+    hasCredential: [...a.credentials, ...founderLicenseCredential()].map((c) => ({
       "@type": "EducationalOccupationalCredential",
       name: c.name,
       credentialCategory: c.category,
@@ -152,11 +174,16 @@ function AuthorBox({ reviewedDate }: { reviewedDate?: string }) {
       </p>
       <p className="mt-2 leading-6">{a.bio}</p>
       <p className="mt-2 text-xs text-slate-500">
-        NMLS #{NMLS_ID} (
-        <a href={NMLS_CONSUMER_ACCESS_URL} target="_blank" rel="noopener" className="underline">
-          verify
-        </a>
-        ) · MBA
+        {FOUNDER_LICENSE.nmlsUrl ? (
+          <>
+            {FOUNDER_LICENSE.nmlsLabel} (
+            <a href={FOUNDER_LICENSE.nmlsUrl} target="_blank" rel="noopener" className="underline">
+              verify
+            </a>
+            ) ·{" "}
+          </>
+        ) : null}
+        MBA
         {reviewedDate ? (
           <>
             {" "}
@@ -235,10 +262,20 @@ export function WpImportedPageView({
         : sectionPath === "/vs"
           ? comparisonLinks()
           : (page.related ?? []);
+  // Homeowner pages (the payment calculator) keep borrower links only: no plans, Cerebro or comparisons.
+  const homeowner = isHomeownerPath(path);
+  const pathLinks = homeowner
+    ? homeownerLinks(related)
+    : related.flatMap((l) => {
+        const href = siloSafeHref(l.href, "loan-officer");
+        return href ? [{ ...l, href }] : [];
+      });
   const marketsHub = sectionPath === "" && path === "/markets";
   const showTitle = Boolean(page.showTitle) || marketsHub;
   // Normalized links/assets, and exactly one <h1> on the page.
-  const body = prepareWpHtml(page.html, showTitle);
+  const prepared = prepareWpHtml(page.html, showTitle);
+  // Imported pages predate the audience silos: keep their links inside the page's own audience.
+  const body = { ...prepared, html: rewriteCrossSiloLinks(prepared.html, audienceOf(path)) };
   const nextStep = nextStepForWpPage(sectionPath, path);
   const sectionIndex = sectionPath === "" ? SECTION_INDEXES[path] : undefined;
   const extraHub = sectionPath === "" ? EXTRA_HUB_LINKS[path] : undefined;
@@ -340,13 +377,13 @@ export function WpImportedPageView({
             <NextStepBlock step={nextStep} source={`wp_page:${sectionPath || "top"}`} />
           </div>
         ) : null}
-        {related.length || wantAuthor ? (
+        {pathLinks.length || wantAuthor ? (
           <div className="mx-auto w-full max-w-3xl px-6 pb-12">
-            {related.length ? (
+            {pathLinks.length ? (
               <nav aria-label="Related pages" className="mt-10">
                 <h2 className="text-xl font-semibold text-slate-900">Keep exploring</h2>
                 <ul className="mt-3 space-y-2">
-                  {related.map((l) => (
+                  {pathLinks.map((l) => (
                     <li key={l.href}>
                       {needsFullPageLoad(l.href) ? (
                         // Interactive imported page: its inline scripts only run on a full load.
@@ -369,7 +406,7 @@ export function WpImportedPageView({
       </main>
       <SiteFooter />
       <WpFormBridge />
-      {nextStep ? <StickyCtaBar source={`wp_page:${sectionPath || "top"}`} /> : null}
+      {nextStep && !homeowner ? <StickyCtaBar source={`wp_page:${sectionPath || "top"}`} /> : null}
     </div>
   );
 }

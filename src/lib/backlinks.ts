@@ -8,6 +8,7 @@
  * public numbers. The rules in docs/BACKLINK_OUTREACH_DRAFTS.md still apply: no paid or traded
  * links, and a person reviews and sends every email.
  */
+import { FOUNDER_NMLS_PARENTHETICAL } from "@/lib/founder-license";
 import {
   LATEST_YEAR,
   PREVIOUS_YEAR,
@@ -347,7 +348,7 @@ export function countyDataPitch(county: ReportCounty, origin: string): DataPitch
     "",
     "You're welcome to quote or chart any of it. The page has the source, the method and a credit line you can paste. If you need a cut it doesn't show, tell me and I'll pull it.",
     "",
-    "I'm the founder of YPN USA and a loan officer of 25+ years (NMLS #787257), so please weigh this accordingly. If it isn't useful, no problem at all.",
+    `I'm the founder of YPN USA and a loan officer of 25+ years${FOUNDER_NMLS_PARENTHETICAL}, so please weigh this accordingly. If it isn't useful, no problem at all.`,
     "",
     "Thanks,",
     "David",

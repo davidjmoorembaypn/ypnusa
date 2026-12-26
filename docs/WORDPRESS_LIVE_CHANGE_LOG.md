@@ -202,7 +202,7 @@ icon/alt text or NMLS Consumer Access link, and Rank Math's Local SEO
    the (inactive) `custom_html-2` footer widget, and a `Verify on NMLS
    Consumer Access` link pointing at the exact same URL already verified live
    elsewhere on the site
-   (`https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257`) —
+   (the founder's NMLS Consumer Access record; number removed from this log) —
    reused verbatim rather than re-derived, to avoid introducing a wrong link.
    Nothing else on the page was touched. Result: `{"status":"edited","replaced":1,"bytes":15334}`.
 2. **Option `rank-math-options-titles`, `additional_info.0.value`** — one

@@ -380,7 +380,7 @@ export function AssistantChat(props: {
           </button>
         ) : null}
         {status ? (
-          <span className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${light ? "border-slate-300 bg-slate-50 text-slate-700" : "border-white/15 bg-white/5 text-white/60"}`}>
+          <span className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide ${light ? "border-slate-300 bg-slate-50 text-slate-700" : "border-white/15 bg-white/5 text-white/60"}`}>
             {status}
           </span>
         ) : null}
@@ -508,7 +508,7 @@ export function AssistantChat(props: {
           </form>
 
           {mode !== "mlo_dashboard" ? (
-            <p className={`text-[11px] leading-4 ${light ? "text-slate-700" : "text-white/60"}`}>
+            <p className={`text-xs leading-4 ${light ? "text-slate-700" : "text-white/60"}`}>
               Chats are answered by AI and saved so we can respond. Please don&rsquo;t share sensitive
               personal or financial details.{" "}
               <a
@@ -529,7 +529,7 @@ export function AssistantChat(props: {
                   Website Autopilot
                 </p>
                 {autopilot.dryRun ? (
-                  <span className="shrink-0 rounded-full border border-sky-300/30 bg-sky-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-200">
+                  <span className="shrink-0 rounded-full border border-sky-300/30 bg-sky-400/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-sky-200">
                     Preview only — no live changes made
                   </span>
                 ) : null}
@@ -550,7 +550,7 @@ export function AssistantChat(props: {
                     <li key={idx} className="text-white/70">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate">{change.title}</span>
-                        <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-[10px] uppercase tracking-wide text-white/50">
+                        <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-xs uppercase tracking-wide text-white/50">
                           {change.status.replace("_", " ")}
                         </span>
                       </div>

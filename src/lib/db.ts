@@ -124,6 +124,11 @@ export function writePersistenceAuthorityNote(value: "json" | "postgres"): void 
   fs.renameSync(/*turbopackIgnore: true*/ tmp, target);
 }
 
+/** A small state file kept beside the store, in the same data folder (for example a daily counter). */
+export function dataFilePath(name: string): string {
+  return path.join(/*turbopackIgnore: true*/ dataDir(), name);
+}
+
 /** Private files the app keeps beside the store (not in backups or the web root), e.g. the Search Console key. */
 export function secretsDir(): string {
   return path.join(/*turbopackIgnore: true*/ dataDir(), "secrets");

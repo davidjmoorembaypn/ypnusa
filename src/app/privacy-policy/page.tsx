@@ -10,7 +10,7 @@ export const metadata: Metadata = marketingMetadata({
   path: "/privacy-policy",
 });
 
-const LAST_UPDATED = "November 23, 2026";
+const LAST_UPDATED = "December 26, 2026";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -21,8 +21,8 @@ export default function PrivacyPolicyPage() {
         <>
           This Privacy Policy explains how YPN Inc. (&ldquo;YPN,&rdquo; &ldquo;YPN USA,&rdquo;
           &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;) collects, uses, discloses, and
-          protects information in connection with <strong>app.ypnus.com</strong> (this platform)
-          and its coordinated marketing site, <strong>ypnus.com</strong>. It applies to loan
+          protects information in connection with <strong>ypnus.com</strong> and the YPN USA
+          platform that runs on it. It applies to loan
           officers who subscribe to the YPN USA platform (&ldquo;Subscribers&rdquo;) and to
           consumers who interact with a Subscriber&rsquo;s territory page, ZIP code availability
           checker, AI intake assistant, equity snapshot tool, or phone line (&ldquo;Visitors&rdquo;
@@ -63,8 +63,8 @@ export default function PrivacyPolicyPage() {
       </ul>
       <h3>2.3 Information collected automatically</h3>
       <p>
-        On app.ypnus.com we use a single first-party, functional session cookie to keep you signed
-        in. On ypnus.com we also use analytics tools &mdash; Google Analytics and Microsoft
+        We use a single first-party, functional session cookie to keep you signed in. We also use
+        analytics tools &mdash; Google Analytics and Microsoft
         Clarity &mdash; to understand how visitors use the site and improve it. Clarity may record
         how you interact with pages (for example, clicks, scrolling, and navigation). These tools
         set cookies and receive device and usage information such as IP address, browser type, and
@@ -92,7 +92,7 @@ export default function PrivacyPolicyPage() {
       </p>
       <p>
         Chat conversations and phone calls with our AI assistants are processed by our AI service
-        provider (currently Anthropic) to generate responses, and transcripts are stored so we can
+        providers (such as Google and Anthropic) to generate responses, and transcripts are stored so we can
         route your inquiry, respond, and maintain service quality. By using the chat or phone
         assistant, you consent to this recording and processing. Please do not share sensitive
         information such as Social Security, driver&rsquo;s license, or financial account numbers.
@@ -103,10 +103,10 @@ export default function PrivacyPolicyPage() {
         <li>
           <strong>With a participating loan officer Subscriber</strong> &mdash; a Borrower&rsquo;s
           inquiry is shared with a Subscriber on the platform so they can follow up, which is the
-          core purpose of the platform. Assignment is based on the loan program involved and
-          current workload among active Subscribers; it is not guaranteed to be limited to
-          whichever Subscriber currently holds the ZIP-code territory associated with the
-          inquiry.
+          core purpose of the platform. An inquiry that starts on a loan officer&rsquo;s own page
+          goes to that loan officer. Otherwise it goes to the Subscriber who holds the ZIP code
+          given with the inquiry. If no Subscriber holds that ZIP code, it goes to YPN USA&rsquo;s
+          founder, a licensed loan officer.
         </li>
         <li>
           <strong>Stripe</strong> &mdash; processes Subscriber payments. We do not store full
@@ -118,12 +118,8 @@ export default function PrivacyPolicyPage() {
           processes your number only to deliver our messages.
         </li>
         <li>
-          <strong>ypnus.com (WordPress)</strong> &mdash; our coordinated marketing site, used for
-          Subscriber sign-up, account provisioning, and single sign-on between ypnus.com and this
-          platform.
-        </li>
-        <li>
-          <strong>Anthropic</strong> &mdash; provides the AI models that generate assistant replies.
+          <strong>AI service providers (such as Google and Anthropic)</strong> &mdash; provide the AI
+          models that generate assistant replies.
         </li>
         <li>
           <strong>Google Analytics and Microsoft Clarity</strong> &mdash; analytics on ypnus.com (see

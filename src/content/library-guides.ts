@@ -32,6 +32,20 @@ export const LIBRARY_GUIDES: readonly LibraryGuide[] = [
   { label: "All MLO marketing guides", href: "/mlo-marketing", cluster: "loan-officer-marketing" },
 ];
 
+/** Main answers shown first on /blog, one per question. Google visits /blog daily, so a link here gets a page found. */
+export const START_HERE_GUIDES: readonly { label: string; href: string }[] = [
+  { label: "What are mortgage leads? Types, costs and rules", href: "/blog/what-are-mortgage-leads" },
+  { label: "How to get mortgage leads without buying them", href: "/blog/how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook" },
+  { label: "Loan officer leads: 9 sources ranked", href: "/blog/mortgage-lead-channels-ranked-for-2026" },
+  { label: "Mortgage lead generation companies compared", href: "/blog/how-to-evaluate-the-best-mortgage-lead-generation-companies" },
+  { label: "Where to get exclusive mortgage leads", href: "/blog/where-to-get-exclusive-mortgage-leads" },
+  { label: "Exclusive ZIP codes vs shared leads: the full guide", href: "/blog/exclusive-zip-code-territories-vs-shared-mortgage-leads" },
+  { label: "Is buying mortgage leads worth it?", href: "/blog/is-buying-mortgage-leads-worth-it" },
+  { label: "Mortgage broker leads: how brokers get clients", href: "/blog/mortgage-broker-leads" },
+  { label: "What a 24/7 mortgage assistant does", href: "/blog/24-7-mortgage-assistant" },
+  { label: "AI assistants for loan officers: the full guide", href: "/blog/agentic-ai-assistants-for-loan-officers" },
+];
+
 export function libraryGuidesFor(cluster: string): LibraryGuide[] {
   return LIBRARY_GUIDES.filter((g) => g.cluster === cluster);
 }

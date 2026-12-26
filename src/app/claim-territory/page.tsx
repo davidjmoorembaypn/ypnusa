@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FounderDisclosure } from "@/components/founder-disclosure";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BreadcrumbSchema } from "@/components/seo/breadcrumbs";
@@ -83,16 +84,7 @@ export default function ClaimTerritoryPage() {
             </Link>
           </p>
           <p className="mt-10 max-w-2xl border-t border-slate-200 pt-6 text-xs leading-6 text-slate-700">
-            YPN Inc. &middot; David Jonathan Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity &middot;{" "}
-            <a
-              href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257"
-              target="_blank"
-              rel="noopener nofollow"
-              className="underline"
-            >
-              NMLS Consumer Access
-            </a>{" "}
-            &middot; Not a commitment to lend. You remain responsible for RESPA, TCPA and state licensing
+            YPN Inc. &middot; <FounderDisclosure /> &middot; Not a commitment to lend. You remain responsible for RESPA, TCPA and state licensing
             compliance.
           </p>
         </section>

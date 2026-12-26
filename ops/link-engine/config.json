@@ -1,0 +1,55 @@
+{
+  "limits": { "pagesPerDay": 60, "pagesPerHost": 4, "linksPerDay": 400, "sitemapsPerDay": 12, "rescanAfterDays": 45 },
+  "pages": [
+    "https://www.collegeconsensus.com/careers/best-free-resources-for-loan-officers/",
+    "https://www.propertyradar.com/blog/top-27-resources-for-your-mortgage-business",
+    "https://www.library.hbs.edu/services/help-center/mortgages-data",
+    "https://www.podium.com/article/mortgage-broker-websites/",
+    "https://himaxwell.com/blog/8-sales-resources-for-loan-officers/",
+    "https://mmi.io/blog/top-5-free-marketing-tools-for-loan-officers/",
+    "https://theclose.com/mortgage-lead-generation-ideas/",
+    "https://bombbomb.com/mortgage-marketing-ideas-for-loan-officers/",
+    "https://blend.com/blog/challenges-solutions/loan-officer-marketing-tools/",
+    "https://www.theceshop.com/blog/the-ultimate-guide-to-mortgage-loan-officer-marketing/",
+    "https://mortgage.aceable.com/resources/pre-license/how-do-mortgage-loan-originators-get-leads/",
+    "https://www.housingwire.com/articles/loan-officer-podcast/"
+  ],
+  "sites": [
+    "https://www.theceshop.com",
+    "https://www.ayporealestate.com",
+    "https://www.mortgagemarketingradio.com",
+    "https://blog.mortgage-education.com",
+    "https://mmi.io",
+    "https://theclose.com",
+    "https://bombbomb.com",
+    "https://blend.com",
+    "https://blog.loanfactory.com",
+    "https://www.propertyradar.com",
+    "https://www.nutshell.com",
+    "https://blog.salesflare.com",
+    "https://www.optifinow.com",
+    "https://thelendersnetwork.com",
+    "https://downpaymentresource.com",
+    "https://himaxwell.com",
+    "https://placester.com",
+    "https://www.scotsmanguide.com"
+  ],
+  "ownHosts": ["ypnus.com"],
+  "rivals": ["leadpops.com", "homebot.ai", "topofmind.com", "shape.com", "setshape.com", "bntouch.com", "ijungo.com", "mortgagecoach.com", "loanofficer.ai", "empowerlo.com", "lenderhomepage.com", "realgeeks.com"],
+  "topics": [
+    { "name": "Home loan data", "target": "/research/mortgage-denial-rates", "words": ["hmda", "mortgage data", "lending data", "home mortgage disclosure", "denial rate", "mortgage statistics"] },
+    { "name": "Mortgage landing pages", "target": "/blog/9-mortgage-landing-page-examples-that-convert-and-why-they-work", "words": ["landing page", "landing-page", "landing pages"] },
+    { "name": "Mortgage calculator", "target": "/mortgage-payment-calculator", "words": ["mortgage calculator", "mortgage-calculator", "payment calculator", "payment-calculator", "loan calculator"] },
+    { "name": "Loan officer CRM", "target": "/best-crm-for-loan-officers", "words": ["mortgage crm", "mortgage-crm", "loan officer crm", "crm for loan", "crm for mortgage"] },
+    { "name": "Marketing rules", "target": "/blog/mortgage-marketing-compliance-guide-for-loan-officers", "words": ["mortgage advertising", "marketing compliance", "advertising compliance", "respa", "trid", "regulation z"] },
+    { "name": "Loan officer marketing", "target": "/topics", "words": ["loan officer marketing", "mortgage marketing", "mortgage-marketing", "loan officer lead", "mortgage leads", "mortgage-leads", "lead generation", "referral partner"] },
+    { "name": "Local search", "target": "/topics/local-seo-for-loan-officers", "words": ["local seo", "local-seo", "google business profile", "google my business"] },
+    { "name": "Self-employed loans", "target": "/blog/dscr-and-bank-statement-loans-guide-for-loan-officers", "words": ["dscr", "bank statement loan", "bank-statement", "non-qm", "self-employed mortgage"] }
+  ],
+  "listings": [
+    { "name": "SaaSHub", "url": "https://www.saashub.com/ypnus", "expect": ["YPN USA"] },
+    { "name": "SaaSHub: Surefire alternatives", "url": "https://www.saashub.com/surefire-crm-alternatives", "expect": [] },
+    { "name": "SaaSHub: Shape alternatives", "url": "https://www.saashub.com/shape-software-alternatives", "expect": [] },
+    { "name": "BrandPedia", "url": "https://brand.com/brandpedia/ypn-inc", "expect": ["YPN", "Dinuba"] }
+  ]
+}

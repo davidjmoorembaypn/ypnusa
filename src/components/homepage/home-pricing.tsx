@@ -147,7 +147,7 @@ export function HomePricing() {
             >
               {label}
               {value === "prepaid_5y" ? (
-                <span className={`ml-2 hidden whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold sm:inline ${billing === value ? "bg-amber-400 text-slate-900" : "bg-amber-100 text-amber-950"}`}>
+                <span className={`ml-2 hidden whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold sm:inline ${billing === value ? "bg-amber-400 text-slate-900" : "bg-amber-100 text-amber-950"}`}>
                   Save {proSavings}%
                 </span>
               ) : null}
@@ -232,7 +232,7 @@ export function HomePricing() {
                         }}
                         className={`${showPrepaid ? BTN_ACCENT : BTN_PRIMARY} w-full`}
                       >
-                        Check ZIP Availability
+                        Check ZIP code availability
                       </a>
                       <p className="text-center text-xs text-slate-700">Free to check. Nothing is charged or reserved.</p>
                     </>

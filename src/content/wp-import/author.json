@@ -2,15 +2,8 @@
   "name": "David Jonathan Moore, MBA",
   "jobTitle": "CEO & Founder, YPN USA",
   "url": "/about-david-moore",
-  "bio": "Mortgage loan officer for 25+ years with over 1,000 home loans closed, formerly at Wells Fargo Home Mortgage and JPMorgan Chase. Licensed loan originator (NMLS #787257), MBA from California State University, Fresno. Founder and CEO of YPN USA.",
+  "bio": "Mortgage loan officer for 25+ years with over 1,000 home loans closed, formerly at Wells Fargo Home Mortgage and JPMorgan Chase. MBA from California State University, Fresno. Founder and CEO of YPN USA.",
   "credentials": [
-    {
-      "name": "Mortgage Loan Originator License",
-      "category": "license",
-      "identifier": "NMLS #787257",
-      "recognizedBy": "Nationwide Multistate Licensing System (NMLS)",
-      "recognizedByUrl": "https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257"
-    },
     {
       "name": "Master of Business Administration (MBA)",
       "category": "degree",

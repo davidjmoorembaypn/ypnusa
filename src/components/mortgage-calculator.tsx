@@ -108,12 +108,6 @@ export function MortgageCalculator() {
         >
           Put this tool on my MLO site
         </Link>
-        <Link
-          href="/tools/equity"
-          className="mt-3 inline-flex items-center justify-center text-sm font-semibold text-violet-100 underline decoration-white/30 underline-offset-4 hover:text-white"
-        >
-          Estimate equity in a current home →
-        </Link>
         <p className="mt-4 text-xs leading-relaxed text-violet-100">
           Example numbers, not a rate quote or loan offer. Principal and interest only: taxes, insurance and mortgage insurance are not included.
         </p>

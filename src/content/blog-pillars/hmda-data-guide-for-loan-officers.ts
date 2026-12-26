@@ -21,6 +21,7 @@ export const PILLAR_HMDA: PillarPost = {
   description:
     "HMDA data shows mortgage applications and originations by county and metro, loan type and purpose. How loan officers use it to pick markets and its limits.",
   date: "2026-12-23",
+  updated: "2026-12-26",
   author: AUTHOR_NAME,
   readingMinutes: 10,
   cluster: "loan-officer-marketing",
@@ -58,7 +59,7 @@ export const PILLAR_HMDA: PillarPost = {
 
 <h2 id="when-data-is-released">When each year's data comes out</h2>
 <p>HMDA always looks backward. The CFPB published the 2024 Modified LAR files on <a href="https://www.consumerfinance.gov/about-us/newsroom/2024-hmda-data-on-mortgage-lending-now-available/" target="_blank" rel="noopener nofollow">March 31, 2025</a> and the 2025 files on <a href="https://www.consumerfinance.gov/about-us/newsroom/2025-hmda-data-on-mortgage-lending-now-available/" target="_blank" rel="noopener nofollow">March 31, 2026</a>. Those are the Modified LAR files, posted per institution and as one combined file. The national snapshot dataset, the aggregate reports and the Data Browser update come later: the FFIEC <a href="https://www.ffiec.gov/news/press-releases/2026/an-06-23" target="_blank" rel="noopener nofollow">published the 2025 data on June 23, 2026</a>, with 4,782 reporting institutions.</p>
-<p>So as of December 2026, 2025 is the newest full year in the Data Browser. Activity from 2026 will not be public until 2027. Treat HMDA as a picture of what a market has been, then check current conditions with local listing data and your realtor partners. The tables later in this guide use 2024 data, the year behind our current <a href="/markets/metro">metro market reports</a>; pull 2025 yourself before committing to a market.</p>
+<p>So as of December 2026, 2025 is the newest full year in the Data Browser. Activity from 2026 will not be public until 2027. Treat HMDA as a picture of what a market has been, then check current conditions with local listing data and your realtor partners. Monthly building permits and county unemployment help too: our <a href="/research/central-valley-housing-monitor">Central Valley housing monitor</a> shows both for eight California counties. The tables later in this guide use 2024 data, the year behind our current <a href="/markets/metro">metro market reports</a>; pull 2025 yourself before committing to a market.</p>
 
 <h2 id="data-browser-step-by-step">How to use the HMDA Data Browser, step by step</h2>
 <p>The FFIEC's Dataset Filtering tool is free and needs no login. Its <a href="https://ffiec.cfpb.gov/documentation/tools/data-browser/data-browser-filters" target="_blank" rel="noopener nofollow">filter documentation</a> lists geography choices of nationwide, state, MSA/MD, county and financial institution, and the <a href="https://ffiec.cfpb.gov/documentation/tools/data-browser/data-browser-faq" target="_blank" rel="noopener nofollow">Data Browser FAQ</a> says it covers 2018 to 2025 and lets you filter on up to two variables at a time.</p>
@@ -97,6 +98,8 @@ export const PILLAR_HMDA: PillarPost = {
 <tr><th scope="row">10</th><td><a href="/markets/metro/charlotte-nc">Charlotte-Concord-Gastonia, NC-SC</a></td><td>72,336</td><td>122,754</td><td>55.6%</td><td>13.1%</td><td>6.4%</td></tr>
 </tbody></table>
 <p><em>Source: FFIEC HMDA 2024 data, Data Browser aggregations API, fetched November 24, 2026. Methodology: originated loans are action taken 1; applications are action taken 1 to 5 (purchased loans and preapproval requests excluded); purchase, FHA and VA shares are each a share of originated loans. All lien positions, property types and occupancy types are included. Ranks apply only to these 100 metro areas.</em></p>
+
+<p>For 2025 figures, our <a href="/research/mortgage-denial-rates">mortgage denial rates by metro area</a> page compares 2025 with 2024 for 100 metro areas and has a CSV to download.</p>
 
 <h3>Where government loans are a large share</h3>
 <p>Among the same 100 metro areas, these had the highest FHA and VA shares of 2024 originations. Same source and method as above.</p>

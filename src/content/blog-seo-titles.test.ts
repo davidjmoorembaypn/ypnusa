@@ -12,10 +12,10 @@ test("every short search title belongs to a live post and fits Google's results 
 });
 
 test("posts get the short title only when they have none of their own; the headline is unchanged", () => {
-  const post = ALL_BLOG_POSTS.find((p) => p.slug === "exclusive-zip-territory-vs-shared-mortgage-leads");
+  const post = ALL_BLOG_POSTS.find((p) => p.slug === "instagram-for-loan-officers-how-to-get-clients-not-just-likes");
   assert.ok(post);
-  assert.equal(post.metaTitle, BLOG_SEO_TITLES["exclusive-zip-territory-vs-shared-mortgage-leads"]);
-  assert.match(post.title, /Exclusive ZIP Code Territory vs Shared Mortgage Leads/);
+  assert.equal(post.metaTitle, BLOG_SEO_TITLES["instagram-for-loan-officers-how-to-get-clients-not-just-likes"]);
+  assert.match(post.title, /Instagram for Loan Officers/);
 });
 
 test("no live blog post is left with a search title over 70 characters", () => {

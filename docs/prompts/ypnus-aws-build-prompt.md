@@ -21,7 +21,7 @@ YPNUS is "the AI Growth Operating System for Mortgage Loan Officers": it helps l
 
 - Customers: mortgage loan officers first. Keep the data model industry-agnostic so real estate agents, investors and contractors can be added later.
 - Plans (Stripe): Free $0, Pro $99/mo, Growth $199/mo, Exclusive $299/mo (ZIP code lockout: one subscriber per ZIP). Enforce plan limits server-side from one `plans` config.
-- Company disclosures on every public page and generated page footer: YPN INC, DRE #01852847, NMLS #787257.
+- Company disclosures on every public page and generated page footer: YPN INC, Equal Housing Opportunity, marketing technology only (not a commitment to lend). No license numbers until the owner supplies verified ones.
 
 ## 2. Target architecture on AWS
 

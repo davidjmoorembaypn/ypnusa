@@ -4,7 +4,7 @@ import { AUTHOR_NAME } from "@/lib/author";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
 /**
- * Summary-only Atom feed of the newest blog posts (served at /feed.xml, see src/app/feed.xml/route.ts).
+ * Summary-only Atom feed of the newest blog posts and the site's data pages and tools (served at /feed.xml, see src/app/feed.xml/route.ts).
  *
  * Only posts that are already indexable are listed: INDEXABLE_POSTS leaves out "external-image-for-post"
  * stubs, posts with under 400 characters of text, and slugs that redirect (consolidated posts). A post dated
@@ -52,29 +52,43 @@ export function feedPosts(
     .slice(0, limit);
 }
 
+/** A data page or tool listed in the feed beside the posts (src/content/linkable-assets.ts). */
+export interface FeedAsset {
+  path: string;
+  title: string;
+  description: string;
+  date: string;
+  updated?: string;
+}
+
 export function buildAtomFeed(
   posts: readonly BlogPost[] = feedPosts(),
   origin: string = MARKETING_SITE_URL,
   now: Date = new Date(),
+  assets: readonly FeedAsset[] = [],
 ): string {
-  const entries = posts.map((post) => {
-    const url = `${origin}/blog/${post.slug}`;
-    const published = isoOrNull(post.date) as string;
-    const updated = isoOrNull(post.updated) ?? published;
+  const items = [
+    ...assets.filter((a) => Date.parse(a.date) <= now.getTime()),
+    ...posts.map((post) => ({ path: `/blog/${post.slug}`, title: post.title, description: post.description, date: post.date, updated: post.updated })),
+  ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  const entries = items.map((item) => {
+    const url = `${origin}${item.path}`;
+    const published = isoOrNull(item.date) as string;
+    const updated = isoOrNull(item.updated) ?? published;
     return (
       `<entry>` +
-      `<title>${escapeXml(post.title)}</title>` +
+      `<title>${escapeXml(item.title)}</title>` +
       `<link href="${escapeXml(url)}"/>` +
       `<id>${escapeXml(url)}</id>` +
       `<published>${published}</published>` +
       `<updated>${updated}</updated>` +
       `<author><name>${escapeXml(AUTHOR_NAME)}</name></author>` +
-      `<summary>${escapeXml(plainText(post.description))}</summary>` +
+      `<summary>${escapeXml(plainText(item.description))}</summary>` +
       `</entry>`
     );
   });
-  const feedUpdated = posts
-    .map((post) => isoOrNull(post.updated) ?? isoOrNull(post.date) ?? "")
+  const feedUpdated = items
+    .map((item) => isoOrNull(item.updated) ?? isoOrNull(item.date) ?? "")
     .sort()
     .pop() || now.toISOString();
   return (

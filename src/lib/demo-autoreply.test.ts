@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
+import { FOUNDER_LICENSE } from "./founder-license";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ypn-demo-email-"));
 process.env.LOANPILOT_DATA_DIR = dataDir;
@@ -106,13 +107,13 @@ describe("automatic self-serve demo email", async () => {
     assert.equal(emailConsentFrom({}), false);
   });
 
-  it("writes a reply for each of the four forms with the postal address, NMLS number and no promises", () => {
+  it("writes a reply for each of the four forms with the postal address, no unverified license number and no promises", () => {
     for (const source of ["contact_page", "mlo_hub_briefing", "embed_calculator", "lo_income_calculator"]) {
       const email = buildFormReplyEmail({ name: "Pat <b>Example</b>", source, message: "Asked for the embeddable calculator. NMLS #123456." });
       assert.ok(email, source);
       assert.match(email.html, /Hi Pat,/);
       assert.match(email.html, /247 N L St/);
-      assert.match(email.html, /NMLS #787257/);
+      assert.ok(email.html.includes(`YPN USA${FOUNDER_LICENSE.nmlsLabel ? `, ${FOUNDER_LICENSE.nmlsLabel}` : ""}</p>`), source);
       assert.doesNotMatch(email.html, /<b>Example/);
       assert.doesNotMatch(email.html, /DRE|guarantee|pre-?approv|\d(\.\d+)?% (rate|apr)|years/i, source);
     }

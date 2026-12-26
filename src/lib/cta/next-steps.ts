@@ -35,6 +35,33 @@ export const ZIP_STEP: NextStep = {
   zipForm: true,
 };
 
+/** The borrower intake: the one conversion on homeowner pages. */
+export const BORROWER_INTAKE_PATH = "/embed/intake";
+
+/** Homeowner pages (audience silo B): borrower pages that end at the intake, never at pricing. */
+export const HOMEOWNER_PATH = /^\/(markets\/city|zip|mortgage-loans|self-employed-mortgage|calculators|mortgage-payment-calculator|tools\/equity|mortgage-broker)(\/|$)/;
+
+export function isHomeownerPath(path: string): boolean {
+  return HOMEOWNER_PATH.test(path);
+}
+
+/** The next pages on a homeowner's path, for homeowner pages that need links onward. */
+export const HOMEOWNER_NEXT_LINKS: readonly NextStepAction[] = [
+  { label: "Compare home loan programs", href: "/mortgage-loans" },
+  { label: "Estimate your home equity", href: "/tools/equity" },
+  { label: "Self-employed and investor mortgages", href: "/self-employed-mortgage" },
+];
+
+/** Homeowner pages end at the borrower intake. Same wording as the program pages' intake box. */
+export function borrowerStep(funnelSource: string): NextStep {
+  const source = funnelSource.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 64) || "homeowner";
+  return {
+    heading: "Talk through your plans with a licensed loan officer",
+    body: "Answer a few questions and a licensed loan officer will follow up on whether this fits your situation. It is free and carries no obligation.",
+    primary: { label: "Start with a few questions", href: `${BORROWER_INTAKE_PATH}?funnelSource=${source}` },
+  };
+}
+
 const PRICING_STEP: NextStep = {
   heading: "Start free today, upgrade when you're ready",
   body: "The Free plan needs no card. Pro, Growth and Exclusive come with a 15-day free trial, Cerebro and one ZIP code that's yours alone within YPN USA.",
@@ -135,5 +162,6 @@ export function nextStepForCluster(clusterSlug: string | undefined): NextStep {
 /** Next step for a migrated WordPress page at `path` inside `sectionPath`, or null for utility pages. */
 export function nextStepForWpPage(sectionPath: string, path: string): NextStep | null {
   if (NO_STEP_PATHS.has(path)) return null;
+  if (isHomeownerPath(path)) return borrowerStep(path.slice(1).replace(/\//g, "-"));
   return PATH_NEXT_STEPS[path] ?? SECTION_NEXT_STEPS[sectionPath] ?? ZIP_STEP;
 }

@@ -10,8 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/** Empty until the owner supplies a verified number; the schema and footer then leave it out. */
 if ( ! defined( 'YPNUS_TRUST_NMLS_ID' ) ) {
-	define( 'YPNUS_TRUST_NMLS_ID', '787257' );
+	define( 'YPNUS_TRUST_NMLS_ID', '' );
 }
 if ( ! defined( 'YPNUS_TRUST_LEGAL_NAME' ) ) {
 	define( 'YPNUS_TRUST_LEGAL_NAME', 'YPN INC' );
@@ -41,11 +42,6 @@ function ypnus_trust_schema_entities() {
 		'legalName'   => YPNUS_TRUST_LEGAL_NAME,
 		'url'         => home_url( '/' ),
 		'description' => 'YPN USA provides licensed mortgage loan officers with exclusive ZIP-code territory access, AI-assisted borrower intake, and lead management tools.',
-		'identifier'  => array(
-			'@type' => 'PropertyValue',
-			'name'  => 'NMLS ID',
-			'value' => YPNUS_TRUST_NMLS_ID,
-		),
 		'contactPoint' => array(
 			'@type'       => 'ContactPoint',
 			'contactType' => 'sales',
@@ -71,11 +67,6 @@ function ypnus_trust_schema_entities() {
 			'addressCountry' => 'US',
 		),
 		'priceRange' => '$$',
-		'identifier' => array(
-			'@type' => 'PropertyValue',
-			'name'  => 'NMLS ID',
-			'value' => YPNUS_TRUST_NMLS_ID,
-		),
 	);
 
 	$entities['ypnusWebSite'] = array(
@@ -88,6 +79,16 @@ function ypnus_trust_schema_entities() {
 			'query-input' => 'required name=search_term_string',
 		),
 	);
+
+	if ( '' !== YPNUS_TRUST_NMLS_ID ) {
+		$identifier = array(
+			'@type' => 'PropertyValue',
+			'name'  => 'NMLS ID',
+			'value' => YPNUS_TRUST_NMLS_ID,
+		);
+		$entities['ypnusOrganization']['identifier'] = $identifier;
+		$entities['ypnusLocalService']['identifier'] = $identifier;
+	}
 
 	if ( is_page( 'pricing-plans' ) ) {
 		$pricing_url = home_url( '/pricing-plans/' );
@@ -158,9 +159,9 @@ add_action(
 			return;
 		}
 		printf(
-			'<div class="ypnus-nmls-disclosure" style="max-width:960px;margin:0 auto;padding:16px 20px;font-size:12px;line-height:1.5;color:#6b7280;text-align:center;">%s &middot; NMLS #%s &middot; This platform provides exclusive territory access and lead tools to licensed mortgage loan officers. Not a lender. Not a loan offer.</div>',
+			'<div class="ypnus-nmls-disclosure" style="max-width:960px;margin:0 auto;padding:16px 20px;font-size:12px;line-height:1.5;color:#6b7280;text-align:center;">%s%s &middot; This platform provides exclusive territory access and lead tools to licensed mortgage loan officers. Not a lender. Not a loan offer.</div>',
 			esc_html( YPNUS_TRUST_LEGAL_NAME ),
-			esc_html( YPNUS_TRUST_NMLS_ID )
+			'' !== YPNUS_TRUST_NMLS_ID ? ' &middot; NMLS #' . esc_html( YPNUS_TRUST_NMLS_ID ) : ''
 		);
 	},
 	99

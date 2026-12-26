@@ -6,8 +6,7 @@ const DATE = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", t
 
 /**
  * "Get live in 3 steps": the first thing a new paying loan officer sees on the dashboard.
- * Step 1 is real today. Steps 2 and 3 are labeled "Coming soon" until they are built, so the card
- * never promises something that does not work yet.
+ * Every step works today: the card never lists something that is not built yet.
  */
 export function GetLiveCard({ summary }: { summary: GetLiveSummary }) {
   const { zip, nextCharge } = summary;
@@ -46,24 +45,24 @@ export function GetLiveCard({ summary }: { summary: GetLiveSummary }) {
             ) : null}
           </div>
         </li>
-        <li className="flex items-start gap-3 rounded-2xl border border-slate-200 px-4 py-3 text-slate-600">
-          <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-400 text-xs font-bold text-white">2</span>
+        <li className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+          <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-700 text-xs font-bold text-white">2</span>
           <div>
-            <p className="font-semibold text-slate-800">
-              Verify your text-alert number <span className="ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">Coming soon</span>
-            </p>
-            <p className="mt-0.5">For now, new-borrower alerts come by email and on this dashboard.</p>
+            <p className="font-semibold">Add your name, NMLS ID and phone</p>
+            <p className="mt-0.5 text-slate-700">They show on your borrower page and in follow-up. New-borrower alerts come by email and on this dashboard.</p>
+            <Link href="/onboarding" className="mt-2 inline-flex min-h-11 items-center rounded-full border border-violet-300 bg-white px-4 text-sm font-semibold text-violet-800 hover:bg-violet-50">
+              Set up Cerebro
+            </Link>
           </div>
         </li>
-        <li className="flex items-start gap-3 rounded-2xl border border-slate-200 px-4 py-3 text-slate-600">
-          <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-400 text-xs font-bold text-white">3</span>
+        <li className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+          <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-700 text-xs font-bold text-white">3</span>
           <div>
-            <p className="font-semibold text-slate-800">
-              Send a test lead and watch Cerebro answer <span className="ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700">Coming soon</span>
-            </p>
-            <p className="mt-0.5">
-              Want to see it now? Open <Link href="/onboarding" className="font-semibold text-violet-800 underline">Cerebro settings</Link> for the safe test run (it sends nothing).
-            </p>
+            <p className="font-semibold">See Cerebro answer a borrower</p>
+            <p className="mt-0.5 text-slate-700">Open the demo and ask it what your borrowers ask you.</p>
+            <Link href="/demo" className="mt-2 inline-flex min-h-11 items-center rounded-full border border-violet-300 bg-white px-4 text-sm font-semibold text-violet-800 hover:bg-violet-50">
+              Open the demo
+            </Link>
           </div>
         </li>
       </ol>

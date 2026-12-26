@@ -1,5 +1,6 @@
 import { MARKETING_SITE_URL } from "@/lib/site";
-import { AUTHOR_NAME, NMLS_ID } from "@/lib/author";
+import { AUTHOR_NAME } from "@/lib/author";
+import { FOUNDER_LICENSE } from "@/lib/founder-license";
 
 /**
  * Outreach copy for the "neighbor lock" scarcity alerts. Pure strings, no server imports, so the
@@ -31,7 +32,7 @@ export interface OutreachPayload {
 }
 
 const POSTAL_ADDRESS = "YPN Inc., 247 N L Street, Dinuba, CA 93618";
-const SIGNATURE = `${AUTHOR_NAME}\nFounder, YPN USA | NMLS #${NMLS_ID}`;
+const SIGNATURE = `${AUTHOR_NAME}\nFounder, YPN USA${FOUNDER_LICENSE.nmlsLabel ? ` | ${FOUNDER_LICENSE.nmlsLabel}` : ""}`;
 const OPT_OUT = `If you'd rather not get emails like this, reply "unsubscribe" and I'll remove you right away.`;
 
 function utm(source: string, medium: string): string {

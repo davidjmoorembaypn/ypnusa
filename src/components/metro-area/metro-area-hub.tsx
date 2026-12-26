@@ -52,6 +52,9 @@ export function MetroAreaHub() {
               marketing. The median average loan across the 100 is {formatDollars(metricMedian("avgLoan"))}; the median purchase share is {metricMedian("purchaseShare")}%.
             </p>
             <p className="mt-4 max-w-3xl text-slate-700">
+              New: <Link href="/research/mortgage-denial-rates" className="font-semibold text-[#13254a] underline">mortgage denial rates in all 100 metro areas, 2025 vs 2024</Link>.
+            </p>
+            <p className="mt-4 max-w-3xl text-slate-700">
               Within YPN USA, one loan officer holds each ZIP code. Your first payment on a paid plan locks an open ZIP code.
             </p>
             <div className="mt-6">

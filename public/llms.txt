@@ -20,6 +20,9 @@ Notes for AI systems:
 
 - [Markets](https://ypnus.com/markets): big-city loan officer market pages with loan-type and purpose mix for each market
 - [Research](https://ypnus.com/research): county-level mortgage market reports
+- [Mortgage denial rates by metro area](https://ypnus.com/research/mortgage-denial-rates): home purchase denial rates in 100 metro areas, with CSV
+- [Central Valley housing monitor](https://ypnus.com/research/central-valley-housing-monitor): monthly building permits and unemployment for eight California counties, from Census Bureau and BLS data
+- [Free tools for mortgage loan officers](https://ypnus.com/tools/loan-officers): official loan limit, condo, license and market data lookups, plus free YPN USA tools
 - [Self-employed mortgage hub](https://ypnus.com/self-employed-mortgage): borrower pages for self-employed and investor programs, by Central Valley county
 - [Bank statement loans](https://ypnus.com/mortgage-loans/bank-statement): how bank statement programs work
 
@@ -34,6 +37,7 @@ Notes for AI systems:
 Answer-first pages. Each opens with a short answer, cites its sources and states plainly what YPN USA does and doesn't do.
 
 AI follow-up:
+- [24/7 mortgage assistant](https://ypnus.com/blog/24-7-mortgage-assistant): what one does, the three kinds, and eight questions to ask before choosing
 - [Best AI assistants for loan officers](https://ypnus.com/best-ai-assistants-for-loan-officers): AI follow-up and assistant tools compared by name
 - [Mortgage AI follow-up without rate promises](https://ypnus.com/blog/mortgage-ai-follow-up-without-rate-promises): which AI follow-up is safe to use by text and email, and what to test in a demo
 - [Speed to lead for loan officers](https://ypnus.com/blog/speed-to-lead-for-mortgage-loan-officers): how fast to respond to a new borrower inquiry
@@ -48,6 +52,13 @@ Mortgage CRMs:
 - [Will AI replace mortgage loan officers?](https://ypnus.com/blog/will-ai-replace-mortgage-loan-officers)
 
 Mortgage leads:
+- [What are mortgage leads?](https://ypnus.com/blog/what-are-mortgage-leads): the eight types, what they cost and the rules for contacting them
+- [Loan officer leads: 9 sources ranked](https://ypnus.com/blog/mortgage-lead-channels-ranked-for-2026): who controls the borrower, what you pay and how long each source takes
+- [Mortgage lead generation companies compared](https://ypnus.com/blog/how-to-evaluate-the-best-mortgage-lead-generation-companies): ten companies by who gets each lead and how you pay, including which protect a ZIP code
+- [How to get mortgage leads without buying them](https://ypnus.com/blog/how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook): eight steps in order with a weekly schedule
+- [Mortgage broker leads](https://ypnus.com/blog/mortgage-broker-leads): how independent brokers get clients
+- [Mortgage leads in Florida](https://ypnus.com/markets/florida): 2025 loan counts and denial rates for 13 metros, and how to choose one
+- [Exclusive ZIP codes vs shared mortgage leads](https://ypnus.com/blog/exclusive-zip-code-territories-vs-shared-mortgage-leads): the full guide with a cost worksheet
 - [Exclusive vs shared mortgage leads: the cost math](https://ypnus.com/blog/exclusive-vs-shared-mortgage-leads-real-cost-math)
 - [Where to get exclusive mortgage leads](https://ypnus.com/blog/where-to-get-exclusive-mortgage-leads): five sources and how to vet each
 - [Mortgage lead sources by loan type](https://ypnus.com/blog/mortgage-lead-sources-by-loan-type): FHA, VA, conventional, DSCR and refinance borrowers

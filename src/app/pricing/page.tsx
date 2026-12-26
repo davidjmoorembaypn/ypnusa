@@ -118,7 +118,7 @@ const PAID_CARD_TRIAL_NOTE = "Try the tools free for 15 days. The trial doesn't 
 
 const NO_ZIP_NOTE = "Free to check. Nothing is charged or reserved.";
 /** Every paid button waits for a checked ZIP code, so nobody pays before knowing it is available. */
-const CHECK_ZIP_FIRST = { needZipLabel: "Check ZIP Availability", checkerHref: "#check-zip" };
+const CHECK_ZIP_FIRST = { needZipLabel: "Check ZIP code availability", checkerHref: "#check-zip" };
 
 const PREPAID_5Y_TERMS = `Full refund within ${PREPAID_5Y_REFUND_WINDOW_DAYS} days of purchase; no refunds after ${PREPAID_5Y_REFUND_WINDOW_DAYS} days. A refund releases your ZIP code.`;
 
@@ -133,7 +133,7 @@ export default function PricingPage() {
         <section className="border-b border-slate-200 bg-slate-50">
           <div className="mx-auto w-full max-w-4xl px-6 py-16 text-center sm:py-20">
             <Breadcrumbs items={homeTrail({ name: "Pricing", href: "/pricing" })} tone="light" className="mb-8 flex justify-center" />
-            <span className="inline-flex rounded-full border border-violet-200 bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-violet-800">
+            <span className="inline-flex rounded-full border border-violet-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.28em] text-violet-800">
               Pricing
             </span>
             <h1 className="mt-6 text-balance text-4xl font-semibold leading-[1.08] lg:text-5xl">
@@ -472,7 +472,7 @@ export default function PricingPage() {
               href="#check-zip"
               className="mt-8 inline-flex items-center justify-center rounded-full bg-emerald-700 px-8 py-4 text-base font-semibold text-white shadow-lg shadow-emerald-900/20 transition duration-200 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
             >
-              Check ZIP Availability
+              Check ZIP code availability
             </a>
           </div>
         </section>

@@ -19,7 +19,7 @@ export function EmbedAttribution({
   const muted = tone === "dark" ? "text-white/60" : "text-slate-600";
   const link = tone === "dark" ? "text-violet-200 hover:text-white" : "text-violet-700 hover:text-violet-900";
   return (
-    <div className={`mt-3 text-center text-[11px] leading-5 ${muted}`}>
+    <div className={`mt-3 text-center text-xs leading-5 ${muted}`}>
       {line ? <p className="font-semibold">Provided by {line}</p> : null}
       <p>
         {text} &middot;{" "}

@@ -8,7 +8,8 @@ import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { FOUNDER_ID, ORGANIZATION_ID, faqJsonLd, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { TRIAL_DAYS } from "@/lib/pricing";
-import { AUTHOR_NAME, NMLS_ID } from "@/lib/author";
+import { FounderLicenseText } from "@/components/founder-disclosure";
+import { AUTHOR_NAME } from "@/lib/author";
 import type { ComparisonGuide, GuideImage, GuideOption } from "@/content/comparison-guides";
 
 /**
@@ -199,7 +200,7 @@ export function ComparisonGuidePage({ guide, origin = MARKETING_SITE_URL }: { gu
               <Link href={AUTHOR_PATH} rel="author" className="font-semibold text-[#13254a] underline">
                 {AUTHOR_NAME}
               </Link>
-              , NMLS #{NMLS_ID} · Updated <time dateTime={guide.dateModified}>{formatGuideDate(guide.dateModified)}</time>
+              <FounderLicenseText /> · Updated <time dateTime={guide.dateModified}>{formatGuideDate(guide.dateModified)}</time>
             </p>
             <p className="mt-2 text-sm text-slate-600">
               YPN Inc. publishes this page and sells YPN USA, one of the options below. Facts about other products come from their own

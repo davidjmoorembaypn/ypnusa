@@ -1,0 +1,78 @@
+name: Central Valley monitor data
+
+# Fetches the newest Census building permits and BLS unemployment for eight Central Valley counties
+# (scripts/build-central-valley-monitor.mjs). On a branch that changes the script it commits the
+# bundled copy to that branch. On main, once a week, it writes to the site-data branch, which the
+# page reads once a day: new months appear without a release, and nothing is pushed to main.
+on:
+  schedule:
+    - cron: "40 15 * * 3"
+  workflow_dispatch:
+  push:
+    branches-ignore: [main, site-data, link-engine-data]
+    paths:
+      - scripts/build-central-valley-monitor.mjs
+      - .github/workflows/central-valley-monitor.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: central-valley-monitor-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  branch:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/build-central-valley-monitor.mjs src/content/central-valley-monitor.generated.json --hmda
+      - name: Commit the data
+        run: |
+          set -euo pipefail
+          git add src/content/central-valley-monitor.generated.json ops/link-engine/hmda-counties-2025.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Build Central Valley monitor data"
+          git pull --rebase
+          git push
+
+  weekly:
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Update the site-data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          url="https://github.com/${GITHUB_REPOSITORY}.git"
+          data="$RUNNER_TEMP/data"
+          if git ls-remote --exit-code --heads "$url" site-data > /dev/null; then
+            git clone --depth 1 --branch site-data "$url" "$data"
+          else
+            git init -b site-data "$data"
+            git -C "$data" remote add origin "$url"
+          fi
+          node scripts/build-central-valley-monitor.mjs "$data/central-valley-monitor.json"
+          cd "$data"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Central Valley monitor $(date -u +%F)"
+          git push origin site-data

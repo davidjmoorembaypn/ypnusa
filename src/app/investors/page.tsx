@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InvestorApplicationForm } from "@/components/investor-application-form";
+import { InvestorProgressTracker } from "@/components/investor-progress-tracker";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -10,6 +11,9 @@ import { PRICING_TIERS, TRIAL_DAYS } from "@/lib/pricing";
 import { marketingMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = marketingMetadata({ title: INVESTORS_TITLE, description: INVESTORS_DESCRIPTION, path: INVESTORS_PATH, absoluteTitle: true });
+
+// The progress tracker shows live totals, so the page is rendered per visit, not at build time.
+export const dynamic = "force-dynamic";
 
 const PLANS = PRICING_TIERS.filter((t) => ["Pro", "Growth", "Exclusive"].includes(t.name)).map((t) => `${t.name} ${t.price}`);
 const H2 = "text-2xl font-semibold tracking-tight sm:text-3xl";
@@ -61,6 +65,8 @@ export default function InvestorsPage() {
             Final terms are subject to definitive documents.
           </p>
         </section>
+
+        <InvestorProgressTracker />
 
         <section aria-labelledby="funds" className="mt-14">
           <h2 id="funds" className={H2}>Planned use of funds</h2>

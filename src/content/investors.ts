@@ -29,5 +29,10 @@ export const USE_OF_FUNDS = [
   [5, "Legal, compliance and reserve"],
 ] as const;
 
+/** Shown in the progress tracker. A raised amount goes here only when the owner supplies a verified number. */
+export const SEED_STATUS = "$350,000 target - applications open";
+export const MRR_MILESTONE_DOLLARS = 5000;
+export const TRACKER_UNAVAILABLE = "Tracker updating - check back shortly";
+
 export const INVESTMENT_RANGES = ["Under $25,000", "$25,000 to $50,000", "$50,000 to $100,000", "$100,000 to $250,000", "Over $250,000"] as const;
 export const INVESTOR_MESSAGE_MAX = 3000;

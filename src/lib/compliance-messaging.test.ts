@@ -42,7 +42,8 @@ describe("borrower messaging compliance", async () => {
   const { generateId } = await import("./id");
   const { intakeTick } = await import("./intake-engine");
   const { OutreachBlockedError, prepareOutreach } = await import("./outreach");
-  const { handleInboundSms, phoneKey, SMS_HELP_REPLY } = await import("./sms-inbound");
+  const { handleInboundSms, SMS_HELP_REPLY } = await import("./sms-inbound");
+  const { phoneKey } = await import("./phone-key");
   const { unsubscribeBorrower } = await import("./unsubscribe");
   const { unsubscribeToken, verifyUnsubscribeToken } = await import("./unsubscribe-link");
 

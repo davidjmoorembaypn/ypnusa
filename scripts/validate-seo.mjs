@@ -7,6 +7,7 @@
 //   - /llms.txt exists, starts with an H1, and every link in it resolves
 //   - every page listed in /sitemap.xml that returns 200 has JSON-LD that parses,
 //     with a schema.org @context and an @type on every node
+//   - every copy-paste embed code points at a widget that loads and may be framed; CSV files download
 // Redirects and non-200 pages in the sitemap are skipped here (they are covered by the
 // redirect tests); only the JSON-LD and llms.txt are judged.
 
@@ -148,8 +149,50 @@ async function checkJsonLd() {
   console.log(`JSON-LD: ${blocksChecked} blocks on ${pagesChecked} of ${paths.length} sitemap pages (the rest redirect or are not 200).`);
 }
 
+// --- Embeds and data downloads --------------------------------------------------------
+// The copy-paste code on each page must point at a widget that loads, may be framed by any site,
+// and keeps its credit link nofollow. Everything else must stay unframeable.
+const EMBED_PAGES = ["/embed", "/research/mortgage-denial-rates", "/research/central-valley-housing-monitor", "/tools/loan-officers"];
+const DOWNLOADS = ["/research/mortgage-denial-rates/data.csv", "/research/central-valley-housing-monitor/data.csv"];
+const unescapeHtml = (v) => v.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&");
+const framers = (res) => /frame-ancestors ([^;]+)/.exec(res.headers.get("content-security-policy") ?? "")?.[1].trim();
+
+async function checkEmbeds() {
+  let checked = 0;
+  for (const page of EMBED_PAGES) {
+    const res = await get(page);
+    const html = await res.text();
+    if (res.status !== 200) errors.push(`${page} returned ${res.status}`);
+    if (framers(res) !== "'none'") errors.push(`${page}: frame-ancestors is ${framers(res)}, expected 'none'`);
+    const codes = [...html.matchAll(/<textarea[^>]*embed code[^>]*>([\s\S]*?)<\/textarea>/g)].map((m) => unescapeHtml(m[1]).trim());
+    if (!codes.length) errors.push(`${page}: no embed code found`);
+    for (const code of codes) {
+      const src = /<iframe src="([^"]+)"/.exec(code)?.[1];
+      if (!src || !src.startsWith(`${canonicalOrigin}/embed/`)) {
+        errors.push(`${page}: embed code has no ypnus.com/embed address`);
+        continue;
+      }
+      if (!/<a href="https:[^"]+" rel="nofollow">/.test(code)) errors.push(`${page}: ${src} credit link is not nofollow`);
+      const widget = await get(new URL(src).pathname);
+      const body = await widget.text();
+      if (widget.status !== 200) errors.push(`${src} returned ${widget.status}`);
+      if (framers(widget) !== "*") errors.push(`${src}: frame-ancestors is ${framers(widget)}, so other sites cannot show it`);
+      if (widget.headers.get("x-frame-options")) errors.push(`${src}: sends X-Frame-Options`);
+      if (!/<main/.test(body)) errors.push(`${src}: no content`);
+      checked++;
+    }
+  }
+  for (const path of DOWNLOADS) {
+    const res = await get(path);
+    const lines = (await res.text()).trim().split("\n").length;
+    if (res.status !== 200 || !/^text\/csv/.test(res.headers.get("content-type") ?? "") || lines < 50) errors.push(`${path}: status ${res.status}, ${lines} lines`);
+  }
+  console.log(`Embeds: ${checked} copy-paste codes load and can be framed; ${DOWNLOADS.length} CSV downloads checked.`);
+}
+
 await checkLlms();
 await checkJsonLd();
+await checkEmbeds();
 
 if (errors.length) {
   const shown = errors.slice(0, 100);

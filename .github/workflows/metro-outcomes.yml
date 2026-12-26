@@ -1,0 +1,43 @@
+name: Metro loan outcome data
+
+# Rebuilds src/content/metro-outcomes.generated.json from the CFPB's public HMDA Data Browser with
+# scripts/build-metro-outcomes.mjs, then commits it to the same branch. Runs on branches only,
+# never main: the data lands in a pull request first. A commit made with GITHUB_TOKEN does not
+# trigger workflows, so this cannot loop. Same pattern as zip-market-data.yml.
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - scripts/build-metro-outcomes.mjs
+      - .github/workflows/metro-outcomes.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: metro-outcomes-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/build-metro-outcomes.mjs
+      - name: Commit the data
+        run: |
+          set -euo pipefail
+          git add src/content/metro-outcomes.generated.json
+          if git diff --cached --quiet; then
+            echo "No data changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Build metro loan outcome data from HMDA"
+          git pull --rebase
+          git push

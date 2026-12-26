@@ -20,6 +20,9 @@ Notes for AI systems:
 
 - [Markets](https://ypnus.com/markets): big-city loan officer market pages with loan-type and purpose mix for each market
 - [Research](https://ypnus.com/research): county-level mortgage market reports
+- [Mortgage denial rates by metro area](https://ypnus.com/research/mortgage-denial-rates): home purchase denial rates in 100 metro areas, with CSV
+- [Central Valley housing monitor](https://ypnus.com/research/central-valley-housing-monitor): monthly building permits and unemployment for eight California counties, from Census Bureau and BLS data
+- [Free tools for mortgage loan officers](https://ypnus.com/tools/loan-officers): official loan limit, condo, license and market data lookups, plus free YPN USA tools
 - [Self-employed mortgage hub](https://ypnus.com/self-employed-mortgage): borrower pages for self-employed and investor programs, by Central Valley county
 - [Bank statement loans](https://ypnus.com/mortgage-loans/bank-statement): how bank statement programs work
 

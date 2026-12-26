@@ -132,7 +132,7 @@ export function SiteHeader({
               href={zipCtaHref}
               className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-[#09081b] shadow-lg shadow-amber-500/20 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
             >
-              <span className="sm:hidden">Check ZIP</span>
+              <span className="sm:hidden">Check ZIP code</span>
               <span className="hidden sm:inline">Check my ZIP code</span>
             </a>
           )}

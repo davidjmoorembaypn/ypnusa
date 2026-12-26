@@ -406,12 +406,12 @@ export default function Home() {
               ))}
             </ul>
             <TrackedAnchor href="#claim" cta="territories_check_zip" className={`mt-6 ${BTN_PRIMARY}`}>
-              Check ZIP Availability
+              Check ZIP code availability
             </TrackedAnchor>
             <p className={SUBTLE_LINKS}>
               Related reading:{" "}
               <Link href="/topics/exclusive-mortgage-leads" className={LINK}>
-                mortgage lead generation and ZIP territory
+                mortgage lead generation and ZIP code territory
               </Link>
               <span aria-hidden> &middot; </span>
               <Link href="/loan-officers" className={LINK}>
@@ -538,7 +538,7 @@ export default function Home() {
           </div>
           <div className="mt-10 text-center">
             <TrackedAnchor href="#claim" cta="faq_check_zip" className={`${BTN_PRIMARY} min-h-[52px] px-8 text-base`}>
-              Check ZIP Availability
+              Check ZIP code availability
             </TrackedAnchor>
           </div>
         </div>

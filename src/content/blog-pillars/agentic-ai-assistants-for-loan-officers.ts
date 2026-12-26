@@ -16,6 +16,7 @@ export const PILLAR_AGENTIC_AI: PillarPost = {
   description:
     "Agentic AI assistants for loan officers can answer, book, follow up and route borrowers. Rates, terms and credit decisions stay with you. Here is how.",
   date: "2026-12-23",
+  updated: "2026-12-26",
   author: AUTHOR_NAME,
   readingMinutes: 13,
   cluster: "ai-lead-automation",
@@ -186,6 +187,7 @@ export const PILLAR_AGENTIC_AI: PillarPost = {
 <li><a href="/blog/mortgage-crm-vs-ai-assistant">Mortgage CRM vs AI assistant</a>: which one solves which problem, and when you need both.</li>
 <li><a href="/blog/will-ai-replace-mortgage-loan-officers">Will AI replace mortgage loan officers?</a> What changes and what stays human.</li>
 <li><a href="/blog/ai-lead-capture-tools-for-loan-officers">AI lead capture tools for loan officers</a>: how capture and routing fit into a busy pipeline.</li>
+<li><a href="/tools/loan-officers">Free tools directory for loan officers</a>: license records, loan limits and market data you can check yourself instead of trusting an AI answer.</li>
 </ul>
 <p>Browse everything in the <a href="/topics/ai-lead-automation">AI lead automation topic hub</a>. How we research and update these guides is explained in our <a href="/editorial-policy">editorial policy</a>, and our license information is on the <a href="/licensing-disclosures">licensing disclosures</a> page.</p>`,
   faq: [

@@ -16,6 +16,7 @@ export const PILLAR_ZIP_TERRITORIES: PillarPost = {
   description:
     "Shared mortgage leads go to several lenders at once; an exclusive ZIP code territory builds demand only you work. Cost worksheet, law and a 90-day plan.",
   date: "2026-12-23",
+  updated: "2026-12-26",
   author: AUTHOR_NAME,
   readingMinutes: 12,
   cluster: "exclusive-mortgage-leads",
@@ -106,6 +107,7 @@ export const PILLAR_ZIP_TERRITORIES: PillarPost = {
 <p>Pick a ZIP code you can serve well, not just the biggest one. Public data narrows the list; your license, your network and your loan menu make the decision.</p>
 <ol>
 <li><strong>Start with the county or metro.</strong> HMDA data shows loan applications and originations by county and metro area, by loan purpose and loan type. Our <a href="/markets/metro">metro mortgage market reports</a> and <a href="/research">county research pages</a> summarize it, and the <a href="/blog/hmda-data-guide-for-loan-officers">HMDA data guide for loan officers</a> shows how to pull it yourself.</li>
+<li><strong>Add something newer.</strong> HMDA runs a year or more behind. Building permits and unemployment come out monthly by county. See the <a href="/research/central-valley-housing-monitor">Central Valley housing monitor</a> for an example, and the <a href="/tools/loan-officers">free tools directory for loan officers</a> for the government sources behind it.</li>
 <li><strong>Know what HMDA cannot do.</strong> The public loan-level file removes the property ZIP code, along with the street address and the loan officer's NMLS ID, according to the <a href="https://ffiec.cfpb.gov/documentation/publications/modified-lar/resources/using-mlar-data" target="_blank" rel="noopener nofollow">FFIEC's Modified LAR documentation</a>. The smallest public geography is the census tract, and tracts do not line up neatly with ZIP codes. So treat HMDA as a county and tract guide, then use local knowledge to choose the ZIP code.</li>
 <li><strong>Check the owner-occupancy mix.</strong> Census American Community Survey tenure tables show how many homes are owner-occupied versus rented. A ZIP code with many owners has refinance, home equity and move-up demand; one with many renters may have more first-time buyer potential.</li>
 <li><strong>Check the loan-type mix.</strong> A county where FHA or VA loans make up a large share of originations rewards an officer who knows those programs well. See the <a href="/loan-types/fha-loan-leads">FHA</a> and <a href="/loan-types/va-loan-leads">VA</a> program pages for loan officers.</li>

@@ -19,6 +19,7 @@ export const PILLAR_DSCR_BANK_STATEMENT: PillarPost = {
   description:
     "DSCR loans qualify rentals on rent; bank statement loans qualify the self-employed on deposits. How each works, who fits, what to verify and how to market.",
   date: "2026-12-23",
+  updated: "2026-12-26",
   author: AUTHOR_NAME,
   readingMinutes: 12,
   cluster: "loan-programs-and-niches",
@@ -190,6 +191,8 @@ export const PILLAR_DSCR_BANK_STATEMENT: PillarPost = {
 <li><a href="/blog/how-loan-originators-can-target-real-estate-investors-with-dscr-loan-marketing">How loan originators can target investors with DSCR loan marketing</a>: messaging and channels aimed at investors.</li>
 <li><a href="/blog/bank-statement-loans-for-self-employed-buyers-an-mlo-lead-generation-guide">Bank statement loans for self-employed buyers</a>: building a pipeline of business owners and the partners who serve them.</li>
 <li><a href="/blog/how-mlos-can-win-more-non-qm-loans-in-a-high-interest-rate-environment">Winning non-QM loans when rates are elevated</a>: leading with solutions and process rather than price.</li>
+<li><a href="/tools/loan-officers">Free tools directory for loan officers</a>: loan limit, condo and flood map lookups to run before a file goes to a lender.</li>
+<li><a href="/research/mortgage-denial-rates">Mortgage denial rates in 100 metro areas</a>: where home purchase applications were turned down most often in 2025.</li>
 </ul>
 <p>For area context, our <a href="/research">county market research</a> shows local housing data, and <a href="/features/hyper-local-seo-pages">hyper-local pages</a> put program content in front of borrowers in your area. One loan officer holds each ZIP code in YPN USA; only the first payment on a paid plan locks a ZIP code, and a free account does not hold one. Our sourcing standards are in the <a href="/editorial-policy">editorial policy</a>, and licensing details are in our <a href="/licensing-disclosures">licensing disclosures</a>.</p>`,
   faq: [

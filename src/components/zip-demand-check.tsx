@@ -106,7 +106,7 @@ export function ZipDemandCheck() {
               isCompleteZip(zip) ? "bg-emerald-700 text-white hover:bg-emerald-800" : "bg-white text-emerald-800 hover:bg-emerald-50"
             }`}
           >
-            {state.kind === "loading" ? "Checking…" : "Check ZIP Availability"}
+            {state.kind === "loading" ? "Checking…" : "Check ZIP code availability"}
           </button>
         </div>
         <p className="mt-2 text-[13px] text-slate-700">

@@ -52,7 +52,10 @@ export function badgeAltText(profile: Pick<OfficerProfileRecord, "fullName" | "n
   return "Chat with Cerebro 24/7";
 }
 
-/** The HTML block the officer copies into their website footer. */
+/**
+ * The HTML block the officer copies into their website footer. Both links are nofollow: they are
+ * for visitors, and Google treats followed links in badges and widgets on many sites as link spam.
+ */
 export function badgeSnippet(input: {
   userId: string;
   profile?: Pick<OfficerProfileRecord, "fullName" | "nmlsId"> | null;
@@ -65,8 +68,8 @@ export function badgeSnippet(input: {
   return [
     "<!-- YPN USA badge: paste into your website footer -->",
     `<div style="max-width:${BADGE_WIDTH}px;font-family:Arial,sans-serif;line-height:1.4">`,
-    `<a href="${target}" target="_blank" rel="noopener"><img src="${image}" alt="${alt}" width="${BADGE_WIDTH}" height="${BADGE_HEIGHT}" style="display:block;border:0;max-width:100%;height:auto" loading="lazy"></a>`,
-    `<a href="${home}" target="_blank" rel="noopener" style="font-size:12px;color:#555">Powered by YPN USA</a>`,
+    `<a href="${target}" target="_blank" rel="nofollow noopener"><img src="${image}" alt="${alt}" width="${BADGE_WIDTH}" height="${BADGE_HEIGHT}" style="display:block;border:0;max-width:100%;height:auto" loading="lazy"></a>`,
+    `<a href="${home}" target="_blank" rel="nofollow noopener" style="font-size:12px;color:#555">Powered by YPN USA</a>`,
     "</div>",
   ].join("\n");
 }

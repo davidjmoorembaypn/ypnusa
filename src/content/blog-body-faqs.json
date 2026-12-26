@@ -660,7 +660,7 @@
     },
     {
       "q": "How do I confirm a lead source is genuinely exclusive?",
-      "a": "Ask the vendor to state exclusivity in writing, and ask what happens if another loan officer signs up for the same territory afterward. A locked, one-per-ZIP model has a clear answer; a vague answer usually means the same inquiry gets resold."
+      "a": "Ask the vendor to state exclusivity in writing, and ask what happens if another loan officer signs up for the same territory afterward. A locked, one-per-ZIP code model has a clear answer; a vague answer usually means the same inquiry gets resold."
     },
     {
       "q": "Should I evaluate AI intake tools differently than a plain contact form?",
@@ -686,7 +686,7 @@
     },
     {
       "q": "How is YPN USA’s AI intake different from a generic mortgage chatbot?",
-      "a": "It’s tied to a locked ZIP territory and the loan officer’s own brand — not shared across competing originators, and not white-labeled to a lender’s call center. The borrower is talking to your business from the first message onward."
+      "a": "It’s tied to a locked ZIP code territory and the loan officer’s own brand — not shared across competing originators, and not white-labeled to a lender’s call center. The borrower is talking to your business from the first message onward."
     }
   ]
 }

@@ -48,7 +48,7 @@ describe("buildEmbedSnippet", () => {
     const html = buildEmbedSnippet(base);
     assert.match(html, /<iframe src="https:\/\/ypnus\.com\/embed\/equity" /);
     assert.match(html, /height="820"/);
-    assert.match(html, /<a href="https:\/\/ypnus\.com\/tools\/equity">Home equity calculator by YPN USA<\/a>/);
+    assert.match(html, /<a href="https:\/\/ypnus\.com\/tools\/equity" rel="nofollow">Home equity calculator by YPN USA<\/a>/);
   });
 
   it("carries company and NMLS as encoded, escaped query parameters", () => {

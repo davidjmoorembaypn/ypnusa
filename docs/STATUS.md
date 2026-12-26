@@ -17,6 +17,8 @@ Read this first each session. Update it after every PR or milestone, before the 
 - Deploys for #440 and #442-#446 not yet checked live (check `/api/health` `build.commit`; #448 is confirmed, see above).
 
 ## Open
+
+- Linkable assets (branch `feat/linkable-assets`, PR #515, includes PR #505): Central Valley housing monitor, denial rate lookup widget, free tools directory, share links, 2025 loan data for all 8 county pages, data pages in `/feed.xml`, `docs/backlinks/`. Adds workflow `central-valley-monitor.yml` (weekly, writes to the `site-data` branch only), changes one line of plan small print in `src/lib/claim-copy.ts` ("ZIP" to "ZIP code"). Both need the owner's approval. Not merged.
 - Commercial readiness: release 1 (#507) live Dec 26 00:17 UTC, release 2 (#511, which is #484) live 00:27 UTC, both rechecked. Release 3 (#514, owner said "Put them live" Dec 26): #480 plus factual corrections to the privacy policy and terms. Still waiting on the owner's yes in #513: #473, #487, #491 and ypnus.com instead of app.ypnus.com on two pages.
 - Commercial readiness, release 1 (Dec 25, branch `fix/commercial-readiness`): brings in the finished PRs #481, #482, #486, #489, #490 and #498, plus: welcome email after a ZIP code locks now goes to the checkout email when the buyer hasn't signed in yet, and its links work (two went to missing pages); the "Get live" card has three real steps, no "Coming soon"; footer drops a "Find us on Google" link that opened Google's create-a-profile page (the profile is suspended; add it back when it's restored); "Mortgage broker in <city>" wording is now "Home loans in <city>" (same addresses); /support, /help, /faq and /refunds redirect; /cerebro no longer lists the Local Visibility Score as coming soon. Next release: #484. Waiting on the owner's yes: #480, #473, #487, #491, and corrections to the privacy policy and terms (they mention WordPress, app.ypnus.com and Anthropic, and section 5 of the privacy policy contradicts exclusive ZIP code routing).
 - Random 502s, part 1 (Dec 25, #501, live 21:14 UTC): Node closed idle connections while Apache was reusing them. Confirmed in the server's logs ("Connection reset by peer" from 127.0.0.1:3000). `hostinger/server-preamble.js` now defaults `KEEP_ALIVE_TIMEOUT` to one hour.
@@ -46,6 +48,7 @@ Read this first each session. Update it after every PR or milestone, before the 
 - Stripe live webhook `charge.refunded` still to add (staged, not live).
 
 ## SEO / LLM visibility
+- Link engine (branch `feat/daily-link-engine`, docs/LINK_ENGINE.md): daily GitHub Actions run that finds dead links, rival roundups and listing problems, writes to the `link-engine-data` branch and sends nothing; new `/research/mortgage-denial-rates` (100 metros, 2025 vs 2024, CSV); embed and badge credit links are now nofollow. Next: after merge, start the first daily run by hand and check the branch.
 - Audit done. Pending, in order: (1) add SaaSHub to Organization and founder `sameAs` + test, (2) confirm /embed/calculator snippet has a plain "Powered by YPN USA" link and decide on an indexable share page, (3) dated "Mortgage Opportunity Index" report page (no `reviewedBy` until David reviews it live).
 
 ## Next queue

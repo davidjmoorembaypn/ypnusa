@@ -20,7 +20,7 @@ const PRODUCT: FooterLink[] = [
   { href: "/teams", label: "For Teams" },
   { href: "/roi", label: "ROI Calculator" },
   { href: "/tools/loan-officer-income-calculator", label: "LO Income Calculator" },
-  { href: "/claim-territory", label: "Claim ZIP" },
+  { href: "/claim-territory", label: "Claim a ZIP code" },
 ];
 
 /** Loan programs only: FHA, VA, Conventional, DSCR, HELOC, Refinance, Jumbo. City pages live under Markets. */
@@ -58,6 +58,8 @@ const COMPANY_LEGAL: FooterLink[] = [
 const MORE: FooterLink[] = [
   { href: "/loan-officers", label: "Loan officer markets" },
   { href: "/research", label: "Market report" },
+  { href: "/research/mortgage-denial-rates", label: "Mortgage denial rates" },
+  { href: "/research/central-valley-housing-monitor", label: "Central Valley housing monitor" },
   { href: "/markets/metro", label: "Top 100 metro markets" },
   { href: "/topics", label: "Guides by topic" },
   { href: "/loan-types", label: "Leads by loan type" },

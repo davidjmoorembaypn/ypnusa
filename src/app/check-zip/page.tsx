@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ShareLinks } from "@/components/share/share-links";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BreadcrumbSchema } from "@/components/seo/breadcrumbs";
@@ -37,6 +38,12 @@ export default function CheckZipPage() {
           <div className="mt-8">
             <ZipDemandCheck />
           </div>
+          <ShareLinks
+            url={`${MARKETING_SITE_URL}/check-zip`}
+            title="Check whether your ZIP code is open"
+            label="Share the ZIP code checker"
+            className="mt-10"
+          />
           <p className="mt-10 max-w-2xl border-t border-slate-200 pt-6 text-xs leading-6 text-slate-600">
             YPN Inc. &middot; David Jonathan Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity. Demand figures are estimates, not a
             guarantee of leads or loans. Not a commitment to lend.

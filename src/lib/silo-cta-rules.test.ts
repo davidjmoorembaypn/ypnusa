@@ -38,3 +38,15 @@ test("every blog post template renders a ZIP / plans call to action", () => {
   assert.match(page, /NextStepBlock/);
   assert.match(readFileSync("src/lib/cta/next-steps.ts", "utf8"), /href: "\/pricing"/);
 });
+
+test("the Cerebro launcher sits above the phone ZIP code bar on guide pages, not on its button", () => {
+  assert.match(readFileSync("src/components/sticky-cta-bar.tsx", "utf8"), /<div data-sticky-cta-bar=""/);
+  assert.match(
+    readFileSync("src/app/globals.css", "utf8"),
+    /:root:has\(\[data-sticky-cta-bar\]\) \{\s*--ypn-sticky-zip-bar: 4\.5rem;/,
+  );
+  assert.match(
+    readFileSync("src/components/assistant/floating-assistant-widget.tsx", "utf8"),
+    /bottom-\[calc\(var\(--ypn-sticky-zip-bar,0px\)/,
+  );
+});

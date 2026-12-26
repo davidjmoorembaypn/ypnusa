@@ -20,7 +20,7 @@ export default function LicensingDisclosuresPage() {
     >
       <h2>Not a commitment to lend</h2>
       <p>
-        YPN USA (app.ypnus.com and ypnus.com) is marketing technology used by licensed loan
+        YPN USA (ypnus.com) is marketing technology used by licensed loan
         officers. It is not a lender, mortgage broker, or loan servicer, and nothing on this
         platform &mdash; including a ZIP code territory listing, an AI chat response, or an equity
         estimate &mdash; is an offer of credit, a pre-approval, or a commitment to lend. Actual

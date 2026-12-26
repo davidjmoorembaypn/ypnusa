@@ -1,0 +1,97 @@
+{
+ "startDate": "2026-12-26",
+ "pages": {
+  "https://www.propertyradar.com/blog/top-27-resources-for-your-mortgage-business": "2026-12-26",
+  "https://theclose.com/mortgage-lead-generation-ideas/": "2026-12-26",
+  "https://bombbomb.com/mortgage-marketing-ideas-for-loan-officers/": "2026-12-26",
+  "https://www.library.hbs.edu/services/help-center/mortgages-data": "2026-12-26",
+  "https://blend.com/blog/challenges-solutions/loan-officer-marketing-tools/": "2026-12-26",
+  "https://mmi.io/blog/top-5-free-marketing-tools-for-loan-officers/": "2026-12-26",
+  "https://www.collegeconsensus.com/careers/best-free-resources-for-loan-officers/": "2026-12-26",
+  "https://www.podium.com/article/mortgage-broker-websites/": "2026-12-26",
+  "https://theclose.com/respa-in-real-estate/": "2026-12-26",
+  "https://himaxwell.com/blog/8-sales-resources-for-loan-officers/": "2026-12-26",
+  "https://mortgage.aceable.com/resources/pre-license/how-do-mortgage-loan-originators-get-leads/": "2026-12-26",
+  "https://bombbomb.com/homebuilder-lead-generation/": "2026-12-26",
+  "https://www.housingwire.com/articles/loan-officer-podcast/": "2026-12-26",
+  "https://blend.com/blog/challenges-solutions/mortgage-crm-system-value-of-intregration/": "2026-12-26",
+  "https://theclose.com/real-estate-landing-pages/": "2026-12-26",
+  "https://bombbomb.com/mortgage-lead-generation-for-loan-officers/": "2026-12-26",
+  "https://blend.com/blog/blend-momentum/autopilot-update-mortgage-data-extraction-fills-in-verified-assets-income/": "2026-12-26",
+  "https://blog.loanfactory.com/best-mortgage-loan-officer-crm-tools-to-close-more-loans-254.html": "2026-12-26",
+  "https://theclose.com/how-to-get-a-dscr-loan/": "2026-12-26",
+  "https://blend.com/blog/blend-momentum/autopilot-update-automated-bank-statement-analysis-income-formats/": "2026-12-26",
+  "https://blog.loanfactory.com/non-qm-loans-72.html": "2026-12-26",
+  "https://theclose.com/real-estate-lead-generation-statistics/": "2026-12-26",
+  "https://blog.loanfactory.com/dscr-loans-123.html": "2026-12-26",
+  "https://blog.loanfactory.com/loan-factory-best-free-crm-for-mortgage-loan-officers-137.html": "2026-12-26"
+ },
+ "chances": [
+  {
+   "kind": "rival-listed",
+   "page": "https://bombbomb.com/mortgage-marketing-ideas-for-loan-officers/",
+   "pageTitle": "The Ultimate Mortgage Marketing Guide for Loan Officers",
+   "link": "https://ijungo.com/",
+   "anchor": "ijungo.com, leadpops.com",
+   "topic": "Loan officer marketing",
+   "target": "/topics",
+   "match": "page",
+   "firstSeen": "2026-12-26"
+  },
+  {
+   "kind": "dead-link",
+   "page": "https://blog.loanfactory.com/best-mortgage-loan-officer-crm-tools-to-close-more-loans-254.html",
+   "pageTitle": "Best Mortgage Loan Officer CRM Tools to Close More Loans",
+   "link": "https://www.datainsightsmarket.com/reports/mortgage-crm-software-1447127?utm_source=chatgpt.com",
+   "anchor": "datainsightsmarket.com+2Breaking AC+2",
+   "topic": "Loan officer CRM",
+   "target": "/best-crm-for-loan-officers",
+   "match": "link",
+   "firstSeen": "2026-12-26"
+  },
+  {
+   "kind": "dead-link",
+   "page": "https://blend.com/blog/challenges-solutions/loan-officer-marketing-tools/",
+   "pageTitle": "A marketer’s guide to loan officer marketing tools Blend",
+   "link": "https://loanofficerhub.com/downloads/top-originators-survey-report",
+   "anchor": "96%",
+   "topic": "Loan officer marketing",
+   "target": "/topics",
+   "match": "page",
+   "firstSeen": "2026-12-26"
+  },
+  {
+   "kind": "dead-link",
+   "page": "https://theclose.com/respa-in-real-estate/",
+   "pageTitle": "What Is RESPA in Real Estate? Rules, FAQs & Compliance Tips",
+   "link": "https://lesliemonaco.com/2015/03/05/real-estate-term-of-the-day-good-faith-good-faith-estimate/",
+   "anchor": "Leslie Monaco Real Estate",
+   "topic": "Marketing rules",
+   "target": "/blog/mortgage-marketing-compliance-guide-for-loan-officers",
+   "match": "page",
+   "firstSeen": "2026-12-26"
+  },
+  {
+   "kind": "dead-link",
+   "page": "https://theclose.com/real-estate-landing-pages/",
+   "pageTitle": "5 Stunning Real Estate Landing Pages + 6 Hacks to Improve Yours",
+   "link": "https://tiffanyre.com/",
+   "anchor": "Tiffany Koffel Realty Group",
+   "topic": "Mortgage landing pages",
+   "target": "/blog/9-mortgage-landing-page-examples-that-convert-and-why-they-work",
+   "match": "page",
+   "firstSeen": "2026-12-26"
+  },
+  {
+   "kind": "dead-link",
+   "page": "https://blog.loanfactory.com/best-mortgage-loan-officer-crm-tools-to-close-more-loans-254.html",
+   "pageTitle": "Best Mortgage Loan Officer CRM Tools to Close More Loans",
+   "link": "https://breakingac.com/news/2025/jun/12/why-mortgage-brokers-cant-afford-to-skip-crm-in-2025/?utm_source=chatgpt.com",
+   "anchor": "Breaking AC+1",
+   "topic": "Loan officer CRM",
+   "target": "/best-crm-for-loan-officers",
+   "match": "page",
+   "firstSeen": "2026-12-26"
+  }
+ ]
+}

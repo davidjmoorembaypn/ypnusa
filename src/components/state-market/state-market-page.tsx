@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { cityMarketPath, cityMarketsForState } from "@/content/city-markets";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -38,7 +37,6 @@ export function StateMarketPage({ state }: { state: StateMarket }) {
   const path = stateMarketPath(state);
   const url = `${MARKETING_SITE_URL}${path}`;
   const guides = stateCityGuides(state);
-  const cityGuides = cityMarketsForState(state.code).filter((c) => !c.pilotNoindex);
   const mix = stateLoanMix(state);
   const count = state.metros.length;
   const page = {
@@ -177,19 +175,6 @@ export function StateMarketPage({ state }: { state: StateMarket }) {
           </section>
         ) : null}
 
-        {cityGuides.length ? (
-          <section className="border-t border-slate-200 py-12" aria-labelledby="city-guides-heading">
-            <div className={WRAP}>
-              <h2 id="city-guides-heading" className={H2}>Home loan numbers by {state.name} city</h2>
-              <p className="mt-3 max-w-3xl text-slate-700">Local lending data, home values by ZIP code and down payment examples for homebuyers in these cities.</p>
-              <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1">
-                {cityGuides.map((c) => (
-                  <li key={c.slug}><Link href={cityMarketPath(c)} className={TAP}>{c.city}, {c.state} home loans</Link></li>
-                ))}
-              </ul>
-            </div>
-          </section>
-        ) : null}
 
         <section className="border-t border-slate-200 bg-slate-50 py-12" aria-labelledby="next-heading">
           <div className={WRAP}>

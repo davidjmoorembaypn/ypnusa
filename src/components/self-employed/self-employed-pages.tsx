@@ -120,14 +120,6 @@ function Cta({ heading, intakeHref, source }: { heading: string; intakeHref: str
         >
           Talk to a loan officer
         </TrackedLink>
-        <TrackedLink
-          href="/check-zip"
-          event="pricing_click"
-          eventParams={{ source }}
-          className="inline-flex rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white/90 transition hover:bg-white/10"
-        >
-          Loan officer? Check your ZIP code
-        </TrackedLink>
       </div>
     </section>
   );
@@ -248,11 +240,7 @@ export function SelfEmployedCountyPage({ county, angle }: { county: ReportCounty
           <a href={HMDA_SOURCE_URL} className="underline hover:text-white" rel="noopener">
             CFPB / FFIEC HMDA data
           </a>
-          , originated loans. HMDA does not identify bank statement or DSCR loans separately.{" "}
-          <Link href={`/research/${county.slug}`} className="underline hover:text-white">
-            Full {county.name} market report
-          </Link>
-          .
+          , originated loans. HMDA does not identify bank statement or DSCR loans separately.
         </p>
 
         <h2 className="mt-10 text-lg font-semibold text-white">What to have ready</h2>

@@ -17,6 +17,7 @@ import { getPostCluster, getRelatedPosts, isThinPost } from "@/lib/seo/clusters"
 import { BLOG_EXTRA_LINKS } from "@/content/blog-silo-links";
 import { FEED_PATH } from "@/lib/blog-feed";
 import { clampDescription } from "@/lib/seo/meta-description";
+import { rewriteCrossSiloLinks } from "@/lib/silo-links";
 import { NextStepBlock } from "@/components/next-step";
 import { MetroAreasMentioned } from "@/components/metro-area/metro-area-links";
 import { nextStepForCluster } from "@/lib/cta/next-steps";
@@ -117,7 +118,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     : [];
   const byFounder = post.author === AUTHOR_NAME;
   const photo = blogImageFor(post.slug);
-  const body = blogBodyHtml(post.html, Boolean(photo));
+  // Blog posts are loan officer pages: homeowner links in imported text point to the loan officer page on the same subject.
+  const body = rewriteCrossSiloLinks(blogBodyHtml(post.html, Boolean(photo)), "loan-officer");
   const showLeadCalculator = post.slug === "mortgage-lead-channels-ranked-for-2026";
   const firstTableEnd = showLeadCalculator ? /<\/table>\s*<\/figure>/.exec(body) : null;
   // The worked first-time homebuyer example sits after the nine page types, before the rules section.
@@ -318,7 +320,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           {post.closingHtml ? (
             <div
               className="mt-10 rounded-2xl border border-violet-200 bg-violet-50 p-5 text-[15px] text-slate-800 [&_a]:font-semibold [&_a]:text-violet-800 [&_a]:underline"
-              dangerouslySetInnerHTML={{ __html: post.closingHtml }}
+              dangerouslySetInnerHTML={{ __html: rewriteCrossSiloLinks(post.closingHtml, "loan-officer") }}
             />
           ) : null}
           <MetroAreasMentioned text={`${post.title} ${post.html}`} className="mt-10" />

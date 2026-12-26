@@ -302,7 +302,6 @@ export const TOPIC_CLUSTERS: readonly TopicCluster[] = [
       "stay-put",
     ],
     pillarLinks: [
-      { label: "Mortgage loan programs", href: "/mortgage-loans" },
       { label: "Loan types", href: "/loan-types" },
       { label: "Meet Cerebro", href: "/cerebro" },
       { label: "Claim your ZIP code", href: "/claim-territory" },

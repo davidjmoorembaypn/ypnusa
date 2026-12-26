@@ -8,7 +8,15 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { NextStepBlock } from "@/components/next-step";
-import { nextStepForWpPage } from "@/lib/cta/next-steps";
+import { audienceOf, rewriteCrossSiloLinks, siloSafeHref } from "@/lib/silo-links";
+import { HOMEOWNER_NEXT_LINKS, isHomeownerPath, nextStepForWpPage } from "@/lib/cta/next-steps";
+
+/** A homeowner page's related links: its own borrower links, topped up with the borrower hubs. */
+function homeownerLinks(links: readonly { href: string; label: string }[]): { href: string; label: string }[] {
+  const own = links.filter((l) => isHomeownerPath(l.href.split(/[?#]/)[0]));
+  const extra = HOMEOWNER_NEXT_LINKS.filter((l) => !own.some((o) => o.href === l.href));
+  return [...own, ...extra].slice(0, 4);
+}
 import { marketCrumbs } from "@/lib/state-markets";
 import { wpPageTrail } from "@/lib/seo/breadcrumbs";
 import {
@@ -235,10 +243,20 @@ export function WpImportedPageView({
         : sectionPath === "/vs"
           ? comparisonLinks()
           : (page.related ?? []);
+  // Homeowner pages (the payment calculator) keep borrower links only: no plans, Cerebro or comparisons.
+  const homeowner = isHomeownerPath(path);
+  const pathLinks = homeowner
+    ? homeownerLinks(related)
+    : related.flatMap((l) => {
+        const href = siloSafeHref(l.href, "loan-officer");
+        return href ? [{ ...l, href }] : [];
+      });
   const marketsHub = sectionPath === "" && path === "/markets";
   const showTitle = Boolean(page.showTitle) || marketsHub;
   // Normalized links/assets, and exactly one <h1> on the page.
-  const body = prepareWpHtml(page.html, showTitle);
+  const prepared = prepareWpHtml(page.html, showTitle);
+  // Imported pages predate the audience silos: keep their links inside the page's own audience.
+  const body = { ...prepared, html: rewriteCrossSiloLinks(prepared.html, audienceOf(path)) };
   const nextStep = nextStepForWpPage(sectionPath, path);
   const sectionIndex = sectionPath === "" ? SECTION_INDEXES[path] : undefined;
   const extraHub = sectionPath === "" ? EXTRA_HUB_LINKS[path] : undefined;
@@ -340,13 +358,13 @@ export function WpImportedPageView({
             <NextStepBlock step={nextStep} source={`wp_page:${sectionPath || "top"}`} />
           </div>
         ) : null}
-        {related.length || wantAuthor ? (
+        {pathLinks.length || wantAuthor ? (
           <div className="mx-auto w-full max-w-3xl px-6 pb-12">
-            {related.length ? (
+            {pathLinks.length ? (
               <nav aria-label="Related pages" className="mt-10">
                 <h2 className="text-xl font-semibold text-slate-900">Keep exploring</h2>
                 <ul className="mt-3 space-y-2">
-                  {related.map((l) => (
+                  {pathLinks.map((l) => (
                     <li key={l.href}>
                       {needsFullPageLoad(l.href) ? (
                         // Interactive imported page: its inline scripts only run on a full load.
@@ -369,7 +387,7 @@ export function WpImportedPageView({
       </main>
       <SiteFooter />
       <WpFormBridge />
-      {nextStep ? <StickyCtaBar source={`wp_page:${sectionPath || "top"}`} /> : null}
+      {nextStep && !homeowner ? <StickyCtaBar source={`wp_page:${sectionPath || "top"}`} /> : null}
     </div>
   );
 }

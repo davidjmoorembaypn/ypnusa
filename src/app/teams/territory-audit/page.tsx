@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NextStepBlock } from "@/components/next-step";
+import { ZIP_STEP } from "@/lib/cta/next-steps";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -44,6 +46,9 @@ export default async function TerritoryAuditPage({ searchParams }: { searchParam
               YPN USA for teams
             </Link>
           </p>
+        </div>
+        <div className="mx-auto w-full max-w-3xl px-6 pb-14">
+          <NextStepBlock step={ZIP_STEP} source="teams_territory_audit" tone="dark" />
         </div>
       </main>
       <SiteFooter />

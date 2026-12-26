@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { NextStepBlock } from "@/components/next-step";
+import { ZIP_STEP } from "@/lib/cta/next-steps";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { FOUNDER_ID, jsonLdScript, marketingMetadata } from "@/lib/seo";
@@ -95,6 +97,9 @@ export default function SecondEditionPage() {
               <Link href="/book" className="text-violet-300 underline">See the earlier edition and its Amazon listing</Link>.
             </p>
           </div>
+        </div>
+        <div className="mx-auto w-full max-w-3xl px-6 pb-14">
+          <NextStepBlock step={ZIP_STEP} source="book_page" tone="dark" />
         </div>
       </main>
       <SiteFooter />

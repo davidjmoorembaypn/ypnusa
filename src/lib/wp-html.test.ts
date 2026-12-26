@@ -148,7 +148,7 @@ describe("rehosted WordPress media", () => {
 
 test("root-level post links go to /blog and redirected slugs skip the hop", () => {
   assert.equal(normalizeWpHref("/local-zip-code-market-intelligence/"), "/blog/local-zip-code-market-intelligence");
-  assert.equal(normalizeWpHref("https://ypnus.com/onboarding.html"), "/onboarding");
+  assert.equal(normalizeWpHref("https://ypnus.com/onboarding.html"), "/login?next=%2Fonboarding"); // /onboarding needs a session: straight to sign-in, no 307 hop
 });
 
 test("replaces old file-name link text in imported posts with words", () => {

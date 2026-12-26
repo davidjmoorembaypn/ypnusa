@@ -370,7 +370,7 @@ export default function Home() {
               <span aria-hidden> &middot; </span>
               Free guides:{" "}
               <Link href="/blog/mortgage-lead-channels-ranked-for-2026" className={LINK}>
-                mortgage lead channels ranked
+                loan officer leads, ranked
               </Link>
               ,{" "}
               <Link href="/topics/loan-officer-marketing" className={LINK}>

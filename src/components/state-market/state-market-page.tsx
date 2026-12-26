@@ -6,9 +6,11 @@ import { TerritoryClaim } from "@/components/territory-claim";
 import { HMDA_SOURCE_URL, averageLoan, formatCount, formatDollars, sharePercent } from "@/content/market-report";
 import { METRO_AREA_HUB_PATH, METRO_AREA_YEAR, metroAreaPath, statsFor } from "@/content/metro-areas";
 import { homeValueLabel, metroAreaHousing } from "@/lib/metro-area-housing";
-import { ORGANIZATION_ID, jsonLdScript } from "@/lib/seo";
+import { DENIAL_REPORT_PATH, OUTCOME_PREV_YEAR, OUTCOME_YEAR } from "@/lib/metro-outcomes";
+import { ORGANIZATION_ID, faqJsonLd, jsonLdScript } from "@/lib/seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { MARKETING_SITE_URL } from "@/lib/site";
+import { changeLabel, stateLeadGuide, stateOutcomeRows } from "@/lib/state-lead-guide";
 import { nearbyStateMarkets, stateCityGuides, stateLoanMix, stateMarketDescription, stateMarketFacts, stateMarketPath, stateMarketTitle, type StateMarket } from "@/lib/state-markets";
 import { statePath } from "@/lib/territories";
 import { MARKET_LABEL } from "@/lib/zip-market";
@@ -39,6 +41,8 @@ export function StateMarketPage({ state }: { state: StateMarket }) {
   const guides = stateCityGuides(state);
   const mix = stateLoanMix(state);
   const count = state.metros.length;
+  const outcomes = stateOutcomeRows(state);
+  const leadGuide = stateLeadGuide(state);
   const page = {
     "@context": "https://schema.org",
     "@type": ["WebPage", "CollectionPage"],
@@ -61,6 +65,7 @@ export function StateMarketPage({ state }: { state: StateMarket }) {
       <SiteHeader />
       <main id="main-content" className="flex-1">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(page) }} />
+        {leadGuide ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqJsonLd(leadGuide.faq)) }} /> : null}
         <section className="border-b border-slate-200 bg-slate-50 py-12">
           <div className={`${WRAP} grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-start`}>
             <div className="min-w-0">
@@ -175,6 +180,65 @@ export function StateMarketPage({ state }: { state: StateMarket }) {
           </section>
         ) : null}
 
+        {outcomes.length ? (
+          <section className="border-t border-slate-200 bg-slate-50 py-12" aria-labelledby="outcomes-heading">
+            <div className={WRAP}>
+              <h2 id="outcomes-heading" className={H2}>{state.name} home loans in {OUTCOME_YEAR}</h2>
+              <div className="mt-6 max-w-3xl overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                <table className="w-full min-w-[420px] text-left text-sm">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
+                    <tr>
+                      <th scope="col" className="px-4 py-2">Metro</th>
+                      <th scope="col" className="px-4 py-2 text-right">Loans made</th>
+                      <th scope="col" className="px-4 py-2 text-right">From {OUTCOME_PREV_YEAR}</th>
+                      <th scope="col" className="px-4 py-2 text-right">Purchase denials</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {outcomes.map((row) => (
+                      <tr key={row.code} className="border-b border-slate-100 last:border-0">
+                        <th scope="row" className="px-4 py-2 font-medium"><Link href={row.path} className={A}>{row.short}</Link></th>
+                        <td className="px-4 py-2 text-right">{formatCount(row.originations)}</td>
+                        <td className="px-4 py-2 text-right">{changeLabel(row.originations, row.originationsPrev)}</td>
+                        <td className="px-4 py-2 text-right">{row.purchaseRate}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-3 max-w-3xl text-sm text-slate-600">
+                Purchase denials are the share of home purchase applications a lender decided and turned down. Withdrawn and incomplete files aren&apos;t counted. See <Link href={DENIAL_REPORT_PATH} className={A}>denial rates for 100 metros</Link>.
+              </p>
+            </div>
+          </section>
+        ) : null}
+
+        {leadGuide ? (
+          <section className="border-t border-slate-200 py-12" aria-labelledby="leads-heading">
+            <div className={WRAP}>
+              <h2 id="leads-heading" className={H2}>{leadGuide.heading}</h2>
+              <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-700">{leadGuide.answer}</p>
+              <ol className="mt-6 grid gap-4 md:grid-cols-2">
+                {leadGuide.steps.map((step, i) => (
+                  <li key={step.title} className="rounded-2xl border border-slate-200 p-5">
+                    <h3 className="text-lg font-semibold text-[#13254a]">{i + 1}. {step.title}</h3>
+                    <p className="mt-2 text-slate-700">{step.text}</p>
+                    <Link href={step.href} className={TAP}>{step.linkLabel}</Link>
+                  </li>
+                ))}
+              </ol>
+              <h3 className="mt-10 text-xl font-semibold text-[#13254a]">Questions loan officers ask about {state.name}</h3>
+              <dl className="mt-4 max-w-3xl space-y-5">
+                {leadGuide.faq.map((item) => (
+                  <div key={item.q}>
+                    <dt className="font-semibold text-slate-900">{item.q}</dt>
+                    <dd className="mt-1 text-slate-700">{item.a}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        ) : null}
 
         <section className="border-t border-slate-200 bg-slate-50 py-12" aria-labelledby="next-heading">
           <div className={WRAP}>
@@ -190,7 +254,7 @@ export function StateMarketPage({ state }: { state: StateMarket }) {
               ))}
             </ul>
             <p className="mt-6 max-w-3xl text-sm leading-relaxed text-slate-600">
-              Loan figures: {METRO_AREA_YEAR} Home Mortgage Disclosure Act data from the CFPB and FFIEC (<a href={HMDA_SOURCE_URL} className={A} rel="noopener">HMDA Data Browser</a>). Marketing technology only — not a
+              Loan figures: {METRO_AREA_YEAR}{outcomes.length ? ` and ${OUTCOME_YEAR}` : ""} Home Mortgage Disclosure Act data from the CFPB and FFIEC (<a href={HMDA_SOURCE_URL} className={A} rel="noopener">HMDA Data Browser</a>). Marketing technology only — not a
               commitment to lend. Exclusivity applies within YPN USA. Cerebro never quotes or locks rates or makes credit decisions.
             </p>
           </div>

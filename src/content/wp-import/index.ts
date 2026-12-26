@@ -33,6 +33,12 @@ import redirectsData from "./redirects.json";
 import consolidatedData from "@/content/consolidated-pages.json";
 import { LOAN_OFFICER_CRM_UPDATE } from "@/content/loan-officer-crm";
 import authorData from "./author.json";
+import { readingMinutes, stripTemplateFiller } from "./template-filler";
+
+/** Date the copied template block came off the posts that carried it (dateModified). */
+const FILLER_REMOVED = "2026-12-26";
+/** Top-level pages that carried the block. /markets and /compare keep theirs: both are hubs with their own edits. */
+const FILLER_PAGES: ReadonlySet<string> = new Set(["predictive-lead-gen", "mlo-growth-engine", "financing-mastery"]);
 
 export interface WpImportedPage {
   slug: string;
@@ -166,7 +172,7 @@ export const WP_TOP_PAGES: readonly WpImportedPage[] = (SECTIONS.top ?? [])
         'The Free plan lets you preview Cerebro with no credit card. The 15-day trial lets you try the paid tools. An available ZIP code locks at your first payment. Each paid plan includes one ZIP code exclusive within YPN USA, with additional ZIP codes available as paid add-ons. <a href="/pricing">Compare plans</a>.',
       )
       .replace("Free ZIP check, free signup, brand basics on your borrower page, AI intake on.", "Check a ZIP code, create a free account, and preview Cerebro’s borrower intake."),
-  } : page);
+  } : FILLER_PAGES.has(page.slug) ? { ...page, html: stripTemplateFiller(page.html), modified: FILLER_REMOVED } : page);
 export const WP_MARKET_PAGES: readonly WpImportedPage[] = SECTIONS.markets ?? [];
 export const WP_LOAN_TYPE_PAGES: readonly WpImportedPage[] = SECTIONS["loan-types"] ?? [];
 export const WP_VS_PAGES: readonly WpImportedPage[] = (SECTIONS.vs ?? []).filter((page) => !(`/vs/${page.slug}` in CONSOLIDATED_PAGES));
@@ -189,19 +195,24 @@ export function getWpPage(list: readonly WpImportedPage[], slug: string): WpImpo
 
 const POST_DESCRIPTIONS: readonly string[] = uniqueDescriptions(postsData as RawPost[]);
 
-export const WP_POSTS: readonly BlogPost[] = (postsData as RawPost[]).map((p, i) => ({
-  slug: p.slug,
-  title: zipCodeCopy(p.title),
-  description: clampDescription(zipCodeCopy(POST_DESCRIPTIONS[i])),
-  date: p.date,
-  author: p.author,
-  ...(p.byline ? { byline: p.byline } : {}),
-  readingMinutes: p.readingMinutes,
-  html: p.html,
-  ...(p.metaTitle ? { metaTitle: p.metaTitle } : {}),
-  ...(p.schemaFaq ? { schemaFaq: p.schemaFaq } : {}),
-  ...(p.updated ? { updated: p.updated } : {}),
-}));
+export const WP_POSTS: readonly BlogPost[] = (postsData as RawPost[]).map((p, i) => {
+  const html = stripTemplateFiller(p.html);
+  const shortened = html !== p.html;
+  const updated = shortened ? FILLER_REMOVED : p.updated;
+  return {
+    slug: p.slug,
+    title: zipCodeCopy(p.title),
+    description: clampDescription(zipCodeCopy(POST_DESCRIPTIONS[i])),
+    date: p.date,
+    author: p.author,
+    ...(p.byline ? { byline: p.byline } : {}),
+    readingMinutes: shortened ? readingMinutes(html) : p.readingMinutes,
+    html,
+    ...(p.metaTitle ? { metaTitle: p.metaTitle } : {}),
+    ...(p.schemaFaq ? { schemaFaq: p.schemaFaq } : {}),
+    ...(updated ? { updated } : {}),
+  };
+});
 
 /** Old WordPress path (with and without trailing slash) -> new app path. */
 export const WP_REDIRECTS: Readonly<Record<string, string>> = redirectsData as Record<string, string>;

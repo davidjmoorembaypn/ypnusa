@@ -2,6 +2,7 @@ import { BLOG_POSTS, type BlogPost } from "@/content/blog";
 import { PLAN_POSTS } from "@/content/blog-plan-2026-11";
 import { ANSWER_POSTS } from "@/content/blog-answers-2026-11";
 import { PREDICTIVE_ANALYTICS_PROBATE_MORTGAGE } from "@/content/blog-probate-analytics-2026-12";
+import { GAP_POSTS, GAP_REWRITES } from "@/content/blog-gaps-2026-12";
 import { REWRITTEN_POSTS } from "@/content/blog-rewrites-2026-11";
 import { WP_POSTS } from "@/content/wp-import";
 import { BLOG_SEO_TITLES } from "@/content/blog-seo-titles";
@@ -21,7 +22,7 @@ export const WRITTEN_FAQS: Readonly<Record<string, FaqItems>> = writtenFaqsData;
  * collide between the two sources (checked at build time by the export
  * script); if that ever changes, the native post wins.
  */
-const NATIVE_POSTS: readonly BlogPost[] = [...PILLAR_POSTS, PREDICTIVE_ANALYTICS_PROBATE_MORTGAGE, ...ANSWER_POSTS, ...REWRITTEN_POSTS, ...PLAN_POSTS, ...BLOG_POSTS];
+const NATIVE_POSTS: readonly BlogPost[] = [...PILLAR_POSTS, PREDICTIVE_ANALYTICS_PROBATE_MORTGAGE, ...GAP_POSTS, ...ANSWER_POSTS, ...GAP_REWRITES, ...REWRITTEN_POSTS, ...PLAN_POSTS, ...BLOG_POSTS];
 
 /** Gives a post with a too-long headline a short search-result title (see blog-seo-titles.ts). */
 function withSeoTitle(post: BlogPost): BlogPost {

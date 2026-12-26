@@ -43,7 +43,7 @@ export const TOPIC_CLUSTERS: readonly TopicCluster[] = [
     slug: "exclusive-mortgage-leads",
     name: "Exclusive Mortgage Leads",
     title: TOPIC_SEO["exclusive-mortgage-leads"].title,
-    h1: "Mortgage lead generation for loan officers",
+    h1: "Exclusive mortgage leads for loan officers",
     description: TOPIC_SEO["exclusive-mortgage-leads"].description,
     intro: [
       "Start by comparing referrals, local search, and purchased leads by cost per closed loan. This guide shows how to choose your first channel, run the numbers on exclusive and shared mortgage leads, and check local demand before paying for a ZIP code.",

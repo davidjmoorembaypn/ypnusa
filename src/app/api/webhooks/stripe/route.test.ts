@@ -170,6 +170,41 @@ describe("Direct Stripe webhook — /api/webhooks/stripe route", async () => {
     assert.equal(stored?.monthlyPriceCents, 8_250);
   });
 
+  await it("a Pro yearly plan that moves to the $99 monthly price stops being recorded as yearly, and keeps its ZIP code", async () => {
+    const event = (id: string, created: number, price: object) => ({
+      ...subscriptionUpdatedEvent({
+        id: "sub_1",
+        metadata: { ypnus_plan: "pro_yearly", ypnus_tier: "growth" },
+        items: { object: "list", data: [{ price: { product: "prod_ypn", metadata: { ypnus_tier: "growth" }, ...price } }] },
+      }),
+      id,
+      created,
+    });
+    const yearly = event("evt_monthly_1", 2_150, { id: "price_1UdvS7BuaeDJIFLwAsfRMrYk", unit_amount: 99_000, recurring: { interval: "year", interval_count: 1 } });
+    assert.equal(mapStripeEventToFulfillmentPayload(yearly as never)?.plan, "pro_yearly");
+    await POST(signedRequest(yearly));
+    assert.equal(findRevenueSubscriptionByStripeSubscriptionId("sub_1")?.monthlyPriceCents, 8_250);
+
+    // The metadata still says yearly; the price itself bills monthly.
+    const monthly = event("evt_monthly_2", 2_160, { id: "price_1UDlUJBuaeDJIFLwJ2s4lsIf", unit_amount: 9_900, recurring: { interval: "month", interval_count: 1 } });
+    assert.equal(mapStripeEventToFulfillmentPayload(monthly as never)?.plan, undefined);
+    await POST(signedRequest(monthly));
+    const stored = findRevenueSubscriptionByStripeSubscriptionId("sub_1");
+    assert.equal(stored?.tier, "growth");
+    assert.equal(stored?.monthlyPriceCents, 9_900);
+    assert.deepEqual(stored?.claimedZips, ["93720"]);
+  });
+
+  await it("a yearly plan with no tier in Stripe's metadata still keeps its Pro access when it moves to monthly", () => {
+    const event = subscriptionUpdatedEvent({
+      metadata: { ypnus_plan: "pro_yearly" },
+      items: { object: "list", data: [{ price: { id: "price_other", product: "prod_ypn", unit_amount: 9_900, recurring: { interval: "month", interval_count: 1 } } }] },
+    });
+    const payload = mapStripeEventToFulfillmentPayload(event as never);
+    assert.equal(payload?.plan, undefined);
+    assert.equal(payload?.tier, "growth");
+  });
+
   await it("an extra ZIP code add-on stays an add-on when its subscription updates", async () => {
     const addon = {
       ...subscriptionUpdatedEvent({

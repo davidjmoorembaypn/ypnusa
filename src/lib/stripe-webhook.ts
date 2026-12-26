@@ -40,7 +40,8 @@ export function tierFromMetadata(metadata: Stripe.Metadata | null | undefined): 
  * leaves the metadata the original Payment Link put on the subscription, so the price's own
  * `ypnus_tier` wins when it has one. A named plan (e.g. the Founding Member Intro) gives way to the
  * plan the price itself is known by (e.g. Pro yearly), and is dropped once the price is for a
- * different tier. The intro's own $99 price is shared, so it maps to no plan and the intro stays.
+ * different tier or bills on a different schedule (Pro yearly moved to $99 a month). The intro's own
+ * $99 price is shared, so it maps to no plan and the intro stays.
  * An add-on grants no tier, so its price never overrides it.
  */
 function currentPlan(subscription: Stripe.Subscription): { tier?: string; plan?: StripePlanKey } {
@@ -52,7 +53,11 @@ function currentPlan(subscription: Stripe.Subscription): { tier?: string; plan?:
   if (!known || known.addon) return { tier, plan };
   if (priceTier && priceTier !== known.tier) return { tier, plan: undefined };
   const pricePlan = stripePlan(stripePlanFrom({ priceId: price?.id }));
-  return { tier, plan: pricePlan && !pricePlan.addon ? pricePlan.key : plan };
+  if (pricePlan && !pricePlan.addon) return { tier, plan: pricePlan.key };
+  const billedEvery = price?.recurring?.interval;
+  // The plan's name went with its schedule, but not the access it sold, so its tier still counts.
+  if (billedEvery && billedEvery !== known.interval) return { tier: tier ?? known.tier, plan: undefined };
+  return { tier, plan };
 }
 
 /** What a Stripe price costs per month, in cents (a yearly price divided by 12); undefined when it can't be told. */

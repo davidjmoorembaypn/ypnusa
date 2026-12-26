@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
+import { FOUNDER_LICENSE } from "./founder-license";
 import type { BorrowerLeadRecord, ScheduledFollowUpRecord } from "./types";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ypn-outreach-prod-"));
@@ -22,11 +23,15 @@ for (const key of [
 const env = process.env as Record<string, string | undefined>;
 const originalNodeEnv = env.NODE_ENV;
 
+// A subscribing loan officer with an NMLS ID on their profile. (A seeded demo officer would be
+// swapped for the house officer in production, who has no number until it is verified.)
+const SUBSCRIBER_ID = "lo_prod_subscriber";
+
 const lead: BorrowerLeadRecord = {
   id: "lead_prod_1",
   createdAt: new Date().toISOString(),
   funnelSource: "unit_test",
-  assignedLoId: "lo_jordan_lee",
+  assignedLoId: SUBSCRIBER_ID,
   crmLeadId: "crm_test",
   answers: {
     loanProgram: "FHA",
@@ -61,16 +66,23 @@ const followUp: ScheduledFollowUpRecord = {
 describe("outreach in production with no provider configured", async () => {
   const { processDueFollowUps } = await import("./automation");
   const { appendBorrowerLead, persistFollowUpsBatch, readDb, writeDb } = await import("./db");
-  const { deliverOutreach, OutreachNotConfiguredError } = await import("./outreach");
+  const { houseOfficerRecord } = await import("./crm");
+  const { deliverOutreach, OutreachBlockedError, OutreachNotConfiguredError } = await import("./outreach");
 
   after(() => {
     env.NODE_ENV = originalNodeEnv;
     fs.rmSync(dataDir, { recursive: true, force: true });
   });
 
+  writeDb((db) => {
+    const seeded = db.loanOfficers.find((item) => item.id === "lo_jordan_lee");
+    assert.ok(seeded);
+    db.loanOfficers.push({ ...seeded, id: SUBSCRIBER_ID, name: "Jane Doe", email: "jane@example.com", nmlsId: "1234567" });
+  });
+
   it("refuses to report a send that did not happen", async () => {
     env.NODE_ENV = "production";
-    const officer = readDb().loanOfficers.find((item) => item.id === "lo_jordan_lee");
+    const officer = readDb().loanOfficers.find((item) => item.id === SUBSCRIBER_ID);
     assert.ok(officer);
     await assert.rejects(
       () => deliverOutreach(followUp, { lead, officer }),
@@ -81,7 +93,7 @@ describe("outreach in production with no provider configured", async () => {
   it("keeps the follow-up pending (and the attempt count unspent) instead of marking it sent", async () => {
     env.NODE_ENV = "production";
     writeDb((db) => {
-      const officer = db.loanOfficers.find((item) => item.id === "lo_jordan_lee");
+      const officer = db.loanOfficers.find((item) => item.id === SUBSCRIBER_ID);
       assert.ok(officer);
       officer.entitlementTier = "growth";
       officer.entitlementStatus = "active";
@@ -98,6 +110,15 @@ describe("outreach in production with no provider configured", async () => {
     assert.equal(stored.attemptCount ?? 0, 0);
     assert.ok(new Date(stored.scheduledAt).getTime() > Date.now(), "retry is scheduled in the future");
     assert.match(stored.lastError ?? "", /No email outreach provider/);
+  });
+
+  it("holds a message in the house officer's name while there is no verified license number", async () => {
+    env.NODE_ENV = "production";
+    if (FOUNDER_LICENSE.nmlsId) return;
+    await assert.rejects(
+      () => deliverOutreach(followUp, { lead, officer: houseOfficerRecord() }),
+      (error: unknown) => error instanceof OutreachBlockedError && /NMLS ID/.test(error.message),
+    );
   });
 
   it("still uses the demo provider outside production", async () => {

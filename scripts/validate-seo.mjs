@@ -158,6 +158,8 @@ async function checkJsonLd() {
 const DISCLOSURE_PAGES = ["/", "/pricing", "/investors", "/about", "/about-david-moore", "/licensing-disclosures", "/zip/93291", "/zip/93720", "/check-zip", "/contact"];
 // The license part is there only once src/lib/founder-license.ts has a verified number.
 const FOOTER_LINE = /David Jonathan Moore, MBA(?: · (?:NMLS|California DRE) #\d+)* · Equal Housing Opportunity · Marketing technology only — not a commitment to lend\./;
+// "your name and NMLS #" is copy about the loan officer's own number, so only the founder's line counts.
+const GAP = /· ?·|Moore, MBA[^.]{0,12}NMLS #(?!\d)|DRE #(?!\d)|\(\s*\)/;
 const visibleText = (html) =>
   html
     .replace(/<(script|style)[\s\S]*?<\/\1>/g, "")
@@ -179,15 +181,15 @@ async function checkDisclosures() {
     const text = visibleText(html);
     const footer = visibleText(/<footer[\s\S]*<\/footer>/.exec(html)?.[0] ?? "");
     if (RETIRED_LICENSE.test(html)) errors.push(`${path}: shows a retired license number`);
-    if (/· ?·|NMLS #(?!\d)|DRE #(?!\d)|\(\s*\)/.test(text)) errors.push(`${path}: a gap where a license number was: "${/.{40}(?:· ?·|NMLS #(?!\d)|DRE #(?!\d)|\(\s*\)).{20}/.exec(text)?.[0]}"`);
+    if (GAP.test(text)) errors.push(`${path}: a gap where a license number was: "${text.slice(Math.max(0, text.search(GAP) - 40), text.search(GAP) + 25)}"`);
     const line = FOOTER_LINE.exec(footer)?.[0];
     if (!line) errors.push(`${path}: footer disclosure line is missing or reads wrong`);
     console.log(`${path}: ${res.status}, footer: ${line}`);
   }
   const feed = await get("/feed.xml");
   const xml = await feed.text();
-  const items = xml.split("<item>").length - 1;
-  if (feed.status !== 200 || !xml.startsWith("<?xml") || !xml.trimEnd().endsWith("</rss>") || items < 10 || items !== xml.split("</item>").length - 1) errors.push(`/feed.xml: status ${feed.status}, ${items} items`);
+  const items = xml.split("<entry>").length - 1;
+  if (feed.status !== 200 || !xml.startsWith("<?xml") || !xml.trimEnd().endsWith("</feed>") || items < 10 || items !== xml.split("</entry>").length - 1) errors.push(`/feed.xml: status ${feed.status}, ${items} items`);
   if (RETIRED_LICENSE.test(xml)) errors.push("/feed.xml: shows a retired license number");
   console.log(`/feed.xml: ${feed.status}, ${items} items.`);
 }

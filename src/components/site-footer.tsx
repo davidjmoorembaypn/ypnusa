@@ -209,15 +209,6 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
               className={`inline-block py-2 underline transition ${light ? "hover:text-slate-950" : "hover:text-white"}`}
             >
               {BUSINESS_TELEPHONE_DISPLAY}
-            </a>{" "}
-            ·{" "}
-            <a
-              href="https://business.google.com/add"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-block py-2 underline transition ${light ? "hover:text-slate-950" : "hover:text-white"}`}
-            >
-              Find us on Google
             </a>
           </p>
           {/* Third-party listing badge. The picture comes from SaaSHub (allowed in next.config.ts

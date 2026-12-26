@@ -47,7 +47,7 @@ export function Breadcrumbs({
               </span>
             ) : null}
             {item.href ? (
-              <Link href={item.href} className="transition hover:text-white">
+              <Link href={item.href} className="inline-flex min-h-6 items-center transition hover:text-white">
                 {item.name}
               </Link>
             ) : (

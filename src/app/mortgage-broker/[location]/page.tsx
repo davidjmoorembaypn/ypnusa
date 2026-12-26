@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!profile) notFound();
 
   const path = getLocalSeoPath(profile);
-  const title = `Mortgage Broker in ${profile.city}, ${profile.stateCode}`;
+  const title = `Home Loans in ${profile.city}, ${profile.stateCode}`;
   // Lead with the page's first sentence and the next step: the full introduction runs ~300 characters.
   const description = clampDescription(`${firstSentence(profile.introduction)} Connect with a licensed ${profile.city} loan officer.`);
 
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     keywords: [
-      `mortgage broker ${profile.city} ${profile.stateCode}`,
+      `mortgage help ${profile.city} ${profile.stateCode}`,
       `${profile.city} home loans`,
       `${profile.county} mortgage professional`,
       ...profile.neighborhoods.map((neighborhood) => `${neighborhood} mortgage`),

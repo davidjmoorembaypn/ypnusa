@@ -11,6 +11,7 @@ import {
   LOAN_LIMITS_HUB_PATH,
   LOAN_LIMIT_SOURCES,
   LOAN_LIMIT_STATES,
+  isLoanLimitStateIndexable,
   countiesForState,
   countiesForZip,
   loanLimitStatePath,
@@ -41,6 +42,7 @@ function ZipHandoff({ zip }: { zip?: string }) {
         <div className="mt-2 flex flex-wrap gap-3">
           <input
             id="ll-intake-zip"
+            autoComplete="postal-code"
             name="zip"
             required
             defaultValue={zip}
@@ -76,6 +78,7 @@ function ZipLookupForm({ zip }: { zip?: string }) {
       <div className="mt-2 flex flex-wrap gap-3">
         <input
           id="ll-lookup-zip"
+          autoComplete="postal-code"
           name="zip"
           required
           defaultValue={zip}
@@ -309,9 +312,12 @@ export function LoanLimitsStatePage({ state }: { state: { code: string; name: st
   const b = baselines();
   const sum = stateSummary(state.code);
   const url = marketingUrl(loanLimitStatePath(state));
-  const idx = LOAN_LIMIT_STATES.findIndex((s) => s.slug === state.slug);
-  const prev = LOAN_LIMIT_STATES[idx - 1];
-  const next = LOAN_LIMIT_STATES[idx + 1];
+  // Previous/next step through the states that are in search, wrapping at the ends, so every listed
+  // state page is linked from two listed neighbours plus the hub.
+  const pool = isLoanLimitStateIndexable(state.code) ? LOAN_LIMIT_STATES.filter((s) => isLoanLimitStateIndexable(s.code)) : LOAN_LIMIT_STATES;
+  const idx = pool.findIndex((s) => s.slug === state.slug);
+  const prev = pool.length > 1 ? pool[(idx - 1 + pool.length) % pool.length] : undefined;
+  const next = pool.length > 2 ? pool[(idx + 1) % pool.length] : undefined;
   const webPage = {
     "@context": "https://schema.org",
     "@type": "WebPage",

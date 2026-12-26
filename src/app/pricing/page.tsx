@@ -133,7 +133,7 @@ export default function PricingPage() {
         <section className="border-b border-slate-200 bg-slate-50">
           <div className="mx-auto w-full max-w-4xl px-6 py-16 text-center sm:py-20">
             <Breadcrumbs items={homeTrail({ name: "Pricing", href: "/pricing" })} tone="light" className="mb-8 flex justify-center" />
-            <span className="inline-flex rounded-full border border-violet-200 bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-violet-800">
+            <span className="inline-flex rounded-full border border-violet-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.28em] text-violet-800">
               Pricing
             </span>
             <h1 className="mt-6 text-balance text-4xl font-semibold leading-[1.08] lg:text-5xl">

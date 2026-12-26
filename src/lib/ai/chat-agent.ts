@@ -156,7 +156,7 @@ const PUBLIC_PLAN_TO_TIER: Readonly<Record<string, PricingTierId>> = {
   pro: "growth",
   growth: "pro",
   exclusive: "elite",
-  starter: "starter",
+  // No "starter": the retired $29.99 plan is hidden on the site, so Cerebro never offers it.
   elite: "elite",
 };
 
@@ -675,6 +675,11 @@ export interface AssistantTurnInput {
   /** public_site only: hashed network address for the Free visitor cap (src/lib/free-tier.ts). Never the raw address. */
   visitorKey?: string;
   userMessage: string;
+  /**
+   * True while Cerebro's kill switch is on (config/cerebro/cerebro-context.json). The turn takes
+   * the offline path: the message is saved and the officer still alerted, but no model is called.
+   */
+  modelPaused?: boolean;
 }
 
 export interface AssistantTurnResult {
@@ -1331,11 +1336,16 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
     };
   }
 
-  const provider = getAiProvider();
+  const provider = input.modelPaused ? null : getAiProvider();
   if (!provider) {
     // Once an AI provider key is set in the deployment environment this branch stops
     // firing automatically. The visitor-facing text never names keys or setup steps.
-    console.warn("[chat-agent] no AI provider configured; returning the offline reply.");
+    // The kill switch takes this same path on purpose, so a borrower's message is never lost.
+    console.warn(
+      input.modelPaused
+        ? "[chat-agent] Cerebro kill switch is on; returning the offline reply."
+        : "[chat-agent] no AI provider configured; returning the offline reply.",
+    );
     const reply =
       "Cerebro is offline for a moment. Your message has been saved — please try again shortly, or email support@ypnus.com if it's urgent.";
     appendMessage(session, "assistant", reply);

@@ -63,7 +63,6 @@ const NEVER = [
 
 const COMING_SOON: Array<[string, string]> = [
   ["Done-for-you Google profile setup", "Cerebro setting up and filling in your Google Business Profile for you."],
-  ["Local Visibility Score", "A simple score for how visible you are in local search in your ZIP code, with what to fix first."],
   ["Multi-task agentic mode", "Cerebro working through several tasks in a row on its own, with you approving each result."],
 ];
 
@@ -86,7 +85,7 @@ const FAQ = [
   },
   {
     q: "Which features are coming soon?",
-    a: "Done-for-you Google profile setup, a Local Visibility Score and a multi-task agentic mode are in development and not available yet. This page lists only what Cerebro does today as live features.",
+    a: "Done-for-you Google profile setup and a multi-task agentic mode are in development and not available yet. This page lists only what Cerebro does today as live features.",
   },
 ];
 
@@ -212,7 +211,7 @@ export default function CerebroPage() {
             <p className="mt-3 max-w-2xl text-slate-700">
               In development and not available yet. We&rsquo;ll mark each one live here when it ships.
             </p>
-            <ul className="mt-8 grid gap-4 md:grid-cols-3">
+            <ul className="mt-8 grid gap-4 md:grid-cols-2">
               {COMING_SOON.map(([title, body]) => (
                 <li key={title} className="rounded-2xl border border-dashed border-slate-300 bg-white p-5">
                   <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">

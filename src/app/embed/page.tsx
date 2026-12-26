@@ -46,7 +46,7 @@ const DATA_WIDGETS = [
     path: MLO_TOOLS_EMBED_PATH,
     report: MLO_TOOLS_PATH,
     title: "Free official tools for loan officers",
-    height: 620,
+    height: 740,
     text: "A short list of government and Google lookups that loan officers use, for a branch, class or association page.",
     credit: "Free loan officer tools list by YPN USA",
   },

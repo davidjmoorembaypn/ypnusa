@@ -20,7 +20,7 @@ const PRODUCT: FooterLink[] = [
   { href: "/teams", label: "For Teams" },
   { href: "/roi", label: "ROI Calculator" },
   { href: "/tools/loan-officer-income-calculator", label: "LO Income Calculator" },
-  { href: "/claim-territory", label: "Claim ZIP" },
+  { href: "/claim-territory", label: "Claim a ZIP code" },
 ];
 
 /** Loan programs only: FHA, VA, Conventional, DSCR, HELOC, Refinance, Jumbo. City pages live under Markets. */

@@ -112,7 +112,7 @@ export default function FreeToolsPage() {
           embed={{
             path: MLO_TOOLS_EMBED_PATH,
             title: "Free official tools for loan officers",
-            height: 620,
+            height: 740,
             text: "Give your branch, class or association members the official lookups on your own page. The list stays current without any work from you.",
             creditText: "Free loan officer tools list by YPN USA",
           }}

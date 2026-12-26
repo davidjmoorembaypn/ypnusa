@@ -54,6 +54,7 @@ export default async function CentralValleyHousingMonitorPage() {
   const prevYear = String(Number(year) - 1);
   const ytdLabel = permitMonth.endsWith("-01") ? `January ${year}` : `January to ${monthLabel(permitMonth)}`;
   const ytdChange = percentChange(total.ytdPrev, total.ytd);
+  const ytdText = !ytdChange ? "level with" : `${ytdChange > 0 ? "up" : "down"} ${Math.abs(ytdChange)}% from`;
   const citations = monitorCitations(url, view);
   const byRate = [...rows].sort((a, b) => a.rate - b.rate);
   const lowest = byRate[0];
@@ -117,7 +118,7 @@ export default async function CentralValleyHousingMonitorPage() {
             </h1>
             <p className="mt-5 max-w-3xl text-lg leading-relaxed text-slate-700">
               Eight Central Valley counties authorized {n(total.homes)} new homes in {monthLabel(permitMonth)}, compared with {n(total.homesYearAgo)} in{" "}
-              {monthLabel(yearBefore(permitMonth))}. For {ytdLabel}, the count is {n(total.ytd)}, {formatChange(ytdChange)} from the same months of {prevYear}. Unemployment in{" "}
+              {monthLabel(yearBefore(permitMonth))}. For {ytdLabel}, the count is {n(total.ytd)}, {ytdText} the same months of {prevYear}. Unemployment in{" "}
               {monthLabel(rateMonth)} ran from {lowest.rate.toFixed(1)}% in {lowest.name} to {highest.rate.toFixed(1)}% in {highest.name}.
             </p>
             <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

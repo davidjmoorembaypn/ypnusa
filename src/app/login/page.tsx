@@ -24,6 +24,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   suspended: "This account is paused. Email support@ypnus.com and we'll sort it out.",
   invalid: "That sign-in link isn't valid. Enter your email for a fresh one.",
   failed: "We couldn't sign you in just now. Please try again.",
+  rate: "Too many sign-in attempts. Wait a minute, then try again.",
   google: "Google sign-in didn't work just now. Try again, or use your email below.",
   google_expired: "That Google sign-in took too long. Tap Continue with Google again.",
 };

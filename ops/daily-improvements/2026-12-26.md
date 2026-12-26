@@ -36,6 +36,4 @@ A fresh static scan (broken internal links, SEO title/description length, missin
 `b425874` — pushed directly to `main` (no PR), per `docs/AUTONOMOUS_IMPROVEMENTS.md`.
 
 ## Live verification
-Pending — will check `https://ypnus.com/api/health`'s `build.commit` over the next several minutes (the live auto-updater polls roughly every 10 minutes) and append the result below once known.
-
-**Update:** _(to be filled in before this report is finalized)_
+Confirmed live. `https://ypnus.com/api/health` reported `build.commit: d09bd8f` (unchanged, the pre-run commit) at +0, +4, and +9 minutes after pushing `c7aa75b`, then `build.commit: c7aa75b` (this run's report-commit push, which carries both the `docs/STATUS.md` fix and the report itself), `builtAt: 2026-12-26T10:39:02.590Z`, at ~+14 minutes. No rollback — the auto-updater installed and kept the new build.

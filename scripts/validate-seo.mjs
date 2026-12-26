@@ -7,6 +7,8 @@
 //   - /llms.txt exists, starts with an H1, and every link in it resolves
 //   - every page listed in /sitemap.xml that returns 200 has JSON-LD that parses,
 //     with a schema.org @context and an @type on every node
+//   - no page carries a retired license number, and the footer disclosure line on the main pages
+//     reads right (src/lib/founder-license.ts is the only place for the founder's numbers)
 //   - every copy-paste embed code points at a widget that loads and may be framed; CSV files download
 // Redirects and non-200 pages in the sitemap are skipped here (they are covered by the
 // redirect tests); only the JSON-LD and llms.txt are judged.
@@ -19,6 +21,8 @@ const FORBIDDEN = [
   [/Young Professionals Network/i, '"Young Professionals Network"'],
   [/\$\s?29\.99/, "the retired $29.99 price"],
 ];
+// The founder's license numbers taken off the site in Dec 2026. In two parts so this file does not contain them.
+const RETIRED_LICENSE = new RegExp([["787", "257"], ["0185", "2847"]].map((parts) => parts.join("")).join("|"));
 const errors = [];
 
 async function get(path, { follow = false } = {}) {
@@ -85,6 +89,7 @@ async function checkPage(path) {
   if (res.status !== 200) return;
   const html = await res.text();
   pagesChecked++;
+  if (RETIRED_LICENSE.test(html)) errors.push(`${path}: shows a retired license number`);
 
   // Canonical: exactly one, self-referencing, on the canonical origin (https, no www, no trailing slash).
   const canonicals = [...html.matchAll(/<link[^>]*rel="canonical"[^>]*>/g)].map((m) => /href="([^"]*)"/.exec(m[0])?.[1]);
@@ -149,6 +154,46 @@ async function checkJsonLd() {
   console.log(`JSON-LD: ${blocksChecked} blocks on ${pagesChecked} of ${paths.length} sitemap pages (the rest redirect or are not 200).`);
 }
 
+// --- Disclosures ----------------------------------------------------------------------
+const DISCLOSURE_PAGES = ["/", "/pricing", "/investors", "/about", "/about-david-moore", "/licensing-disclosures", "/zip/93291", "/zip/93720", "/check-zip", "/contact"];
+// The license part is there only once src/lib/founder-license.ts has a verified number.
+const FOOTER_LINE = /David Jonathan Moore, MBA(?: · (?:NMLS|California DRE) #\d+)* · Equal Housing Opportunity · Marketing technology only — not a commitment to lend\./;
+// "your name and NMLS #" is copy about the loan officer's own number, so only the founder's line counts.
+const GAP = /· ?·|Moore, MBA[^.]{0,12}NMLS #(?!\d)|DRE #(?!\d)|\(\s*\)/;
+const visibleText = (html) =>
+  html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/g, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&middot;|&#183;/g, "·")
+    .replace(/&mdash;|&#8212;/g, "—")
+    .replace(/\s+/g, " ")
+    .replace(/ ([.,])/g, "$1");
+
+async function checkDisclosures() {
+  for (const path of DISCLOSURE_PAGES) {
+    const res = await get(path, { follow: true });
+    const html = await res.text();
+    if (res.status !== 200) {
+      errors.push(`${path} returned ${res.status}`);
+      continue;
+    }
+    const text = visibleText(html);
+    const footer = visibleText(/<footer[\s\S]*<\/footer>/.exec(html)?.[0] ?? "");
+    if (RETIRED_LICENSE.test(html)) errors.push(`${path}: shows a retired license number`);
+    if (GAP.test(text)) errors.push(`${path}: a gap where a license number was: "${text.slice(Math.max(0, text.search(GAP) - 40), text.search(GAP) + 25)}"`);
+    const line = FOOTER_LINE.exec(footer)?.[0];
+    if (!line) errors.push(`${path}: footer disclosure line is missing or reads wrong`);
+    console.log(`${path}: ${res.status}, footer: ${line}`);
+  }
+  const feed = await get("/feed.xml");
+  const xml = await feed.text();
+  const items = xml.split("<entry>").length - 1;
+  if (feed.status !== 200 || !xml.startsWith("<?xml") || !xml.trimEnd().endsWith("</feed>") || items < 10 || items !== xml.split("</entry>").length - 1) errors.push(`/feed.xml: status ${feed.status}, ${items} items`);
+  if (RETIRED_LICENSE.test(xml)) errors.push("/feed.xml: shows a retired license number");
+  console.log(`/feed.xml: ${feed.status}, ${items} items.`);
+}
+
 // --- Embeds and data downloads --------------------------------------------------------
 // The copy-paste code on each page must point at a widget that loads, may be framed by any site,
 // and keeps its credit link nofollow. Everything else must stay unframeable.
@@ -192,6 +237,7 @@ async function checkEmbeds() {
 
 await checkLlms();
 await checkJsonLd();
+await checkDisclosures();
 await checkEmbeds();
 
 if (errors.length) {

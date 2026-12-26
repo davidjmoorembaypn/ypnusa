@@ -72,9 +72,9 @@ fixed. Four pages now exist and are linked from the footer
 - `/terms-of-service` — "not a lender" disclaimer, Subscriber/billing/
   territory terms, Fair Housing/ECOA/TCPA acceptable-use rules, AI-output
   disclaimer.
-- `/licensing-disclosures` — NMLS #787257 (individual record,
-  `/individual/787257`, not the company path) / DRE #01852847 / Equal
-  Housing Opportunity, with a link to NMLS Consumer Access.
+- `/licensing-disclosures` — Equal Housing Opportunity and not-a-lender
+  disclosures, with a link to NMLS Consumer Access. The founder's own license
+  numbers stay off until verified (`src/lib/founder-license.ts`).
 - `/accessibility-statement` — WCAG 2.1 AA commitment.
 
 **Still open, not code:** a mortgage-compliance attorney should review this

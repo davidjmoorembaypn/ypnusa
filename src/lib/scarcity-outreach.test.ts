@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { neutralizeCell, normalizeContactZip, parseContacts, parseCsv, toCsv } from "./csv";
 import { MAILTO_MAX_LENGTH, buildMailto, buildOutreachPayload, fillContactPlaceholders, renderTemplate } from "./outreach-templates";
 import { EXPORT_COLUMNS, claimedNeighborZips, indexOpenNeighbors, matchContacts, toExportRows, type ScarcityEventView } from "./scarcity-match";
+import { FOUNDER_LICENSE } from "./founder-license";
 
 const vars = { lockedZip: "93618", lockedCity: "Dinuba", targetZip: "93616", targetCity: "Del Rey" };
 
@@ -16,10 +17,10 @@ describe("outreach templates", () => {
     assert.match(payload.linkedin_dm.body, /93616 in Del Rey/);
   });
 
-  it("is signed by the founder with his NMLS number and carries an address and opt-out", () => {
+  it("is signed by the founder, with no unverified license number, and carries an address and opt-out", () => {
     for (const text of [payload.email_fomo.body, payload.branch_audit_pitch.body]) {
       assert.match(text, /David Jonathan Moore, MBA/);
-      assert.match(text, /Founder, YPN USA \| NMLS #787257/);
+      assert.ok(text.includes(`Founder, YPN USA${FOUNDER_LICENSE.nmlsLabel ? ` | ${FOUNDER_LICENSE.nmlsLabel}` : ""}\n`));
       assert.match(text, /247 N L Street, Dinuba, CA 93618/);
       assert.match(text, /unsubscribe/i);
     }

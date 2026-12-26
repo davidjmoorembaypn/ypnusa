@@ -1,11 +1,11 @@
-import { AUTHOR_ALTERNATE_NAMES, AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE, NMLS_CONSUMER_ACCESS_URL, NMLS_ID, FOUNDER_OTHER_PROFILES } from "@/lib/author";
+import { AUTHOR_ALTERNATE_NAMES, AUTHOR_NAME, AUTHOR_PROFILES, BOOK_AMAZON_URL, BOOK_TITLE, FOUNDER_OTHER_PROFILES } from "@/lib/author";
+import { FOUNDER_LICENSE, type FounderLicense } from "@/lib/founder-license";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { FOUNDER_ID, ORGANIZATION_ID } from "@/lib/seo";
 
 /**
- * Person JSON-LD for the founder with his professional license as
- * an EducationalOccupationalCredential entry, so search and AI answer engines can
- * tie the site's claims to verifiable NMLS records.
+ * The base Person JSON-LD for the founder: name, job title and company. His degree and, once
+ * verified, his license are added by founderPersonJsonLd().
  */
 export function founderCredentialJsonLd() {
   return {
@@ -15,21 +15,26 @@ export function founderCredentialJsonLd() {
     alternateName: [...AUTHOR_ALTERNATE_NAMES],
     jobTitle: "Founder, YPN USA",
     worksFor: { "@id": ORGANIZATION_ID },
-    hasCredential: [
-      {
-        "@type": "EducationalOccupationalCredential",
-        name: `NMLS Mortgage Loan Originator License #${NMLS_ID}`,
-        credentialCategory: "license",
-        identifier: NMLS_ID,
-        url: NMLS_CONSUMER_ACCESS_URL,
-        recognizedBy: { "@type": "Organization", name: "Nationwide Multistate Licensing System (NMLS)" },
-      },
-    ],
   };
 }
 
+/** His license as a credential node, only once src/lib/founder-license.ts has a verified number. */
+export function founderLicenseCredentials(license: FounderLicense = FOUNDER_LICENSE) {
+  if (!license.nmlsId) return [];
+  return [
+    {
+      "@type": "EducationalOccupationalCredential",
+      name: `NMLS Mortgage Loan Originator License #${license.nmlsId}`,
+      credentialCategory: "license",
+      identifier: license.nmlsId,
+      url: license.nmlsUrl,
+      recognizedBy: { "@type": "Organization", name: "Nationwide Multistate Licensing System (NMLS)" },
+    },
+  ];
+}
+
 /**
- * The full founder node (education, licenses, profiles). Emitted on /about, in blog-post author
+ * The full founder node (education, license once verified, profiles). Emitted on /about, in blog-post author
  * boxes and, inside a connected @graph, by AuthorReviewerCard on reviewed pages. Facts match the visible bio: 25+ years, over 1,000 home loans, Fresno State MBA.
  */
 export function founderPersonJsonLd() {
@@ -42,13 +47,13 @@ export function founderPersonJsonLd() {
     jobTitle: "CEO & Founder, YPN USA",
     worksFor: [{ "@id": ORGANIZATION_ID }, { "@type": "Organization", name: "ToInvested.com" }],
     description:
-      "Loan officer for 25+ years with over 1,000 home loans closed, formerly with Wells Fargo and JPMorgan Chase. Fresno State MBA. NMLS #787257.",
+      "Loan officer for 25+ years with over 1,000 home loans closed, formerly with Wells Fargo and JPMorgan Chase. Fresno State MBA.",
     alumniOf: { "@type": "CollegeOrUniversity", name: "California State University, Fresno" },
     hasCredential: [
       { "@type": "EducationalOccupationalCredential", name: "Master of Business Administration", credentialCategory: "degree" },
-      ...base.hasCredential,
+      ...founderLicenseCredentials(),
     ],
-    sameAs: [NMLS_CONSUMER_ACCESS_URL, AUTHOR_PROFILES.orcid, AUTHOR_PROFILES.linkedin, AUTHOR_PROFILES.facebook, ...FOUNDER_OTHER_PROFILES],
+    sameAs: [...(FOUNDER_LICENSE.nmlsUrl ? [FOUNDER_LICENSE.nmlsUrl] : []), AUTHOR_PROFILES.orcid, AUTHOR_PROFILES.linkedin, AUTHOR_PROFILES.facebook, ...FOUNDER_OTHER_PROFILES],
   };
 }
 

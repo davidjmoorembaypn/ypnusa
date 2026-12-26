@@ -72,7 +72,7 @@ test("imported posts and pages get real-prose descriptions that fit in search re
 
 test("bylines and dates are not used as descriptions", () => {
   const html =
-    "<p>Updated September 26, 2026 \u00b7 By David Jonathan Moore, MBA, 25-year mortgage loan officer (NMLS #787257)</p>" +
+    "<p>Updated September 26, 2026 \u00b7 By David Jonathan Moore, MBA, 25-year mortgage loan officer (NMLS #1234567)</p>" +
     "<p>Rates in 2026 are expected to stay range-bound, which rewards loan officers who build their own local pipeline.</p>";
   assert.match(bestDescription("Home » Rates", html), /^Rates in 2026/);
 });

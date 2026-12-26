@@ -28,7 +28,7 @@
 | LCP image preloaded + width/height; below-fold lazy | ✅ Already present (hero poster preloaded per breakpoint, 1600×900, `fetchpriority=high`; all other homepage images lazy) |
 | /GROWTH-REPORT.md with Before/After + approvals | ✅ This file |
 | Work on branch `growth-final-[DATE]`, never main | ✅ `growth-final-2026-11-27`, draft PR |
-| No compliance disclosure removed or weakened | ✅ Verified on built pages: "not a commitment to lend", "Equal Housing Opportunity", NMLS #787257, CA DRE #01852847, "Exclusivity applies within YPN USA", "not a lender" and the never-quotes-rates line are all still on the homepage and /pricing, and the footer licensing line is unchanged |
+| No compliance disclosure removed or weakened | ✅ Verified on built pages: "not a commitment to lend", "Equal Housing Opportunity", the founder's NMLS and CA DRE numbers (since removed), "Exclusivity applies within YPN USA", "not a lender" and the never-quotes-rates line are all still on the homepage and /pricing, and the footer licensing line is unchanged |
 | Lighthouse scores | ❌ FAILED: no Chrome in the build environment. Run PageSpeed Insights on the live homepage and /pricing after deploy |
 
 ## Before / After: titles and metas
@@ -64,7 +64,7 @@ No other H1 changed.
 | /features/analytics-dashboard | Analytics Dashboard \| YPN USA (29) | Lead Analytics Dashboard for Loan Officers \| YPN USA (52) | unchanged | unchanged |
 | /features/niche-lead-magnets | Niche Lead Magnets \| YPN USA (28) | Niche Mortgage Lead Magnets for Loan Officers \| YPN USA (55) | unchanged | unchanged |
 | /houston-tx-mortgage-loan-officer | Mortgage Loan Officer in Houston, TX — Exclusive Leads with YPN USA (67) | Houston, TX Loan Officers: Exclusive ZIP Code Leads (51) | unchanged | unchanged |
-| /licensing-disclosures | Licensing & Disclosures \| YPN USA (33) | unchanged | 84 | NMLS #787257 and California DRE #01852847 licensing, Equal Housing Opportunity and fair lending disclosures for YPN Inc. and the YPN USA platform. (146) |
+| /licensing-disclosures | Licensing & Disclosures \| YPN USA (33) | unchanged | 84 | [numbers since removed] licensing, Equal Housing Opportunity and fair lending disclosures for YPN Inc. and the YPN USA platform. (146) |
 | /loan-types | Loan Type Leads for Loan Officers: FHA, VA, DSCR, Jumbo & Refinance (67) | Loan Type Leads for Loan Officers: FHA, VA, DSCR & Jumbo (56) | 105 | Mortgage leads by loan type for loan officers: FHA, VA, DSCR, jumbo, HELOC and refinance guides, each paired with an exclusive ZIP code and Cerebro. (148) |
 | /loan-types/conventional-loan-leads | Conventional Loan Leads for MLOs \| YPN USA (42) | unchanged | 107 | Conventional loan leads for loan officers: hold an exclusive ZIP code, get a local page, and let Cerebro answer and qualify buyers and refinancers 24/7. (152) |
 | /loan-types/dscr-loan-leads | DSCR Loan Leads — Investment Property MLO \| YPN USA (51) | unchanged | 99 | DSCR loan leads for loan officers: hold an exclusive ZIP code, reach local real estate investors, and let Cerebro qualify rental property inquiries 24/7. (153) |

@@ -3,6 +3,7 @@ import { BUSINESS_EMAIL } from "./author";
 import { recordCaptureConsent, type ConsentCapture } from "./consent";
 import { appendBorrowerLead, appendCrmLead, readDb, writeDb } from "./db";
 import { emitLeadCreated } from "./events/app-events";
+import { FOUNDER_LICENSE } from "./founder-license";
 import { generateId } from "./id";
 import { findPublicOfficerPage, officerSlug } from "./officer-profile";
 import { isLiveSubscription } from "./subscription-live";
@@ -51,17 +52,19 @@ export function isDemoOfficer(officer: Pick<LoanOfficerRecord, "id" | "email">):
 }
 
 /**
- * The owner's own officer record: David Jonathan Moore (NMLS 787257, CA DRE 01852847). Leads in
- * ZIPs nobody has bought land here. HOUSE_LEAD_EMAIL overrides the inbox (default
+ * The owner's own officer record: David Jonathan Moore. Leads in ZIP codes nobody has bought land
+ * here. His license numbers come only from src/lib/founder-license.ts; while there is no verified
+ * NMLS ID there, the compliance check holds every borrower message sent in his name (a mortgage
+ * message must show one), and he still gets the new-lead alerts. HOUSE_LEAD_EMAIL overrides the inbox (default
  * support@ypnus.com).
  */
 export function houseOfficerRecord(): LoanOfficerRecord {
   return {
     id: HOUSE_OFFICER_ID,
     name: "David Jonathan Moore",
-    nmlsId: "787257",
+    nmlsId: FOUNDER_LICENSE.nmlsId,
     // California only: Cerebro won't send to house leads in other states without David's OK.
-    licenses: [{ state: "CA", type: "ca_dre", number: "01852847" }],
+    licenses: [{ state: "CA", type: "ca_dre", number: FOUNDER_LICENSE.caDre }],
     email: normalizeEmail(process.env.HOUSE_LEAD_EMAIL) ?? BUSINESS_EMAIL,
     specialties: [...ALL_PROGRAMS],
     weeklyWindows: DEFAULT_WEEKLY_WINDOWS,
@@ -72,12 +75,23 @@ export function houseOfficerRecord(): LoanOfficerRecord {
 }
 
 /**
+ * The house officer with the license details from src/lib/founder-license.ts, whatever the stored
+ * copy says: it may still hold a number saved before that number was retired. Every other officer
+ * is returned as is, with the NMLS ID and licenses from their own profile.
+ */
+export function withHouseLicense(officer: LoanOfficerRecord): LoanOfficerRecord {
+  if (officer.id !== HOUSE_OFFICER_ID) return officer;
+  const { nmlsId, licenses } = houseOfficerRecord();
+  return { ...officer, nmlsId, licenses };
+}
+
+/**
  * The name a borrower sees in outreach for this officer. A seeded demo officer is replaced
  * by the house officer outside tests/dev, so a made-up name never reaches a real person.
  */
 export function borrowerFacingOfficer(officer: LoanOfficerRecord): LoanOfficerRecord {
   if (process.env.NODE_ENV === "production" && isDemoOfficer(officer)) return houseOfficerRecord();
-  return officer;
+  return withHouseLicense(officer);
 }
 
 /** Officer fields that come from the officer's own onboarding profile. */

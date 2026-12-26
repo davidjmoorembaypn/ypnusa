@@ -86,7 +86,7 @@ Nothing changes on the live site with this build: it stays on the data file unti
   5-Year Territory Lock switch, and two clear buttons on each paid plan: "Lock ZIP Today (First Payment Now)" and
   "Start 15-Day Free Trial (No ZIP Lock)". Prices and checkout links are unchanged.
 - **Footer:** four columns on every page (Product, Loan Programs, Markets, Company & Legal) plus one row of guides.
-  The licensing line now reads "California DRE #01852847".
+  The licensing line showed the founder's California DRE number (since removed).
 
 ## Nov 17, 2026 — next build (daily health check fixes)
 

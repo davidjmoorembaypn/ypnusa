@@ -154,8 +154,8 @@ export const WP_TOP_PAGES: readonly WpImportedPage[] = (SECTIONS.top ?? [])
       .replace("Then check ZIP capacity free and publish under your brand.", "Then check availability and review how YPN USA supports your local marketing.")
       .replace("Define your primary three ZIPs and product mix.", "Choose a primary ZIP code and define your product mix.")
       .replaceAll(
-        "YPN USA helps MLOs claim exclusive ZIP territory, publish borrower pages under your name, and answer with AI intake—starting free. NMLS #787257.",
-        "Check your ZIP code and preview Cerebro free. Live lead delivery starts with a paid subscription. NMLS #787257.",
+        "YPN USA helps MLOs claim exclusive ZIP territory, publish borrower pages under your name, and answer with AI intake—starting free.",
+        "Check your ZIP code and preview Cerebro free. Live lead delivery starts with a paid subscription.",
       )
       .replace(
         "Most loan officers can check a ZIP free and stand up a free account the same day, then activate intake during onboarding. See /onboarding.html after signup.",

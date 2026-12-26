@@ -17,7 +17,6 @@ Signature for all three:
 ```
 David Jonathan Moore, MBA
 Founder & CEO, YPN INC / YPN USA
-NMLS #787257
 247 N L St, Dinuba, CA 93618
 If you'd rather not hear from me, reply "no thanks" and I won't write again.
 ```

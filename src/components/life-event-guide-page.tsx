@@ -3,7 +3,8 @@ import { SiloNav } from "@/components/silo-nav";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { TrackedLink } from "@/components/tracked-link";
 import { LIFE_EVENT_GUIDES, LIFE_EVENT_HUB_PATH, LIFE_EVENT_FUNNEL_SOURCE, LIFE_EVENT_INTAKE_HREF, LIFE_EVENT_REVIEWED_ON, lifeEventGuidePath, type LifeEventGuide } from "@/content/life-event-mortgages";
-import { AUTHOR_NAME, NMLS_ID } from "@/lib/author";
+import { AUTHOR_NAME } from "@/lib/author";
+import { FOUNDER_NMLS_PARENTHETICAL } from "@/lib/founder-license";
 import { faqJsonLd, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL, marketingUrl } from "@/lib/site";
 
@@ -48,7 +49,7 @@ function ZipHandoff() {
       </p>
       <p className="mt-4 text-xs leading-5 text-white/60">
         Each ZIP code on YPN USA is held by one licensed loan officer once it is claimed. If nobody holds yours yet, your
-        request goes to {AUTHOR_NAME} (NMLS #{NMLS_ID}). A loan officer can only help with loans in states where they are
+        request goes to {AUTHOR_NAME}{FOUNDER_NMLS_PARENTHETICAL}. A loan officer can only help with loans in states where they are
         licensed. Marketing technology only &mdash; not a commitment to lend.
       </p>
     </>

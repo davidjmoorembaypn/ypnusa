@@ -38,7 +38,7 @@ Use `https://ypnus.com/<path>` for a page that is already live (`curl -k` on the
 ## 4. Trust
 
 - Guides, market reports and comparison pages: visible byline, `reviewedBy` in the JSON-LD, links to `/editorial-policy` and `/licensing-disclosures`. `AuthorReviewerCard` supplies the first two.
-- The name and NMLS number come from `src/lib/author.ts`. Report any hand-typed variant. `/licensing-disclosures` uses "David J. Moore" and is the owner's decision: do not "correct" it.
+- The name comes from `src/lib/author.ts`. David's own license numbers live only in `src/lib/founder-license.ts` and stay empty until he supplies verified ones: report any license number of his, or link to his license record, found anywhere else. Do not suggest adding one.
 - `reviewedBy` with no evidence that a review took place is a finding. Never add it to make the check pass.
 - Every statistic names its source and period, and the source says what the page says. Open it; do not rely on memory.
 

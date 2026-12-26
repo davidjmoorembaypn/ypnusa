@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PROGRAM_CONTENT } from "@/content/mortgage-programs";
+import { FounderDisclosure } from "@/components/founder-disclosure";
 import { PROGRAM_LIST } from "@/lib/programs";
 import { LOCAL_SEO_PROFILES, getLocalSeoPath } from "@/lib/local-seo";
 import { FREE_SIGNUP_HREF } from "@/lib/checkout";
@@ -192,16 +193,8 @@ export function SiteFooter({ tone = "dark" }: { tone?: "dark" | "light" } = {}) 
       <div className={`border-t ${c.rule}`}>
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs sm:px-6">
           <p>
-            David Jonathan Moore, MBA · NMLS #787257 · Equal Housing Opportunity · Marketing
-            technology only — not a commitment to lend. ·{" "}
-            <a
-              href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/787257"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-block py-2 underline transition ${light ? "hover:text-slate-950" : "hover:text-white"}`}
-            >
-              NMLS Consumer Access
-            </a>
+            <FounderDisclosure linkClassName={`inline-block py-2 underline transition ${light ? "hover:text-slate-950" : "hover:text-white"}`} /> ·
+            Marketing technology only — not a commitment to lend.
           </p>
           <p>
             {BUSINESS_NAME} · {BUSINESS_ADDRESS_LINE} ·{" "}

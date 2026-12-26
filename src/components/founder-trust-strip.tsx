@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AI_BOOK, AI_BOOK_PRICE_LINE, AMAZON_ASSOCIATE_DISCLOSURE, AUTHOR_NAME, NMLS_CONSUMER_ACCESS_URL, NMLS_ID } from "@/lib/author";
+import { AI_BOOK, AI_BOOK_PRICE_LINE, AMAZON_ASSOCIATE_DISCLOSURE, AUTHOR_NAME } from "@/lib/author";
+import { FOUNDER_LICENSE } from "@/lib/founder-license";
 
 /**
  * Compact, real-credentials trust signal for conversion pages (homepage,
@@ -25,20 +26,17 @@ export function FounderTrustStrip() {
           <p className="mt-2 text-base text-slate-700">
             <span className="font-semibold text-slate-900">{AUTHOR_NAME}</span> &mdash; 25+ years as a
             loan officer, formerly with Wells Fargo and JPMorgan Chase, over 1,000 home loans closed, Fresno
-            State MBA, and author of several books on mortgage and real estate. Licensed NMLS #{NMLS_ID}.
+            State MBA, and author of several books on mortgage and real estate.{FOUNDER_LICENSE.nmlsLabel ? ` ${FOUNDER_LICENSE.nmlsLabel}.` : ""}
           </p>
           <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-600 md:justify-start">
             <Link href="/about" className="underline hover:text-slate-950">
               Full bio &amp; credentials
             </Link>
-            <a
-              href={NMLS_CONSUMER_ACCESS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline hover:text-slate-950"
-            >
-              Verify on NMLS Consumer Access
-            </a>
+            {FOUNDER_LICENSE.nmlsUrl ? (
+              <a href={FOUNDER_LICENSE.nmlsUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-950">
+                Verify on NMLS Consumer Access
+              </a>
+            ) : null}
           </p>
         </div>
         <a

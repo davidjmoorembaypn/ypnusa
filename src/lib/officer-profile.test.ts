@@ -36,8 +36,8 @@ describe("officer profile", async () => {
     });
 
     it("keeps NMLS IDs to 4-10 digits", () => {
-      assert.equal(profile.normalizeNmlsId("787257"), "787257");
-      assert.equal(profile.normalizeNmlsId("NMLS #787257"), "787257");
+      assert.equal(profile.normalizeNmlsId("1234567"), "1234567");
+      assert.equal(profile.normalizeNmlsId("NMLS #1234567"), "1234567");
       assert.equal(profile.normalizeNmlsId(" 1234 "), "1234");
       for (const bad of ["123", "12345678901", "78a257", "", null]) {
         assert.equal(profile.normalizeNmlsId(bad), null, `rejects ${JSON.stringify(bad)}`);

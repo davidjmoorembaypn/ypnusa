@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FounderDisclosure } from "@/components/founder-disclosure";
 import { ShareLinks } from "@/components/share/share-links";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -45,7 +46,7 @@ export default function CheckZipPage() {
             className="mt-10"
           />
           <p className="mt-10 max-w-2xl border-t border-slate-200 pt-6 text-xs leading-6 text-slate-600">
-            YPN Inc. &middot; David Jonathan Moore, MBA, NMLS #787257 &middot; Equal Housing Opportunity. Demand figures are estimates, not a
+            YPN Inc. &middot; <FounderDisclosure />. Demand figures are estimates, not a
             guarantee of leads or loans. Not a commitment to lend.
           </p>
         </section>

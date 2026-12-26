@@ -39,8 +39,7 @@ export const BUSINESS_PHONE_E164 = "+15595120372";
 export const BUSINESS_PHONE_DISPLAY = "(559) 512-0372";
 export const BUSINESS_EMAIL = "support@ypnus.com";
 
-export const NMLS_ID = "787257";
-export const NMLS_CONSUMER_ACCESS_URL = `https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/${NMLS_ID}`;
+// His license numbers live in src/lib/founder-license.ts, the one place to change them.
 
 /** Optional external scheduler (Calendly, Google Calendar appointment page, etc.). */
 export const BOOKING_URL = process.env.NEXT_PUBLIC_BOOKING_URL?.trim() || "";

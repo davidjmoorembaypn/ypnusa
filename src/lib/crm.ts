@@ -17,6 +17,7 @@ import type {
   LoanProgram,
   QualificationSummary,
   RevenueSubscriptionRecord,
+  OfficerReplyMode,
 } from "./types";
 
 /**
@@ -118,7 +119,9 @@ function upsertOfficer(record: LoanOfficerRecord, mirror: ProfileMirror = {}): L
   writeDb((db) => {
     const index = db.loanOfficers.findIndex((officer) => officer.id === record.id);
     if (index === -1) {
-      db.loanOfficers.push({ ...record, ...(profileName ? { name: profileName } : {}), ...profileFields });
+      // A choice made in setup before they had a plan. Later changes live on the officer record.
+      const chosen = db.agentOnboarding.find((entry) => entry.userId === record.id)?.replyMode;
+      db.loanOfficers.push({ ...record, ...(profileName ? { name: profileName } : {}), ...profileFields, ...(chosen ? { cerebroReplyMode: chosen } : {}) });
       return;
     }
     const current = db.loanOfficers[index];
@@ -210,6 +213,18 @@ export function syncOfficerProfile(accountId: string): LoanOfficerRecord | null 
     if (officer) Object.assign(officer, { name: profileName, ...profileFields });
   });
   return readDb().loanOfficers.find((officer) => officer.id === accountId) ?? null;
+}
+
+/**
+ * Saves how Cerebro handles this officer's borrower emails on the record the sender reads. Without
+ * an officer record yet (no paid plan), the choice waits on the onboarding record and is picked up
+ * when the officer record is created.
+ */
+export function setOfficerReplyMode(accountId: string, mode: OfficerReplyMode): void {
+  writeDb((db) => {
+    const officer = db.loanOfficers.find((entry) => entry.id === accountId);
+    if (officer) officer.cerebroReplyMode = mode;
+  });
 }
 
 /** The live paid subscription that holds this ZIP, if any (oldest claim wins). */

@@ -10,7 +10,7 @@ import { disconnectGoogle, googleOAuthConfigured, officerForViewer } from "@/lib
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Appointments",
+  title: "Calendar",
   robots: { index: false, follow: false },
 };
 
@@ -46,78 +46,78 @@ export default async function AppointmentsPage({ searchParams }: Props) {
   const connected = Boolean(officer?.googleRefreshToken);
 
   return (
-    <main className="min-h-screen bg-[#09081b] px-4 py-8 text-white md:px-8 md:py-10">
+    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 md:px-8 md:py-10">
       <div className="mx-auto max-w-4xl space-y-6">
         <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-300">Appointments</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-700">Appointments</p>
             <h1 className="text-3xl font-semibold tracking-tight">Booked by Cerebro</h1>
-            <p className="max-w-2xl text-sm leading-6 text-white/60">
+            <p className="max-w-2xl text-sm leading-6 text-slate-600">
               Borrowers pick a time in chat. They get a confirmation, a reminder the day before and a link to cancel or
               change it. You get each booking by email with a calendar invite.
             </p>
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/dashboard" className="w-fit rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/10">
+            <Link href="/dashboard" className="w-fit rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100">
               Dashboard
             </Link>
-            <SessionBar tone="dark" />
+            <SessionBar />
           </div>
         </header>
 
-        {msg ? <p className="rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-3 text-sm">{msg.slice(0, 300)}</p> : null}
+        {msg ? <p className="rounded-xl border border-violet-300 bg-violet-50 p-3 text-sm">{msg.slice(0, 300)}</p> : null}
 
-        <section className="rounded-2xl border border-white/10 bg-white/5 p-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="text-lg font-semibold">Google Calendar</h2>
           {connected ? (
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-white/75">
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-800">
               <span>Connected. Cerebro only offers times you&rsquo;re free and puts each booking on your calendar.</span>
               <form action={disconnect}>
-                <button type="submit" className="rounded-full border border-white/20 px-4 py-2 font-semibold">Disconnect</button>
+                <button type="submit" className="rounded-full border border-slate-300 px-4 py-2 font-semibold">Disconnect</button>
               </form>
             </div>
           ) : googleOAuthConfigured() ? (
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-white/75">
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-800">
               <span>Connect it so Cerebro books around your real schedule.</span>
               <form action="/api/calendar/google/connect" method="get">
-                <button type="submit" className="rounded-full bg-cyan-500 px-4 py-2 font-semibold text-[#09081b]">Connect Google Calendar</button>
+                <button type="submit" className="rounded-full min-h-11 bg-violet-700 px-5 py-2 font-semibold text-white hover:bg-violet-800">Connect Google Calendar</button>
               </form>
             </div>
           ) : (
-            <p className="mt-2 text-sm text-white/60">
+            <p className="mt-2 text-sm text-slate-600">
               Calendar connection is coming soon. Until then Cerebro books within your set hours, and each booking arrives as
               a calendar invite you can add to any calendar.
             </p>
           )}
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-white/5 p-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="text-lg font-semibold">Upcoming ({appointments.length})</h2>
           {appointments.length === 0 ? (
-            <p className="mt-2 text-sm text-white/60">Nothing booked yet.</p>
+            <p className="mt-2 text-sm text-slate-600">Nothing booked yet.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-white/10">
+            <ul className="mt-3 divide-y divide-slate-200">
               {appointments.map((item) => (
                 <li key={item.id} className="flex flex-col gap-2 py-4 md:flex-row md:items-center md:justify-between">
                   <div className="text-sm">
                     <p className="font-semibold">{item.borrower} · {item.when}</p>
-                    <p className="text-white/60">
+                    <p className="text-slate-600">
                       {[item.email, item.phone].filter(Boolean).join(" · ")}
                       {session.role === "admin" ? ` · with ${item.officer}` : ""}
                     </p>
-                    {item.notes ? <p className="text-white/60">Notes: {item.notes}</p> : null}
+                    {item.notes ? <p className="text-slate-600">Notes: {item.notes}</p> : null}
                     {item.callPhone ? (
-                      <p className="text-white/80">
-                        Phone call: you call them at <a className="text-cyan-300 underline" href={`tel:${item.callPhone.replace(/[^\d+]/g, "")}`}>{item.callPhone}</a>
+                      <p className="text-slate-800">
+                        Phone call: you call them at <a className="text-violet-700 underline" href={`tel:${item.callPhone.replace(/[^\d+]/g, "")}`}>{item.callPhone}</a>
                       </p>
                     ) : null}
                     {item.meetingUrl ? (
-                      <a className="text-cyan-300 underline" href={item.meetingUrl}>Meeting link</a>
+                      <a className="text-violet-700 underline" href={item.meetingUrl}>Meeting link</a>
                     ) : null}
                   </div>
                   <form action={cancel}>
                     <input type="hidden" name="id" value={item.id} />
-                    <button type="submit" className="rounded-full border border-rose-300/40 px-4 py-2 text-sm font-semibold text-rose-200">Cancel</button>
+                    <button type="submit" className="rounded-full border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-800">Cancel</button>
                   </form>
                 </li>
               ))}

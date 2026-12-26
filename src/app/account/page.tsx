@@ -31,7 +31,7 @@ export default async function AccountPage() {
       <dl className="mt-8 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
         <div className="flex justify-between gap-4 px-5 py-4 text-sm">
           <dt className="text-slate-500">Email</dt>
-          <dd className="font-medium">{session.email}</dd>
+          <dd className="min-w-0 break-words text-right font-medium">{session.email}</dd>
         </div>
         <div className="flex justify-between gap-4 px-5 py-4 text-sm">
           <dt className="text-slate-500">Plan</dt>
@@ -43,7 +43,7 @@ export default async function AccountPage() {
         <div className="flex justify-between gap-4 px-5 py-4 text-sm">
           <dt className="text-slate-500">Status</dt>
           <dd className="font-medium capitalize">
-            {entitlement.status === "none" ? "free" : entitlement.status.replace("_", " ")}
+            {entitlement.status === "none" ? "Free" : entitlement.status === "trialing" ? "Free trial" : entitlement.status.replace("_", " ")}
           </dd>
         </div>
         {trialEnds ? (

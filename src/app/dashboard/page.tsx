@@ -100,8 +100,8 @@ export default async function DashboardHubPage({
   const viewer = moveViewerFor(session);
   const game = gameFor(viewer);
   const week = cerebroWeekFor(viewer);
-  const profileName = readAgentOnboarding(session.sub)?.officerProfile?.fullName;
-  const firstName = profileName?.trim().split(/\s+/)[0];
+  const officerProfile = readAgentOnboarding(session.sub)?.officerProfile;
+  const firstName = officerProfile?.fullName.trim().split(/\s+/)[0];
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-6 text-slate-900 sm:px-6 sm:py-10">
@@ -140,7 +140,7 @@ export default async function DashboardHubPage({
 
         {/* Right after checkout, one card confirms the plan and ZIP code, not two. */}
         {getLive ? (
-          <GetLiveCard summary={getLive} />
+          <GetLiveCard summary={getLive} profileDone={Boolean(officerProfile)} />
         ) : welcomePlan ? (
           <WelcomeAfterPayment
             planId={welcomePlan.id}

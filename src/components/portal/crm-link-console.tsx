@@ -48,9 +48,9 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-1">
-      <p className="text-xs font-semibold uppercase tracking-wide text-white/50">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">{label}</p>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 break-all rounded-lg bg-black/30 px-3 py-2 text-xs text-white/90">{value}</code>
+        <code className="min-w-0 flex-1 break-all rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-800">{value}</code>
         <button
           type="button"
           onClick={() => {
@@ -59,7 +59,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
               window.setTimeout(() => setCopied(false), 1500);
             });
           }}
-          className="min-h-11 shrink-0 rounded-full border border-white/15 px-4 text-xs font-semibold text-white/80 hover:bg-white/10"
+          className="min-h-11 shrink-0 rounded-full border border-slate-300 px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100"
         >
           {copied ? "Copied" : "Copy"}
         </button>
@@ -159,37 +159,37 @@ export function CrmLinkConsole() {
   }
 
   if (!link) {
-    return <p className="text-sm text-white/60">{error ?? "Loading..."}</p>;
+    return <p className="text-sm text-slate-600">{error ?? "Loading..."}</p>;
   }
 
   const updateUrl = link.connectionId && origin ? `${origin}/api/webhooks/crm/${link.connectionId}` : "";
 
   return (
     <div className="space-y-6">
-      {message ? <p className="rounded-xl bg-emerald-500/15 px-4 py-3 text-sm text-emerald-200">{message}</p> : null}
-      {error ? <p className="rounded-xl bg-rose-500/15 px-4 py-3 text-sm text-rose-200">{error}</p> : null}
+      {message ? <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p> : null}
+      {error ? <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p> : null}
 
-      <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5">
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="text-lg font-semibold">{link.connected ? "Your CRM is connected" : "Connect your CRM"}</h2>
         {link.connected ? (
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
             <div>
-              <dt className="text-white/50">Sending to</dt>
+              <dt className="text-slate-600">Sending to</dt>
               <dd className="font-semibold">{link.outboundHost ?? "Your address"}</dd>
             </div>
             <div>
-              <dt className="text-white/50">Last lead sent</dt>
+              <dt className="text-slate-600">Last lead sent</dt>
               <dd className="font-semibold">
                 {link.lastOutboundAt ? `${formatDateTime(link.lastOutboundAt)}${link.lastOutboundOk === false ? " (failed)" : ""}` : "None yet"}
               </dd>
             </div>
             <div>
-              <dt className="text-white/50">Last update from your CRM</dt>
+              <dt className="text-slate-600">Last update from your CRM</dt>
               <dd className="font-semibold">{link.lastInboundAt ? formatDateTime(link.lastInboundAt) : "None yet"}</dd>
             </div>
           </dl>
         ) : (
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-white/70">
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
             <li>In Zapier, start a Zap with Webhooks by Zapier, then Catch Hook.</li>
             <li>Copy the webhook address Zapier gives you and paste it below.</li>
             <li>Add your CRM as the Zap&apos;s next step, mapping the lead&apos;s name, email and phone.</li>
@@ -208,7 +208,7 @@ export function CrmLinkConsole() {
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             placeholder="https://hooks.zapier.com/hooks/catch/..."
-            className="h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-black/20 px-4 text-base text-white outline-none focus:border-violet-400"
+            className="h-11 min-w-0 flex-1 rounded-full border border-slate-300 bg-slate-50 px-4 text-base text-slate-900 outline-none focus:border-violet-400"
           />
           <button
             type="submit"
@@ -219,7 +219,7 @@ export function CrmLinkConsole() {
           </button>
         </form>
         {link.connected ? (
-          <p className="text-xs text-white/50">Replacing the address also gives you a new update token. The old one stops working.</p>
+          <p className="text-xs text-slate-600">Replacing the address also gives you a new update token. The old one stops working.</p>
         ) : null}
 
         {link.connected ? (
@@ -228,7 +228,7 @@ export function CrmLinkConsole() {
               type="button"
               onClick={() => void sendTest()}
               disabled={busy}
-              className="min-h-11 rounded-full border border-white/15 px-5 text-sm font-semibold text-white/90 hover:bg-white/10 disabled:opacity-40"
+              className="min-h-11 rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-40"
             >
               Send a test lead
             </button>
@@ -236,7 +236,7 @@ export function CrmLinkConsole() {
               type="button"
               onClick={() => void disconnect()}
               disabled={busy}
-              className="min-h-11 rounded-full border border-rose-400/30 px-5 text-sm font-semibold text-rose-200 hover:bg-rose-500/10 disabled:opacity-40"
+              className="min-h-11 rounded-full border border-rose-300 px-5 text-sm font-semibold text-rose-800 hover:bg-rose-50 disabled:opacity-40"
             >
               Disconnect
             </button>
@@ -245,9 +245,9 @@ export function CrmLinkConsole() {
       </section>
 
       {link.connected ? (
-        <section className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5">
+        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="text-lg font-semibold">Send updates back from your CRM (optional)</h2>
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-slate-600">
             Add a Webhooks by Zapier POST step to a Zap that runs when a lead changes in your CRM. Send to the update
             address with the header Authorization set to Bearer and your token. Fields: leadId (from the lead YPN USA
             sent), status, and note. Add externalId once to link your CRM&apos;s id, then you can use it instead of leadId.
@@ -255,33 +255,33 @@ export function CrmLinkConsole() {
           {updateUrl ? <CopyRow label="Update address" value={updateUrl} /> : null}
           {secrets ? (
             <>
-              <p className="rounded-xl bg-amber-500/15 px-4 py-3 text-sm text-amber-100">
+              <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 Copy these now. They won&apos;t be shown again. If you lose them, replace the address to get new ones.
               </p>
               <CopyRow label="Update token (Authorization: Bearer ...)" value={secrets.inboundToken} />
               <CopyRow label="Signing secret (only needed if your developer checks signatures)" value={secrets.signingSecret} />
             </>
           ) : (
-            <p className="text-xs text-white/50">Your token and signing secret were shown once when you connected.</p>
+            <p className="text-xs text-slate-600">Your token and signing secret were shown once when you connected.</p>
           )}
         </section>
       ) : null}
 
       {link.connected && link.recentDeliveries.length > 0 ? (
-        <section className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5">
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="text-lg font-semibold">Recent sends</h2>
-          <ul className="divide-y divide-white/10 text-sm">
+          <ul className="divide-y divide-slate-200 text-sm">
             {link.recentDeliveries.map((delivery) => (
               <li key={delivery.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>{delivery.event === "test" ? "Test lead" : "New lead"}</span>
-                <span className="text-white/60">{formatDateTime(delivery.createdAt)}</span>
+                <span className="text-slate-600">{formatDateTime(delivery.createdAt)}</span>
                 <span
                   className={
                     delivery.status === "sent"
-                      ? "font-semibold text-emerald-300"
+                      ? "font-semibold text-emerald-800"
                       : delivery.status === "failed"
-                        ? "font-semibold text-rose-300"
-                        : "font-semibold text-amber-200"
+                        ? "font-semibold text-rose-800"
+                        : "font-semibold text-amber-900"
                   }
                 >
                   {statusLabel(delivery)}

@@ -71,13 +71,13 @@ export default async function DashboardApprovalsPage() {
           <>
             <section aria-labelledby="mode-heading" className="rounded-2xl border border-slate-200 bg-white p-5">
               <h2 id="mode-heading" className="text-base font-semibold">
-                {view.replyMode === "live" ? "Cerebro sends routine emails on its own" : "Cerebro waits for your OK on every email"}
+                {view.replyMode === "live" ? "Cerebro sends routine emails on its own" : "Cerebro's drafts wait for your OK"}
               </h2>
               <p className="mt-1 text-sm text-slate-700">
                 {view.replyMode === "live"
                   ? "First replies, check-ins and rate alerts go out by email when the borrower agreed to be contacted and every compliance check passes. Anything else, and anything a check stops, waits here."
-                  : "Nothing is emailed to a borrower until you approve it here."}{" "}
-                To change this, tell Cerebro in your dashboard chat: &ldquo;{view.replyMode === "live" ? "Ask me before sending emails" : "Send routine emails on your own"}&rdquo;.
+                  : "Each message Cerebro drafts waits here until you approve it. Automatic welcome emails, and in-contract emails if you have them on, still go out."}{" "}
+                <Link href="/onboarding" className="font-semibold text-violet-700 underline hover:text-violet-900">Change this</Link>
               </p>
               {view.waitingToSend > 0 ? (
                 <p className="mt-2 text-sm text-slate-700">

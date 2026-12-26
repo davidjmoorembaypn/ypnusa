@@ -30,13 +30,13 @@ export default async function ResultsPage() {
   const progress = Math.min(funnel.verified / funnel.goal, 1);
 
   return (
-    <main id="main-content" className="min-h-screen bg-[#09081b] px-5 py-10 text-white md:px-8">
+    <main id="main-content" className="min-h-screen bg-slate-50 px-5 py-10 text-slate-900 md:px-8">
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-300">Results</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-700">Results</p>
             <h1 className="text-3xl font-semibold tracking-tight">From request to verified payment</h1>
-            <p className="max-w-2xl text-sm leading-6 text-white/60">
+            <p className="max-w-2xl text-sm leading-6 text-slate-600">
               Counts come only from records this app holds. Only live, paid, fulfilled subscriptions count as a
               payment. Website visits are in Google Analytics, so this view starts at the first action it can see.
             </p>
@@ -44,21 +44,21 @@ export default async function ResultsPage() {
           <div className="flex items-center gap-4">
             <Link
               href="/dashboard"
-              className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/10"
+              className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100"
             >
               Dashboard
             </Link>
-            <SessionBar tone="dark" />
+            <SessionBar />
           </div>
         </header>
 
-        <section aria-labelledby="goal-heading" className="rounded-3xl border border-white/10 bg-white/[0.06] p-6">
-          <h2 id="goal-heading" className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-300">
+        <section aria-labelledby="goal-heading" className="rounded-3xl border border-slate-200 bg-white p-6">
+          <h2 id="goal-heading" className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-700">
             Verified payments
           </h2>
           <p className="mt-3 text-5xl font-semibold tabular-nums">
             {funnel.verified}
-            <span className="text-2xl text-white/50"> of {funnel.goal}</span>
+            <span className="text-2xl text-slate-600"> of {funnel.goal}</span>
           </p>
           <div
             role="progressbar"
@@ -66,21 +66,21 @@ export default async function ResultsPage() {
             aria-valuemax={funnel.goal}
             aria-valuenow={Math.min(funnel.verified, funnel.goal)}
             aria-label="Verified payments toward goal"
-            className="mt-4 h-3 overflow-hidden rounded-full bg-white/10"
+            className="mt-4 h-3 overflow-hidden rounded-full bg-slate-200"
           >
             <div className="h-full rounded-full bg-violet-500" style={{ width: `${progress * 100}%` }} />
           </div>
-          <p className="mt-4 text-sm leading-6 text-white/70">{funnel.headline}</p>
+          <p className="mt-4 text-sm leading-6 text-slate-600">{funnel.headline}</p>
         </section>
 
         <section aria-labelledby="funnel-heading" className="space-y-3">
           <h2 id="funnel-heading" className="text-xl font-semibold">
             Funnel
           </h2>
-          <div className="overflow-hidden rounded-3xl border border-white/10">
+          <div className="overflow-hidden rounded-3xl border border-slate-200">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Funnel stages with all-time totals, last 7 days, and step conversion</caption>
-              <thead className="bg-white/[0.06] text-xs uppercase tracking-wide text-white/60">
+              <thead className="bg-white text-xs uppercase tracking-wide text-slate-600">
                 <tr>
                   <th scope="col" className="px-5 py-3">Stage</th>
                   <th scope="col" className="px-5 py-3 text-right">Total</th>
@@ -88,19 +88,19 @@ export default async function ResultsPage() {
                   <th scope="col" className="px-5 py-3 text-right">From previous</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
+              <tbody className="divide-y divide-slate-200">
                 {funnel.stages.map((stage) => (
                   <tr key={stage.id}>
                     <th scope="row" className="px-5 py-3 font-medium">{stage.label}</th>
                     <td className="px-5 py-3 text-right tabular-nums">{stage.total}</td>
                     <td className="px-5 py-3 text-right tabular-nums">{stage.last7Days}</td>
-                    <td className="px-5 py-3 text-right tabular-nums text-white/60">{percent(stage.conversionFromPrevious)}</td>
+                    <td className="px-5 py-3 text-right tabular-nums text-slate-600">{percent(stage.conversionFromPrevious)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="text-xs leading-5 text-white/50">
+          <p className="text-xs leading-5 text-slate-600">
             Trials require a card, so the first charge happens when the trial ends. Confirm each counted payment in the
             Stripe dashboard before reporting it.
           </p>

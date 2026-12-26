@@ -22,7 +22,7 @@ export default async function EmbedCalculatorPage({
   return (
     <main aria-label="Mortgage calculator embed" className={`mx-auto w-full px-3 py-4 ${compare ? "max-w-5xl" : "max-w-3xl"}`}>
       <ClientCalculatorPreview source="embed" embed={{ name: branding.company, nmls: branding.nmls }} initialCompare={compare} />
-      <p className="mt-3 text-center text-[10px] leading-4 text-slate-500">
+      <p className="mt-3 text-center text-xs leading-4 text-slate-500">
         Example estimates only, not a rate quote, loan offer or commitment to lend. Equal Housing Opportunity.
       </p>
       <EmbedAttribution tone="light" text="Powered by YPN USA" />

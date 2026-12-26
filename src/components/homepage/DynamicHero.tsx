@@ -11,7 +11,7 @@ import type { DynamicHeroCopy } from "@/lib/analytics-behavior";
 export function DynamicHero({ copy }: { copy: DynamicHeroCopy }) {
   return (
     <>
-      <span className="inline-flex rounded-full border border-violet-200 bg-violet-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-violet-900">
+      <span className="inline-flex rounded-full border border-violet-200 bg-violet-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.28em] text-violet-900">
         {copy.eyebrow}
       </span>
       <a

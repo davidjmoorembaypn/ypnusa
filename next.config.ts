@@ -267,6 +267,12 @@ const nextConfig: NextConfig = {
       // pages (same titles); consolidate on the long forms.
       { source: "/terms", destination: "/terms-of-service", permanent: true },
       { source: "/privacy", destination: "/privacy-policy", permanent: true },
+      // Addresses people guess when they want help or their money back (all 404ed until 2026-12-25).
+      { source: "/support", destination: "/contact", permanent: false },
+      { source: "/help", destination: "/contact", permanent: false },
+      { source: "/faq", destination: "/contact", permanent: false },
+      { source: "/refund", destination: "/refund-policy", permanent: true },
+      { source: "/refunds", destination: "/refund-policy", permanent: true },
       // Marketing copy names the book "/the-book"; its canonical page is /book.
       { source: "/the-book", destination: "/book", permanent: true },
       // Fresno's loan-officer page moved into the territory pages (one page per city).

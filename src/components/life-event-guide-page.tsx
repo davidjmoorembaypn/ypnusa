@@ -21,6 +21,7 @@ function ZipHandoff() {
         <div className="mt-2 flex flex-wrap gap-3">
           <input
             id="guide-zip"
+            autoComplete="postal-code"
             name="zip"
             required
             inputMode="numeric"

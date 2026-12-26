@@ -246,7 +246,7 @@ export default async function LoanOfficerPage({ params }: Props) {
         </section>
       </main>
 
-      <footer className="mx-auto max-w-3xl px-4 pb-10 text-center text-[11px] leading-5 text-[#647080]">
+      <footer className="mx-auto max-w-3xl px-4 pb-10 text-center text-xs leading-5 text-[#647080]">
         <p>
           {fullName} · NMLS #{nmlsId}
           {company ? ` · ${company}` : ""} · {page.profile.equalHousing === "lender" ? "Equal Housing Lender" : "Equal Housing Opportunity"}

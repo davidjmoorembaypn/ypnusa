@@ -112,7 +112,7 @@ export function LinkedInArticles({
                 >
                   {article.title}
                   <span className="ml-2 font-normal text-slate-500">
-                    {new Date(article.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {new Date(article.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" })}
                   </span>
                 </button>
                 {open ? (

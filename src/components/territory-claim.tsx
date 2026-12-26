@@ -326,7 +326,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
 
   return (
     <div className="w-full rounded-3xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl shadow-slate-900/10 sm:p-6 md:p-8">
-      <label htmlFor={zipInputId} className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-800">
+      <label htmlFor={zipInputId} className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-800">
         Is your ZIP code open? Free, instant, no login
       </label>
       <div className="mt-3 flex gap-2 sm:gap-3">
@@ -389,7 +389,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             }`}
           >
             <p
-              className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] ${
+              className={`inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] ${
                 check.available ? "bg-emerald-700 text-white" : "bg-amber-600 text-white"
               }`}
             >
@@ -416,7 +416,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
 
             <ZipMarketSnapshot market={check.market ?? null} demandTotal={check.demandTotal} className="mt-3" />
             {claimedCountLine(check.totalClaimed) ? (
-              <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-slate-600">
+              <p className="mt-2 text-xs uppercase tracking-[0.2em] text-slate-600">
                 {claimedCountLine(check.totalClaimed)}
               </p>
             ) : null}
@@ -566,7 +566,7 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
                 ? "Join the waitlist"
                 : `Send me ZIP code ${check.zip} details`}
           </button>
-          <p className="text-[11px] text-slate-600">Takes about 20 seconds. This does not reserve a ZIP code.</p>
+          <p className="text-xs text-slate-600">Takes about 20 seconds. This does not reserve a ZIP code.</p>
         </form>
       ) : null}
 

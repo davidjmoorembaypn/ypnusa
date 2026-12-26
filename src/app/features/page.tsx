@@ -92,7 +92,7 @@ export default function FeaturesPage() {
           <div className="ypn-aurora pointer-events-none absolute inset-0" aria-hidden />
           <div className="relative z-10 mx-auto w-full max-w-4xl px-6 py-16 text-center sm:py-20">
             <Breadcrumbs items={homeTrail({ name: "Features", href: "/features" })} className="mb-8 flex justify-center" />
-            <span className="inline-flex rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-violet-100">
+            <span className="inline-flex rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.28em] text-violet-100">
               Everything included
             </span>
             <h1 className="mt-6 text-balance text-4xl font-semibold leading-[1.08] lg:text-5xl">
@@ -124,7 +124,7 @@ export default function FeaturesPage() {
           <section key={feature.title} className={i % 2 === 0 ? "bg-white py-16 text-slate-900 sm:py-20" : "bg-[#0d0b26] py-16 sm:py-20"}>
             <div className="mx-auto w-full max-w-5xl px-6">
               <span
-                className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide ${
+                className={`inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${
                   i % 2 === 0 ? "bg-violet-100 text-violet-700" : "bg-violet-500/20 text-violet-200"
                 }`}
               >

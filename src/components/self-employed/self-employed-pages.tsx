@@ -284,7 +284,7 @@ export function SelfEmployedCountyPage({ county, angle }: { county: ReportCounty
               <li key={`${profile.kind}-${profile.slug}`}>
                 <Link href={getLocalSeoPath(profile)} className="text-violet-300 underline hover:text-violet-200">
                   {profile.kind === "city"
-                    ? `Mortgage broker in ${profile.city}, ${profile.stateCode}`
+                    ? `Home loans in ${profile.city}, ${profile.stateCode}`
                     : `${profile.city} mortgage help in ZIP code ${profile.slug}`}
                 </Link>
               </li>

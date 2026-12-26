@@ -51,7 +51,7 @@ export default async function EmbedIntakePage({
           initialProgram={coerceLoanProgram(firstParam(program))}
         />
       </div>
-      <p className="mt-2 max-w-lg text-center text-[10px] leading-4 text-slate-500">
+      <p className="mt-2 max-w-lg text-center text-xs leading-4 text-slate-500">
         {nmlsLine} · Equal Housing Opportunity · Marketing technology only — not a commitment to
         lend.
       </p>

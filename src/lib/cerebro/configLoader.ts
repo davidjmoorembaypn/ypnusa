@@ -144,6 +144,11 @@ export function loadTierLimits(now: number = Date.now()): TierLimitsConfig {
   return refresh(slots.limits, "tier-limits.json", validateTierLimits, now);
 }
 
+/** True while the kill switch is on: no Cerebro model call may be made (each entry point handles it). */
+export function cerebroPaused(now: number = Date.now()): boolean {
+  return loadContextConfig(now).killSwitch.enabled;
+}
+
 /** The problem with the file on disk, if it is being ignored. For the admin view and tests. */
 export function configProblems(): { context: string | null; limits: string | null } {
   return { context: slots.context.lastError, limits: slots.limits.lastError };

@@ -11,7 +11,10 @@ import { isCityMarketIndexable } from "@/lib/city-market";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
 import { INDEXABLE_STATE_MARKETS, stateMarketPath } from "@/lib/state-markets";
 import { LOAN_LIMITS_CHECKED_ON, LOAN_LIMITS_HUB_PATH, LOAN_LIMIT_STATES, isLoanLimitStateIndexable, loanLimitStatePath } from "@/lib/loan-limits";
+import { MLO_TOOLS_CHECKED_ON, MLO_TOOLS_PATH } from "@/content/mlo-tools";
+import { BUNDLED_MONITOR, MONITOR_PATH } from "@/lib/central-valley-monitor";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
+import { DENIAL_REPORT_PATH, DENIAL_REPORT_PUBLISHED } from "@/lib/metro-outcomes";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
 import { indexableZips, zipCanonicalUrl } from "@/lib/zip-index";
 import { COMPARE_PAGES } from "@/content/compare-pages";
@@ -82,7 +85,7 @@ const CA_TOWN_PAGES_ADDED_ON = new Date("2026-12-17");
 const SEO_PLAN_LAST_MODIFIED = new Date("2026-11-08T00:00:00.000Z");
 const ACQUISITION_PAGES_LAST_MODIFIED = new Date("2026-12-04T00:00:00.000Z");
 /** Loan Officer Market Report (HMDA county data), first published Nov 2026. */
-const MARKET_REPORT_LAST_MODIFIED = new Date("2026-11-16T00:00:00.000Z");
+const MARKET_REPORT_LAST_MODIFIED = new Date("2026-12-26T00:00:00.000Z");
 const LEGAL_PAGES_LAST_MODIFIED = new Date("2026-09-13T00:00:00.000Z");
 /** Loan officer text opt-in page, added Nov 23 2026. */
 const SMS_OPT_IN_LAST_MODIFIED = new Date("2026-11-23T00:00:00.000Z");
@@ -120,6 +123,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly" as const,
       priority: entry.kind === "city" ? 0.9 : 0.8,
     })),
+    { url: `${origin}${DENIAL_REPORT_PATH}`, lastModified: new Date(DENIAL_REPORT_PUBLISHED), changeFrequency: "yearly", priority: 0.8 },
+    { url: `${origin}${MONITOR_PATH}`, lastModified: new Date(BUNDLED_MONITOR.fetchedOn), changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/research`, lastModified: MARKET_REPORT_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     ...REPORT_COUNTIES.map((county) => ({
       url: `${origin}/research/${county.slug}`,
@@ -156,7 +161,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.5,
     })),
     { url: `${origin}/embed`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${origin}/tools/loan-officers`, lastModified: new Date("2026-12-10"), changeFrequency: "monthly", priority: 0.7 },
+    { url: `${origin}${MLO_TOOLS_PATH}`, lastModified: new Date(MLO_TOOLS_CHECKED_ON), changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/tools/loan-officer-income-calculator`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/tools/equity`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}/tools/gbp-optimizer`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },

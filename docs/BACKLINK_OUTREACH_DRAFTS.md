@@ -17,7 +17,7 @@ All business facts below come from `src/lib/business-profile.ts` and `docs/gbp-r
 5. **Follow CAN-SPAM for every outreach email**, even one-to-one: accurate sender and subject line, your postal address, and a working way to say "no thanks." Honor opt-outs within 10 business days.
 6. **Send one email, and at most one follow-up** a week or more later. If there is no reply, stop.
 7. **Do not ask a site to remove, rewrite or "update" an article just to place a link.** Offer something useful and let the editor decide.
-8. **NMLS Consumer Access is the regulator's record, not a marketing directory.** Keep NMLS #787257 accurate on every listing; do not try to "submit" the company there.
+8. **NMLS Consumer Access is the regulator's record, not a marketing directory.** Leave the founder's license number off every listing until he supplies a verified one; do not try to "submit" the company there.
 
 ## Business details (paste exactly)
 
@@ -32,7 +32,6 @@ All business facts below come from `src/lib/business-profile.ts` and `docs/gbp-r
 | Hours | Monday to Saturday, 9:00 AM to 5:00 PM |
 | Service area | United States (nationwide) and Central Valley, CA |
 | Founder | David J. Moore, MBA |
-| Founder licensing | NMLS #787257 |
 | Pricing | Free; paid plans $99, $199 and $299 per month. Confirm at https://ypnus.com/pricing before pasting. |
 
 ## Descriptions (character counts checked)
@@ -116,7 +115,7 @@ Hi [First name],
 
 I read your piece "[exact post title]" and liked [one specific thing you actually liked, such as how you handled the RESPA section].
 
-I'm a loan officer of 25+ years (NMLS #787257) and the founder of YPN USA. I'd like to write a guest article for [Blog name] on one of these:
+I'm a loan officer of 25+ years and the founder of YPN USA. I'd like to write a guest article for [Blog name] on one of these:
 
 1. [Topic 1, such as "A 30-day lead plan for a new loan officer"]
 2. [Topic 2, such as "How to co-market with a Realtor without breaking RESPA"]
@@ -160,7 +159,7 @@ For a reporter or blogger working on a story about mortgage marketing, lead cost
 ```
 Hi [First name],
 
-I saw you're working on [exact topic or query]. I've been a loan officer for 25+ years (over 1,000 home loans closed, NMLS #787257) and now run YPN USA, a marketing platform for loan officers.
+I saw you're working on [exact topic or query]. I've been a loan officer for 25+ years (over 1,000 home loans closed) and now run YPN USA, a marketing platform for loan officers.
 
 I can speak to [one or two specifics you can really back up, such as "what a loan officer should check before buying leads" or "how Section 8 applies to co-marketing"], and I'm glad to point you to the primary sources (CFPB, FTC, FCC) so you can check my answers.
 

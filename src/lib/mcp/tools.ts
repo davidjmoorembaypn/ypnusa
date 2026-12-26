@@ -1,4 +1,5 @@
 import { runAssistantTurn, type AssistantTurnInput, type AssistantTurnResult } from "@/lib/ai/chat-agent";
+import { cerebroPaused } from "@/lib/cerebro/configLoader";
 import { PUBLIC_PRICING_TIERS, TRIAL_DAYS } from "@/lib/pricing";
 import { rateLimit } from "@/lib/rate-limit";
 import { marketingUrl } from "@/lib/site";
@@ -192,6 +193,8 @@ export async function askCerebro(
     sessionId: input.sessionId?.trim() || undefined,
     funnelSource: "mcp",
     userMessage: message,
+    // The kill switch stops model calls here too; the turn returns the saved-message reply.
+    ...(cerebroPaused() ? { modelPaused: true } : {}),
   });
   return {
     ok: true,

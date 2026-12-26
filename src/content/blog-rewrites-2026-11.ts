@@ -1,3 +1,4 @@
+import { FOUNDER_NMLS_SUFFIX } from "@/lib/founder-license";
 import type { BlogPost } from "@/content/blog";
 
 /**
@@ -10,14 +11,14 @@ import type { BlogPost } from "@/content/blog";
  * /check-zip and /pricing say today.
  */
 
-const BYLINE = "By David Jonathan Moore, MBA · 25+ years as a loan officer, over 1,000 home loans closed · NMLS #787257";
+const BYLINE = `By David Jonathan Moore, MBA · 25+ years as a loan officer, over 1,000 home loans closed${FOUNDER_NMLS_SUFFIX}`;
 const DATE = "2026-11-19";
 const AUTHOR = "David Jonathan Moore, MBA";
 
 /** Shown after the FAQ: the call to action and the author link. */
 function closing(cta: string): string {
   return `${cta}
-<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David Jonathan Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years. NMLS #787257.</p>`;
+<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David Jonathan Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years${FOUNDER_NMLS_SUFFIX}.</p>`;
 }
 
 /** External source link: opens in a new tab, passes no ranking credit. */

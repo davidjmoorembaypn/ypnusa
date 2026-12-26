@@ -116,7 +116,7 @@ describe("free listings checklist", async () => {
       fullName: "Ana Ruiz",
       nmlsId: "222333",
       phone: "5595120372",
-      licenses: [{ state: "CA", type: "ca_dre" as const, number: "01852847" }],
+      licenses: [{ state: "CA", type: "ca_dre" as const, number: "01234567" }],
       equalHousing: "lender" as const,
       slug: officerSlug("Ana Ruiz", "acct_ca"),
       updatedAt: new Date().toISOString(),

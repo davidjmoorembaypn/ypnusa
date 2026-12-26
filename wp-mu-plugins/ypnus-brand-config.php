@@ -35,8 +35,9 @@ if ( ! defined( 'YPN_DOMAIN' ) ) {
 if ( ! defined( 'YPN_SITE_URL' ) ) {
 	define( 'YPN_SITE_URL', 'https://ypnus.com' );
 }
+/** Empty until the owner supplies a verified number. Nothing in this repo reads it. */
 if ( ! defined( 'YPN_NMLS' ) ) {
-	define( 'YPN_NMLS', '787257' );
+	define( 'YPN_NMLS', '' );
 }
 if ( ! defined( 'YPN_SUPPORT_EMAIL' ) ) {
 	define( 'YPN_SUPPORT_EMAIL', 'support@ypnus.com' );

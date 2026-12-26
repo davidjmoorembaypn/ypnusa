@@ -38,8 +38,8 @@ create table if not exists website_autopilot_changes (
 
   -- Hard guardrail: compliance-sensitive change types can never auto-apply,
   -- regardless of what the autopilot scorer decided. This is the backstop
-  -- for the mortgage-compliance risk working-notes already flags (NMLS
-  -- #787257) — a bug in the scorer should not be able to push unreviewed
+  -- for the mortgage-compliance risk working-notes already flags (license
+  -- numbers) — a bug in the scorer should not be able to push unreviewed
   -- rate/APR or licensing language live.
   constraint chk_high_risk_requires_approval check (
     not (

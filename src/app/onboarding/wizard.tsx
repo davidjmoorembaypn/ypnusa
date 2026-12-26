@@ -285,7 +285,7 @@ export function OnboardingWizard({
       <header className="border-b border-[#d8d0c1] bg-[#fbf8f1]/95 px-5 py-4">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <Link href="/dashboard" className="text-lg font-black tracking-[-0.03em] text-[#0b2038]">YPN <span className="font-medium">USA</span></Link>
-          <div className="text-right"><p className="text-xs font-semibold text-[#0b2038]">{email}</p><p className="text-[11px] uppercase tracking-[0.16em] text-[#8a6421]">{getPricingTier(tier).name} plan</p></div>
+          <div className="text-right"><p className="text-xs font-semibold text-[#0b2038]">{email}</p><p className="text-xs uppercase tracking-[0.16em] text-[#8a6421]">{getPricingTier(tier).name} plan</p></div>
         </div>
       </header>
 
@@ -295,7 +295,7 @@ export function OnboardingWizard({
             const number = index + 1; const done = number < step; const active = number === step;
             return <button key={label} onClick={() => number <= step && setStep(number)} className="group flex flex-col items-center gap-2 text-center" aria-current={active ? "step" : undefined}>
               <span className={`grid h-8 w-8 place-items-center rounded-full border text-xs font-bold ${done ? "border-[#aa7a24] bg-[#aa7a24] text-white" : active ? "border-[#102239] bg-[#102239] text-white" : "border-[#cfc5b4] bg-[#fbf8f1] text-[#817968]"}`}>{done ? "✓" : number}</span>
-              <span className={`hidden text-[11px] font-bold uppercase tracking-[0.12em] sm:block ${active ? "text-[#102239]" : "text-[#817968]"}`}>{label}</span>
+              <span className={`hidden text-xs font-bold uppercase tracking-[0.12em] sm:block ${active ? "text-[#102239]" : "text-[#817968]"}`}>{label}</span>
             </button>;
           })}
         </nav>
@@ -498,7 +498,7 @@ export function OnboardingWizard({
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#e6bb68]">How Cerebro will work for you</p>
             <h2 className="mt-3 text-2xl font-semibold tracking-[-0.03em]">{selectedGoal.label}</h2>
             <p className="mt-3 text-sm leading-6 text-[#c7d0db]">{form.goalDescription}</p>
-            <div className="mt-7 space-y-5">{blueprint.map(([label,value,detail])=><div key={label} className="border-l-2 border-[#b8872d] pl-4"><p className="text-[10px] font-bold tracking-[0.18em] text-[#e6bb68]">{label}</p><p className="mt-1 text-sm font-bold capitalize">{value}</p><p className="mt-1 text-xs leading-5 text-[#aebbc9]">{detail}</p></div>)}</div>
+            <div className="mt-7 space-y-5">{blueprint.map(([label,value,detail])=><div key={label} className="border-l-2 border-[#b8872d] pl-4"><p className="text-xs font-bold tracking-[0.18em] text-[#e6bb68]">{label}</p><p className="mt-1 text-sm font-bold capitalize">{value}</p><p className="mt-1 text-xs leading-5 text-[#aebbc9]">{detail}</p></div>)}</div>
             <p className="mt-8 rounded-2xl border border-white/15 bg-white/5 p-4 text-xs leading-5 text-[#c7d0db]">Nothing goes live until the safe test passes and you explicitly activate. Your connected accounts and each borrower&rsquo;s consent are still checked separately.</p>
           </aside>
         </div>

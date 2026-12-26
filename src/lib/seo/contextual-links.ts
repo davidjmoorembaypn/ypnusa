@@ -35,7 +35,7 @@ const ROI_CALCULATOR: ContextualLink = { href: "/roi", label: "Marketing ROI cal
 const PRICING: ContextualLink = { href: "/pricing", label: "YPN USA plans and pricing" };
 /** Guides from the blog that answer the question a loan officer has on the page they are reading. */
 const COST_MATH_POST: ContextualLink = { href: "/blog/exclusive-vs-shared-mortgage-leads-real-cost-math", label: "Exclusive vs shared mortgage leads: the real cost math" };
-const ZIP_VS_SHARED_POST: ContextualLink = { href: "/blog/exclusive-zip-territory-vs-shared-mortgage-leads", label: "Exclusive ZIP code vs shared mortgage leads" };
+const ZIP_VS_SHARED_POST: ContextualLink = { href: "/blog/exclusive-zip-code-territories-vs-shared-mortgage-leads", label: "Exclusive ZIP codes vs shared mortgage leads" };
 const WITHOUT_BUYING_POST: ContextualLink = {
   href: "/blog/how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook",
   label: "How to get mortgage leads without buying them",

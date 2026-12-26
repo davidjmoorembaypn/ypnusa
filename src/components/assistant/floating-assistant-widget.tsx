@@ -161,7 +161,7 @@ export function FloatingAssistantWidget({
         >
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-violet-800">Cerebro</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-800">Cerebro</p>
               <p className="mt-1 text-[15px] font-semibold leading-snug">
                 {borrower
                   ? "Hi! I answer home-loan questions and can connect you with a licensed local loan officer."

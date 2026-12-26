@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  HUB_YEAR,
   LATEST_YEAR,
   REPORT_COUNTIES,
   REPORT_YEARS,
@@ -28,7 +29,7 @@ describe("market report data (HMDA)", () => {
 
   it("loan-type counts add up exactly to the county total (catches copy errors)", () => {
     for (const c of REPORT_COUNTIES) {
-      for (const year of c.years[2025] ? [...REPORT_YEARS, 2025 as const] : REPORT_YEARS) {
+      for (const year of [...REPORT_YEARS, HUB_YEAR]) {
         const y = c.years[year];
         assert.ok(y);
         const types = y.loanTypes.conventional.count + y.loanTypes.fha.count + y.loanTypes.va.count + y.loanTypes.usda.count;
@@ -39,7 +40,7 @@ describe("market report data (HMDA)", () => {
 
   it("loan-purpose counts never exceed the total, and miss at most 1% (purpose 5, not applicable)", () => {
     for (const c of REPORT_COUNTIES) {
-      for (const year of c.years[2025] ? [...REPORT_YEARS, 2025 as const] : REPORT_YEARS) {
+      for (const year of [...REPORT_YEARS, HUB_YEAR]) {
         const data = c.years[year];
         assert.ok(data);
         const p = data.purposes;
@@ -53,7 +54,7 @@ describe("market report data (HMDA)", () => {
 
   it("dollar sums stay within a few percent of the total across loan types", () => {
     for (const c of REPORT_COUNTIES) {
-      for (const year of c.years[2025] ? [...REPORT_YEARS, 2025 as const] : REPORT_YEARS) {
+      for (const year of [...REPORT_YEARS, HUB_YEAR]) {
         const y = c.years[year];
         assert.ok(y);
         const types = y.loanTypes.conventional.sum + y.loanTypes.fha.sum + y.loanTypes.va.sum + y.loanTypes.usda.sum;

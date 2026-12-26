@@ -140,7 +140,7 @@
   "tier": "skip"
  },
  "experience.com": {
-  "action": "Create the free professional profile (reviews platform used by loan officers). Keep NMLS #787257 exact.",
+  "action": "Create the free professional profile (reviews platform used by loan officers). Leave the license number blank until David supplies a verified one.",
   "target": "https://ypnus.com/about",
   "template": "Founder bio",
   "tier": "profile"

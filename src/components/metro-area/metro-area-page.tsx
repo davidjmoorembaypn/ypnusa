@@ -257,7 +257,7 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
                       ].map(([label, z]) => (
                         <tr key={label} className="border-b border-slate-100 last:border-0">
                           <th scope="row" className="px-4 py-2 font-medium">
-                            <Link href={`/zip/${z.zip}`} className="text-[#13254a] underline">
+                            <Link href={`/claim-territory?zip=${z.zip}`} className="text-[#13254a] underline">
                               {z.zip}
                             </Link>{" "}
                             {z.city} <span className="text-slate-600">({label.toLowerCase()})</span>
@@ -395,7 +395,7 @@ export function MetroAreaPage({ metro, origin = MARKETING_SITE_URL }: { metro: M
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {zips.map((z) => (
                       <li key={z.zip}>
-                        <Link href={`/zip/${z.zip}`} className="inline-flex rounded-full border border-slate-300 px-3 py-1 text-sm text-[#13254a] hover:bg-slate-50">
+                        <Link href={`/claim-territory?zip=${z.zip}`} className="inline-flex rounded-full border border-slate-300 px-3 py-1 text-sm text-[#13254a] hover:bg-slate-50">
                           {z.zip}
                         </Link>
                       </li>

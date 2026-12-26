@@ -104,16 +104,16 @@ export const PAGE_SEO = {
   embed: {
     title: "Free Embeddable Tools for Loan Officers | YPN USA",
     description:
-      "Add a free home equity calculator and an AI borrower intake assistant to your own site. Copy, paste, done. No coding needed.",
+      "Free widgets for your own site: payment calculator, home equity, AI borrower intake, denial rates and market data. Copy, paste, done. No coding needed.",
   },
 } as const satisfies Record<string, PageSeo>;
 
 /** Topic pillar titles and descriptions (same rules), keyed by cluster slug. */
 export const TOPIC_SEO: Readonly<Record<string, PageSeo>> = {
   "exclusive-mortgage-leads": {
-    title: "Mortgage Lead Generation for Loan Officers | YPN USA",
+    title: "Exclusive Mortgage Leads for Loan Officers | YPN USA",
     description:
-      "Compare mortgage lead sources, calculate cost per closing, and see how local SEO, referral partners, and exclusive ZIP codes fit into your strategy.",
+      "Compare mortgage lead sources, see what exclusive really means, work out cost per closing, and check a ZIP code before you pay for leads.",
   },
   "ai-lead-automation": {
     title: "Mortgage CRM, AI Lead Capture & Automation | YPN USA",

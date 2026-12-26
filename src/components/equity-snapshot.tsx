@@ -258,7 +258,7 @@ export function EquitySnapshot() {
             ) : (
               <form onSubmit={requestReview} className="mt-6 border-t border-white/10 pt-6">
                 <h3 className="text-lg font-semibold">Ask an MLO to review the estimate</h3>
-                <p className="mt-1 text-sm text-white/50">
+                <p className="mt-1 text-sm text-white/70">
                   Optional. Your anonymous calculation is already complete.
                 </p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -266,6 +266,7 @@ export function EquitySnapshot() {
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     placeholder="Full name"
+                    aria-label="Full name"
                     autoComplete="name"
                     required
                     className="h-11 rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none placeholder:text-white/60 focus:border-violet-400"
@@ -274,6 +275,7 @@ export function EquitySnapshot() {
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     placeholder="Email"
+                    aria-label="Email"
                     type="email"
                     autoComplete="email"
                     required
@@ -283,12 +285,13 @@ export function EquitySnapshot() {
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
                     placeholder="Mobile phone (optional)"
+                    aria-label="Mobile phone (optional)"
                     type="tel"
                     autoComplete="tel"
                     className="h-11 rounded-xl border border-white/10 bg-black/20 px-3 text-sm text-white outline-none placeholder:text-white/60 focus:border-violet-400 sm:col-span-2"
                   />
                 </div>
-                <label className="mt-4 flex items-start gap-3 text-xs leading-5 text-white/55">
+                <label className="mt-4 flex items-start gap-3 text-xs leading-5 text-white/80">
                   <input
                     type="checkbox"
                     checked={consent}

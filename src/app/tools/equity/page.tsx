@@ -2,6 +2,8 @@ import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import type { Metadata } from "next";
 import { SiloNav } from "@/components/silo-nav";
 import Link from "next/link";
+import { NextStepBlock } from "@/components/next-step";
+import { borrowerStep } from "@/lib/cta/next-steps";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EquitySnapshot } from "@/components/equity-snapshot";
 import { serializeJsonLd } from "@/lib/local-seo";
@@ -82,28 +84,8 @@ export default async function EquitySnapshotPage() {
         <EquitySnapshot />
         <CalculatorDisclaimer className="mt-4 text-center text-white/70" />
 
-        <section className="mx-auto mt-14 max-w-3xl text-center">
-          <h2 className="text-2xl font-semibold">Want the AI to keep working after the snapshot?</h2>
-          <p className="mt-3 text-white/55">
-            Loan officers on paid plans get this same equity snapshot wired into their AI intake
-            assistant, so every borrower in your exclusive ZIP code territory is qualified and followed up
-            automatically.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/#territories"
-              className="inline-flex rounded-full bg-white px-6 py-3 font-bold text-[#17152f]"
-            >
-              Check Your ZIP Code — Free
-            </Link>
-            <Link
-              href="/pricing"
-              className="inline-flex rounded-full border border-white/25 px-6 py-3 font-semibold text-white/85 hover:bg-white/10"
-            >
-              See paid plans →
-            </Link>
-          </div>
-        </section>
+        {/* A homeowner tool ends at the borrower intake, never at loan officer plans (audience silos). */}
+        <NextStepBlock step={borrowerStep("tools-equity")} source="tools_equity" tone="dark" className="mx-auto mt-14 max-w-3xl" />
 
         <SiloNav silo="mortgage" currentPath="/tools/equity" className="mt-10" />
 

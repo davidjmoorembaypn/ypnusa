@@ -3,9 +3,9 @@
  *
  * Source: CFPB / FFIEC HMDA Data Browser aggregations API
  * (https://ffiec.cfpb.gov/v2/data-browser-api/view/aggregations), originated loans only
- * (actions_taken=1), fetched 2026-11-16. The 2025 county update uses the same
- * filter on Data Browser CSVs for Fresno (06019) and Tulare (06107), fetched
- * 2026-12-10. Dollar sums are HMDA public loan amounts, which HMDA reports rounded to the
+ * (actions_taken=1), fetched 2026-11-16. The 2025 numbers for all
+ * eight counties use the same filter and were fetched 2026-12-26 by
+ * scripts/build-central-valley-monitor.mjs --hmda. Dollar sums are HMDA public loan amounts, which HMDA reports rounded to the
  * midpoint of a $10,000 band, so totals are close approximations, not exact sums.
  *
  * To add a year or a county: query the three aggregations below for that county and year,
@@ -40,16 +40,18 @@ export interface ReportCounty {
   stateCode: string;
   /** Larger cities in the county, for copy only. */
   cities: readonly string[];
-  years: Record<ReportYear, CountyYear> & { 2025?: CountyYear };
+  years: Record<ReportYear | typeof HUB_YEAR, CountyYear>;
 }
 
 export const REPORT_YEARS = [2023, 2024] as const;
 export type ReportYear = (typeof REPORT_YEARS)[number];
 export const LATEST_YEAR: ReportYear = 2024;
 export const PREVIOUS_YEAR: ReportYear = 2023;
+/** The year the hub and the county pages lead with. Copy tied to LATEST_YEAR (territory pages) stays on 2024 vs 2023. */
+export const HUB_YEAR = 2025 as const;
 export const REPORT_REGION = "California's Central Valley";
 export const DATA_FETCHED_ON = "2026-11-16";
-export const UPDATE_FETCHED_ON = "2026-12-10";
+export const UPDATE_FETCHED_ON = "2026-12-26";
 export const HMDA_SOURCE_URL = "https://ffiec.cfpb.gov/data-browser/";
 
 const cs = (count: number, sum: number): CountSum => ({ count, sum });
@@ -104,6 +106,17 @@ export const REPORT_COUNTIES: readonly ReportCounty[] = [
     stateCode: "CA",
     cities: ["Bakersfield", "Delano", "Tehachapi"],
     years: {
+      2025: {
+        total: cs(14916, 4223280000),
+        loanTypes: { conventional: cs(9808, 2381050000), fha: cs(3854, 1348650000), va: cs(1229, 486835000), usda: cs(25, 6745000) },
+        purposes: {
+          purchase: cs(8417, 2891485000),
+          homeImprovement: cs(911, 109865000),
+          refinance: cs(1489, 529935000),
+          cashOutRefinance: cs(2483, 545615000),
+          other: cs(1607, 144535000),
+        },
+      },
       2024: {
         total: cs(13663, 3.893655e9),
         loanTypes: { conventional: cs(8882, 2.21805e9), fha: cs(3671, 1.250005e9), va: cs(1088, 4.1949e8), usda: cs(22, 6110000) },
@@ -135,6 +148,17 @@ export const REPORT_COUNTIES: readonly ReportCounty[] = [
     stateCode: "CA",
     cities: ["Hanford", "Lemoore", "Corcoran"],
     years: {
+      2025: {
+        total: cs(2345, 689305000),
+        loanTypes: { conventional: cs(1234, 284520000), fha: cs(606, 204270000), va: cs(503, 199925000), usda: cs(2, 590000) },
+        purposes: {
+          purchase: cs(1339, 464515000),
+          homeImprovement: cs(103, 10015000),
+          refinance: cs(317, 111965000),
+          cashOutRefinance: cs(373, 85325000),
+          other: cs(213, 17485000),
+        },
+      },
       2024: {
         total: cs(2232, 6.3568e8),
         loanTypes: { conventional: cs(1132, 2.3705e8), fha: cs(601, 2.03445e8), va: cs(489, 1.92405e8), usda: cs(10, 2780000) },
@@ -166,6 +190,17 @@ export const REPORT_COUNTIES: readonly ReportCounty[] = [
     stateCode: "CA",
     cities: ["Madera", "Chowchilla", "Oakhurst"],
     years: {
+      2025: {
+        total: cs(3401, 1109725000),
+        loanTypes: { conventional: cs(2269, 642915000), fha: cs(851, 339295000), va: cs(277, 126485000), usda: cs(4, 1030000) },
+        purposes: {
+          purchase: cs(2086, 804170000),
+          homeImprovement: cs(222, 25830000),
+          refinance: cs(345, 137825000),
+          cashOutRefinance: cs(513, 118835000),
+          other: cs(232, 22440000),
+        },
+      },
       2024: {
         total: cs(3121, 9.94835e8),
         loanTypes: { conventional: cs(2118, 5.9984e8), fha: cs(774, 2.9255e8), va: cs(225, 1.01075e8), usda: cs(4, 1370000) },
@@ -197,6 +232,17 @@ export const REPORT_COUNTIES: readonly ReportCounty[] = [
     stateCode: "CA",
     cities: ["Merced", "Los Banos", "Atwater"],
     years: {
+      2025: {
+        total: cs(3640, 1060580000),
+        loanTypes: { conventional: cs(2494, 613310000), fha: cs(944, 361710000), va: cs(196, 83350000), usda: cs(6, 2210000) },
+        purposes: {
+          purchase: cs(2019, 727905000),
+          homeImprovement: cs(265, 27395000),
+          refinance: cs(375, 128825000),
+          cashOutRefinance: cs(660, 146310000),
+          other: cs(318, 29390000),
+        },
+      },
       2024: {
         total: cs(3458, 1.00237e9),
         loanTypes: { conventional: cs(2399, 6.02085e8), fha: cs(887, 3.30665e8), va: cs(164, 6.699e7), usda: cs(8, 2630000) },
@@ -228,6 +274,17 @@ export const REPORT_COUNTIES: readonly ReportCounty[] = [
     stateCode: "CA",
     cities: ["Stockton", "Tracy", "Manteca", "Lodi"],
     years: {
+      2025: {
+        total: cs(13662, 5488530000),
+        loanTypes: { conventional: cs(10962, 4197460000), fha: cs(2124, 995650000), va: cs(571, 295205000), usda: cs(5, 215000) },
+        purposes: {
+          purchase: cs(7321, 3596805000),
+          homeImprovement: cs(911, 113965000),
+          refinance: cs(2076, 1094400000),
+          cashOutRefinance: cs(2058, 531130000),
+          other: cs(1296, 152230000),
+        },
+      },
       2024: {
         total: cs(13044, 5.10747e9),
         loanTypes: { conventional: cs(10509, 3.930775e9), fha: cs(2016, 9.1599e8), va: cs(512, 2.6034e8), usda: cs(7, 365000) },
@@ -259,6 +316,17 @@ export const REPORT_COUNTIES: readonly ReportCounty[] = [
     stateCode: "CA",
     cities: ["Modesto", "Turlock", "Ceres", "Oakdale"],
     years: {
+      2025: {
+        total: cs(7872, 2545280000),
+        loanTypes: { conventional: cs(5762, 1637280000), fha: cs(1681, 695885000), va: cs(427, 211395000), usda: cs(2, 720000) },
+        purposes: {
+          purchase: cs(4079, 1677475000),
+          homeImprovement: cs(564, 80290000),
+          refinance: cs(912, 346030000),
+          cashOutRefinance: cs(1493, 357415000),
+          other: cs(819, 82595000),
+        },
+      },
       2024: {
         total: cs(7280, 2.38089e9),
         loanTypes: { conventional: cs(5386, 1.58407e9), fha: cs(1514, 6.1769e8), va: cs(375, 1.77655e8), usda: cs(5, 1475000) },
@@ -372,7 +440,7 @@ export function formatChange(pct: number | null): string {
 }
 
 /** Sum of every report county for one year. */
-export function regionTotals(year: ReportYear): CountyYear {
+export function regionTotals(year: ReportYear | typeof HUB_YEAR): CountyYear {
   const zero = (): CountSum => ({ count: 0, sum: 0 });
   const acc: CountyYear = {
     total: zero(),
@@ -397,9 +465,7 @@ export function regionTotals(year: ReportYear): CountyYear {
  * Kept factual: each line states a number from HMDA and nothing about rates or outcomes.
  */
 export function countyReportPeriod(county: ReportCounty) {
-  return county.years[2025]
-    ? { year: 2025, previousYear: LATEST_YEAR, now: county.years[2025], before: county.years[LATEST_YEAR], fetchedOn: UPDATE_FETCHED_ON }
-    : { year: LATEST_YEAR, previousYear: PREVIOUS_YEAR, now: county.years[LATEST_YEAR], before: county.years[PREVIOUS_YEAR], fetchedOn: DATA_FETCHED_ON };
+  return { year: HUB_YEAR, previousYear: LATEST_YEAR, now: county.years[HUB_YEAR], before: county.years[LATEST_YEAR], fetchedOn: UPDATE_FETCHED_ON };
 }
 
 export function countyLoanPurposeTrend(county: ReportCounty) {

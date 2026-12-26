@@ -312,7 +312,7 @@ describe("runWithTools", () => {
   });
 
   it("start_signup returns a real, unguessed URL built from plan/zip", async () => {
-    const call: AiToolCall = { toolName: "start_signup", input: { plan: "starter", zip: "93720" } };
+    const call: AiToolCall = { toolName: "start_signup", input: { plan: "pro", zip: "93720" } };
     let toolResultContent = "";
     const provider: AiProvider = {
       name: "fake",
@@ -323,7 +323,23 @@ describe("runWithTools", () => {
       },
     };
     await runWithTools(provider, "sys", [], [START_SIGNUP_TOOL], fakeSession(), noopMerge);
-    assert.match(toolResultContent, /lo-signup\.html\?plan=starter&zip=93720/);
+    assert.match(toolResultContent, /"url":"https:[^"]*93720/);
+    assert.doesNotMatch(toolResultContent, /plan=starter/);
+  });
+
+  it("start_signup never offers the retired Starter plan", async () => {
+    const call: AiToolCall = { toolName: "start_signup", input: { plan: "starter", zip: "93720" } };
+    let toolResultContent = "";
+    const provider: AiProvider = {
+      name: "fake",
+      async generate(request) {
+        if (request.messages.length === 0) return toolCallResult([call]);
+        toolResultContent = request.messages.map((m) => m.content).join("\n");
+        return toolCallResult([], "ok");
+      },
+    };
+    await runWithTools(provider, "sys", [], [START_SIGNUP_TOOL], fakeSession(), noopMerge);
+    assert.doesNotMatch(toolResultContent, /plan=starter/);
   });
 
   it("schedule_meeting refuses to look up slots before the lead is linked", async () => {

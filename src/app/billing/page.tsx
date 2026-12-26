@@ -37,7 +37,7 @@ export default async function BillingPage() {
               <p className="text-sm font-semibold">
                 {tier.name}
                 {current ? (
-                  <span className="ml-2 rounded-full bg-violet-700 px-2 py-0.5 text-[11px] text-white">Current</span>
+                  <span className="ml-2 rounded-full bg-violet-700 px-2 py-0.5 text-xs text-white">Current</span>
                 ) : null}
               </p>
               <p className="mt-1 text-2xl font-semibold">

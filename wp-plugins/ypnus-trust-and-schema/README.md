@@ -38,7 +38,7 @@ of the file.
 Define these in `wp-config.php` before this plugin loads if the defaults need to
 change:
 
-- `YPNUS_TRUST_NMLS_ID` (default `787257`)
+- `YPNUS_TRUST_NMLS_ID` (default empty: no NMLS number is shown until a verified one is set)
 - `YPNUS_TRUST_LEGAL_NAME` (default `YPN INC`)
 - `YPNUS_TRUST_APP_ORIGIN` (default `https://app.ypnus.com`)
 

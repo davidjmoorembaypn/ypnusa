@@ -1,5 +1,7 @@
 import { CalculatorDisclaimer } from "@/components/calculator-disclaimer";
 import type { Metadata } from "next";
+import { NextStepBlock } from "@/components/next-step";
+import { ZIP_STEP } from "@/lib/cta/next-steps";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -106,6 +108,9 @@ export default function LoanOfficerIncomeCalculatorPage() {
             </p>
           </div>
         </section>
+        <div className="mx-auto w-full max-w-3xl px-6 pb-14">
+          <NextStepBlock step={ZIP_STEP} source="tools_income_calculator" tone="dark" />
+        </div>
       </main>
       <SiteFooter />
     </div>

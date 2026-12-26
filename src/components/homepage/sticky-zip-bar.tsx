@@ -178,7 +178,7 @@ export function StickyZipBar({ heroId = "hero" }: { heroId?: string }) {
                 ready ? "bg-emerald-700 text-white hover:bg-emerald-800" : "bg-white text-emerald-800 hover:bg-emerald-50"
               }`}
             >
-              {busy ? "Checking…" : "Check ZIP"}
+              {busy ? "Checking…" : "Check ZIP code"}
             </button>
             <p id={`${inputId}-msg`} role="status" className="hidden min-w-0 flex-1 text-[13px] sm:block">
               {error ? (

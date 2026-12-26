@@ -81,4 +81,4 @@ Homeowner pages are kept from linking to loan officer pages on purpose, so they 
 - Unemployment: Bureau of Labor Statistics, Local Area Unemployment Statistics, not seasonally adjusted, https://www.bls.gov/lau/
 - Home loans: CFPB and FFIEC HMDA Data Browser, https://ffiec.cfpb.gov/data-browser/
 
-`scripts/build-central-valley-monitor.mjs` downloads all three and stops if any county or month is missing. After a merge, a weekly GitHub job writes new months to the `site-data` branch and the page reads it once a day. It never pushes to `main`.
+`scripts/build-central-valley-monitor.mjs` downloads all three and stops if any county or month is missing. After a merge, a weekly GitHub job writes new months to the `site-data` branch and the page reads it once a day. It never pushes to `main`. If the repository becomes private, the page can no longer read that branch and falls back to the copy in the last release.

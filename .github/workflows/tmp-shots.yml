@@ -4,7 +4,7 @@ on:
     branches: [feat/linkable-assets]
     paths: [.github/workflows/tmp-shots.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -36,5 +36,7 @@ jobs:
           shot w-denial http://localhost:3000/embed/denial-rates 640,480
           shot w-tools http://localhost:3000/embed/loan-officer-tools 640,620
           shot w-monitor-m "http://localhost:3000/embed/central-valley" 500,460
-      - uses: actions/upload-artifact@v4
-        with: { name: shots, path: shots }
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan tmp-shots && git rm -rqf --cached . && git add -f shots && git commit -qm "Temporary screenshots" && git push -qf origin tmp-shots

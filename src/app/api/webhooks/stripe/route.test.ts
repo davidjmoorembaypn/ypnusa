@@ -67,6 +67,8 @@ function subscriptionUpdatedEvent(overrides: Record<string, unknown> = {}) {
 describe("Direct Stripe webhook — /api/webhooks/stripe route", async () => {
   const { POST } = await import("./route");
   const { findRevenueSubscriptionByStripeSubscriptionId } = await import("@/lib/db");
+  const { mapStripeEventToFulfillmentPayload } = await import("@/lib/stripe-webhook");
+  const { summarizeGetLive } = await import("@/lib/get-live");
 
   await it("rejects a request with a bad signature", async () => {
     const res = await POST(
@@ -129,7 +131,7 @@ describe("Direct Stripe webhook — /api/webhooks/stripe route", async () => {
       ...subscriptionUpdatedEvent({
         id: "sub_intro",
         metadata: { ypnus_plan: "pro_founding_intro", ypnus_tier: "growth" },
-        items: { object: "list", data: [{ price: { id: `price_${tier}`, product: "prod_ypn", unit_amount: cents, metadata: { ypnus_tier: tier } } }] },
+        items: { object: "list", data: [{ price: { id: `price_${tier}`, product: "prod_ypn", unit_amount: cents, recurring: { interval: "month", interval_count: 1 }, metadata: { ypnus_tier: tier } } }] },
       }),
       id,
       created,
@@ -139,7 +141,33 @@ describe("Direct Stripe webhook — /api/webhooks/stripe route", async () => {
     await POST(signedRequest(event("evt_intro_2", 2_300, "pro", 19_900)));
     const stored = findRevenueSubscriptionByStripeSubscriptionId("sub_intro");
     assert.equal(stored?.tier, "pro");
-    assert.notEqual(stored?.monthlyPriceCents, 9_900, "the old plan's price must not stay on the new plan");
+    assert.equal(stored?.monthlyPriceCents, 19_900);
+    assert.equal(stored && summarizeGetLive(stored).nextCharge?.cents, 19_900, "the next charge still shows after the switch");
+  });
+
+  await it("an intro plan that moves to Pro yearly becomes Pro yearly, at a twelfth of the yearly price", async () => {
+    const event = (id: string, created: number, price: Record<string, unknown>) => ({
+      ...subscriptionUpdatedEvent({
+        id: "sub_intro_year",
+        metadata: { ypnus_plan: "pro_founding_intro", ypnus_tier: "growth" },
+        items: { object: "list", data: [{ price: { product: "prod_ypn", metadata: { ypnus_tier: "growth" }, ...price } }] },
+      }),
+      id,
+      created,
+    });
+    // The intro's $99 price is shared with the regular Pro links, so on its own it keeps the intro.
+    const intro = event("evt_year_1", 2_310, { id: "price_1UDlUJBuaeDJIFLwJ2s4lsIf", unit_amount: 9_900, recurring: { interval: "month", interval_count: 1 } });
+    assert.equal(mapStripeEventToFulfillmentPayload(intro as never)?.plan, "pro_founding_intro");
+    await POST(signedRequest(intro));
+
+    const yearly = event("evt_year_2", 2_320, { id: "price_1UdvS7BuaeDJIFLwAsfRMrYk", unit_amount: 99_000, recurring: { interval: "year", interval_count: 1 } });
+    const payload = mapStripeEventToFulfillmentPayload(yearly as never);
+    assert.equal(payload?.plan, "pro_yearly");
+    assert.equal(payload?.priceMonthlyCents, 8_250);
+    await POST(signedRequest(yearly));
+    const stored = findRevenueSubscriptionByStripeSubscriptionId("sub_intro_year");
+    assert.equal(stored?.tier, "growth");
+    assert.equal(stored?.monthlyPriceCents, 8_250);
   });
 
   await it("an extra ZIP code add-on stays an add-on when its subscription updates", async () => {

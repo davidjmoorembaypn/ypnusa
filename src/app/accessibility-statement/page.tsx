@@ -15,7 +15,7 @@ export default function AccessibilityStatementPage() {
     <LegalPageLayout
       title="Accessibility Statement"
       lastUpdated={LAST_UPDATED}
-      intro="YPN Inc. is committed to making app.ypnus.com usable by everyone, including people with disabilities."
+      intro="YPN Inc. is committed to making ypnus.com usable by everyone, including people with disabilities."
     >
       <h2>Our commitment</h2>
       <p>

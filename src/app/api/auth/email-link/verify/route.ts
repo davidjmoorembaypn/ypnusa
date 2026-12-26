@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { consumeLoginToken } from "@/lib/email-login";
 import { logApiError } from "@/lib/http";
+import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { getSiteOrigin } from "@/lib/request-host";
 import { completeSignIn } from "@/lib/sign-in";
 
@@ -13,6 +14,11 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: Request) {
   const origin = await getSiteOrigin();
+  // Links are long, single-use and expire in 15 minutes; this cap just stops
+  // anyone hammering the endpoint with guessed tokens.
+  if (!rateLimit(`auth-email-link-verify:${clientKey(request)}`, 10, 60_000).ok) {
+    return NextResponse.redirect(new URL("/login?error=rate", origin), 303);
+  }
   try {
     const form = await request.formData();
     const result = consumeLoginToken(form.get("token"));

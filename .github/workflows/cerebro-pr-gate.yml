@@ -1,0 +1,76 @@
+name: Cerebro PR gate
+
+# Extra checks for changes to texting, consent, the STOP list, the audit log or the database tables.
+# The full test suite and the build stay in ci.yml.
+on:
+  pull_request:
+    paths:
+      - "src/lib/cerebro-gate/**"
+      - "src/lib/cerebro*.ts"
+      - "src/lib/cerebro/**"
+      - "src/lib/persistence/**"
+      - "src/lib/consent*.ts"
+      - "src/lib/sms-*.ts"
+      - "src/lib/unsubscribe*.ts"
+      - "src/lib/outreach.ts"
+      - "src/lib/automation.ts"
+      - "src/lib/privacy-requests*.ts"
+      - "src/app/api/webhooks/sms/**"
+      - "db/**"
+      - "scripts/*cerebro*"
+      - "scripts/check-migrations-frozen.ts"
+      - "scripts/test-audit-immutability.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/cerebro-pr-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cerebro-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # A throwaway database that exists only for this run.
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The gate compares this branch with origin/main, so it needs the history.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Create the tables
+        run: npm run cerebro:migrate
+      - name: Check the tables
+        run: npm run cerebro:schema-check
+      - name: Run the gate
+        run: ./scripts/run-cerebro-gate.sh
+      - name: Keep the logs when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cerebro-gate-logs
+          path: artifacts/cerebro-gate/
+          retention-days: 14

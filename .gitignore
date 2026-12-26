@@ -50,3 +50,7 @@ next-env.d.ts
 
 # Cerebro audit log and pending approvals (runtime data)
 /logs/
+
+# Cerebro gate output (scripts/verify-cerebro-pr.sh)
+artifacts/cerebro-gate/
+*.cerebro-gate.log

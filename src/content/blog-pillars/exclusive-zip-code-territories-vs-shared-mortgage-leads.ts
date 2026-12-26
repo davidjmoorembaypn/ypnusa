@@ -21,12 +21,14 @@ export const PILLAR_ZIP_TERRITORIES: PillarPost = {
   readingMinutes: 12,
   cluster: "exclusive-mortgage-leads",
   children: [
-    "exclusive-zip-territory-vs-shared-mortgage-leads",
     "exclusive-vs-shared-mortgage-leads-real-cost-math",
     "is-buying-mortgage-leads-worth-it",
     "what-to-check-before-buying-mortgage-leads-in-a-zip-code",
     "where-to-get-exclusive-mortgage-leads",
-    "how-mlos-capture-exclusive-ai-mortgage-leads",
+    "mortgage-lead-channels-ranked-for-2026",
+    "how-to-evaluate-the-best-mortgage-lead-generation-companies",
+    "what-are-mortgage-leads",
+    "mortgage-broker-leads",
     "direct-to-borrower-pipeline-stop-buying-shared-leads",
     "how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook",
   ],
@@ -175,12 +177,14 @@ export const PILLAR_ZIP_TERRITORIES: PillarPost = {
 
 <h2 id="more-on-this-topic">More on this topic</h2>
 <ul>
-<li><a href="/blog/exclusive-zip-territory-vs-shared-mortgage-leads">Exclusive ZIP code territory vs shared mortgage leads</a>: a short overview of why shared leads feel busy but stay expensive.</li>
 <li><a href="/blog/exclusive-vs-shared-mortgage-leads-real-cost-math">Exclusive vs shared mortgage leads: real cost math</a>: a deeper cost-per-funded-loan breakdown and how to audit a vendor's exclusivity claim.</li>
 <li><a href="/blog/is-buying-mortgage-leads-worth-it">Is buying mortgage leads worth it?</a>: the one number that decides it and when buying usually is not worth it.</li>
 <li><a href="/blog/what-to-check-before-buying-mortgage-leads-in-a-zip-code">What to check before you pay for mortgage leads in a ZIP code</a>: demand, licensing, consent and contract checks with a scorecard.</li>
 <li><a href="/blog/where-to-get-exclusive-mortgage-leads">Where to get exclusive mortgage leads</a>: five sources compared and how to vet any "exclusive" offer.</li>
-<li><a href="/blog/how-mlos-capture-exclusive-ai-mortgage-leads">How loan officers capture exclusive AI mortgage leads</a>: a short look at pairing exclusive inquiries with automated follow-up.</li>
+<li><a href="/blog/mortgage-lead-channels-ranked-for-2026">Loan officer leads, ranked by source</a>: nine sources compared, with a cost per funded loan calculator.</li>
+<li><a href="/blog/how-to-evaluate-the-best-mortgage-lead-generation-companies">Mortgage lead generation companies compared</a>: ten companies by who gets each lead and how you pay.</li>
+<li><a href="/blog/what-are-mortgage-leads">What mortgage leads are</a>: the types, costs and rules in plain English.</li>
+<li><a href="/blog/mortgage-broker-leads">Mortgage broker leads</a>: how independent brokers get clients.</li>
 <li><a href="/blog/direct-to-borrower-pipeline-stop-buying-shared-leads">Building a direct-to-borrower pipeline</a>: a step-by-step playbook for reducing dependence on shared leads.</li>
 <li><a href="/blog/how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook">How to get mortgage leads without buying them</a>: local pages, your profile, realtor partners and your own sphere.</li>
 </ul>

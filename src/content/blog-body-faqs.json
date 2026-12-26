@@ -107,28 +107,6 @@
       "a": "No. Streamline refinances (FHA Streamline, VA IRRRL) are the lowest-friction refi product because they require no appraisal and reduced documentation. They are often overlooked because LOs assume borrowers will refinance on their own, but most will not without being contacted directly."
     }
   ],
-  "mortgage-lead-channels-ranked-for-2026": [
-    {
-      "q": "What mortgage lead channel usually has the lowest cost per funded loan?",
-      "a": "Past-client database marketing and strong referral relationships usually produce the lowest cost per funded loan because trust already exists and acquisition costs are lower than paid lead platforms."
-    },
-    {
-      "q": "Are Zillow and LendingTree leads worth buying in 2026?",
-      "a": "They can work for teams with fast response times, strong scripts, and disciplined follow-up, but many loan officers find the economics difficult because borrowers are often contacted by multiple lenders."
-    },
-    {
-      "q": "What are life-stage trigger leads in mortgage marketing?",
-      "a": "Life-stage trigger leads are prospects identified through events like divorce filings, probate cases, or marriage records that often signal a housing or financing need before a borrower enters traditional lead marketplaces."
-    },
-    {
-      "q": "What is the best lead strategy for a new loan officer with a small budget?",
-      "a": "Start with database reactivation, local educational content, retargeting, and a tightly focused life-stage trigger campaign. Avoid heavy spending on shared leads until your conversion process is proven."
-    },
-    {
-      "q": "How should loan officers evaluate a lead source?",
-      "a": "Measure every channel by close rate, speed-to-contact requirements, compliance burden, and cost per funded loan rather than cost per lead alone. A cheap lead that rarely closes is usually an expensive channel."
-    }
-  ],
   "aged-mortgage-leads-roi-math-cadence-compliance": [
     {
       "q": "Is it legal to re-contact aged mortgage leads under TCPA?",
@@ -137,16 +115,6 @@
     {
       "q": "When should I stop calling an aged mortgage lead?",
       "a": "Cut bait after three full 7-day cadence cycles with no response, separated by 30-day cool-downs. That is roughly 18-plus touchpoints over 90 days. Move non-responders to a monthly email nurture and stop spending dial time. For purchase leads specifically, the transaction window typically closes after 60 to 90 days. Refinance leads can be revived indefinitely when rates drop."
-    }
-  ],
-  "how-to-evaluate-the-best-mortgage-lead-generation-companies": [
-    {
-      "q": "What are the main categories of mortgage lead generation companies?",
-      "a": "Organize vendors into five categories: marketplace aggregators, exclusive direct generators, trigger/data providers, life-stage/public record providers, and live transfer shops. Each category has a different pricing model, exclusivity level, and ideal LO profile. Match the category to your pipeline stage and tolerance for competition."
-    },
-    {
-      "q": "How do I stop depending on lead vendors for my pipeline?",
-      "a": "Use vendor leads as one channel while building your own pipeline through life-stage triggering from public records like probate, divorce, and marriage filings. This gives you control over the data, timing, and territory. You own the lead source instead of renting it from a vendor."
     }
   ],
   "exclusive-vs-shared-mortgage-leads-real-cost-math": [

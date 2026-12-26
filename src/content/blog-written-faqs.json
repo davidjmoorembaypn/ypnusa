@@ -21,28 +21,6 @@
       "a": "Millennials and Gen Z have their own housing preferences, including demand for affordable homes in well-connected, vibrant communities. As they enter the market, their choices are changing purchasing behavior, which makes loan officer and Realtor partnerships more important."
     }
   ],
-  "how-mlos-capture-exclusive-ai-mortgage-leads": [
-    {
-      "q": "What makes an AI mortgage lead exclusive instead of shared?",
-      "a": "A shared lead is often worked by three or four other loan officers before you pick up the phone. AI lead capture is designed to qualify a borrower the moment they show intent and route them straight to you, so the conversation can start before a competitor knows the lead exists."
-    },
-    {
-      "q": "How quickly should an MLO respond to a new AI-captured lead?",
-      "a": "Aim to connect with prospects in under five minutes. Automated multi-channel follow-ups are designed to help you reach that window even when you are busy with other clients."
-    },
-    {
-      "q": "How do required disclosures fit into automated lead capture?",
-      "a": "Treat disclosures as a core pillar, with your state license details and required disclosures showing on every touchpoint automatically. Requirements vary, so confirm what each message must include with your compliance team or counsel."
-    },
-    {
-      "q": "What does automated client nurture do after the first contact?",
-      "a": "AI workflows track lead activity and deliver timely market updates. That can help keep a borrower engaged between conversations instead of letting the lead go cold."
-    },
-    {
-      "q": "Can AI lead capture reduce reliance on portal leads and Realtor referrals?",
-      "a": "It can help. AI tools offer a way to move away from depending on shared portal leads and Realtor referrals alone, and toward a borrower pipeline the loan officer owns."
-    }
-  ],
   "the-end-of-traditional-mortgage-lead-models": [
     {
       "q": "What is a trigger lead?",
@@ -675,24 +653,6 @@
     {
       "q": "How should I build a landing page for a mortgage niche?",
       "a": "Build a dedicated page for each niche that speaks its language, supported by partnerships with the professionals who serve it. Have your compliance officer look over all materials, since you remain responsible for licensing, advertising claims, RESPA and TCPA."
-    }
-  ],
-  "exclusive-zip-territory-vs-shared-mortgage-leads": [
-    {
-      "q": "What is the main difference between shared leads and an exclusive ZIP code territory?",
-      "a": "Shared mortgage leads are often sold to multiple loan officers, so you end up racing other LOs on the same inquiry. An exclusive ZIP code territory system like YPN USA is designed to give you owned local demand under your own name instead of a contact several lenders already received."
-    },
-    {
-      "q": "How does the exclusive ZIP code model work on YPN USA?",
-      "a": "The model is built around one loan officer per locked ZIP code on the platform. You can check demand and start free, then lock capacity as you grow. A ZIP code is held only after the first payment on a paid plan; a free account or trial does not hold one."
-    },
-    {
-      "q": "Why do shared leads feel busy but stay expensive?",
-      "a": "With shared leads you are paying for a phone number that has already rung for other lenders. The inquiry language may sound high intent, but conversion tends to collapse when response becomes a race instead of a relationship."
-    },
-    {
-      "q": "What benefits can an exclusive ZIP code model offer a loan officer?",
-      "a": "Benefits include fewer multi-sold conversations, brand equity built under your own name rather than a lead vendor's, AI intake that can cover after-hours inquiries, and a clear path from a free start to paid territory. These are designed to help, not commitments of loan volume."
     }
   ],
   "ai-borrower-intake-for-loan-officers": [

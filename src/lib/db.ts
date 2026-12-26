@@ -1,6 +1,7 @@
 import fs from "fs";
 import { claimHolderKey, isLiveSubscription } from "@/lib/subscription-live";
 import { openSnapshot, sealSnapshot } from "@/lib/crypto/pii-snapshot";
+import { officerWithoutRetiredLicense, onboardingWithoutRetiredLicense } from "@/lib/retired-license";
 import type { Stats } from "fs";
 import path from "path";
 import type {
@@ -284,7 +285,7 @@ function arrayOrEmpty<T>(value: unknown): T[] {
 /** Fill in any missing collections so older or partial snapshots stay forward-compatible. */
 function normalize(snapshot: unknown): DbShape {
   const parsed = isPlainRecord(snapshot) ? snapshot : {};
-  const loanOfficers = arrayOrEmpty<LoanOfficerRecord>(parsed.loanOfficers);
+  const loanOfficers = arrayOrEmpty<LoanOfficerRecord>(parsed.loanOfficers).map(officerWithoutRetiredLicense);
   const sessions = arrayOrEmpty<IntakeSessionRecord>(parsed.sessions);
   const revenueSubscriptions = arrayOrEmpty<RevenueSubscriptionRecord>(
     parsed.revenueSubscriptions,
@@ -318,7 +319,7 @@ function normalize(snapshot: unknown): DbShape {
     websiteAutopilotChanges: arrayOrEmpty<WebsiteAutopilotChange>(parsed.websiteAutopilotChanges),
     autopilotRuns: arrayOrEmpty<AutopilotRunRecord>(parsed.autopilotRuns),
     paymentConversions: arrayOrEmpty<PaymentConversionRecord>(parsed.paymentConversions),
-    agentOnboarding: arrayOrEmpty<AgentOnboardingRecord>(parsed.agentOnboarding),
+    agentOnboarding: arrayOrEmpty<AgentOnboardingRecord>(parsed.agentOnboarding).map(onboardingWithoutRetiredLicense),
     accounts: arrayOrEmpty<AccountRecord>(parsed.accounts),
     loginTokens: arrayOrEmpty<LoginTokenRecord>(parsed.loginTokens),
     starterKits: arrayOrEmpty<StarterKitRecord>(parsed.starterKits),

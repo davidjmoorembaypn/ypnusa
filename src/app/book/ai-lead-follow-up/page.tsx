@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { NextStepBlock } from "@/components/next-step";
+import { ZIP_STEP } from "@/lib/cta/next-steps";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { FOUNDER_ID, jsonLdScript, marketingMetadata } from "@/lib/seo";
@@ -82,6 +84,9 @@ export default function LeadFollowUpPage() {
             <Link href={bookPath} className="inline-flex rounded-full bg-amber-400 px-6 py-3 font-semibold text-[#09081b]">See The AI Real Estate Advantage, second edition</Link>
           </section>
         </article>
+        <div className="mx-auto w-full max-w-3xl px-6 pb-14">
+          <NextStepBlock step={ZIP_STEP} source="book_page" tone="dark" />
+        </div>
       </main>
       <SiteFooter />
     </>

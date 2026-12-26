@@ -30,6 +30,8 @@ const PATH_REWRITES: Readonly<Record<string, string>> = {
   "/privacy": "/privacy-policy",
   "/lo-signup": "/login?next=%2Fonboarding",
   "/register": "/login?next=%2Fonboarding",
+  // /onboarding needs a session: send signed-out readers to sign-in first, skipping the 307 hop.
+  "/onboarding": "/login?next=%2Fonboarding",
   "/predictive-intelligence": "/predictive-lead-gen",
   "/ai-tools": "/features",
   "/marketing-tools": "/features",

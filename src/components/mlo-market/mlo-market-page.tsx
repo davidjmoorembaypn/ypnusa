@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { nearbyMarketLinks } from "@/lib/seo/contextual-links";
+import { LOAN_OFFICER_MARKETS } from "@/content/hot-markets";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { TerritoryClaim } from "@/components/territory-claim";
@@ -363,6 +364,14 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
   const url = `${origin}${path}`;
   const faq = marketFaq(market);
   const nearby = nearbyMarketLinks(market);
+  const at = LOAN_OFFICER_MARKETS.findIndex((m) => m.slug === market.slug);
+  const stepper =
+    at >= 0 && LOAN_OFFICER_MARKETS.length > 2
+      ? {
+          prev: LOAN_OFFICER_MARKETS[(at - 1 + LOAN_OFFICER_MARKETS.length) % LOAN_OFFICER_MARKETS.length],
+          next: LOAN_OFFICER_MARKETS[(at + 1) % LOAN_OFFICER_MARKETS.length],
+        }
+      : null;
   const crumbs: BreadcrumbItem[] = homeTrail(
     { name: "Loan officer markets", href: "/loan-officers" },
     { name: `${market.city}, ${market.stateCode}`, href: path },
@@ -591,6 +600,17 @@ function MarketPage({ market, origin }: { market: MloMarket; origin: string }) {
                     </li>
                   ))}
                 </ul>
+              </nav>
+            ) : null}
+            {stepper ? (
+              // Previous/next through every loan officer market, so no market page is left with few links in.
+              <nav aria-label="Other loan officer markets" className="mt-5 flex flex-wrap justify-between gap-3 text-sm font-semibold text-[#13254a]">
+                <Link href={`/loan-officers/${stepper.prev.slug}`} className="underline">
+                  ← {stepper.prev.city}, {stepper.prev.stateCode}
+                </Link>
+                <Link href={`/loan-officers/${stepper.next.slug}`} className="underline">
+                  {stepper.next.city}, {stepper.next.stateCode} →
+                </Link>
               </nav>
             ) : null}
             <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[#13254a]">

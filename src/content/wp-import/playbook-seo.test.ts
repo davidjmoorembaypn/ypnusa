@@ -8,16 +8,6 @@ import { faqJsonLd } from "@/lib/seo";
 const SLUG = "how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook";
 const post = ALL_BLOG_POSTS.find((p) => p.slug === SLUG);
 
-/** Visible text of the body: tags removed, common HTML entities decoded, whitespace collapsed. */
-function visibleText(html: string): string {
-  const named: Record<string, string> = { mdash: "—", ndash: "–", amp: "&", nbsp: " ", quot: '"', lt: "<", gt: ">" };
-  return html
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-    .replace(/&([a-z]+);/g, (m, n: string) => named[n] ?? m)
-    .replace(/\s+/g, " ");
-}
-
 describe("'how to get mortgage leads without buying them' playbook post", () => {
   it("exists and stays indexable", () => {
     assert.ok(post);
@@ -31,26 +21,21 @@ describe("'how to get mortgage leads without buying them' playbook post", () => 
     assert.match(post.metaTitle, /2026/);
   });
 
-  it("emits FAQPage JSON-LD that matches the visible FAQ word for word", () => {
+  it("emits FAQPage JSON-LD for the FAQ rendered under the post", () => {
     assert.ok(post);
     const faq = faqForSchema(post);
-    assert.equal(faq.length, 4);
-    const text = visibleText(post.html);
-    assert.ok(text.includes("FAQ: Zero-Budget Lead Generation"), "the FAQ section is visible in the body");
-    for (const { q, a } of faq) {
-      assert.ok(q.endsWith("?"), q);
-      assert.ok(text.includes(q), `question not visible in the post: ${q}`);
-      assert.ok(text.includes(a), `answer not visible in the post: ${q}`);
-    }
+    assert.ok(faq.length >= 5);
+    assert.deepEqual(faq, post.faq, "the schema is built from the FAQ readers see");
+    for (const { q, a } of faq) assert.ok(q.endsWith("?") && a.length > 40, q);
     const ld = faqJsonLd(faq);
     assert.equal(ld["@type"], "FAQPage");
-    assert.equal(ld.mainEntity.length, 4);
-    assert.ok(ld.mainEntity.every((e) => e["@type"] === "Question" && e.acceptedAnswer["@type"] === "Answer"));
+    assert.equal(ld.mainEntity.length, faq.length);
   });
 
-  it("does not render a second FAQ (the schema is for the FAQ already in the body)", () => {
+  it("has one FAQ only: none is left inside the body", () => {
     assert.ok(post);
-    assert.equal(post.faq, undefined);
+    assert.doesNotMatch(post.html, /<h[23][^>]*>\s*(?:FAQ|Frequently asked)/i);
+    assert.equal(post.schemaFaq, undefined);
   });
 });
 

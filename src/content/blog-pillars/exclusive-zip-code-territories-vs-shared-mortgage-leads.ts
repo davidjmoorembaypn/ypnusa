@@ -16,16 +16,19 @@ export const PILLAR_ZIP_TERRITORIES: PillarPost = {
   description:
     "Shared mortgage leads go to several lenders at once; an exclusive ZIP code territory builds demand only you work. Cost worksheet, law and a 90-day plan.",
   date: "2026-12-23",
+  updated: "2026-12-26",
   author: AUTHOR_NAME,
   readingMinutes: 12,
   cluster: "exclusive-mortgage-leads",
   children: [
-    "exclusive-zip-territory-vs-shared-mortgage-leads",
     "exclusive-vs-shared-mortgage-leads-real-cost-math",
     "is-buying-mortgage-leads-worth-it",
     "what-to-check-before-buying-mortgage-leads-in-a-zip-code",
     "where-to-get-exclusive-mortgage-leads",
-    "how-mlos-capture-exclusive-ai-mortgage-leads",
+    "mortgage-lead-channels-ranked-for-2026",
+    "how-to-evaluate-the-best-mortgage-lead-generation-companies",
+    "what-are-mortgage-leads",
+    "mortgage-broker-leads",
     "direct-to-borrower-pipeline-stop-buying-shared-leads",
     "how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook",
   ],
@@ -106,6 +109,7 @@ export const PILLAR_ZIP_TERRITORIES: PillarPost = {
 <p>Pick a ZIP code you can serve well, not just the biggest one. Public data narrows the list; your license, your network and your loan menu make the decision.</p>
 <ol>
 <li><strong>Start with the county or metro.</strong> HMDA data shows loan applications and originations by county and metro area, by loan purpose and loan type. Our <a href="/markets/metro">metro mortgage market reports</a> and <a href="/research">county research pages</a> summarize it, and the <a href="/blog/hmda-data-guide-for-loan-officers">HMDA data guide for loan officers</a> shows how to pull it yourself.</li>
+<li><strong>Add something newer.</strong> HMDA runs a year or more behind. Building permits and unemployment come out monthly by county. See the <a href="/research/central-valley-housing-monitor">Central Valley housing monitor</a> for an example, and the <a href="/tools/loan-officers">free tools directory for loan officers</a> for the government sources behind it.</li>
 <li><strong>Know what HMDA cannot do.</strong> The public loan-level file removes the property ZIP code, along with the street address and the loan officer's NMLS ID, according to the <a href="https://ffiec.cfpb.gov/documentation/publications/modified-lar/resources/using-mlar-data" target="_blank" rel="noopener nofollow">FFIEC's Modified LAR documentation</a>. The smallest public geography is the census tract, and tracts do not line up neatly with ZIP codes. So treat HMDA as a county and tract guide, then use local knowledge to choose the ZIP code.</li>
 <li><strong>Check the owner-occupancy mix.</strong> Census American Community Survey tenure tables show how many homes are owner-occupied versus rented. A ZIP code with many owners has refinance, home equity and move-up demand; one with many renters may have more first-time buyer potential.</li>
 <li><strong>Check the loan-type mix.</strong> A county where FHA or VA loans make up a large share of originations rewards an officer who knows those programs well. See the <a href="/loan-types/fha-loan-leads">FHA</a> and <a href="/loan-types/va-loan-leads">VA</a> program pages for loan officers.</li>
@@ -173,12 +177,14 @@ export const PILLAR_ZIP_TERRITORIES: PillarPost = {
 
 <h2 id="more-on-this-topic">More on this topic</h2>
 <ul>
-<li><a href="/blog/exclusive-zip-territory-vs-shared-mortgage-leads">Exclusive ZIP code territory vs shared mortgage leads</a>: a short overview of why shared leads feel busy but stay expensive.</li>
 <li><a href="/blog/exclusive-vs-shared-mortgage-leads-real-cost-math">Exclusive vs shared mortgage leads: real cost math</a>: a deeper cost-per-funded-loan breakdown and how to audit a vendor's exclusivity claim.</li>
 <li><a href="/blog/is-buying-mortgage-leads-worth-it">Is buying mortgage leads worth it?</a>: the one number that decides it and when buying usually is not worth it.</li>
 <li><a href="/blog/what-to-check-before-buying-mortgage-leads-in-a-zip-code">What to check before you pay for mortgage leads in a ZIP code</a>: demand, licensing, consent and contract checks with a scorecard.</li>
 <li><a href="/blog/where-to-get-exclusive-mortgage-leads">Where to get exclusive mortgage leads</a>: five sources compared and how to vet any "exclusive" offer.</li>
-<li><a href="/blog/how-mlos-capture-exclusive-ai-mortgage-leads">How loan officers capture exclusive AI mortgage leads</a>: a short look at pairing exclusive inquiries with automated follow-up.</li>
+<li><a href="/blog/mortgage-lead-channels-ranked-for-2026">Loan officer leads, ranked by source</a>: nine sources compared, with a cost per funded loan calculator.</li>
+<li><a href="/blog/how-to-evaluate-the-best-mortgage-lead-generation-companies">Mortgage lead generation companies compared</a>: ten companies by who gets each lead and how you pay.</li>
+<li><a href="/blog/what-are-mortgage-leads">What mortgage leads are</a>: the types, costs and rules in plain English.</li>
+<li><a href="/blog/mortgage-broker-leads">Mortgage broker leads</a>: how independent brokers get clients.</li>
 <li><a href="/blog/direct-to-borrower-pipeline-stop-buying-shared-leads">Building a direct-to-borrower pipeline</a>: a step-by-step playbook for reducing dependence on shared leads.</li>
 <li><a href="/blog/how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook">How to get mortgage leads without buying them</a>: local pages, your profile, realtor partners and your own sphere.</li>
 </ul>

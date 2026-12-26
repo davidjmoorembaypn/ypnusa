@@ -257,7 +257,7 @@ export function OfficerPageChat(props: {
         </button>
       </form>
 
-      <p className="mt-3 text-[11px] leading-4 text-slate-500">
+      <p className="mt-3 text-xs leading-4 text-slate-500">
         {humanMode
           ? `You're chatting with ${liveName}. `
           : `You're chatting with ${officerFirstName}'s AI assistant, not ${officerFirstName}. `}
@@ -268,7 +268,7 @@ export function OfficerPageChat(props: {
         </a>
       </p>
       {disclosures.length > 0 ? (
-        <p className="mt-1 text-[11px] leading-4 text-slate-500">{disclosures.join(" · ")}</p>
+        <p className="mt-1 text-xs leading-4 text-slate-500">{disclosures.join(" · ")}</p>
       ) : null}
     </section>
   );

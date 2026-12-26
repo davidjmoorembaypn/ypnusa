@@ -202,7 +202,7 @@ export function CerebroLiveDemo() {
                       : "self-start rounded-bl-md border border-slate-200 bg-slate-50 text-slate-900"
                   }`}
                 >
-                  <span className={`block text-[11px] font-semibold uppercase tracking-wide ${turn.role === "user" ? "text-slate-200" : "text-violet-800"}`}>
+                  <span className={`block text-xs font-semibold uppercase tracking-wide ${turn.role === "user" ? "text-slate-200" : "text-violet-800"}`}>
                     {turn.role === "user" ? "Borrower" : "Cerebro"}
                   </span>
                   {turn.content}
@@ -300,7 +300,7 @@ export function CerebroLiveDemo() {
               </dd>
             </div>
           </dl>
-          <p className="mt-1 text-[11px] text-slate-500">Readiness counts the details shared so far. It is not a credit decision.</p>
+          <p className="mt-1 text-xs text-slate-500">Readiness counts the details shared so far. It is not a credit decision.</p>
 
           <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">SMS follow-up Cerebro writes</p>

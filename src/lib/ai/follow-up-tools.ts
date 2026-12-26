@@ -1,4 +1,4 @@
-import { borrowerFacingOfficer, houseOfficerRecord, HOUSE_OFFICER_ID } from "@/lib/crm";
+import { borrowerFacingOfficer, houseOfficerRecord, HOUSE_OFFICER_ID, withHouseLicense } from "@/lib/crm";
 import { applyComplianceGuardrails, describeBlock, type ComplianceOfficer } from "@/lib/compliance/guardrails";
 import { appendCrmNote, readDb, saveCerebroAction, writeDb } from "@/lib/db";
 import { generateId } from "@/lib/id";
@@ -291,7 +291,8 @@ function lastTouch(actions: CerebroQueuedActionRecord[], lead: BorrowerLeadRecor
 
 const NMLS_PLACEHOLDER = "[add your NMLS ID]";
 
-export function complianceOfficerOf(officer: LoanOfficerRecord): ComplianceOfficer {
+export function complianceOfficerOf(record: LoanOfficerRecord): ComplianceOfficer {
+  const officer = withHouseLicense(record);
   return {
     name: officer.name,
     nmlsId: officer.nmlsId,

@@ -1,3 +1,4 @@
+import { FOUNDER_LICENSE } from "./founder-license";
 import { MARKETING_SITE_URL } from "./site";
 
 export type LocalSeoPageKind = "city" | "zip";
@@ -257,7 +258,8 @@ export function getPublicBusinessProfile(): PublicBusinessProfile {
     locality: process.env.MLO_PUBLIC_LOCALITY?.trim() || "Dinuba",
     region: process.env.MLO_PUBLIC_REGION?.trim() || "CA",
     postalCode: process.env.MLO_PUBLIC_POSTAL_CODE?.trim() || "93618",
-    nmlsId: process.env.MLO_NMLS_ID?.trim() || "787257",
+    // Only from the one verified place, never from a server setting that could hold an unverified number.
+    nmlsId: FOUNDER_LICENSE.nmlsId,
     placeId: process.env.GBP_PLACE_ID?.trim() || undefined,
     profileUrl: normalizeHttpUrl(process.env.GBP_PROFILE_URL),
   };

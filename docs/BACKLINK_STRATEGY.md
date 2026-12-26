@@ -1,6 +1,6 @@
 # Backlink strategy for ypnus.com
 
-ypnus.com earns links from assets that already exist on the site (data pages, free tools, embeddable widgets) and from a ranked queue of places where competitors are listed and YPN USA is not. Tooling in this repo builds the lists and drafts; a person reviews and sends everything.
+ypnus.com earns links from assets that already exist on the site (data pages and free tools) and from a ranked queue of places where competitors are listed and YPN USA is not. Tooling in this repo builds the lists and drafts; a person reviews and sends everything. The daily run is described in `docs/LINK_ENGINE.md`.
 
 Baseline measured 2026-12-06. Rules for outreach and directory listings are in `docs/BACKLINK_OUTREACH_DRAFTS.md` and apply to everything here: no paid or traded links, the same name, address and phone everywhere, only claims the product supports, founder disclosed, one email and at most one follow-up.
 
@@ -20,8 +20,8 @@ The gap is authority, not on-page work: the site's titles, descriptions, canonic
 
 | # | Source | What earns the link | Scale | Tooling |
 | --- | --- | --- | --- | --- |
-| 1 | Embeddable widgets | The payment calculator, equity snapshot and intake assistant at `/embed` carry a credit line linking back. Every loan officer or Realtor site that pastes one is a link | One per site that embeds | `src/lib/embed-branding.ts`; add each embedding page to `placements.csv` |
-| 2 | Data pages | 8 county HMDA pages and the hub at `/research`, and `/reports/quarterly-mortgage-demand`. Each has a "Cite this page" box with a paste-ready credit line | One pitch per county, refreshed when new HMDA data is published | `npm run backlinks -- pitches` |
+| 1 | Embeddable widgets | Not a ranking source. The credit line under each widget is `nofollow`, because Google lists widget links spread across many sites as link spam. It can still bring visitors | Visitors only; do not count toward the link goal | `src/lib/embed-branding.ts` |
+| 2 | Data pages | 8 county HMDA pages and the hub at `/research`, `/reports/quarterly-mortgage-demand`, and `/research/mortgage-denial-rates` (100 metro areas, 2025 vs 2024). Each has a "Cite this page" box with a paste-ready credit line | One pitch per county, refreshed when new HMDA data is published | `npm run backlinks -- pitches` |
 | 3 | Profiles and directories | Free company, product and founder profiles where competitors are already listed | 22 in the current queue | `npm run backlinks -- prospects` |
 | 4 | Mortgage and CRM sites | A free tool suggested for a resources page, or a guest article | 10 in the current queue | Templates 1 and 2 in `BACKLINK_OUTREACH_DRAFTS.md` |
 | 5 | Industry press | An expert quote or a data story for HousingWire, Inman, National Mortgage Professional, Chrisman Commentary | 6 in the current queue | Template 3 |

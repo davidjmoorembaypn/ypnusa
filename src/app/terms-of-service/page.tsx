@@ -11,7 +11,7 @@ export const metadata: Metadata = marketingMetadata({
   path: "/terms-of-service",
 });
 
-const LAST_UPDATED = "December 2, 2026";
+const LAST_UPDATED = "December 26, 2026";
 
 const PAID_PLAN_PRICES = PUBLIC_PRICING_TIERS.filter((tier) => tier.priceMonthlyCents > 0)
   .map((tier) => `${tier.name} ${tier.price}/month`)
@@ -25,8 +25,8 @@ export default function TermsOfServicePage() {
       intro={
         <>
           These Terms of Service (&ldquo;Terms&rdquo;) govern access to and use of{" "}
-          <strong>app.ypnus.com</strong> and the coordinated marketing site{" "}
-          <strong>ypnus.com</strong> (together, the &ldquo;Platform&rdquo;), operated by YPN Inc.
+          <strong>ypnus.com</strong> and the YPN USA platform that runs on it (together, the
+          &ldquo;Platform&rdquo;), operated by YPN Inc.
           (&ldquo;YPN,&rdquo; &ldquo;we,&rdquo; &ldquo;us&rdquo;). By creating an account,
           subscribing to a plan, or otherwise using the Platform, you agree to these Terms. If you
           do not agree, do not use the Platform.
@@ -63,17 +63,21 @@ export default function TermsOfServicePage() {
       <ul>
         <li>
           <strong>Plans and prices.</strong> Paid plans ({PAID_PLAN_PRICES}, or the price shown at
-          checkout) are billed monthly in advance through our payment processor, Stripe.
+          checkout) are billed in advance through our payment processor, Stripe: monthly, or yearly
+          if you choose a yearly plan. An introductory price applies only to the period shown at
+          checkout, and the plan then renews at its regular price.
         </li>
         <li>
-          <strong>Free trial.</strong> Each paid plan starts with a {TRIAL_DAYS}-day free trial. We
+          <strong>Free trial.</strong> You can start a paid plan with a {TRIAL_DAYS}-day free trial
+          or pay today without one; checkout shows which you chose. If you choose the trial, we
           collect a payment method at sign-up but do not charge it during the trial. Unless you
           cancel before the trial ends, your subscription automatically converts to the paid plan
           you selected and your payment method is charged the monthly price when the trial ends.
         </li>
         <li>
-          <strong>Automatic renewal.</strong> Your subscription renews automatically every month,
-          and your payment method is charged the then-current monthly price, until you cancel. We
+          <strong>Automatic renewal.</strong> Your subscription renews automatically every month
+          (or every year on a yearly plan), and your payment method is charged the then-current
+          price, until you cancel. We
           will notify you before any price increase takes effect, and you may cancel before it
           applies.
         </li>

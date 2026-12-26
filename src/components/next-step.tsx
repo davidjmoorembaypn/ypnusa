@@ -40,7 +40,7 @@ export function NextStepBlock({
               href={actionHref(step.secondary.href)}
               event="next_step_click"
               eventParams={{ source, cta: step.secondary.label, link_url: step.secondary.href }}
-              className={`inline-block text-sm font-semibold underline underline-offset-2 ${dark ? "text-violet-200 hover:text-white" : "text-violet-700 hover:text-violet-900"}`}
+              className={`inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2 ${dark ? "text-violet-200 hover:text-white" : "text-violet-700 hover:text-violet-900"}`}
             >
               {step.secondary.label}
             </TrackedLink>
@@ -61,7 +61,7 @@ export function NextStepBlock({
             href={actionHref(step.secondary.href)}
             event="next_step_click"
             eventParams={{ source, cta: step.secondary.label, link_url: step.secondary.href }}
-            className={`text-sm font-semibold underline underline-offset-2 ${dark ? "text-violet-200 hover:text-white" : "text-violet-700 hover:text-violet-900"}`}
+            className={`inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2 ${dark ? "text-violet-200 hover:text-white" : "text-violet-700 hover:text-violet-900"}`}
           >
             {step.secondary.label}
           </TrackedLink>

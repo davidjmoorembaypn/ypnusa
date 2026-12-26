@@ -65,12 +65,13 @@ function isStripeSubscriptionStatus(value: unknown): value is StripeSubscription
 
 /**
  * Maps a Stripe subscription.status to this app's own status field.
- * past_due/incomplete still hold an active entitlement (Stripe keeps retrying
- * the card) — only a terminal state downgrades to cancelled.
+ * past_due still holds an active entitlement (Stripe keeps retrying the card) — only a
+ * terminal state downgrades to cancelled. `incomplete` never reaches here: a plan whose
+ * first payment has not gone through is not paid, so its event is skipped (see below).
  */
 function mapSubscriptionStatus(status: StripeSubscriptionStatus): RevenueSubscriptionRecord["status"] {
   if (status === "trialing") return "trialing";
-  if (status === "active" || status === "past_due" || status === "incomplete") return "active";
+  if (status === "active" || status === "past_due") return "active";
   return "cancelled";
 }
 
@@ -125,17 +126,15 @@ export type FulfillmentResult =
     }
   | { ok: false; error: string; code: string };
 
-/** True when applying `eventCreatedAt`/`eventId` to `existing` would go backwards or replay an already-applied event. */
-function isStaleOrDuplicateEvent(
-  existing: RevenueSubscriptionRecord | null,
-  eventCreatedAt: number,
-  eventId: string | undefined,
-): boolean {
-  if (!existing) return false;
-  if (eventId && existing.lastStripeEventId === eventId) return true;
-  return (
-    typeof existing.lastStripeEventCreatedAt === "number" &&
-    eventCreatedAt < existing.lastStripeEventCreatedAt
+/** True when `eventId` is the event already applied to `existing` (an exact redelivery). */
+function isDuplicateEvent(existing: RevenueSubscriptionRecord | null, eventId: string | undefined): boolean {
+  return Boolean(existing && eventId && existing.lastStripeEventId === eventId);
+}
+
+/** True when `eventCreatedAt` is older than the last event applied to `existing` (it arrived out of order). */
+function isOlderThanApplied(existing: RevenueSubscriptionRecord | null, eventCreatedAt: number): boolean {
+  return Boolean(
+    existing && typeof existing.lastStripeEventCreatedAt === "number" && eventCreatedAt < existing.lastStripeEventCreatedAt,
   );
 }
 
@@ -225,7 +224,11 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload, observe?: 
   const eventId = optionalText(payload.eventId, 200);
 
   const existing = await subscriptions.findByStripeSubscriptionId(stripeSubscriptionId);
-  if (isStaleOrDuplicateEvent(existing, eventCreatedAt, eventId)) {
+  // A checkout that arrives after a newer event for the same plan is not thrown away: it is the
+  // only event that carries the buyer's chosen ZIP code and email, so it is merged in without
+  // touching the newer status or tier (see the checkout branch). Every other older event is skipped.
+  const lateCheckout = eventType === "checkout.session.completed" && isOlderThanApplied(existing, eventCreatedAt);
+  if (isDuplicateEvent(existing, eventId) || (isOlderThanApplied(existing, eventCreatedAt) && !lateCheckout)) {
     return {
       ok: true,
       applied: false,
@@ -267,6 +270,17 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload, observe?: 
         ok: false,
         error: "subscriptionStatus (a Stripe subscription status) is required for customer.subscription.created/updated.",
         code: "INVALID_FULFILLMENT_PAYLOAD",
+      };
+    }
+    // `incomplete`: the first payment has not gone through yet (Stripe never moves a plan back
+    // into this state). It grants no access and creates no plan; the paid checkout, or the update
+    // to `active` once the payment clears, provisions it. If it never clears, Stripe sends
+    // `incomplete_expired`, which maps to cancelled.
+    if (payload.subscriptionStatus === "incomplete") {
+      return {
+        ok: true,
+        applied: false,
+        reason: "Subscription is incomplete (first payment not confirmed) — no paid access until it is.",
       };
     }
     const priceId = optionalText(payload.priceId, 200);
@@ -365,6 +379,20 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload, observe?: 
   const stripePaymentIntentId = optionalText(payload.paymentIntentId, 200) ?? existing?.stripePaymentIntentId;
   const status: RevenueSubscriptionRecord["status"] = isTrialCheckout ? "trialing" : "active";
   const pendingZip = isTrialCheckout ? (zipToClaim ?? existing?.pendingZip) : undefined;
+
+  if (lateCheckout && existing) {
+    return mergeLateCheckout(existing, {
+      customerEmail,
+      userId,
+      zipToClaim,
+      isTrialCheckout,
+      expiresAt: termYears ? expiresAt : undefined,
+      paymentIntentId: optionalText(payload.paymentIntentId, 200),
+      now,
+      observe,
+    });
+  }
+
   const record: RevenueSubscriptionRecord = existing
     ? {
         ...existing,
@@ -428,6 +456,66 @@ async function applyFulfillmentEventOnce(payload: FulfillmentPayload, observe?: 
     ok: true,
     applied: true,
     created: !existing,
+    subscriptionId: saved.id,
+    tier: reportedTier(saved),
+    status: saved.status,
+    zipClaimed,
+    zipConflict,
+  };
+}
+
+interface LateCheckout {
+  customerEmail?: string;
+  userId?: string;
+  zipToClaim: string | null;
+  isTrialCheckout: boolean;
+  expiresAt?: string;
+  paymentIntentId?: string;
+  now: string;
+  observe?: PlanObserver;
+}
+
+/**
+ * A checkout.session.completed that arrived after a newer event for the same plan (Stripe does
+ * not promise delivery order). Newer events already decided the plan's status and tier, so those
+ * are kept. Only what the checkout alone knows is added, and only where it is missing: the buyer's
+ * email and user, the payment reference, a prepaid term, and the ZIP code. A cancelled plan gets
+ * nothing. A paid checkout locks its ZIP code (the checkout itself confirms the payment); a trial
+ * checkout only remembers it as pending, so it still locks at the first real payment.
+ */
+async function mergeLateCheckout(existing: RevenueSubscriptionRecord, late: LateCheckout): Promise<FulfillmentResult> {
+  if (existing.status === "cancelled") {
+    return { ok: true, applied: false, reason: "Late checkout for a cancelled plan — nothing to add." };
+  }
+  const subscriptions = subscriptionRepository();
+  const holdsZip = existing.claimedZips.length > 0;
+  const lockNow = !late.isTrialCheckout && !holdsZip ? late.zipToClaim : null;
+  const pendingZip = late.isTrialCheckout && !holdsZip ? (existing.pendingZip ?? late.zipToClaim ?? undefined) : existing.pendingZip;
+  const merged: RevenueSubscriptionRecord = {
+    ...existing,
+    ownerEmail: existing.ownerEmail ?? late.customerEmail,
+    ownerLoId: existing.ownerLoId ?? late.userId,
+    stripePaymentIntentId: existing.stripePaymentIntentId ?? late.paymentIntentId,
+    expiresAt: existing.expiresAt ?? late.expiresAt,
+    pendingZip,
+  };
+  const { record: saved, zipClaimed, zipConflict, zipNewlyLocked } = await subscriptions.saveWithZipClaim(merged, lockNow, { expected: existing });
+  late.observe?.(existing.status, saved);
+  if (zipNewlyLocked && lockNow) {
+    scheduleZipLockHook(lockNow, saved.id, "checkout");
+    void scheduleCerebroOnboarding(saved.ownerLoId ?? late.userId ?? undefined, lockNow);
+  }
+  if (zipConflict && lockNow) {
+    await subscriptions.saveWithZipClaim({ ...saved, zipLockConflict: { zip: lockNow, at: late.now } }, null);
+    logApiError(
+      "fulfillment",
+      new Error(`ZIP code ${lockNow} was already claimed by another active subscription — left unclaimed for subscription ${saved.id}.`),
+    );
+  }
+  return {
+    ok: true,
+    applied: true,
+    created: false,
     subscriptionId: saved.id,
     tier: reportedTier(saved),
     status: saved.status,

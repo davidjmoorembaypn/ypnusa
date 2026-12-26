@@ -10,7 +10,7 @@ import { marketingMetadata } from "@/lib/seo";
 import { FEED_PATH } from "@/lib/blog-feed";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
-import { LIBRARY_GUIDES } from "@/content/library-guides";
+import { LIBRARY_GUIDES, START_HERE_GUIDES } from "@/content/library-guides";
 import { needsFullPageLoad } from "@/lib/wp-html";
 import { PostThumb } from "@/components/blog/post-thumb";
 
@@ -48,7 +48,7 @@ export default function BlogIndexPage() {
           <div className="ypn-aurora pointer-events-none absolute inset-0" aria-hidden />
           <div className="relative z-10 mx-auto w-full max-w-4xl px-6 py-16 text-center sm:py-20">
             <Breadcrumbs items={homeTrail({ name: "Blog", href: "/blog" })} className="mb-6 flex justify-center" />
-            <span className="inline-flex rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-violet-100">
+            <span className="inline-flex rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.28em] text-violet-100">
               YPN USA Blog
             </span>
             <h1 className="mt-6 text-balance text-4xl font-semibold leading-[1.08] lg:text-5xl">
@@ -69,6 +69,20 @@ export default function BlogIndexPage() {
                 </Link>
               ))}
             </nav>
+            <section aria-labelledby="start-heading" className="mb-10 rounded-3xl border border-slate-200 bg-slate-50 p-6">
+              <h2 id="start-heading" className="text-2xl font-semibold text-slate-900">
+                Start here
+              </h2>
+              <ul className="mt-4 grid gap-x-8 sm:grid-cols-2">
+                {START_HERE_GUIDES.map((g) => (
+                  <li key={g.href}>
+                    <Link href={g.href} className="inline-flex min-h-11 items-center font-semibold text-violet-700 hover:underline">
+                      {g.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
             <div className="space-y-6">
               {posts.map((post, i) => (
                 <Link

@@ -47,7 +47,7 @@ export function Breadcrumbs({
                     {item.name}
                   </span>
                 ) : (
-                  <Link href={item.href} className={`underline-offset-2 transition hover:underline ${hover}`}>
+                  <Link href={item.href} className={`inline-flex min-h-6 items-center underline-offset-2 transition hover:underline ${hover}`}>
                     {item.name}
                   </Link>
                 )}

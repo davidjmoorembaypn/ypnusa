@@ -192,7 +192,7 @@ I wrote out one page in full for that reader: a first-time homebuyer landing pag
 
 [resource link]
 
-If it would help your students, you're welcome to link to it from the website section of the guide. I'm the founder of YPN USA and a loan officer of 25+ years (NMLS #787257), so weigh this as a suggestion from the author. If it isn't a fit, no problem.
+If it would help your students, you're welcome to link to it from the website section of the guide. I'm the founder of YPN USA and a loan officer of 25+ years, so weigh this as a suggestion from the author. If it isn't a fit, no problem.
 
 Thanks,
 David
@@ -212,7 +212,7 @@ It's a first-time homebuyer landing page written out in full, free to copy: head
 
 [resource link]
 
-I'm a loan officer of 25+ years (NMLS #787257) and the founder of YPN USA, so this is my own page. If it suits your readers, a link from that section would be welcome; if not, thanks for reading.
+I'm a loan officer of 25+ years and the founder of YPN USA, so this is my own page. If it suits your readers, a link from that section would be welcome; if not, thanks for reading.
 
 David
 [footer]
@@ -231,7 +231,7 @@ I built something that fits it: a first-time homebuyer landing page loan officer
 
 [resource link]
 
-If it's useful for your show notes or your listeners, please use it. I'd also be glad to come on and talk through what a trust-first page looks like and where loan officers get into advertising trouble. I've been a loan officer for 25+ years (NMLS #787257) and I run YPN USA, so I'm the author here.
+If it's useful for your show notes or your listeners, please use it. I'd also be glad to come on and talk through what a trust-first page looks like and where loan officers get into advertising trouble. I've been a loan officer for 25+ years and I run YPN USA, so I'm the author here.
 
 Thanks for the show,
 David
@@ -251,7 +251,7 @@ Here is one written out in full that they can copy: a first-time homebuyer page 
 
 [resource link]
 
-If it would help your readers, feel free to link to it from that step. I'm the founder of YPN USA and a loan officer of 25+ years (NMLS #787257), so I'm suggesting my own work. No problem at all if it isn't a fit.
+If it would help your readers, feel free to link to it from that step. I'm the founder of YPN USA and a loan officer of 25+ years, so I'm suggesting my own work. No problem at all if it isn't a fit.
 
 Thanks,
 David
@@ -271,7 +271,7 @@ In case it's a fit as a companion, I published a free first-time homebuyer landi
 
 [resource link]
 
-I'm the founder of YPN USA (NMLS #787257), so please weigh this as coming from the author. If it doesn't suit the post, no worries.
+I'm the founder of YPN USA, so please weigh this as coming from the author. If it doesn't suit the post, no worries.
 
 Thanks for maintaining the list,
 David
@@ -285,7 +285,7 @@ The owner approved the batch on 2026-12-14 ("yes i approve"). The approval cover
 | # | Action | Status |
 | --- | --- | --- |
 | 1 | Merge pull request #374 (upgraded article) | **Done.** Squash-merged as `69c8530`. |
-| 2 | Merge pull request #375 (California DRE number removed from the site; NMLS #787257 only) | **Done.** Squash-merged as `7bf651e`. |
+| 2 | Merge pull request #375 (California DRE number removed from the site) | **Done.** Squash-merged as `7bf651e`. |
 | 3 | Send the five outreach pitches from the founder's mailbox or the sites' contact forms | **Three of five sent on 2026-12-15** (see the send log below). Mortgage Marketing Radio is filled in and waiting for the owner; The CE Shop has no contact form. |
 | 4 | Ask Google to recrawl the article | **Not done.** The Search Console URL-inspection page would not load in the automated browser (two tries). The sitemap already reports the article as updated on 2026-12-14, so Google will pick it up without this; the request only speeds it up. |
 
@@ -315,7 +315,7 @@ All went to general inboxes or forms, not named people. One follow-up is allowed
 
 Open question for the owner: the three sent pitches say "loan officer of 25+ years" (taken from the repo's outreach notes). Confirm it is accurate before it is used again.
 
-Standing rule from the owner (2026-12-14): show NMLS #787257 only. No DRE number in site copy, schema, pitches or listings. He is a mortgage lender and the CEO of YPN, not a Realtor.
+Standing rule from the owner (2026-12-14): no DRE number in site copy, schema, pitches or listings. Extended 2026-12-25: no NMLS number either, until he supplies a verified one. He is a mortgage lender and the CEO of YPN, not a Realtor.
 
 Before sending: draft 3 was reworded on 2026-12-15 so it no longer says the founder listened to the episode. Every pitch must only state what the target page says and what our page contains.
 

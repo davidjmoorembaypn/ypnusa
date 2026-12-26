@@ -250,20 +250,10 @@ export async function LocationPage({ profile, business, zipIntel }: LocationPage
           addressCountry: "US",
         }
       : undefined;
-  const aggregateRating =
-    reviewFeed.reviews.length > 0
-      ? {
-          "@type": "AggregateRating",
-          ratingValue:
-            reviewFeed.reviews.reduce((total, review) => total + review.rating, 0) /
-            reviewFeed.reviews.length,
-          reviewCount: reviewFeed.reviews.length,
-        }
-      : undefined;
   const jsonLd = hasVerifiedMortgageIdentity
     ? {
         "@context": "https://schema.org",
-        "@type": ["FinancialService", "MortgageBroker"],
+        "@type": "FinancialService",
         "@id": `${canonicalUrl}#business`,
         name: business.name,
         url: canonicalUrl,
@@ -280,16 +270,9 @@ export async function LocationPage({ profile, business, zipIntel }: LocationPage
           longitude: profile.longitude,
         },
         sameAs: business.profileUrl ? [business.profileUrl] : undefined,
-        aggregateRating,
-        review:
-          reviewFeed.reviews.length > 0
-            ? reviewFeed.reviews.map((review) => ({
-                "@type": "Review",
-                author: { "@type": "Person", name: review.author },
-                reviewRating: { "@type": "Rating", ratingValue: review.rating, bestRating: 5 },
-                reviewBody: review.text,
-              }))
-            : undefined,
+        // No aggregateRating/review here: Google ignores self-served review
+        // markup on a business's own pages and can treat it as spam. Reviews
+        // still show on the page itself.
       }
     : {
         "@context": "https://schema.org",
@@ -298,6 +281,15 @@ export async function LocationPage({ profile, business, zipIntel }: LocationPage
         name: profile.headline,
         url: canonicalUrl,
         about: `${profile.city}, ${profile.stateCode} mortgage information`,
+        spatialCoverage: {
+          "@type": "City",
+          name: `${profile.city}, ${profile.stateCode}`,
+          geo: {
+            "@type": "GeoCoordinates",
+            latitude: profile.latitude,
+            longitude: profile.longitude,
+          },
+        },
       };
   const breadcrumbItems = [
     { name: "Home", href: "/" },
@@ -412,7 +404,7 @@ export async function LocationPage({ profile, business, zipIntel }: LocationPage
                     className="rounded-2xl bg-white p-5 font-semibold text-slate-900 ring-1 ring-slate-200 transition hover:ring-violet-300"
                   >
                     {related.kind === "city"
-                      ? `Mortgage broker in ${related.city}, ${related.stateCode}`
+                      ? `Home loans in ${related.city}, ${related.stateCode}`
                       : `${related.city} mortgage help in ZIP code ${related.slug}`}
                   </Link>
                 ))}

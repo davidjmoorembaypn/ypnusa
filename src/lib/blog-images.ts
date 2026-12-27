@@ -65,6 +65,11 @@ export function blogImageFor(slug: string): BlogImage | undefined {
   };
 }
 
+/** Alt text for a post's thumbnail in a list, from the post's title. */
+export function postThumbAlt(title: string): string {
+  return `Cover photo for the article "${title}"`;
+}
+
 /**
  * Imported WordPress posts repeat one generic stock photo (and a few carry an image with an
  * empty unsplash.com src). With a header photo on every post those add nothing, so they are

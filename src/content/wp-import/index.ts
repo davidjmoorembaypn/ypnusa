@@ -193,6 +193,11 @@ export function getWpPage(list: readonly WpImportedPage[], slug: string): WpImpo
   return list.find((p) => p.slug === slug);
 }
 
+/** One imported title starts in lower case ("the Generative Engine Optimization (GEO) Playbook for 2026"). */
+function capitalizeFirst(title: string): string {
+  return title.charAt(0).toUpperCase() + title.slice(1);
+}
+
 const POST_DESCRIPTIONS: readonly string[] = uniqueDescriptions(postsData as RawPost[]);
 
 export const WP_POSTS: readonly BlogPost[] = (postsData as RawPost[]).map((p, i) => {
@@ -201,7 +206,7 @@ export const WP_POSTS: readonly BlogPost[] = (postsData as RawPost[]).map((p, i)
   const updated = shortened ? FILLER_REMOVED : p.updated;
   return {
     slug: p.slug,
-    title: zipCodeCopy(p.title),
+    title: capitalizeFirst(zipCodeCopy(p.title)),
     description: clampDescription(zipCodeCopy(POST_DESCRIPTIONS[i])),
     date: p.date,
     author: p.author,

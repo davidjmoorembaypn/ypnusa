@@ -14,10 +14,10 @@ const BYLINE = `By David Jonathan Moore, MBA · 25+ years as a loan officer, ove
 const DATE = "2026-11-17";
 const AUTHOR = "David Jonathan Moore, MBA";
 
-/** Shown after every post's FAQ: the call to action and the author link. */
-function closing(cta: string): string {
+/** Shown after every post's FAQ: the call to action and the author link. Pay and lead-cost posts add the disclaimer. */
+function closing(cta: string, disclaimer = false): string {
   return `${cta}
-<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David Jonathan Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years${FOUNDER_NMLS_SUFFIX}.</p>`;
+<p class="text-sm">Written by <a href="/about-david-moore" rel="author">David Jonathan Moore, MBA</a>, founder of YPN USA (YPN Inc.), a loan officer for 25+ years${FOUNDER_NMLS_SUFFIX}.${disclaimer ? " Marketing technology only, not a commitment to lend." : ""}</p>`;
 }
 
 /** External source link: opens in a new tab, passes no ranking credit. */
@@ -32,6 +32,7 @@ export const IS_BUYING_MORTGAGE_LEADS_WORTH_IT: BlogPost = {
   description:
     "Buying mortgage leads is worth it only when your cost per closed loan stays well below what you earn per loan and you can answer every lead in minutes. Here's the math.",
   date: DATE,
+  updated: "2026-12-26",
   author: AUTHOR,
   byline: BYLINE,
   readingMinutes: 7,
@@ -61,6 +62,19 @@ export const IS_BUYING_MORTGAGE_LEADS_WORTH_IT: BlogPost = {
 </tbody>
 </table>
 <p>In this example the cheaper lead is the more expensive way to close a loan, because several other lenders are calling the same shared borrower. The point isn't that exclusive always wins. It's that you only know after you measure close rate by source. Our breakdown of <a href="/blog/exclusive-vs-shared-mortgage-leads-real-cost-math">exclusive vs shared lead math</a> and the <a href="/blog/what-do-mortgage-leads-cost-pricing-benchmarks-by-source">price benchmarks by lead source</a> go deeper.</p>
+
+<h2>Is it worth paying for leads at all?</h2>
+<p>Yes, if enough of them close to cover the price, and you can find that number before you spend anything. The table takes prices reported in the trade press and shows how many leads have to close just to break even for a loan officer who earns $4,000 on a typical loan (1% of a $400,000 loan).</p>
+<table>
+<thead><tr><th>Lead type</th><th>Reported price</th><th>Break-even close rate</th><th>In plain numbers</th></tr></thead>
+<tbody>
+<tr><td>Aged leads</td><td>$2 to $5</td><td>0.05% to 0.13%</td><td>1 in 2,000 to 1 in 800</td></tr>
+<tr><td>LendingTree</td><td>$30 to $100</td><td>0.75% to 2.5%</td><td>1 in 133 to 1 in 40</td></tr>
+<tr><td>Bankrate</td><td>$100 to $200</td><td>2.5% to 5%</td><td>1 in 40 to 1 in 20</td></tr>
+<tr><td>Live transfers</td><td>$40 to $250</td><td>1% to 6.25%</td><td>1 in 100 to 1 in 16</td></tr>
+</tbody>
+</table>
+<p>Break-even only gets your money back. It pays nothing for your hours, your software or your taxes, so aim for at least double that rate. If a company won't tell you what its buyers close, assume you'll need to test it yourself. For more on prices, see <a href="/blog/what-do-mortgage-leads-cost-pricing-benchmarks-by-source">how much a mortgage lead costs</a>. If you decide to buy, start with <a href="/blog/how-to-evaluate-the-best-mortgage-lead-generation-companies">where to buy mortgage leads</a>.</p>
 
 <h2>When buying leads is worth it</h2>
 <ul>
@@ -98,11 +112,17 @@ export const IS_BUYING_MORTGAGE_LEADS_WORTH_IT: BlogPost = {
 <h2>Sources</h2>
 <ul>
 ${src("https://www.consumerfinance.gov/compliance/compliance-resources/mortgage-resources/real-estate-settlement-procedures-act/real-estate-settlement-procedures-act-faqs/", "CFPB: Real Estate Settlement Procedures Act FAQs (Section 8 referral fees)")}
-${src("https://www.housingwire.com/articles/buy-mortgage-leads/", "HousingWire: 9 top places to buy mortgage leads in 2026")}
+${src("https://www.housingwire.com/articles/buy-mortgage-leads/", "HousingWire: 9 top places to buy mortgage leads in 2026 (LendingTree and Bankrate prices)")}
+${src("https://leadpops.com/blog/mortgage-leads-cost-2026", "leadPops: what mortgage leads cost in 2026 (aged lead prices)")}
+${src("https://setshape.com/?p=1393", "Shape Software: mortgage lead prices by type (live transfers)")}
 </ul>`,
   faq: [
     {
-      q: "Is it worth buying mortgage leads as a loan officer?",
+      q: "Is it worth paying for leads?",
+      a: "It is when more of them close than your break-even rate. Divide the price per lead by what you earn on a closed loan. At $100 a lead and $4,000 a loan, 1 in 40 has to close just to get your money back, before your time. If you can't answer within minutes, paid leads rarely pay.",
+    },
+    {
+      q: "Is buying mortgage leads worth it?",
       a: "It's worth it when your cost per closed loan stays well below what you earn per loan and you can contact every lead within minutes. Measure close rate by source for at least 90 days before deciding.",
     },
     {
@@ -121,6 +141,7 @@ ${src("https://www.housingwire.com/articles/buy-mortgage-leads/", "HousingWire: 
   ],
   closingHtml: closing(
     `<p><strong>Want leads you don't share?</strong> YPN USA gives one loan officer each ZIP code within YPN USA. <a href="/check-zip">Check if your ZIP code is open</a> or <a href="/pricing">see plans</a>, starting free.</p>`,
+    true,
   ),
 };
 
@@ -486,16 +507,25 @@ ${src("https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCo
 
 export const LOAN_OFFICER_PAY_PER_LOAN: BlogPost = {
   slug: "how-much-do-loan-officers-make-per-loan",
-  title: "How Much Do Loan Officers Make Per Loan? Basis Points, Pay Rules and Real Math",
-  metaTitle: "How Much Do Loan Officers Make Per Loan?",
+  title: "How Much Do Loan Officers and Mortgage Brokers Make Per Loan?",
+  metaTitle: "How Much Do Loan Officers Make on a $500,000 Loan?",
   description:
-    "Most loan officers earn a commission of roughly 50 to 150 basis points of the loan amount, so about $2,500 to $7,500 on a $500,000 loan. How LO pay works and what federal rules allow.",
+    "A loan officer makes about $2,500 to $7,500 on a $500,000 loan. A mortgage broker makes about $3,000 to $6,000 on a $300,000 loan. See the math and the rules.",
   date: DATE,
+  updated: "2026-12-26",
   author: AUTHOR,
   byline: BYLINE,
-  readingMinutes: 7,
+  readingMinutes: 8,
   cluster: "loan-officer-marketing",
-  html: `<p><strong>Short answer:</strong> most mortgage loan officers are paid a commission set as a percentage of the loan amount, and commonly quoted ranges run from about 0.50% to 1.50% (50 to 150 basis points), depending on the company and the pay plan. On a $500,000 loan that's roughly $2,500 to $7,500 before taxes and any split. Federal rules let a company pay a fixed percentage of the loan amount but bar pay that changes with the interest rate or other loan terms. The U.S. Bureau of Labor Statistics put the median pay for loan officers at $76,690 a year in May 2025.</p>
+  html: `<p><strong>Short answer:</strong> most loan officers are paid about 0.50% to 1.50% of the loan amount (50 to 150 basis points), so commission on a $500,000 loan is roughly $2,500 to $7,500 before taxes and any split. A mortgage broker is commonly paid 1% to 2% of the loan, so a $300,000 loan brings in about $3,000 to $6,000. That broker fee goes to the company first, which then pays the loan officer a share. Federal rules allow a fixed percentage of the loan amount but bar pay that changes with the interest rate or other loan terms.</p>
+
+<h2>How much commission do loan officers make on a $500,000 loan?</h2>
+<p>About $2,500 to $7,500, and $5,000 at a rate of 1%. What reaches you depends on who the money is paid to first:</p>
+<ul>
+<li><strong>Paid by basis points:</strong> your plan sets a percentage of the loan and that's your gross commission. At 100 basis points, $500,000 pays $5,000.</li>
+<li><strong>Paid a share of the company's fee:</strong> HomeLight gives the example of a brokerage earning 1%, or $5,000, on a $500,000 loan. It says loan officers get from 20% to 80% of that, so $1,000 to $4,000.</li>
+<li><strong>Paid a salary plus a bonus:</strong> HomeLight's example is a bonus of 30 basis points, which is $1,500 on the same loan.</li>
+</ul>
 
 <h2>What a loan officer earns per loan</h2>
 <p>A basis point is one hundredth of a percent, so 100 basis points (bps) is 1% of the loan amount. Here's what common commission levels pay on typical loan sizes. These are gross commissions before taxes, splits and expenses, not take-home pay.</p>
@@ -509,6 +539,18 @@ export const LOAN_OFFICER_PAY_PER_LOAN: BlogPost = {
 </tbody>
 </table>
 <p>Ranges vary by source. Morty says most loan officers earn 0.50% to 1.00% of the loan amount, while Aceable says many companies pay in the range of 100 to 150 basis points. Your actual rate is whatever your compensation plan says, and many plans also set a minimum and maximum dollar amount per loan.</p>
+
+<h2>How much does a mortgage broker make on a $300,000 loan?</h2>
+<p>NerdWallet puts mortgage broker pay at around 1% to 2% of the loan amount, paid by the lender or the borrower. On $300,000 that's $3,000 to $6,000 for the brokerage. If you own the brokerage, that has to cover rent, software, staff and marketing. If you work for one, you get the share in your plan:</p>
+<table>
+<thead><tr><th>Broker fee on $300,000</th><th>Paid to the brokerage</th><th>Loan officer's share at 50%</th><th>Loan officer's share at 80%</th></tr></thead>
+<tbody>
+<tr><td>1.00%</td><td>$3,000</td><td>$1,500</td><td>$2,400</td></tr>
+<tr><td>1.50%</td><td>$4,500</td><td>$2,250</td><td>$3,600</td></tr>
+<tr><td>2.00%</td><td>$6,000</td><td>$3,000</td><td>$4,800</td></tr>
+</tbody>
+</table>
+<p>The 50% and 80% shares are examples. There's also a limit to know about. For a loan to count as a qualified mortgage, total points and fees can't be more than 3% of the loan amount on loans of $143,215 or more in 2027. That's about $9,000 on a $300,000 loan, and what a wholesale lender pays the broker counts toward it.</p>
 
 <h2>What federal rules allow</h2>
 <p>Loan originator pay is governed by Regulation Z, 12 CFR 1026.36(d):</p>
@@ -528,6 +570,7 @@ export const LOAN_OFFICER_PAY_PER_LOAN: BlogPost = {
 </ul>
 
 <h2>From per-loan pay to yearly income</h2>
+<p>The U.S. Bureau of Labor Statistics put the median pay for loan officers at $76,690 a year in May 2025. The lowest-paid 10% earned less than $39,430 and the highest-paid 10% earned more than $153,180.</p>
 <p>Yearly income is per-loan pay times units. An example, not a benchmark: a loan officer earning 100 bps who closes two $400,000 loans a month makes $8,000 a month in gross commission, or $96,000 a year. Add one more loan a month and it's $144,000. That's why the biggest lever for most loan officers isn't the commission rate. It's how many borrowers they talk to and how many of those close.</p>
 
 <h2>How loan officers raise their income</h2>
@@ -545,11 +588,19 @@ ${src("https://www.ecfr.gov/current/title-12/chapter-X/part-1026/subpart-E/secti
 ${src("https://www.consumerfinance.gov/ask-cfpb/is-my-broker-being-paid-for-getting-me-a-mortgage-loan-en-132/", "CFPB: How is my broker or loan officer being paid?")}
 ${src("https://www.morty.com/resources/?p=15627", "Morty: How much do loan officers make in commission")}
 ${src("https://mortgage.aceable.com/resources/pre-license/what-does-mortgage-loan-officer-commission-actually-look-like/", "Aceable: What mortgage loan officer commission actually looks like")}
+${src("https://homelight.com/blog/buyer-how-do-loan-officers-get-paid", "HomeLight: How loan officers get paid ($500,000 example and split range)")}
+${src("https://www.nerdwallet.com/mortgages/learn/how-much-do-mortgage-brokers-make", "NerdWallet: How much mortgage brokers make (updated March 2026)")}
+${src("https://public-inspection.federalregister.gov/2026-25165.pdf", "Federal Register: Regulation Z thresholds for 2027 (qualified mortgage points and fees)")}
+${src("https://nationalmortgageprofessional.com/news/bac-pushes-cfpb-change-qm-broker-compensation-rules", "National Mortgage Professional: broker pay and the qualified mortgage fee limit (November 2026)")}
 </ul>`,
   faq: [
     {
-      q: "How much does a loan officer make on a $500,000 loan?",
-      a: "At commonly quoted commission levels of 50 to 150 basis points, about $2,500 to $7,500 in gross commission, before taxes and any split. The exact amount depends on the loan officer's compensation plan.",
+      q: "How much commission do loan officers make on a $500,000 loan?",
+      a: "At commonly quoted commission levels of 50 to 150 basis points, about $2,500 to $7,500 in gross commission, before taxes and any split. At 1% it's $5,000. The exact amount depends on the loan officer's compensation plan.",
+    },
+    {
+      q: "How much does a mortgage broker make on a $300,000 loan?",
+      a: "About $3,000 to $6,000, based on the 1% to 2% of the loan amount that NerdWallet reports. The money goes to the brokerage first. A loan officer who works there gets a share, for example $1,500 to $3,000 at a 50% split.",
     },
     {
       q: "How many basis points do loan officers get?",
@@ -566,6 +617,7 @@ ${src("https://mortgage.aceable.com/resources/pre-license/what-does-mortgage-loa
   ],
   closingHtml: closing(
     `<p><strong>More units is the fastest raise.</strong> <a href="/cerebro">Try Cerebro free</a> so no borrower waits, then <a href="/check-zip">check if your ZIP code is open</a>.</p>`,
+    true,
   ),
 };
 

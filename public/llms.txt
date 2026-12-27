@@ -46,6 +46,7 @@ AI follow-up:
 
 Mortgage CRMs:
 - [Best CRM for loan officers](https://ypnus.com/best-crm-for-loan-officers): mortgage CRMs compared for independent loan officers
+- [Best software for mortgage brokers](https://ypnus.com/blog/best-mortgage-broker-software): loan origination, pricing, CRM and lead tools with published prices, and what The Mortgage Office costs
 - [Mortgage CRM: solo loan officer vs team](https://ypnus.com/blog/mortgage-crm-solo-loan-officer-vs-team)
 - [A CRM you keep when you change brokerages](https://ypnus.com/blog/mortgage-crm-portable-when-changing-brokerages): keeping leads and your website portable
 - [Mortgage CRM vs AI assistant](https://ypnus.com/blog/mortgage-crm-vs-ai-assistant): AI help that supports, not replaces, the licensed loan officer
@@ -54,7 +55,8 @@ Mortgage CRMs:
 Mortgage leads:
 - [What are mortgage leads?](https://ypnus.com/blog/what-are-mortgage-leads): the eight types, what they cost and the rules for contacting them
 - [Loan officer leads: 9 sources ranked](https://ypnus.com/blog/mortgage-lead-channels-ranked-for-2026): who controls the borrower, what you pay and how long each source takes
-- [Mortgage lead generation companies compared](https://ypnus.com/blog/how-to-evaluate-the-best-mortgage-lead-generation-companies): ten companies by who gets each lead and how you pay, including which protect a ZIP code
+- [How much does a mortgage lead cost?](https://ypnus.com/blog/what-do-mortgage-leads-cost-pricing-benchmarks-by-source): published prices by source and cost per closed loan
+- [Mortgage lead generation companies compared](https://ypnus.com/blog/how-to-evaluate-the-best-mortgage-lead-generation-companies): ten companies by who gets each lead and how you pay, where to buy leads, and which protect a ZIP code
 - [How to get mortgage leads without buying them](https://ypnus.com/blog/how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook): eight steps in order with a weekly schedule
 - [Mortgage broker leads](https://ypnus.com/blog/mortgage-broker-leads): how independent brokers get clients
 - [Mortgage leads in Florida](https://ypnus.com/markets/florida): 2025 loan counts and denial rates for 13 metros, and how to choose one
@@ -63,7 +65,10 @@ Mortgage leads:
 - [Where to get exclusive mortgage leads](https://ypnus.com/blog/where-to-get-exclusive-mortgage-leads): five sources and how to vet each
 - [Mortgage lead sources by loan type](https://ypnus.com/blog/mortgage-lead-sources-by-loan-type): FHA, VA, conventional, DSCR and refinance borrowers
 - [What to check before paying for leads in a ZIP code](https://ypnus.com/blog/what-to-check-before-buying-mortgage-leads-in-a-zip-code)
-- [Is buying mortgage leads worth it?](https://ypnus.com/blog/is-buying-mortgage-leads-worth-it): whether exclusive local leads pay for an independent loan officer
+- [Is buying mortgage leads worth it?](https://ypnus.com/blog/is-buying-mortgage-leads-worth-it): break-even close rates by lead price, and when paying for leads makes sense
+
+Pay:
+- [How much loan officers and mortgage brokers make per loan](https://ypnus.com/blog/how-much-do-loan-officers-make-per-loan): commission on a $500,000 loan, broker pay on a $300,000 loan, and the federal pay rules
 
 Scope: YPN USA is not a full CRM, and Cerebro never quotes or locks rates. The [Cerebro page](https://ypnus.com/cerebro) lists only the features that are live today.
 

@@ -41,4 +41,4 @@ Run in order on the exact changed state, nothing skipped:
 `c9f6f36` — pushed directly to `main` (no PR), per `docs/AUTONOMOUS_IMPROVEMENTS.md`.
 
 ## Live verification
-Pending — will be appended once `https://ypnus.com/api/health` has had a few polling cycles (the auto-updater checks every ~10 minutes) to pick up `c9f6f36` or longer if needed.
+Confirmed live. `https://ypnus.com/api/health` reported `build.commit: f34be3b` (unchanged, pre-run) at +4 minutes after pushing `917382b`, then `build.commit: 917382b`, `builtAt: 2026-12-27T10:54:22.860Z`, at +~12 minutes. No rollback — the auto-updater installed and kept both of tonight's commits (`c9f6f36` the code/test change, `917382b` the docs/report commit).

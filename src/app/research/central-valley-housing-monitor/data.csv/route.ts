@@ -1,9 +1,10 @@
-import { loadMonitor, monitorCsv } from "@/lib/central-valley-monitor";
+import { monitorCsv } from "@/lib/central-valley-monitor";
+import { currentMonitor } from "@/lib/central-valley-monitor-source";
 
-export const revalidate = 86400;
+export const revalidate = 300;
 
 export async function GET() {
-  return new Response(monitorCsv(await loadMonitor()), {
+  return new Response(monitorCsv(currentMonitor()), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": 'attachment; filename="ypn-usa-central-valley-housing-monitor.csv"',

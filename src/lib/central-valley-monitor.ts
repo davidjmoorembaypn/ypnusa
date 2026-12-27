@@ -3,9 +3,9 @@
  *
  * Census building permits come out monthly and BLS county unemployment follows. The bundled copy
  * (src/content/central-valley-monitor.generated.json) ships with a release. A weekly GitHub job
- * keeps a newer copy on the repo's site-data branch, which the page reads at most once a day, so a
- * new month appears without a release. That copy is checked number by number and ignored if
- * anything about it is off.
+ * keeps a newer copy on the repo's site-data branch. The server downloads it in the background
+ * (src/lib/central-valley-monitor-source.ts), so a new month appears without a release. That copy
+ * is checked number by number and ignored if anything about it is off.
  */
 import bundled from "@/content/central-valley-monitor.generated.json";
 import { REPORT_COUNTIES, type ReportCounty } from "@/content/market-report";
@@ -69,19 +69,14 @@ export const BUNDLED_MONITOR: MonitorData = parsedBundle;
 
 const lastMonth = (byMonth: Record<Month, unknown>): Month => Object.keys(byMonth).sort().at(-1) as Month;
 
-/** The newest valid copy: the weekly one when it is at least as recent, else the bundled one. */
-export async function loadMonitor(): Promise<MonitorData> {
-  try {
-    const res = await fetch(MONITOR_REMOTE_URL, { next: { revalidate: 86_400 }, signal: AbortSignal.timeout(5_000) } as RequestInit);
-    if (!res.ok) return BUNDLED_MONITOR;
-    const remote = parseMonitor(await res.json());
-    if (remote && lastMonth(remote.permits) >= lastMonth(BUNDLED_MONITOR.permits) && lastMonth(remote.unemployment) >= lastMonth(BUNDLED_MONITOR.unemployment)) {
-      return remote;
-    }
-  } catch {
-    /** The bundled copy is always good enough to show. */
-  }
-  return BUNDLED_MONITOR;
+/** The downloaded copy if it is valid and at least as recent as the one we have, else the one we have. */
+export function newestMonitor(downloaded: unknown, current: MonitorData): MonitorData {
+  const remote = parseMonitor(downloaded);
+  const recent =
+    remote !== null &&
+    lastMonth(remote.permits) >= lastMonth(current.permits) &&
+    lastMonth(remote.unemployment) >= lastMonth(current.unemployment);
+  return recent ? remote : current;
 }
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

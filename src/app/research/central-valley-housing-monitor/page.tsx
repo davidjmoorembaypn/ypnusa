@@ -15,18 +15,18 @@ import {
   PERMITS_SOURCE_URL,
   UNEMPLOYMENT_SOURCE_URL,
   formatRateChange,
-  loadMonitor,
   monitorCitations,
   monitorView,
   monthLabel,
   monthShort,
   yearBefore,
 } from "@/lib/central-valley-monitor";
+import { currentMonitor } from "@/lib/central-valley-monitor-source";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { ORGANIZATION_ID, faqJsonLd, jsonLdScript, marketingMetadata } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
-export const revalidate = 86400;
+export const revalidate = 300;
 
 const NAME = "Central Valley housing monitor";
 
@@ -45,8 +45,8 @@ const TH = "px-4 py-3 text-right";
 const TD = "px-4 py-2 text-right";
 const LINK = "font-semibold text-[#13254a] underline";
 
-export default async function CentralValleyHousingMonitorPage() {
-  const data = await loadMonitor();
+export default function CentralValleyHousingMonitorPage() {
+  const data = currentMonitor();
   const view = monitorView(data);
   const { total, rows, permitMonth, rateMonth, rateCompareMonth, trend } = view;
   const url = `${MARKETING_SITE_URL}${MONITOR_PATH}`;

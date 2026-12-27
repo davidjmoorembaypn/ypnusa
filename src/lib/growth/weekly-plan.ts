@@ -41,8 +41,8 @@ export function buildWeeklyPlan(input: GrowthPlanInput): PlanAction[] {
       id: "fix_failed_outreach",
       title: `Fix ${input.failedOutreach} failed follow-up${input.failedOutreach === 1 ? "" : "s"}`,
       why: "Borrowers who were meant to hear from you did not receive a message. This is the fastest lost-lead risk.",
-      href: "/portal/nurture",
-      cta: "Open lead nurture",
+      href: "/dashboard/borrowers",
+      cta: "Open my borrowers",
       priority: 100,
     });
   }
@@ -52,7 +52,7 @@ export function buildWeeklyPlan(input: GrowthPlanInput): PlanAction[] {
       id: "reach_unbooked_leads",
       title: `Reach the ${input.awaitingBooking} qualified borrower${input.awaitingBooking === 1 ? "" : "s"} who have not booked`,
       why: "They finished intake but have no appointment yet. A personal call or message is the next step.",
-      href: "/portal/nurture",
+      href: "/dashboard/borrowers",
       cta: "See who is waiting",
       priority: 90,
     });

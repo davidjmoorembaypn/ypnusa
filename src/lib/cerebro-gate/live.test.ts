@@ -19,6 +19,13 @@ process.env.TWILIO_FROM_NUMBER = "+15595550000";
 const DOWN = "postgres://nobody:nothing@127.0.0.1:1/none";
 const noon = new Date("2026-12-21T20:00:00Z"); // A Monday, noon in California.
 const FRESH = "2026-12-18T00:00:00Z";
+/** The next noon in California after the real time: later than an approval made just now, and inside texting hours at whatever hour the tests run. */
+function nextNoon(): Date {
+  const at = new Date();
+  if (at.getUTCHours() >= 20) at.setUTCDate(at.getUTCDate() + 1);
+  at.setUTCHours(20, 0, 0, 0);
+  return at;
+}
 /** The keys of this run, in the form the server settings hold them. */
 const peppers = [newPepper(1), newPepper(2)].map(({ key }) => key.toString("base64"));
 
@@ -191,7 +198,7 @@ describe("texts through the gate, from the app", needsServer, async () => {
     // The officer checks and approves it again.
     answer = () => Response.json({ sid: "SM_third" }, { status: 201 });
     assert.equal(decideQueuedAction({ officer: who.officer, actionId: unanswered.id, decision: "approve" }).ok, true);
-    await pass(new Date());
+    await pass(nextNoon());
     assert.equal((await lease(unanswered.id)).status, "SENT");
   });
 
@@ -214,7 +221,7 @@ describe("texts through the gate, from the app", needsServer, async () => {
     assert.ok(stored(pushy.id).holdReason?.startsWith(KEPT_PREFIX));
     const approve = (editedBody?: string) => decideQueuedAction({ officer: who.officer, actionId: pushy.id, decision: "approve", editedBody });
     approve();
-    await pass(new Date());
+    await pass(nextNoon());
     assert.deepEqual(texts, [], "the same words stay kept");
     await new Promise((resolve) => setTimeout(resolve, 5));
     approve("Hi Sam, do you have ten minutes to talk this week?");

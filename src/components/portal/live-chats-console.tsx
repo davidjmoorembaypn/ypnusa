@@ -39,6 +39,7 @@ export function LiveChatsConsole() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const conversationRef = useRef<HTMLElement>(null);
 
   const loadList = useCallback(async () => {
     try {
@@ -119,11 +120,11 @@ export function LiveChatsConsole() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_1fr]">
-      <section aria-label="Chats" className="rounded-3xl border border-white/10 bg-white/[0.06] p-3">
+      <section aria-label="Chats" className="rounded-3xl border border-slate-200 bg-white p-3">
         {chats === null ? (
-          <p className="p-4 text-sm text-white/60">Loading chats...</p>
+          <p className="p-4 text-sm text-slate-600">Loading chats...</p>
         ) : chats.length === 0 ? (
-          <p className="p-4 text-sm leading-6 text-white/60">
+          <p className="p-4 text-sm leading-6 text-slate-600">
             No borrower chats in the last 7 days. Chats from your page show up here as they happen.
           </p>
         ) : (
@@ -136,25 +137,29 @@ export function LiveChatsConsole() {
                     setSelected(chat.sessionId);
                     setDetail(null);
                     setError(null);
+                    // On a phone the conversation sits under the list: bring it up, or a tap looks like it did nothing.
+                    if (window.matchMedia("(max-width: 1023px)").matches) {
+                      window.setTimeout(() => conversationRef.current?.scrollIntoView({ block: "start" }), 0);
+                    }
                   }}
                   className={`w-full rounded-2xl px-4 py-3 text-left transition ${
-                    selected === chat.sessionId ? "bg-violet-500/20" : "hover:bg-white/5"
+                    selected === chat.sessionId ? "bg-violet-100" : "hover:bg-slate-100"
                   }`}
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{chat.borrowerLabel}</span>
                     {chat.handledBy === "officer" ? (
-                      <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-xs font-semibold text-emerald-100">
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">
                         You
                       </span>
                     ) : (
-                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/70">
+                      <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-600">
                         Cerebro
                       </span>
                     )}
                   </span>
-                  <span className="mt-1 block truncate text-xs text-white/60">{chat.lastMessagePreview}</span>
-                  <span className="mt-1 block text-xs text-white/50">
+                  <span className="mt-1 block truncate text-xs text-slate-600">{chat.lastMessagePreview}</span>
+                  <span className="mt-1 block text-xs text-slate-600">
                     {formatDateTime(chat.updatedAt)}
                     {chat.awaitingReply && chat.handledBy === "officer" ? " · waiting for you" : ""}
                   </span>
@@ -165,17 +170,17 @@ export function LiveChatsConsole() {
         )}
       </section>
 
-      <section aria-label="Conversation" className="flex min-h-[28rem] flex-col rounded-3xl border border-white/10 bg-white/[0.06] p-4">
+      <section ref={conversationRef} aria-label="Conversation" className="flex scroll-mt-32 min-h-[28rem] flex-col rounded-3xl border border-slate-200 bg-white p-4">
         {!selected ? (
-          <p className="m-auto text-sm text-white/60">Pick a chat to read it.</p>
+          <p className="m-auto text-sm text-slate-600">Pick a chat to read it.</p>
         ) : !detail ? (
-          <p className="m-auto text-sm text-white/60">Loading...</p>
+          <p className="m-auto text-sm text-slate-600">Loading...</p>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-semibold">{detail.borrowerName ?? "New visitor"}</p>
-                <p className="text-xs text-white/60">
+                <p className="text-xs text-slate-600">
                   {takenOver ? "You're answering. Cerebro is paused." : "Cerebro is answering."}
                 </p>
               </div>
@@ -184,7 +189,7 @@ export function LiveChatsConsole() {
                   type="button"
                   disabled={busy}
                   onClick={() => void act("hand_back")}
-                  className="min-h-11 rounded-full border border-white/20 px-5 text-sm font-semibold text-white/85 hover:bg-white/10 disabled:opacity-50"
+                  className="min-h-11 rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
                 >
                   Hand back to Cerebro
                 </button>
@@ -200,19 +205,19 @@ export function LiveChatsConsole() {
               )}
             </div>
 
-            <div ref={scrollerRef} className="mt-4 flex max-h-[55vh] flex-1 flex-col gap-3 overflow-y-auto rounded-2xl bg-black/20 p-4">
+            <div ref={scrollerRef} className="mt-4 flex max-h-[55vh] flex-1 flex-col gap-3 overflow-y-auto rounded-2xl bg-slate-50 p-4">
               {detail.messages.map((message) => (
                 <article
                   key={message.id}
                   className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                     message.from === "borrower"
-                      ? "self-start bg-white/10"
+                      ? "self-start border border-slate-200 bg-white"
                       : message.from === "officer"
-                        ? "self-end bg-emerald-600/80"
-                        : "self-end bg-violet-600/60"
+                        ? "self-end bg-emerald-50"
+                        : "self-end bg-violet-100"
                   }`}
                 >
-                  <span className="mb-1 block text-xs font-semibold text-white/70">
+                  <span className="mb-1 block text-xs font-semibold text-slate-600">
                     {message.from === "borrower" ? "Borrower" : message.from === "officer" ? "You" : "Cerebro"} ·{" "}
                     {formatDateTime(message.createdAt)}
                   </span>
@@ -221,7 +226,7 @@ export function LiveChatsConsole() {
               ))}
             </div>
 
-            {error ? <p className="mt-3 text-sm text-amber-200">{error}</p> : null}
+            {error ? <p className="mt-3 text-sm text-amber-900">{error}</p> : null}
 
             {takenOver ? (
               <form onSubmit={submit} className="mt-3 flex gap-2">
@@ -234,20 +239,20 @@ export function LiveChatsConsole() {
                   onChange={(event) => setDraft(event.target.value)}
                   disabled={busy}
                   placeholder="Type your reply..."
-                  className="h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-black/20 px-4 text-base outline-none focus:border-violet-400"
+                  className="h-11 min-w-0 flex-1 rounded-full border border-slate-300 bg-slate-50 px-4 text-base outline-none focus:border-violet-400"
                 />
                 <button
                   type="submit"
                   disabled={busy || !draft.trim()}
-                  className="h-11 shrink-0 rounded-full bg-emerald-600 px-5 text-sm font-semibold hover:bg-emerald-500 disabled:opacity-40"
+                  className="h-11 shrink-0 rounded-full bg-emerald-700 px-5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-40"
                 >
                   Send
                 </button>
               </form>
             ) : (
-              <p className="mt-3 text-xs text-white/50">Take over to reply yourself.</p>
+              <p className="mt-3 text-xs text-slate-600">Take over to reply yourself.</p>
             )}
-            <p className="mt-2 text-xs text-white/50">
+            <p className="mt-2 text-xs text-slate-600">
               Your replies go to the borrower as you. Don&apos;t quote rates or approval in chat.
             </p>
           </>

@@ -32,7 +32,7 @@ const TOOLS: readonly Tool[] = [
   { href: "/dashboard/google-profile", title: "Google profile kit", description: "Posts, review replies and your description, ready to copy." },
   { href: "/dashboard/website-seo", title: "Website check", description: "Score your own website for local search and get plain fixes." },
   { href: "/dashboard/flyer", title: "Open house flyer", description: "A flyer with your details and a code buyers can scan." },
-  { href: "/onboarding", title: "Cerebro settings", description: "Your profile, your goal and what Cerebro may do for you." },
+  { href: "/onboarding", title: "Cerebro settings", description: "Your details, and whether Cerebro asks you before it emails borrowers." },
   { href: "/billing", title: "Plan and billing", description: "Your plan, payments and receipts." },
   { href: "/account", title: "Account", description: "Your email and sign-in." },
 ];
@@ -40,28 +40,28 @@ const TOOLS: readonly Tool[] = [
 /** Still here and working, out of the way. */
 const RARELY_NEEDED: readonly Omit<Tool, "description">[] = [
   { href: "/dashboard/activity", title: "Cerebro activity log" },
-  { href: "/portal/nurture", title: "Lead follow-up" },
   { href: "/portal/crm", title: "Send leads to your CRM" },
   { href: "/dashboard/autopilot", title: "Website Autopilot" },
-  { href: "/dashboard/local-seo", title: "ZIP code pages and reviews" },
   { href: "/dashboard/territories", title: "ZIP code availability" },
   { href: "/dashboard/growth", title: "Compliance check for posts" },
   { href: "/dashboard/market-trend", title: "Market trend for your ZIP code" },
   { href: "/dashboard/life-events", title: "ZIP code area stats" },
   { href: "/dashboard/intelligence", title: "Quick templates" },
-  { href: "/dashboard/funnels", title: "Funnel Builder" },
-  { href: "/dashboard/conversion", title: "Conversion Insights" },
-  { href: "/dashboard/borrower-intelligence", title: "Borrower Intelligence" },
-  { href: "/dashboard/content", title: "Import website content" },
-  { href: "/dashboard/silos", title: "Content Silos" },
 ];
 
-/** Operator pages (revenue, results, telemetry): shown to admins only. */
+/** Operator pages (revenue, results, telemetry, website building blocks): listed for admins only. */
 const ADMIN: readonly Omit<Tool, "description">[] = [
   { href: "/admin", title: "Admin" },
   { href: "/analytics", title: "Intake Telemetry" },
   { href: "/admin/revenue", title: "Revenue Breakdown" },
   { href: "/dashboard/results", title: "Results" },
+  { href: "/portal/nurture", title: "Lead follow-up" },
+  { href: "/dashboard/local-seo", title: "ZIP code pages and reviews" },
+  { href: "/dashboard/funnels", title: "Funnel Builder" },
+  { href: "/dashboard/conversion", title: "Conversion Insights" },
+  { href: "/dashboard/borrower-intelligence", title: "Borrower Intelligence" },
+  { href: "/dashboard/content", title: "Import website content" },
+  { href: "/dashboard/silos", title: "Content Silos" },
 ];
 
 const STATUS_LABEL: Record<string, string> = {

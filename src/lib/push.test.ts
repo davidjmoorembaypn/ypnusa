@@ -129,7 +129,7 @@ describe("phone alerts (web push)", async () => {
       assert.ok(!text.includes(secret), `alert must not contain ${secret}`);
     }
     assert.match(String(sent[0].payload.title), /New (hot )?lead/);
-    assert.equal(sent[0].payload.url, "/portal/nurture");
+    assert.equal(sent[0].payload.url, "/dashboard/borrowers");
 
     notifyAssignedOfficer({ loId: OFFICER, borrowerLeadId: lead.id, loanProgram: "FHA", answers: lead.answers, qualification: lead.qualification });
     await settle();

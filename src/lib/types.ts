@@ -89,6 +89,9 @@ export interface QualificationSummary {
   rationale: string[];
 }
 
+/** "live": Cerebro sends routine borrower emails itself. "approve": each draft waits for the officer. */
+export type OfficerReplyMode = "live" | "approve";
+
 export interface LoanOfficerRecord {
   id: string;
   name: string;
@@ -98,7 +101,7 @@ export interface LoanOfficerRecord {
    * it sends them itself, within the consent, opt-out and compliance checks. "approve": every
    * message waits for the officer's OK.
    */
-  cerebroReplyMode?: "live" | "approve";
+  cerebroReplyMode?: OfficerReplyMode;
   /** Closing-checklist emails while a loan is in contract. On unless set to false (src/lib/in-contract-emails.ts). */
   inContractEmails?: boolean;
   /** The partner remodel line in those emails. Off unless set to true. */
@@ -639,6 +642,8 @@ export interface AgentOnboardingRecord {
     crm: boolean;
   };
   autonomy: "approval_first" | "autonomous_with_guardrails";
+  /** The officer's setup choice for borrower emails. Copied onto their officer record, which Cerebro reads. */
+  replyMode?: OfficerReplyMode;
   confidenceThreshold: number;
   testPassedAt?: string;
   activatedAt?: string;

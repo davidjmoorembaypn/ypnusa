@@ -31,7 +31,7 @@ export function alertOfficerOfLead(input: { loId: string; borrowerLeadId: string
     alert(input.loId, {
       title: "A lead needs you",
       body: "Cerebro flagged a lead for your attention. Open YPN USA to see it.",
-      url: "/portal/nurture",
+      url: "/dashboard/borrowers",
       tag: `lead:${input.borrowerLeadId}`,
     });
     return;
@@ -43,7 +43,7 @@ export function alertOfficerOfLead(input: { loId: string; borrowerLeadId: string
     body: score
       ? `Lead score ${score.score}/100. Open YPN USA to see who it is.`
       : "Open YPN USA to see who it is.",
-    url: "/portal/nurture",
+    url: "/dashboard/borrowers",
     tag: `lead:${input.borrowerLeadId}`,
   });
 }

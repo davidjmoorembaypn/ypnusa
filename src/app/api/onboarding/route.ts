@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getEntitlement, getSession } from "@/lib/auth";
 import { createSafeAgentTest, GOAL_COPY } from "@/lib/agent-onboarding";
-import { syncOfficerProfile } from "@/lib/crm";
+import { setOfficerReplyMode, syncOfficerProfile } from "@/lib/crm";
 import { readAgentOnboarding, saveAgentOnboarding } from "@/lib/db";
 import { automationDailyLimitFor } from "@/lib/entitlements";
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
@@ -12,7 +12,7 @@ import {
   validateOfficerProfileInput,
 } from "@/lib/officer-profile";
 import { rateLimit } from "@/lib/rate-limit";
-import type { AgentOnboardingGoal, AgentOnboardingRecord, OfficerProfileRecord } from "@/lib/types";
+import type { AgentOnboardingGoal, AgentOnboardingRecord, OfficerProfileRecord, OfficerReplyMode } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -97,6 +97,9 @@ export async function POST(request: Request) {
       };
     }
 
+    // The officer's choice for borrower emails. Absent on a details-only save and from older pages.
+    const replyMode: OfficerReplyMode | undefined =
+      !profileOnly && (parsed.data.replyMode === "live" || parsed.data.replyMode === "approve") ? parsed.data.replyMode : undefined;
     const rawConnections = isRecord(parsed.data.connections) ? parsed.data.connections : {};
     const territoryZip = typeof parsed.data.territoryZip === "string" && /^\d{5}$/.test(parsed.data.territoryZip)
       ? parsed.data.territoryZip
@@ -132,6 +135,7 @@ export async function POST(request: Request) {
       confidenceThreshold: Math.min(95, Math.max(60, Number(parsed.data.confidenceThreshold) || 80)),
       testPassedAt: typeof parsed.data.testPassedAt === "string" ? parsed.data.testPassedAt : previous?.testPassedAt,
       activatedAt: wantsActivation ? now : previous?.activatedAt,
+      ...(replyMode ?? previous?.replyMode ? { replyMode: replyMode ?? previous?.replyMode } : {}),
       ...(officerProfile ? { officerProfile } : {}),
       ...(previous?.officerPhoto ? { officerPhoto: previous.officerPhoto } : {}),
       createdAt: previous?.createdAt ?? now,
@@ -146,6 +150,8 @@ export async function POST(request: Request) {
         logApiError("/api/onboarding (officer profile sync)", error);
       }
     }
+    // Not best effort: an officer who picked "Ask me first" must get it, so a failure here fails the save.
+    if (replyMode) setOfficerReplyMode(session.sub, replyMode);
     const page = publicOfficerPageFor(record);
     return jsonOk({ profile: record, borrowerPagePath: page ? officerPagePath(page.slug) : null });
   } catch (error) {

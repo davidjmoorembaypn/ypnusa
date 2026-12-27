@@ -16,16 +16,16 @@ export function ComplianceChecker() {
   const [result, setResult] = useState<ComplianceResult | null>(null);
 
   return (
-    <section className="rounded-3xl border border-white/10 bg-white/[0.06] p-6" aria-labelledby="compliance-heading">
+    <section className="rounded-3xl border border-slate-200 bg-white p-6" aria-labelledby="compliance-heading">
       <h2 id="compliance-heading" className="text-lg font-semibold">
         Check your copy before you post
       </h2>
-      <p className="mt-1 text-sm text-white/60">
+      <p className="mt-1 text-sm text-slate-600">
         Paste a post, email or text. This screens for common problems. It is not legal advice and does not replace
         your company&rsquo;s compliance review.
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
-        <label className="text-sm text-white/70">
+        <label className="text-sm text-slate-600">
           Type{" "}
           <select
             value={channel}
@@ -33,7 +33,7 @@ export function ComplianceChecker() {
               setChannel(event.target.value as MarketingChannelKind);
               setResult(null);
             }}
-            className="ml-1 rounded-lg border border-white/15 bg-[#0d0b26] px-3 py-1.5 text-white"
+            className="ml-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-900"
           >
             {CHANNELS.map((item) => (
               <option key={item.value} value={item.value}>
@@ -55,12 +55,12 @@ export function ComplianceChecker() {
         }}
         rows={7}
         placeholder="Paste your copy here…"
-        className="mt-3 w-full rounded-2xl border border-white/15 bg-[#0d0b26] p-4 text-sm leading-6 text-white placeholder:text-white/60"
+        className="mt-3 w-full rounded-2xl border border-slate-300 bg-white p-4 text-sm leading-6 text-slate-900 placeholder:text-slate-500"
       />
       <button
         type="button"
         onClick={() => setResult(checkMarketingCompliance(text, channel))}
-        className="mt-3 rounded-full bg-amber-400 px-6 py-2.5 text-sm font-semibold text-[#09081b] transition hover:brightness-105"
+        className="mt-3 rounded-full bg-violet-700 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
       >
         Check my copy
       </button>
@@ -68,7 +68,7 @@ export function ComplianceChecker() {
       {result && (
         <div className="mt-5 space-y-3" role="status" aria-live="polite">
           {result.findings.length === 0 ? (
-            <p className="rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-sm text-emerald-100">
+            <p className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-800">
               No common problems found. Still have your compliance officer review it if your company requires that.
             </p>
           ) : (
@@ -84,8 +84,8 @@ export function ComplianceChecker() {
                     key={finding.id}
                     className={`rounded-2xl border p-4 text-sm leading-6 ${
                       finding.severity === "fix"
-                        ? "border-rose-400/40 bg-rose-400/10 text-rose-50"
-                        : "border-amber-300/30 bg-amber-300/10 text-amber-50"
+                        ? "border-rose-300 bg-rose-50 text-rose-800"
+                        : "border-amber-300 bg-amber-50 text-amber-900"
                     }`}
                   >
                     <span className="mr-2 text-xs font-bold uppercase tracking-wide">

@@ -20,6 +20,8 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   hour: "numeric",
   minute: "2-digit",
+  // Same clock as the Messages page; the server itself runs on UTC.
+  timeZone: "America/Los_Angeles",
   timeZoneName: "short",
 });
 

@@ -23,16 +23,16 @@ function stateTone(state: NurtureDashboardRow["state"]): string {
 }
 
 function scoreTone(band: NurtureDashboardRow["leadScoreBand"]): string {
-  if (band === "hot") return "bg-emerald-400/20 text-emerald-100";
-  if (band === "warm") return "bg-amber-400/20 text-amber-100";
-  return "bg-white/10 text-white";
+  if (band === "hot") return "bg-emerald-50 text-emerald-800";
+  if (band === "warm") return "bg-amber-50 text-amber-900";
+  return "bg-slate-200 text-slate-800";
 }
 
 function urgencyTone(urgency: NurtureDashboardRow["urgency"]): string {
-  if (urgency === "critical") return "border-rose-400/40 bg-rose-400/15 text-rose-200";
-  if (urgency === "high") return "border-amber-400/40 bg-amber-400/15 text-amber-100";
-  if (urgency === "standard") return "border-sky-400/30 bg-sky-400/10 text-sky-200";
-  return "border-white/15 bg-white/5 text-white/55";
+  if (urgency === "critical") return "border-rose-300 bg-rose-50 text-rose-800";
+  if (urgency === "high") return "border-amber-300 bg-amber-50 text-amber-900";
+  if (urgency === "standard") return "border-sky-300 bg-sky-50 text-sky-800";
+  return "border-slate-300 bg-white text-slate-600";
 }
 
 export function NurturePipeline({ rows }: NurturePipelineProps) {
@@ -70,38 +70,38 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
   }
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.06]">
-      <div className="border-b border-white/10 px-5 py-5 md:px-6">
+    <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
+      <div className="border-b border-slate-200 px-5 py-5 md:px-6">
         <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
           <div>
             <h2 className="text-lg font-semibold">Borrower priority queue</h2>
-            <p className="mt-1 text-sm text-white/50">
+            <p className="mt-1 text-sm text-slate-600">
               Highest urgency and strongest scores rise first. Names remain abbreviated.
             </p>
           </div>
-          <p className="text-sm font-medium text-white/55" aria-live="polite">
+          <p className="text-sm font-medium text-slate-600" aria-live="polite">
             Showing {filteredRows.length} of {rows.length}
           </p>
         </div>
 
         {rows.length > 0 ? (
           <div className="mt-5 grid gap-3 lg:grid-cols-[minmax(14rem,1fr)_repeat(3,minmax(10rem,0.55fr))_auto]">
-            <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/60">
+            <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
               Search
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Borrower or MLO"
-                className="h-11 rounded-xl border border-white/10 bg-black/20 px-3 text-sm font-normal normal-case tracking-normal text-white outline-none placeholder:text-white/60 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20"
+                className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-normal normal-case tracking-normal text-slate-900 outline-none placeholder:text-slate-500 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20"
               />
             </label>
-            <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/60">
+            <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
               State
               <select
                 value={state}
                 onChange={(event) => setState(event.target.value)}
-                className="h-11 rounded-xl border border-white/10 bg-[#15132b] px-3 text-sm font-normal normal-case tracking-normal text-white outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20"
+                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal normal-case tracking-normal text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20"
               >
                 <option value={ALL}>All states</option>
                 {states.map((item) => (
@@ -111,12 +111,12 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
                 ))}
               </select>
             </label>
-            <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/60">
+            <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
               Program
               <select
                 value={program}
                 onChange={(event) => setProgram(event.target.value)}
-                className="h-11 rounded-xl border border-white/10 bg-[#15132b] px-3 text-sm font-normal normal-case tracking-normal text-white outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20"
+                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal normal-case tracking-normal text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20"
               >
                 <option value={ALL}>All programs</option>
                 {programs.map((item) => (
@@ -126,12 +126,12 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
                 ))}
               </select>
             </label>
-            <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/60">
+            <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">
               Urgency
               <select
                 value={urgency}
                 onChange={(event) => setUrgency(event.target.value)}
-                className="h-11 rounded-xl border border-white/10 bg-[#15132b] px-3 text-sm font-normal capitalize tracking-normal text-white outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20"
+                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal capitalize tracking-normal text-slate-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20"
               >
                 <option value={ALL}>All urgency</option>
                 {(["critical", "high", "standard", "low"] as const).map((item) => (
@@ -145,7 +145,7 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
               type="button"
               onClick={clearFilters}
               disabled={!hasFilters}
-              className="h-11 self-end rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/75 transition hover:border-white/25 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+              className="h-11 self-end rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-35"
             >
               Clear
             </button>
@@ -156,7 +156,7 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
       {rows.length === 0 ? (
         <div className="px-6 py-16 text-center">
           <p className="text-lg font-semibold">No borrower conversations yet</p>
-          <p className="mt-2 text-sm text-white/50">
+          <p className="mt-2 text-sm text-slate-600">
             Complete the AI intake or post a lead webhook to populate this panel.
           </p>
         </div>
@@ -166,7 +166,7 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
           <button
             type="button"
             onClick={clearFilters}
-            className="mt-3 text-sm font-semibold text-violet-300 hover:text-violet-200"
+            className="mt-3 text-sm font-semibold text-violet-700 hover:text-violet-700"
           >
             Clear filters
           </button>
@@ -174,7 +174,7 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1080px] text-left text-sm">
-            <thead className="bg-black/15 text-xs uppercase tracking-[0.12em] text-white/60">
+            <thead className="bg-slate-50 text-xs uppercase tracking-[0.12em] text-slate-600">
               <tr>
                 <th className="px-5 py-3 font-medium">Priority</th>
                 <th className="px-5 py-3 font-medium">Borrower</th>
@@ -186,9 +186,9 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
                 <th className="px-5 py-3 font-medium">Assigned MLO</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className="divide-y divide-slate-200">
               {filteredRows.map((row) => (
-                <tr key={row.leadId} className="transition hover:bg-white/[0.03]">
+                <tr key={row.leadId} className="transition hover:bg-white">
                   <td className="px-5 py-4">
                     <span
                       className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${urgencyTone(row.urgency)}`}
@@ -198,14 +198,14 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
                   </td>
                   <td className="px-5 py-4">
                     <p className="font-semibold">{row.borrowerName}</p>
-                    <p className="mt-1 text-xs text-white/60">{row.loanProgram}</p>
+                    <p className="mt-1 text-xs text-slate-600">{row.loanProgram}</p>
                   </td>
                   <td className="px-5 py-4">
                     <p className="capitalize">{row.quality}</p>
-                    <p className="mt-1 text-xs text-white/60">
+                    <p className="mt-1 text-xs text-slate-600">
                       {row.creditTier} · {row.timeline}
                     </p>
-                    <p className="mt-1 text-xs text-white/60">Program fit {row.score}</p>
+                    <p className="mt-1 text-xs text-slate-600">Program fit {row.score}</p>
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-start gap-3">
@@ -216,7 +216,7 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
                         {row.leadScore}
                       </span>
                       {row.leadScoreReasons.length > 0 ? (
-                        <ul className="max-w-[14rem] space-y-0.5 text-xs text-white/60">
+                        <ul className="max-w-[14rem] space-y-0.5 text-xs text-slate-600">
                           {row.leadScoreReasons.map((reason) => (
                             <li key={reason}>{reason}</li>
                           ))}
@@ -231,7 +231,7 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
                       {row.state}
                     </span>
                   </td>
-                  <td className="px-5 py-4 text-white/75">
+                  <td className="px-5 py-4 text-slate-800">
                     {row.appointmentStart ? (
                       <div>
                         <p>{dateTime(row.appointmentStart)}</p>
@@ -240,7 +240,7 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
                             href={row.meetingUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="mt-1 inline-block text-xs font-semibold text-violet-300 hover:text-violet-200"
+                            className="mt-1 inline-block text-xs font-semibold text-violet-700 hover:text-violet-700"
                           >
                             Open meeting
                           </a>
@@ -249,7 +249,7 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
                     ) : (
                       <div>
                         <p>{dateTime(row.nextFollowUp)}</p>
-                        <p className="mt-1 text-xs uppercase text-white/60">
+                        <p className="mt-1 text-xs uppercase text-slate-600">
                           {row.nextChannel ?? "Offer appointment"}
                         </p>
                       </div>
@@ -258,20 +258,20 @@ export function NurturePipeline({ rows }: NurturePipelineProps) {
                   <td className="px-5 py-4">
                     {row.aiEscalation ? (
                       <div>
-                        <span className="inline-flex rounded-full border border-rose-400/40 bg-rose-400/15 px-2.5 py-1 text-xs font-semibold text-rose-200">
+                        <span className="inline-flex rounded-full border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800">
                           Escalated
                         </span>
-                        <p className="mt-1 max-w-[16rem] text-xs text-white/60">{row.aiEscalation.reason}</p>
+                        <p className="mt-1 max-w-[16rem] text-xs text-slate-600">{row.aiEscalation.reason}</p>
                       </div>
                     ) : row.latestAgentNote ? (
-                      <p className="max-w-[16rem] text-xs text-white/50">
+                      <p className="max-w-[16rem] text-xs text-slate-600">
                         {row.latestAgentNote.replace(/^Agent ▸ /, "")}
                       </p>
                     ) : (
-                      <span className="text-xs text-white/60">—</span>
+                      <span className="text-xs text-slate-600">—</span>
                     )}
                   </td>
-                  <td className="px-5 py-4 text-white/70">{row.officerName}</td>
+                  <td className="px-5 py-4 text-slate-600">{row.officerName}</td>
                 </tr>
               ))}
             </tbody>

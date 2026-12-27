@@ -23,17 +23,17 @@ export default async function LeadNurturePortalPage() {
   ] as const;
 
   return (
-    <main className="min-h-screen bg-[#09081b] px-5 py-10 text-white md:px-8">
+    <main className="min-h-screen bg-slate-50 px-5 py-10 text-slate-900 md:px-8">
       <div className="mx-auto max-w-7xl space-y-8">
         <header className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-300">
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-700">
               MLO operations
             </p>
             <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
               Lead Nurture &amp; Appointments
             </h1>
-            <p className="max-w-2xl text-sm leading-6 text-white/60">
+            <p className="max-w-2xl text-sm leading-6 text-slate-600">
               Monitor AI-qualified borrowers, outreach health, long-term nurture, and calendar
               conversions from one live ledger.
             </p>
@@ -41,11 +41,11 @@ export default async function LeadNurturePortalPage() {
           <div className="flex items-center gap-4">
             <Link
               href="/"
-              className="w-fit rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10"
+              className="w-fit rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
             >
               Back to YPN USA
             </Link>
-            <SessionBar tone="dark" />
+            <SessionBar />
           </div>
         </header>
 
@@ -53,53 +53,53 @@ export default async function LeadNurturePortalPage() {
           {metricCards.map(([label, value]) => (
             <article
               key={label}
-              className="rounded-3xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl shadow-black/20"
+              className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
             >
-              <p className="text-xs uppercase tracking-[0.16em] text-white/60">{label}</p>
+              <p className="text-xs uppercase tracking-[0.16em] text-slate-600">{label}</p>
               <p className="mt-4 text-4xl font-semibold">{value}</p>
             </article>
           ))}
         </section>
 
-        <section className="rounded-3xl border border-white/10 bg-white/[0.06] p-5 md:p-6">
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 md:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-lg font-semibold">Equity review requests</h2>
-              <p className="mt-1 text-sm text-white/50">
+              <p className="mt-1 text-sm text-slate-600">
                 Consented borrowers asking an MLO to review their self-reported estimate.
               </p>
             </div>
-            <Link href="/tools/equity" className="text-sm font-semibold text-violet-300 hover:text-white">
+            <Link href="/tools/equity" className="text-sm font-semibold text-violet-700 hover:text-violet-900">
               Open borrower tool →
             </Link>
           </div>
 
           {dashboard.equityReviews.length === 0 ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-white/10 px-5 py-8 text-center text-sm text-white/60">
+            <div className="mt-5 rounded-2xl border border-dashed border-slate-200 px-5 py-8 text-center text-sm text-slate-600">
               No equity review requests yet.
             </div>
           ) : (
             <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {dashboard.equityReviews.slice(0, 6).map((review) => (
-                <article key={review.evaluationId} className="rounded-2xl bg-black/20 p-4">
+                <article key={review.evaluationId} className="rounded-2xl bg-slate-50 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold">{review.borrowerName}</p>
-                      <p className="mt-1 text-xs text-white/60">
+                      <p className="mt-1 text-xs text-slate-600">
                         ZIP code {review.zip} · {formatDateTime(review.createdAt)}
                       </p>
                     </div>
-                    <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-semibold text-amber-100">
+                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
                       {review.estimatedLtvPct}% LTV
                     </span>
                   </div>
                   <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <dt className="text-xs text-white/60">Estimated equity</dt>
+                      <dt className="text-xs text-slate-600">Estimated equity</dt>
                       <dd className="mt-1 font-semibold">{formatUsd(review.estimatedEquityUsd)}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-white/60">Cash-out illustration</dt>
+                      <dt className="text-xs text-slate-600">Cash-out illustration</dt>
                       <dd className="mt-1 font-semibold">{formatUsd(review.illustrativeCashOutUsd)}</dd>
                     </div>
                   </dl>
@@ -109,16 +109,16 @@ export default async function LeadNurturePortalPage() {
           )}
         </section>
 
-        <section className="rounded-3xl border border-white/10 bg-white/[0.06] p-5 md:p-6">
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 md:p-6">
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-lg font-semibold">Calendar connections</h2>
-              <p className="text-sm text-white/50">
+              <p className="text-sm text-slate-600">
                 Google Calendar and Microsoft create live video meetings; Calendly hands off to
                 its hosted booking page.
               </p>
             </div>
-            <span className="w-fit rounded-full bg-violet-400/15 px-3 py-1 text-xs font-semibold text-violet-200">
+            <span className="w-fit rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700">
               Real-time sync
             </span>
           </div>
@@ -126,7 +126,7 @@ export default async function LeadNurturePortalPage() {
             {dashboard.calendarConnections.map((connection) => (
               <article
                 key={connection.officerId}
-                className="rounded-2xl border border-white/10 bg-black/15 p-4"
+                className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
               >
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-semibold">{connection.officerName}</p>
@@ -137,7 +137,7 @@ export default async function LeadNurturePortalPage() {
                     aria-label={connection.connected ? "Connected" : "Needs configuration"}
                   />
                 </div>
-                <p className="mt-2 text-xs uppercase tracking-[0.15em] text-white/60">
+                <p className="mt-2 text-xs uppercase tracking-[0.15em] text-slate-600">
                   {connection.provider} · {connection.timeZone}
                 </p>
               </article>

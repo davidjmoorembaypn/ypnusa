@@ -745,7 +745,7 @@ export const BEST_MORTGAGE_BROKER_SOFTWARE: BlogPost = {
 <p>Calyx and Encompass come up in most lists too. Capterra shows no public price for either, so you'll need a quote, and Encompass is mostly used by larger lenders. A solo broker rarely needs it.</p>
 
 <h2>What does software cost for a mortgage broker's office?</h2>
-<p>These two examples add up the published prices above. Your own quotes will differ.</p>
+<p>These three examples add up the published prices above. Your own quotes will differ.</p>
 <table>
 <thead><tr><th>Office</th><th>What's in it</th><th>Monthly total</th></tr></thead>
 <tbody>

@@ -29,6 +29,8 @@
     SSLEngine on
     SSLCertificateFile    @CERT_FULLCHAIN@
     SSLCertificateKeyFile @CERT_PRIVKEY@
+    # Apache answers this redirect itself, so it needs its own copy of the app's HSTS header.
+    Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
     Redirect permanent / https://ypnus.com/
 </VirtualHost>
 
@@ -39,11 +41,52 @@
     SSLCertificateFile    @CERT_FULLCHAIN@
     SSLCertificateKeyFile @CERT_PRIVKEY@
 
+    ProxyRequests Off
     ProxyPreserveHost On
     ProxyTimeout 60
     AllowEncodedSlashes NoDecode
     RequestHeader set X-Forwarded-Proto "https"
     RequestHeader set X-Forwarded-Port "443"
+    # mod_proxy adds X-Forwarded-Host itself and appends to one a visitor sent, so drop the visitor's.
+    # Do not "set" it here: the app would then receive "ypnus.com, ypnus.com".
+    RequestHeader unset X-Forwarded-Host early
+
+    # The app does its own page caching (x-nextjs-cache). Apache must never keep a second copy.
+    <IfModule mod_cache.c>
+        CacheDisable /
+    </IfModule>
+
+    # The app sends the security headers, Vary, ETag and x-nextjs-*. Pass them through as they are:
+    # a "Header always set" here would send each security header twice.
+
+    # --- Compression ---
+    # The app gzips by itself when a browser accepts gzip. For a browser that accepts Brotli, Apache asks
+    # the app for "br" only; the app does not do Brotli, answers uncompressed, and Apache compresses it.
+    # Other browsers get the app's own gzip untouched. Nothing is compressed twice: both filters skip a
+    # response that already has a Content-Encoding, and mod_deflate only steps in if the app ever
+    # answers a gzip browser uncompressed. Flushes pass through, so streamed pages are not held back.
+    # Text formats only. Pictures, video, fonts (woff2) and archives are already compressed, and
+    # text/event-stream is left out on purpose so live streams are never held back.
+    <IfModule mod_brotli.c>
+        BrotliCompressionQuality 5
+        # 2^20 = 1 MB window: wide enough to see the stylesheet copies that repeat inside each page.
+        BrotliCompressionWindow 20
+        # Keep the app's ETag as it is, so "not modified" (304) answers keep working.
+        BrotliAlterETag NoChange
+        # A browser that accepts Brotli (and did not send br;q=0): ask the app for "br" only.
+        SetEnvIfNoCase Accept-Encoding "(^|,)\s*br\s*(;\s*q=(1(\.0*)?|0?\.[0-9]*[1-9][0-9]*)\s*)?(,|$)" ypn_br
+        # HEAD has no body to compress; without this Apache would send a wrong "Content-Length: 1".
+        SetEnvIf Request_Method "^HEAD$" !ypn_br no-brotli
+        RequestHeader set Accept-Encoding "br" env=ypn_br
+        AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/css text/csv text/xml text/markdown text/javascript text/x-component application/javascript application/json application/ld+json application/manifest+json application/xml application/rss+xml application/atom+xml image/svg+xml
+    </IfModule>
+    <IfModule mod_deflate.c>
+        DeflateAlterETag NoChange
+        AddOutputFilterByType DEFLATE text/html text/plain text/css text/csv text/xml text/markdown text/javascript text/x-component application/javascript application/json application/ld+json application/manifest+json application/xml application/rss+xml application/atom+xml image/svg+xml
+    </IfModule>
+    # Apache compresses only 200 answers by default; this includes the "page not found" page (322 KB).
+    SetEnv filter-errordocs 1
+    SetEnvIfNoCase Request_URI "\.(avif|webp|png|jpe?g|gif|ico|mp4|webm|mov|mp3|woff2?|zip|gz|br|zst|pdf)$" no-gzip no-brotli
 
     # Old WordPress sitemap URLs (already submitted to Google) -> the app's sitemap.
     RewriteEngine On
@@ -58,7 +101,10 @@
     # the whole site could stop answering for about a minute. It was set off about 40 times a day.
 
     # --- Everything else: the Next.js app ---
-    ProxyPass        / http://127.0.0.1:3000/
+    # retry=0: never hold the app "out of service" after a failed connection. Connections stay open and
+    # are reused: the app holds idle ones for an hour (hostinger/server-preamble.js), which is what
+    # stopped the random 502 errors in Dec 2026. Do not add disablereuse=on or a shorter ttl here.
+    ProxyPass        / http://127.0.0.1:3000/ retry=0 connectiontimeout=5 timeout=60
     ProxyPassReverse / http://127.0.0.1:3000/
 
     ErrorLog  /var/log/httpd/ypnus-com-error.log

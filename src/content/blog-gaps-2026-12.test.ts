@@ -61,6 +61,31 @@ describe("topic gap posts", () => {
     assert.match(MORTGAGE_LEAD_COMPANIES.html, /other companies still market there/);
   });
 
+  it("answers the owner's eight questions word for word, one page each", () => {
+    const owners: ReadonlyArray<readonly [string, string]> = [
+      ["How much commission do loan officers make on a $500,000 loan?", "how-much-do-loan-officers-make-per-loan"],
+      ["What is the best software for mortgage brokers?", "best-mortgage-broker-software"],
+      ["How much does The Mortgage Office software cost?", "best-mortgage-broker-software"],
+      ["How much does a mortgage lead cost?", "what-do-mortgage-leads-cost-pricing-benchmarks-by-source"],
+      ["Is buying mortgage leads worth it?", "is-buying-mortgage-leads-worth-it"],
+      ["How much does a mortgage broker make on a $300,000 loan?", "how-much-do-loan-officers-make-per-loan"],
+      ["Is it worth paying for leads?", "is-buying-mortgage-leads-worth-it"],
+      ["Where can I buy mortgage leads?", "how-to-evaluate-the-best-mortgage-lead-generation-companies"],
+    ];
+    for (const [q, slug] of owners) {
+      const withQuestion = ALL_BLOG_POSTS.filter((p) => p.faq?.some((f) => f.q === q)).map((p) => p.slug);
+      assert.deepEqual(withQuestion, [slug], q);
+      assert.match(getAnyBlogPost(slug)?.closingHtml ?? "", /not a commitment to lend/, slug);
+    }
+  });
+
+  it("the broker software page says which tool is ours and that nothing was tested", () => {
+    const html = getAnyBlogPost("best-mortgage-broker-software")?.html ?? "";
+    assert.match(html, /makes one of the tools on it/);
+    assert.match(html, /we didn't test them/);
+    assert.match(html, /never quotes or locks rates and never makes credit decisions/);
+  });
+
   it("the posts folded into the ZIP code guide are out of every list", () => {
     for (const slug of ["exclusive-zip-territory-vs-shared-mortgage-leads", "how-mlos-capture-exclusive-ai-mortgage-leads"]) {
       assert.ok(CONSOLIDATED_POST_SLUGS.has(slug));

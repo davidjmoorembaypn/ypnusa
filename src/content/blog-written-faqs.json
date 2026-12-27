@@ -483,28 +483,6 @@
       "a": "Agents are more likely to co-market with a loan officer who brings in warm inbound leads than with one who depends on purchased shared leads. A polished co-branded landing page, a clear intake process and consistent follow-up reflect well on both parties."
     }
   ],
-  "what-do-mortgage-leads-cost-pricing-benchmarks-by-source": [
-    {
-      "q": "How do I calculate cost per funded loan for a lead source?",
-      "a": "Divide lead cost by the product of contact rate, appointment rate, and pull-through rate. Multiply those three rates to get your close rate, then divide what you pay per lead by that close rate, and run this before buying any lead program."
-    },
-    {
-      "q": "Why can a cheap shared lead cost more per funded loan than an exclusive lead?",
-      "a": "A shared lead goes to several loan officers, so the borrower may hear from multiple lenders within minutes. That lowers your contact and close rates, especially if you are the third or fourth caller, which can push cost per funded loan above a pricier exclusive lead."
-    },
-    {
-      "q": "What does exclusive usually mean when a lead vendor uses the word?",
-      "a": "Many leads labeled exclusive are only time-limited, with a short exclusivity window before the vendor resells them at a discount. True exclusivity means no resale window, no recycle clause, and no geographic sharing, so get that in writing."
-    },
-    {
-      "q": "How should I test a lead vendor before committing budget?",
-      "a": "Run a controlled test with a small batch of 25 to 50 leads. Track whether each borrower answered, had been contacted by other LOs, booked an appointment, applied, and funded, then feed those numbers into the cost per funded loan formula. Be wary of vendors who require long contracts first."
-    },
-    {
-      "q": "Why does it matter where a lead's data comes from?",
-      "a": "The source, whether a web form, credit bureau trigger, public record event, or purchased list, shapes the compliance framework, the borrower's intent level, and how fresh the data is. A vendor that cannot disclose the source offers no accountability."
-    }
-  ],
   "seo-article-writing-guide-for-better-rankings": [
     {
       "q": "Why plan an SEO article around search intent first?",

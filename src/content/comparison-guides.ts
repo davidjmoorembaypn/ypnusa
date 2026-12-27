@@ -1162,6 +1162,7 @@ export const BEST_CRM_GUIDE: ComparisonGuide = {
     { label: "YPN USA alongside your CRM", href: "/platform/loan-officer-crm" },
     { label: "Mortgage CRM vs AI assistant", href: "/blog/mortgage-crm-vs-ai-assistant" },
     { label: "Comparing CRMs: solo loan officer vs team", href: "/blog/mortgage-crm-solo-loan-officer-vs-team" },
+    { label: "Best software for mortgage brokers and what it costs", href: "/blog/best-mortgage-broker-software" },
     { label: "Best AI assistants for loan officers", href: "/best-ai-assistants-for-loan-officers" },
     { label: "YPN USA vs BNTouch", href: "/vs/bntouch" },
     { label: "YPN USA vs Jungo", href: "/vs/jungo" },

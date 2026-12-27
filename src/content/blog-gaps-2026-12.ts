@@ -8,6 +8,11 @@ import type { BlogPost } from "@/content/blog";
  * a main search ("loan officer leads", "mortgage lead generation companies", "how to get mortgage
  * leads") are rewritten here at the same address and replace the imported version (blog-all.ts).
  *
+ * Later on Dec 26 2026 the owner sent eight questions to answer. Two (best broker software, what The
+ * Mortgage Office costs) had no page and share one new post; "how much does a mortgage lead cost"
+ * is a sourced rewrite of the imported price post; "where can I buy mortgage leads" is a section of
+ * the company comparison. The pay and worth-it questions are in blog-answers-2026-11.ts.
+ *
  * One page per topic: do not add another post on these subjects, improve these.
  * Vendor facts were read on Dec 26 2026 from the pages in each Sources list. Worked examples are
  * labeled as examples. YPN USA claims are limited to what /cerebro and /pricing say today.
@@ -210,6 +215,7 @@ export const MORTGAGE_BROKER_LEADS: BlogPost = {
 <li><strong>Week 4, partners:</strong> call five agents or CPAs with one question: "What was the last file that fell apart?" Offer to look at the next one early.</li>
 </ol>
 <p>Then decide whether you still need to buy leads. If you do, use <a href="/blog/is-buying-mortgage-leads-worth-it">the cost per closed loan test</a> and the <a href="/blog/how-to-evaluate-the-best-mortgage-lead-generation-companies">comparison of mortgage lead companies</a> before you sign.</p>
+<p>Still choosing the tools to run your files? Compare <a href="/blog/best-mortgage-broker-software">the best software for mortgage brokers</a> and what each one costs.</p>
 
 <h2>Where YPN USA fits</h2>
 <p>YPN USA is marketing technology for licensed loan officers and brokers. We aren't a lender or a broker. Each paid plan includes one ZIP code that's exclusive within YPN USA; other companies can still market there. <a href="/cerebro">Cerebro</a> answers borrowers on your page at any hour and hands them to you with a summary, so a two-person shop can answer as fast as a call center. <a href="/check-zip">Check a ZIP code free</a> or <a href="/pricing">compare plans</a>.</p>
@@ -332,8 +338,8 @@ ${src("https://www.ftc.gov/business-guidance/resources/ftc-safeguards-rule-what-
       a: "A shared lead goes to several lenders at once, so you race to reply. An exclusive lead goes to one lender. Ask how long the exclusivity lasts and whether the lead is resold later.",
     },
     {
-      q: "How much does a mortgage lead cost?",
-      a: "It depends on the source. HousingWire lists about $30 to $100 per lead for LendingTree and $100 to $200 for Bankrate. Compare sources by cost per closed loan instead of price per lead.",
+      q: "Which type of mortgage lead costs the most?",
+      a: "Usually leads sold to one lender and live calls, because nobody else gets the borrower or because the borrower is already on the phone. Aged leads cost the least. What matters is total spend divided by loans closed.",
     },
     {
       q: "Is it legal to buy mortgage leads?",
@@ -475,6 +481,17 @@ export const MORTGAGE_LEAD_COMPANIES: BlogPost = {
 
 <p><strong>Our interest:</strong> YPN USA publishes this page and is on the list. We don't earn anything from the other companies, and we didn't test their leads. The facts come from their own public pages and from trade press, read on December 26, 2026. Where something isn't stated publicly, the table says so.</p>
 
+<h2>Where can I buy mortgage leads?</h2>
+<p>There are five kinds of places. The first four sell you borrowers or calls. The last one helps you find your own.</p>
+<ul>
+<li><strong>Comparison marketplaces:</strong> LendingTree and Bankrate. Plenty of volume, and the borrower is talking to other lenders too.</li>
+<li><strong>Home search sites:</strong> Redfin's mortgage marketplace reaches people who are already looking at homes.</li>
+<li><strong>Lead and call sellers:</strong> FreeRateUpdate for live calls, Mortgage Research Center and LoanBright for web leads.</li>
+<li><strong>Aged lead stores:</strong> old inquiries for a few dollars or less. Check consent before you call; see <a href="/blog/aged-mortgage-leads-roi-math-cadence-compliance">the aged lead math</a>.</li>
+<li><strong>Your own marketing:</strong> LeadPops, Kaleidico or a ZIP code platform like ours. You pay for software or service, not for a name on a list. YPN USA doesn't sell leads.</li>
+</ul>
+<p>Expect about $10 to $100 for a shared lead and $50 to $200 for an exclusive one. The full list is in <a href="/blog/what-do-mortgage-leads-cost-pricing-benchmarks-by-source">what a mortgage lead costs</a>.</p>
+
 <h2>Ten companies side by side</h2>
 <table>
 <thead><tr><th>Company</th><th>What you buy</th><th>Who else gets the borrower</th><th>Price, as published</th></tr></thead>
@@ -551,6 +568,10 @@ ${src(RESPA_FAQ, "CFPB: RESPA FAQs (Section 8 referral fees)")}
     {
       q: "What is the best mortgage lead generation company?",
       a: "It depends on what you need. LendingTree and Bankrate offer shared volume, FreeRateUpdate sells live calls, LeadPops runs marketing in your name, and YPN USA gives one loan officer a ZIP code on its platform. Test one for 90 days and compare cost per closed loan.",
+    },
+    {
+      q: "Where can I buy mortgage leads?",
+      a: "From comparison marketplaces such as LendingTree and Bankrate, home search sites such as Redfin, lead and call sellers such as FreeRateUpdate, Mortgage Research Center and LoanBright, and aged lead stores. Ask each one how many lenders get the same borrower and how consent was collected.",
     },
     {
       q: "Which mortgage lead companies sell exclusive leads?",
@@ -680,6 +701,230 @@ ${src("https://www.consumerfinance.gov/rules-policy/regulations/1026/24/", "CFPB
   ),
 };
 
+/* ------------------------------------------- answers added Dec 26 2026, evening */
+
+const LEADPOPS_COST = "https://leadpops.com/blog/mortgage-leads-cost-2026";
+const SHAPE_COST = "https://setshape.com/?p=1393";
+const SOFTWARE_ADVICE = "https://www.softwareadvice.com/mortgage/";
+
+export const BEST_MORTGAGE_BROKER_SOFTWARE: BlogPost = {
+  slug: "best-mortgage-broker-software",
+  title: "Best Software for Mortgage Brokers: What to Use and What It Costs",
+  metaTitle: "Best Software for Mortgage Brokers and Its Cost (2026)",
+  description:
+    "The best software for mortgage brokers by job: loan origination, pricing, CRM and leads, with published prices and what The Mortgage Office costs.",
+  date: DATE,
+  author: AUTHOR,
+  byline: BYLINE,
+  readingMinutes: 8,
+  cluster: "loan-officer-marketing",
+  html: `<p><strong>Short answer:</strong> there isn't one best software for every mortgage broker, because no single product does every job well. Start with a loan origination system built for brokers. ARIVE is a strong first look because one seat includes the loan file, the borrower application and loan pricing, from $69.99 per loan officer a month billed yearly. LendingPad is the main alternative. Then add a CRM for past clients and something that brings in and answers new borrowers. Plan on roughly $70 to $300 a month for one person.</p>
+
+<p><strong>Our interest:</strong> YPN USA publishes this page and makes one of the tools on it. We don't earn anything from the others, and we didn't test them. Prices come from the companies' own pages or from Capterra and Software Advice, read on December 26, 2026. Confirm them before you buy.</p>
+
+<h2>What is the best software for mortgage brokers?</h2>
+<p>It depends on which job is costing you loans today. Find your row, then compare two products, not ten.</p>
+<table>
+<thead><tr><th>The job</th><th>Look at first</th><th>Published price</th></tr></thead>
+<tbody>
+<tr><td>Run the loan file from application to lender submission (loan origination system, or LOS)</td><td>ARIVE</td><td>$69.99 per loan officer and $34.99 per support seat a month, billed yearly. Includes the borrower portal and pricing.</td></tr>
+<tr><td>The same job, second option</td><td>LendingPad Broker Edition</td><td>Not on its own site. Capterra lists $59 a month.</td></tr>
+<tr><td>Compare wholesale lenders' rates, if your LOS doesn't</td><td>Loansifter by Optimal Blue</td><td>From $79 a month. It says it covers more than 120 wholesale investors.</td></tr>
+<tr><td>Keep in touch with past clients and agents (CRM)</td><td>BNTouch or Jungo</td><td>BNTouch $165 a month for one user. Jungo from $96 per user a month, billed yearly, plus a setup fee.</td></tr>
+<tr><td>Bring in local borrowers and answer them at any hour</td><td>YPN USA (ours)</td><td>Free plan. Paid plans $99, $199 and $299 a month.</td></tr>
+</tbody>
+</table>
+
+<h2>How to choose a loan origination system</h2>
+<p>The LOS is the one you'll have open all day, so choose it first. Three checks matter more than a long feature list:</p>
+<ul>
+<li><strong>Your lenders are connected.</strong> Ask for the current list of wholesale lenders you can submit to from inside the system, and look for the three you use most.</li>
+<li><strong>Pricing is included or it isn't.</strong> ARIVE's seats include a pricing engine. If yours doesn't, add the cost of a separate one.</li>
+<li><strong>Your files can leave.</strong> Ask how you export every loan and document if you switch.</li>
+</ul>
+<p>Calyx and Encompass come up in most lists too. Capterra shows no public price for either, so you'll need a quote, and Encompass is mostly used by larger lenders. A solo broker rarely needs it.</p>
+
+<h2>What does software cost for a mortgage broker's office?</h2>
+<p>These two examples add up the published prices above. Your own quotes will differ.</p>
+<table>
+<thead><tr><th>Office</th><th>What's in it</th><th>Monthly total</th></tr></thead>
+<tbody>
+<tr><td>One broker, basics only</td><td>ARIVE, one loan officer seat</td><td>$69.99</td></tr>
+<tr><td>One broker, full set</td><td>ARIVE ($69.99), Jungo ($96), YPN USA Pro ($99)</td><td>$264.99</td></tr>
+<tr><td>Three loan officers and a processor, LOS only</td><td>ARIVE, three loan officer seats and one support seat</td><td>$244.96</td></tr>
+</tbody>
+</table>
+<p>Credit reports, e-signature add-ons, texting charges and setup fees usually come on top. Ask each company for the first-year total in writing.</p>
+
+<h2>How much does The Mortgage Office software cost?</h2>
+<p>The Mortgage Office doesn't publish a price. Its website tells you to contact the sales team, who quote it for your business, and Capterra and Software Advice don't list a figure either.</p>
+<p>Before you ask for that quote, check that it's the right kind of product. The Mortgage Office, often called TMO, is built for private lenders, cities, nonprofits and housing agencies that fund loans and collect the payments. It handles loan origination, servicing, investor reporting and fund management. A broker who sends loans to wholesale lenders normally needs an LOS like the ones above instead.</p>
+<p>If you do service your own loans, these published prices on Software Advice give you something to compare a quote with: Bryt from $89 a month, LendingWise from $149 a month and Margill from $325 a month. Ask The Mortgage Office about setup, data transfer, training and the price per user or per loan as you grow.</p>
+
+<h2>Where YPN USA fits, and where it doesn't</h2>
+<p>YPN USA isn't a loan origination system, a pricing engine or a full CRM. It won't hold your loan files. It gives one loan officer local pages for a ZIP code, plus <a href="/cerebro">Cerebro</a>, an AI assistant that answers borrower questions day and night and hands you the conversation. Cerebro never quotes or locks rates and never makes credit decisions. If your problem is paperwork, buy the LOS first. If your files run fine but new borrowers are scarce, start with <a href="/blog/mortgage-broker-leads">how mortgage brokers get leads</a>.</p>
+
+<h2>A sensible order to buy in</h2>
+<ol>
+<li><strong>First:</strong> an LOS connected to the lenders you already use.</li>
+<li><strong>Second:</strong> a way to answer every new borrower within minutes. See <a href="/blog/speed-to-lead-for-mortgage-loan-officers">speed to lead</a>.</li>
+<li><strong>Third:</strong> a CRM, once you have past clients to stay in touch with. We compare them in <a href="/best-crm-for-loan-officers">the best CRM for loan officers</a>, and <a href="/blog/mortgage-crm-vs-ai-assistant">CRM or AI assistant</a> explains the difference.</li>
+<li><strong>Last:</strong> anything a rep calls all-in-one. Compare its price with the tools it would replace.</li>
+</ol>
+<p>Pay monthly for the first few months where you can. A yearly plan is cheaper only if you're still using it in month twelve.</p>
+
+<h2>Sources</h2>
+<ul>
+${src("https://www.arive.com/pricing", "ARIVE: pricing")}
+${src("https://lendingpad.com/business-type/broker/", "LendingPad: Broker Edition")}
+${src("https://www.capterra.com/p/171891/LendingPad/pricing/", "Capterra: LendingPad pricing (updated December 11, 2026)")}
+${src("https://www2.optimalblue.com/product-and-pricing-for-mortgage-brokers-loansifter", "Optimal Blue: Loansifter for mortgage brokers")}
+${src("https://bntouch.com/pricing/", "BNTouch: pricing")}
+${src("https://ijungo.com/pricing/", "Jungo: pricing")}
+${src("https://www.themortgageoffice.com/frequently-asked-questions/", "The Mortgage Office: frequently asked questions (who it's for, pricing by contact)")}
+${src(SOFTWARE_ADVICE, "Software Advice: mortgage software (starting prices)")}
+</ul>`,
+  faq: [
+    {
+      q: "What is the best software for mortgage brokers?",
+      a: "There's no single best one. For the loan file itself, compare ARIVE and LendingPad first, since both have broker editions. Add a CRM such as BNTouch or Jungo for past clients, and a tool that brings in and answers new borrowers. Buy the piece that's costing you loans today.",
+    },
+    {
+      q: "How much does The Mortgage Office software cost?",
+      a: "The Mortgage Office doesn't publish a price; you contact its sales team for a quote. It's built for private lenders and agencies that service their own loans. For comparison, Software Advice lists Bryt from $89, LendingWise from $149 and Margill from $325 a month.",
+    },
+    {
+      q: "How much does mortgage broker software cost per month?",
+      a: "Plan on about $70 a month for a broker loan origination system seat, and roughly $265 a month for one person using an LOS, a CRM and a borrower assistant. ARIVE lists $69.99 per loan officer a month billed yearly, read on December 26, 2026.",
+    },
+    {
+      q: "Do mortgage brokers need both an LOS and a CRM?",
+      a: "Many use both, because they do different jobs. The LOS runs the loan file from application to closing. The CRM keeps you in touch before and after. A new broker can start with the LOS and add a CRM once there are past clients to follow up with.",
+    },
+    {
+      q: "Is YPN USA a loan origination system?",
+      a: "No. YPN USA is marketing technology for loan officers: local pages, one ZIP code per loan officer within YPN USA, and Cerebro, an AI assistant that answers borrowers. It doesn't store loan files, price loans or replace an LOS.",
+    },
+  ],
+  closingHtml: closing(
+    `<p><strong>Files under control but short on borrowers?</strong> <a href="/check-zip">Check if your ZIP code is open</a> or <a href="/pricing">see plans</a>, starting free.</p>`,
+  ),
+};
+
+export const MORTGAGE_LEAD_COST: BlogPost = {
+  slug: "what-do-mortgage-leads-cost-pricing-benchmarks-by-source",
+  title: "How Much Does a Mortgage Lead Cost? Published Prices by Source",
+  metaTitle: "How Much Does a Mortgage Lead Cost? (2026 Prices)",
+  description:
+    "A mortgage lead costs from under $1 for an old list to $250 or more for a live call. See published prices by source and work out your cost per closed loan.",
+  date: "2026-08-17",
+  updated: DATE,
+  author: AUTHOR,
+  byline: BYLINE,
+  readingMinutes: 7,
+  cluster: "exclusive-mortgage-leads",
+  html: `<p><strong>Short answer:</strong> a fresh mortgage lead usually costs about $10 to $100 when it's shared with other lenders and $50 to $200 when it's sold to you alone. Live calls passed to you run about $40 to $250 or more, and old lists cost from under $1 to about $5 a name. The price per lead isn't what decides whether it pays. Divide what you spend by the loans you close, and compare that with what you earn on a loan.</p>
+
+<h2>How much does a mortgage lead cost by source?</h2>
+<p>Lead companies rarely publish a price list, so these are ranges reported by trade press and by companies that work in lead generation. We read them on December 26, 2026. Shape and leadPops sell to loan officers themselves, so treat their numbers as informed estimates.</p>
+<table>
+<thead><tr><th>Type of lead</th><th>Reported price per lead</th><th>Who reports it</th></tr></thead>
+<tbody>
+<tr><td>Aged leads (old inquiries)</td><td>About $0.35 to $5</td><td>Shape, leadPops</td></tr>
+<tr><td>Shared web leads</td><td>$8 to $50</td><td>Shape ($8 to $50), leadPops ($10 to $40)</td></tr>
+<tr><td>LendingTree</td><td>$30 to $100</td><td>HousingWire, leadPops</td></tr>
+<tr><td>Zillow</td><td>$75 to $150</td><td>leadPops</td></tr>
+<tr><td>Exclusive web leads</td><td>$50 to $200</td><td>Shape ($50 to $200), leadPops ($50 to $150 or more)</td></tr>
+<tr><td>Bankrate</td><td>$100 to $250</td><td>HousingWire ($100 to $200), leadPops ($100 to $250 or more)</td></tr>
+<tr><td>Live transfer calls</td><td>$40 to $250 or more</td><td>Shape</td></tr>
+</tbody>
+</table>
+<p>Some companies charge by the month instead. HousingWire lists LoanBright from $500 a month, and many others quote each buyer separately.</p>
+
+<h2>Why two leads can cost $20 and $200</h2>
+<ul>
+<li><strong>How many lenders get it.</strong> A borrower sold to five lenders costs each of them less than one sold once.</li>
+<li><strong>How fresh it is.</strong> Someone who asked an hour ago is worth more than someone who asked last spring.</li>
+<li><strong>What was checked.</strong> A name and a phone number is cheap. A borrower who gave their credit range, price and timeline, or who is on the phone now, isn't.</li>
+<li><strong>Loan type, state and season.</strong> When more lenders want the same borrower, the price goes up.</li>
+</ul>
+<p>If the word "exclusive" is in the price, ask what it covers and for how long. Our guide to <a href="/blog/where-to-get-exclusive-mortgage-leads">where to get exclusive mortgage leads</a> has the questions.</p>
+
+<h2>The number that matters: cost per closed loan</h2>
+<p><strong>Cost per closed loan = price per lead ÷ the share of leads that close.</strong></p>
+<p>The close rates below are made up to show the math. Use your own.</p>
+<table>
+<thead><tr><th>Lead price</th><th>Example close rate</th><th>Leads per closed loan</th><th>Cost per closed loan</th></tr></thead>
+<tbody>
+<tr><td>$5</td><td>0.25%</td><td>400</td><td>$2,000</td></tr>
+<tr><td>$40</td><td>1%</td><td>100</td><td>$4,000</td></tr>
+<tr><td>$100</td><td>4%</td><td>25</td><td>$2,500</td></tr>
+<tr><td>$200</td><td>5%</td><td>20</td><td>$4,000</td></tr>
+</tbody>
+</table>
+<p>In this example the $40 lead costs more per loan than the $100 lead. The $5 lead looks best until you count 400 people to call. For a side-by-side worksheet, see <a href="/blog/exclusive-vs-shared-mortgage-leads-real-cost-math">exclusive vs shared leads: the real cost math</a>.</p>
+
+<h2>What to budget for a fair test</h2>
+<p>Buy enough leads to learn something. If you expect about 1 in 50 to close, 20 leads tell you nothing. At $60 each, 50 leads is $3,000 and 100 leads is $6,000, before software and your time. Give it 90 days, because many borrowers take months to buy.</p>
+<p>Then compare the result with what you earn. Our breakdown of <a href="/blog/how-much-do-loan-officers-make-per-loan">what loan officers make per loan</a> shows typical commissions, and <a href="/blog/is-buying-mortgage-leads-worth-it">is buying mortgage leads worth it</a> has the break-even math.</p>
+
+<h2>Costs that aren't in the price</h2>
+<ul>
+<li><strong>Bad contacts.</strong> Ask what gets credited: wrong numbers, duplicates, borrowers outside your states.</li>
+<li><strong>Minimums.</strong> HousingWire notes that Bankrate asks for a large monthly commitment.</li>
+<li><strong>Your hours.</strong> Every lead needs several calls and texts. Cheap leads need the most.</li>
+<li><strong>Consent.</strong> You need proof that the borrower agreed to calls and texts. Ask to see the form.</li>
+</ul>
+<p>Keep the fee fixed. Paying a company only when a loan closes can look like paying for a referral, which RESPA Section 8 restricts. Ask your compliance team first.</p>
+
+<h2>What it costs to not buy leads</h2>
+<p>Referrals, a Google Business Profile and local pages have no price per lead, but they cost hours and take months to work. The full plan is in <a href="/blog/how-to-get-mortgage-leads-without-buying-them-a-loan-officers-2026-playbook">how to get mortgage leads without buying them</a>.</p>
+<p>YPN USA, which is our company, doesn't sell leads by the piece. It has a free plan and paid plans at $99, $199 and $299 a month that include one ZIP code no other YPN USA loan officer can hold. We don't promise a number of borrowers, and a new local page takes time to be found.</p>
+
+<h2>Sources</h2>
+<ul>
+${src(HOUSINGWIRE, "HousingWire: 9 top places to buy mortgage leads in 2026")}
+${src(LEADPOPS_COST, "leadPops: what mortgage leads cost in 2026 (updated September 2026)")}
+${src(SHAPE_COST, "Shape Software: mortgage lead prices by type")}
+${src(RESPA_FAQ, "CFPB: RESPA FAQs (Section 8 referral fees)")}
+</ul>`,
+  faq: [
+    {
+      q: "How much does a mortgage lead cost?",
+      a: "About $10 to $100 for a fresh lead shared with other lenders, $50 to $200 for one sold only to you, $40 to $250 or more for a live call, and under $1 to about $5 for an old lead. These are ranges reported by HousingWire, Shape and leadPops, read on December 26, 2026.",
+    },
+    {
+      q: "How much does LendingTree charge loan officers per lead?",
+      a: "HousingWire and leadPops both report about $30 to $100 per lead. LendingTree matches a borrower with up to five lenders, so you'll be competing for the same person. Ask LendingTree for a current quote for your state and loan types.",
+    },
+    {
+      q: "How much do exclusive mortgage leads cost?",
+      a: "Shape reports $50 to $200 for an exclusive web lead, and leadPops reports $50 to $150 or more. Get the meaning of exclusive in writing, including whether the lead is sold again later as an aged lead.",
+    },
+    {
+      q: "How much do live transfer mortgage leads cost?",
+      a: "Shape reports about $40 to $250 or more per call. The price depends on how much was checked before the call reaches you, so ask what the borrower was asked and what counts as a billable call.",
+    },
+    {
+      q: "What is a good cost per closed loan?",
+      a: "One that leaves most of your commission after your time and software. If you earn $4,000 on a typical loan, a source that costs $2,000 per closed loan leaves half. Work it out for each source over at least 90 days.",
+    },
+  ],
+  closingHtml: closing(
+    `<p><strong>Want borrowers you don't share with four other lenders?</strong> <a href="/check-zip">Check if your ZIP code is open</a> or <a href="/pricing">see plans</a>, starting free.</p>`,
+  ),
+};
+
 /** New answers first, then rewrites that replace an imported post at the same address. */
-export const GAP_POSTS: readonly BlogPost[] = [MORTGAGE_ASSISTANT_24_7, MORTGAGE_BROKER_LEADS, WHAT_ARE_MORTGAGE_LEADS];
-export const GAP_REWRITES: readonly BlogPost[] = [LOAN_OFFICER_LEADS_RANKED, MORTGAGE_LEAD_COMPANIES, HOW_TO_GET_MORTGAGE_LEADS];
+export const GAP_POSTS: readonly BlogPost[] = [
+  MORTGAGE_ASSISTANT_24_7,
+  MORTGAGE_BROKER_LEADS,
+  WHAT_ARE_MORTGAGE_LEADS,
+  BEST_MORTGAGE_BROKER_SOFTWARE,
+];
+export const GAP_REWRITES: readonly BlogPost[] = [
+  LOAN_OFFICER_LEADS_RANKED,
+  MORTGAGE_LEAD_COMPANIES,
+  HOW_TO_GET_MORTGAGE_LEADS,
+  MORTGAGE_LEAD_COST,
+];

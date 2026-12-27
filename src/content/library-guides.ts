@@ -40,8 +40,11 @@ export const START_HERE_GUIDES: readonly { label: string; href: string }[] = [
   { label: "Mortgage lead generation companies compared", href: "/blog/how-to-evaluate-the-best-mortgage-lead-generation-companies" },
   { label: "Where to get exclusive mortgage leads", href: "/blog/where-to-get-exclusive-mortgage-leads" },
   { label: "Exclusive ZIP codes vs shared leads: the full guide", href: "/blog/exclusive-zip-code-territories-vs-shared-mortgage-leads" },
+  { label: "How much does a mortgage lead cost?", href: "/blog/what-do-mortgage-leads-cost-pricing-benchmarks-by-source" },
   { label: "Is buying mortgage leads worth it?", href: "/blog/is-buying-mortgage-leads-worth-it" },
   { label: "Mortgage broker leads: how brokers get clients", href: "/blog/mortgage-broker-leads" },
+  { label: "Best software for mortgage brokers and what it costs", href: "/blog/best-mortgage-broker-software" },
+  { label: "What loan officers and brokers make per loan", href: "/blog/how-much-do-loan-officers-make-per-loan" },
   { label: "What a 24/7 mortgage assistant does", href: "/blog/24-7-mortgage-assistant" },
   { label: "AI assistants for loan officers: the full guide", href: "/blog/agentic-ai-assistants-for-loan-officers" },
 ];

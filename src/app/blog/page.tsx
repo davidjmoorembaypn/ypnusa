@@ -90,7 +90,7 @@ export default function BlogIndexPage() {
                   href={`/blog/${post.slug}`}
                   className="grid gap-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md sm:grid-cols-[220px_1fr] sm:items-center md:p-6"
                 >
-                  <PostThumb slug={post.slug} eager={i < 2} />
+                  <PostThumb slug={post.slug} title={post.title} eager={i < 2} />
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">
                       {formatDate(post.date)} · {post.readingMinutes} min read

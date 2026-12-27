@@ -244,6 +244,15 @@ export function tidyAutoLinks(html: string): string {
   });
 }
 
+/** True for a JSON-LD block that is only a BreadcrumbList (not a graph that also holds other data). */
+function isBreadcrumbList(json: string): boolean {
+  try {
+    return (JSON.parse(json) as { "@type"?: unknown } | null)?.["@type"] === "BreadcrumbList";
+  } catch {
+    return false;
+  }
+}
+
 /** Link and asset cleanup for imported WordPress HTML. Safe to run more than once. */
 /** WordPress's prev/next "Featured Resources" box, with or without the group's inner container. */
 const FEATURED_RESOURCES_RE =
@@ -276,6 +285,12 @@ export function normalizeWpHtml(html: string): string {
   out = out.replace(/<link\b[^>]*\bhref=["'][^"']*\/feed\/?["'][^>]*>\s*/gi, "");
   // <a href=".../feed/">text</a> -> text
   out = out.replace(/<a\b[^>]*\bhref=["'](?:https?:\/\/(?:www\.|app\.)?ypnus\.com)?\/(?:[^"']*\/)?feed\/?["'][^>]*>([\s\S]*?)<\/a>/gi, "$1");
+
+  // Two imported pages carry their own BreadcrumbList with old addresses. Every page already gets a correct
+  // one from <Breadcrumbs>, so drop the old copy instead of sending search engines two different trails.
+  out = out.replace(/<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>\s*/gi, (tag, json: string) =>
+    isBreadcrumbList(json) ? "" : tag,
+  );
 
   // Google Fonts: the site's security policy blocks them, so they never loaded; asking only logged an error.
   out = out.replace(/<link\b[^>]*\bhref=["']https:\/\/fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, "");

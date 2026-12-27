@@ -345,3 +345,12 @@ test("altFromFileName reads words and refuses camera or hash names", () => {
   assert.equal(altFromFileName("/a/IMG_0001.jpg"), "");
   assert.equal(altFromFileName("/a/12345.png"), "");
 });
+
+test("an imported page's own BreadcrumbList is dropped; other structured data stays", () => {
+  const block = (data: object) => `<script type="application/ld+json">\n${JSON.stringify(data)}\n</script>`;
+  const faq = block({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [] });
+  const graph = block({ "@context": "https://schema.org", "@graph": [{ "@type": "BreadcrumbList" }, { "@type": "Service" }] });
+  const out = normalizeWpHtml(`<p>Hi</p>${block({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [] })}${faq}${graph}`);
+  assert.equal(out, `<p>Hi</p>${faq}${graph}`);
+  assert.equal(normalizeWpHtml('<script type="application/ld+json">{broken</script>'), '<script type="application/ld+json">{broken</script>');
+});

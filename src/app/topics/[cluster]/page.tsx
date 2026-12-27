@@ -132,7 +132,7 @@ export default async function TopicPillarPage({ params }: { params: Promise<{ cl
               {posts.map((post) => (
                 <li key={post.slug} className="grid gap-4 rounded-2xl border border-slate-200 p-5 sm:grid-cols-[160px_1fr] sm:items-center">
                   <Link href={`/blog/${post.slug}`} tabIndex={-1} aria-hidden="true">
-                    <PostThumb slug={post.slug} className="rounded-xl" />
+                    <PostThumb slug={post.slug} title={post.title} className="rounded-xl" />
                   </Link>
                   <div>
                     <Link href={`/blog/${post.slug}`} className="text-lg font-semibold text-violet-700 hover:underline">

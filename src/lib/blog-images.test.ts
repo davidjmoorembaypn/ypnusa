@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { INDEXABLE_POSTS } from "@/lib/seo/clusters";
-import { BLOG_PHOTO_KEYS, BLOG_POST_PHOTOS, blogBodyHtml, blogImageFor } from "@/lib/blog-images";
+import { BLOG_PHOTO_KEYS, BLOG_POST_PHOTOS, blogBodyHtml, blogImageFor, postThumbAlt } from "@/lib/blog-images";
 
 test("every indexable blog post has its own header photo", () => {
   const missing = INDEXABLE_POSTS.filter((post) => !BLOG_POST_PHOTOS[post.slug]).map((post) => post.slug);
@@ -47,4 +47,10 @@ test("with a header photo, the repeated stock photo is dropped and body images l
   assert.doesNotMatch(out, /<figure>\s*<\/figure>/);
   assert.match(out, /<img[^>]*loading="lazy"[^>]*a\.jpg/);
   assert.match(blogBodyHtml(html, false), /photo-1560518883/);
+});
+
+test("list thumbnails get alt text from the post title, and no listed title starts in lower case", () => {
+  assert.equal(postThumbAlt("Mortgage Leads 101"), 'Cover photo for the article "Mortgage Leads 101"');
+  const lower = INDEXABLE_POSTS.filter((post) => /^[a-z]/.test(post.title.trim())).map((post) => post.slug);
+  assert.deepEqual(lower, []);
 });

@@ -56,7 +56,8 @@ Read this first each session. Update it after every PR or milestone, before the 
 
 ## SEO / LLM visibility
 - Link engine (branch `feat/daily-link-engine`, docs/LINK_ENGINE.md): daily GitHub Actions run that finds dead links, rival roundups and listing problems, writes to the `link-engine-data` branch and sends nothing; new `/research/mortgage-denial-rates` (100 metros, 2025 vs 2024, CSV); embed and badge credit links are now nofollow. Next: after merge, start the first daily run by hand and check the branch.
-- Audit done. Pending, in order: (1) add SaaSHub to Organization and founder `sameAs` + test, (2) confirm /embed/calculator snippet has a plain "Powered by YPN USA" link and decide on an indexable share page, (3) dated "Mortgage Opportunity Index" report page (no `reviewedBy` until David reviews it live).
+- Audit done. Pending: (2) confirm /embed/calculator snippet has a plain "Powered by YPN USA" link and decide on an indexable share page, (3) dated "Mortgage Opportunity Index" report page (no `reviewedBy` until David reviews it live).
+- (1) Done Dec 27 (nightly autonomous run, `c9f6f36`): SaaSHub (`https://www.saashub.com/ypnus`) added to both Organization and founder `sameAs` in `src/lib/author.ts`, verified live and still linking to ypnus.com by the link engine's own check (`link-engine-data` branch, Dec 26). Test updated in `src/lib/business-profile.test.ts`.
 
 ## Next queue
 1. ~~Verify the five city pages and the sitemap live.~~ Done 2026-12-21 (nightly autonomous run):

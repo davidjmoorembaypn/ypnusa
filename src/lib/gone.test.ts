@@ -32,7 +32,7 @@ describe("retired WordPress paths", () => {
     // Old WordPress addresses fall through to the app (404, 410 or a redirect). A rule that sent them
     // to https://ypnus.com/ looped back to this server and froze the site in Dec 2026.
     assert.deepEqual(directives, [
-      "ProxyPass        / http://127.0.0.1:3000/",
+      "ProxyPass        / http://127.0.0.1:3000/ retry=0 connectiontimeout=5 timeout=60",
       "ProxyPassReverse / http://127.0.0.1:3000/",
     ]);
   });

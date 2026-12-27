@@ -30,6 +30,8 @@ test("organization node claims no founding date or profiles we have not verified
     // Supplied by the owner and checked live on Dec 15, 2026 (see BUSINESS_OTHER_PROFILES).
     "https://www.youtube.com/@ypn-inc-loans-marketing",
     "https://www.tumblr.com/ypnpro",
+    // Confirmed live and still linking to ypnus.com by the link engine's own check, Dec 26, 2026.
+    "https://www.saashub.com/ypnus",
   ]);
   // Held back until fixed: the company X account (old display name) and the Vimeo profile (not found).
   assert.equal((node.sameAs as string[]).some((url) => /x\.com\/YPN_today|vimeo\.com/.test(url)), false);

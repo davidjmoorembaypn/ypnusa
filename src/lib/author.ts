@@ -52,8 +52,9 @@ export const AUTHOR_PROFILES = {
 
 /**
  * David's other public profiles, for schema.org sameAs on the founder node. Each address was
- * supplied by him and checked live on Dec 15, 2026. Left out until fixed: the Vimeo profile he
- * listed (returned "not found").
+ * supplied by him and checked live on Dec 15, 2026, except the SaaSHub listing, confirmed live
+ * and still linking to ypnus.com by the link engine's own check on Dec 26, 2026. Left out until
+ * fixed: the Vimeo profile he listed (returned "not found").
  */
 export const FOUNDER_OTHER_PROFILES = [
   "https://www.youtube.com/@DavidJMooreMBA-YPN",
@@ -62,16 +63,19 @@ export const FOUNDER_OTHER_PROFILES = [
   "https://x.com/DavidMo89069997",
   "https://www.quora.com/profile/David-J-Moore-MBA",
   "https://gravatar.com/davidmortgage",
+  "https://www.saashub.com/ypnus",
 ] as const;
 
 /**
- * The company's own channels, for sameAs on the Organization node. Checked live on Dec 15, 2026.
- * Left out until its display name is updated: the company X account, which still shows a name
- * the business no longer uses.
+ * The company's own channels, for sameAs on the Organization node. The first two were checked
+ * live on Dec 15, 2026; the SaaSHub listing was confirmed live and still linking to ypnus.com
+ * by the link engine's own check on Dec 26, 2026. Left out until its display name is updated:
+ * the company X account, which still shows a name the business no longer uses.
  */
 export const BUSINESS_OTHER_PROFILES = [
   "https://www.youtube.com/@ypn-inc-loans-marketing",
   "https://www.tumblr.com/ypnpro",
+  "https://www.saashub.com/ypnus",
 ] as const;
 
 /**

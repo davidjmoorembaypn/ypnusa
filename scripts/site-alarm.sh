@@ -13,11 +13,14 @@ TITLE="ypnus.com is down"
 
 # Prints nothing when both pages answer 200, otherwise what went wrong.
 problem() {
-  local path code
+  local path code ok
   for path in /api/health /; do
-    code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$SITE_URL$path") || true
-    [ "$code" = 200 ] && continue
+    ok=1
+    code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$SITE_URL$path") || ok=0
+    [ "$code" = 200 ] && [ "$ok" = 1 ] && continue
     [ "$code" = 000 ] && code="no answer"
+    # The server said 200 but the page was cut off or timed out part way: that is down too.
+    [ "$code" = 200 ] && code="page did not finish loading"
     echo "$SITE_URL$path: $code"
     return
   done

@@ -1,0 +1,25 @@
+name: Site alarm
+
+# Opens a GitHub issue, which emails the owner, when ypnus.com stops answering. It runs outside AWS on
+# purpose: alarms on the server or in the same AWS account go quiet together with the site.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: site-alarm
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/site-alarm.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

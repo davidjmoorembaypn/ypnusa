@@ -165,7 +165,12 @@ The `database` part of the answer is explained in [POSTGRES_PHASE1.md](POSTGRES_
 connected it reads `"configured":false` and everything in it can be ignored.
 
 If the page doesn't load at all, or `ok` isn't `true`, the site is down: reinstall the last good build (section 3)
-and contact a developer.
+and contact a developer. If nothing answers at all, first check your email for a billing or suspension notice from AWS:
+a suspended account takes the site down and no reinstall can fix that.
+
+**The outside alarm:** GitHub opens the site every 15 minutes or so (`.github/workflows/site-alarm.yml`). After four failed
+tries it opens an issue called "ypnus.com is down" and assigns it to the owner, which sends an email. The issue closes by
+itself when the site answers again. It runs outside AWS, so it still works when the whole AWS account is off.
 
 ---
 

@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 
 /** Set by the runtime, the build or the host, never by a person filling in the file. */
-const AUTOMATIC = new Set(["NODE_ENV", "NEXT_RUNTIME", "PORT", "APP_COMMIT", "APP_BUILT_AT", "RENDER_GIT_COMMIT", "AWS_DEFAULT_REGION"]);
+const AUTOMATIC = new Set(["NODE_ENV", "NEXT_RUNTIME", "NEXT_PHASE", "PORT", "APP_COMMIT", "APP_BUILT_AT", "RENDER_GIT_COMMIT", "AWS_DEFAULT_REGION"]);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

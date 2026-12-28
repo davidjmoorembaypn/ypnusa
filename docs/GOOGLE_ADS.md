@@ -15,8 +15,8 @@ Tells Google Ads which ad clicks became a free account, a trial or a paid plan, 
 | --- | --- | --- | --- |
 | New free account | Sign-up | $15 | account id |
 | $0 trial started at Stripe | Sign-up (once per account) | $15 | account id |
-| Checkout that charged the card | Purchase | the amount paid: $99, $199, $299, or the yearly, 5-year or $19 intro price | checkout session id |
-| A trial's first charge on day 15 | **Not sent.** Kept in our records with its click | the amount paid | invoice id |
+| Checkout that charged the card | Purchase | the amount paid before sales tax: $99, $199, $299, or the yearly, 5-year or $19 intro price | checkout session id |
+| A trial's first charge on day 15 | **Not sent.** Kept in our records with its click | the amount paid before sales tax | invoice id |
 | Extra ZIP code add-on, renewal, unpaid checkout | Not counted | | |
 
 - **A $0 trial is not sent as a $99 purchase.** Google would learn to buy trials that never pay.
@@ -33,19 +33,9 @@ Records are `adConversions` in the data file (`AdConversionRecord` in `src/lib/t
 - Ad personalization is off (`allow_ad_personalization_signals: false`): clicks measure ads and build no audiences.
 - Site Analytics events do not go to Google Ads (the Ads tag has its own `groups` name).
 
-### Privacy Policy wording, for the owner to approve
+### Privacy Policy wording
 
-Today the policy says the site does "not use third-party advertising cookies". That stops being true the day this is on, so `src/lib/googleAds.test.ts` fails the release build if the ids are set while that sentence is still there. Proposed text (not legal advice; worth a lawyer's look):
-
-**Section 2.3, replace from "We use a single first-party" to the end:**
-
-> We use a first-party session cookie to keep you signed in. We also use analytics tools, Google Analytics and Microsoft Clarity, to understand how visitors use the site and improve it. Clarity may record how you interact with pages (for example, clicks, scrolling, and navigation). These tools set cookies and receive device and usage information such as IP address, browser type, and pages viewed.
->
-> If you reach us from a Google ad, we keep that ad's click ID in a first-party cookie for up to 90 days, and Google Ads sets its own cookies. When you create a loan officer account or buy a plan, we tell Google Ads that it happened, its value, and a scrambled (hashed) form of your email address, so we can measure which ads work. We turn off ad personalization for this data. We do not run Google Ads tags on loan officers' borrower pages, and we do not send borrower inquiries to Google Ads. If your browser sends a Global Privacy Control signal, we do not do any of this.
-
-**Section 5, add to the list:**
-
-> **Google Ads** measures which of our ads lead to loan officer accounts and purchases (see Section 2.3).
+The owner approved the Google Ads wording on 2026-12-28. It is in Sections 2.3 and 5 of `src/app/privacy-policy/page.tsx`. `src/lib/googleAds.test.ts` fails the release build if the ids are set while the policy still rules out advertising cookies.
 
 The sentence "We do not sell personal information or share it for cross-context behavioral advertising" stays, because ad personalization is off and nothing is used to build audiences. That is the sentence to have a lawyer confirm.
 
@@ -54,7 +44,7 @@ The sentence "We do not sell personal information or share it for cross-context 
 1. In Google Ads, create two website conversion actions: one for sign-ups (category Sign-up) and one for purchases (category Purchase). Set each to count **One** and to **use different values for each conversion**.
 2. Copy three values: Goals, then Conversions, then Summary, open the conversion action, then Tag setup, then **Use Google Tag Manager**. The Conversion ID is the same for both; each action has its own Conversion label.
 3. In Google Ads, turn on enhanced conversions (Goals, then Settings) with **Google tag** as the method. This asks the owner to accept Google's customer data terms.
-4. Update the Privacy Policy with the approved wording.
+4. Privacy Policy wording: done, it ships with this feature.
 5. Fill in `NEXT_PUBLIC_GOOGLE_ADS_ID` (`AW-` and the Conversion ID), `NEXT_PUBLIC_GADS_SIGNUP_LABEL` and `NEXT_PUBLIC_GADS_PURCHASE_LABEL` in `.github/workflows/release-build.yml`. They are read when the site is built; setting them on the server does nothing. Merge, and let the release install.
 6. **Only after that release is live**, change "After payment" on each plan's Stripe Payment Link from `https://ypnus.com/login?next=/dashboard` to `https://ypnus.com/checkout/complete?session_id={CHECKOUT_SESSION_ID}`. Until then purchases are recorded here but not sent to Google. The links are in `src/lib/checkout.ts` and `src/lib/stripe-plans.ts`.
 7. Optional: give `STRIPE_SECRET_KEY` read access to Checkout Sessions, for the rare case where the buyer arrives before Stripe's webhook for longer than about 6 seconds.

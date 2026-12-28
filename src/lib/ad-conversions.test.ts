@@ -185,4 +185,17 @@ describe("Google Ads conversions on the server", () => {
       setIds(true);
     }
   });
+
+  it("leaves sales tax out of the value of a purchase and of a trial's first charge", async () => {
+    const taxed = session("taxed", { amount_total: 10717, total_details: { amount_tax: 817, amount_discount: 0, amount_shipping: 0 } });
+    await webhook("checkout.session.completed", taxed);
+    assert.equal((await records()).find((r) => r.id === taxed.id)?.valueCents, 9900);
+
+    await webhook("checkout.session.completed", session("taxedtrial", { payment_status: "no_payment_required", amount_total: 0 }));
+    await webhook("invoice.paid", {
+      object: "invoice", id: "in_taxed", status: "paid", customer: "cus_taxedtrial", subscription: "sub_taxedtrial", currency: "usd",
+      amount_paid: 10717, total: 10717, total_excluding_tax: 9900, billing_reason: "subscription_cycle",
+    });
+    assert.equal((await records()).find((r) => r.id === "in_taxed")?.valueCents, 9900);
+  });
 });

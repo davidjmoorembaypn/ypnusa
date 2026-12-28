@@ -25,7 +25,7 @@ import type { AccountRecord, AdConversionRecord } from "@/lib/types";
  *
  * What counts:
  *  - a new free account, or a $0 trial checkout: one sign-up per account, $15;
- *  - a checkout that charged the card: a purchase, at the amount paid;
+ *  - a checkout that charged the card: a purchase, at the amount paid before sales tax;
  *  - a trial's first charge: kept for an offline upload, because no browser is open when it happens.
  * A $0 trial is never a purchase. An extra ZIP code add-on is not a new plan and is not counted.
  *
@@ -123,7 +123,7 @@ export function recordCheckoutConversion(session: Stripe.Checkout.Session): AdCo
       checkoutSessionId: session.id,
       emailSha256: hashEmailForGoogle(email),
     };
-    const paidCents = session.amount_total ?? 0;
+    const paidCents = (session.amount_total ?? 0) - (session.total_details?.amount_tax ?? 0);
     if (session.payment_status === "paid" && paidCents > 0) {
       return save({ ...shared, id: session.id, kind: "purchase", valueCents: paidCents, currency: (session.currency ?? "usd").toUpperCase() });
     }
@@ -139,7 +139,10 @@ export function recordCheckoutConversion(session: Stripe.Checkout.Session): AdCo
 export function recordTrialFirstPayment(invoice: InvoiceLike): AdConversionRecord | null {
   return quietly("first payment", () => {
     const subscriptionId = idOf(invoice.parent?.subscription_details?.subscription) ?? idOf(invoice.subscription);
-    if (!subscriptionId || !invoice.id || !(invoice.amount_paid > 0)) return null;
+    // Sales tax is not revenue, so Google never sees it as value.
+    const taxCents = invoice.total != null && invoice.total_excluding_tax != null ? invoice.total - invoice.total_excluding_tax : 0;
+    const paidCents = invoice.amount_paid - taxCents;
+    if (!subscriptionId || !invoice.id || !(paidCents > 0)) return null;
     const records = readDb().adConversions.filter((item) => item.stripeSubscriptionId === subscriptionId);
     const trial = records.find((item) => item.kind === "signup");
     if (!trial || records.some((item) => item.kind !== "signup" && item.id !== invoice.id)) return null;
@@ -147,7 +150,7 @@ export function recordTrialFirstPayment(invoice: InvoiceLike): AdConversionRecor
       id: invoice.id,
       kind: "first_payment",
       recordedAt: new Date().toISOString(),
-      valueCents: invoice.amount_paid,
+      valueCents: paidCents,
       currency: invoice.currency.toUpperCase(),
       click: trial.click,
       accountId: trial.accountId,

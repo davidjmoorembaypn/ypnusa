@@ -23,6 +23,8 @@ Five headline events, sent from `src/lib/conversion-events.ts`. To add one, add 
 1. Admin → Events: mark `trial_started` and `plan_lock_clicked` as key events.
 2. Admin → Custom definitions: add event-scoped dimensions for `plan_tier`, `billing`, `source` and `available`. Reports cannot show them until this is done.
 
+Google Ads conversions are separate from these events: see `docs/GOOGLE_ADS.md`.
+
 ## Rules
 
 - Never send a name, email, phone number, NMLS number, message text or ZIP code in these events.

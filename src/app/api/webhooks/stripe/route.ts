@@ -1,5 +1,6 @@
 import { idOf, paymentRefOf, recordInvoicePaid, type InvoiceLike } from "@/lib/conversions";
 import { normalizeEmail, upsertAccount } from "@/lib/accounts";
+import { copyAdClickToStripe, recordCheckoutConversion, recordTrialFirstPayment } from "@/lib/ad-conversions";
 import { ensureOfficerForAccount } from "@/lib/crm";
 import { applyFulfillmentEvent, lockZipOnPaidInvoice, releaseOnFirstPaymentRefund } from "@/lib/fulfillment";
 import { jsonError, jsonOk, logApiError } from "@/lib/http";
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
         billingReason: invoice.billing_reason,
       });
       const outcome = recordInvoicePaid(event);
+      if (outcome.recorded) recordTrialFirstPayment(invoice);
       if (outcome.recorded && outcome.firstForCustomer) {
         await sendServerFunnelEvent(
           "first_payment_succeeded",
@@ -115,7 +117,11 @@ export async function POST(request: Request) {
       logApiError("/api/webhooks/stripe", new Error(`${result.code}: ${result.error}`));
       return jsonOk({ applied: false, reason: result.error });
     }
+    // Google Ads bookkeeping (off until its ids are set). It never throws, and it runs on a repeat
+    // delivery too, so a record missed the first time is filled in.
+    const adSession = event.type === "checkout.session.completed" ? (event.data.object as Stripe.Checkout.Session) : null;
     if (!result.applied) {
+      if (adSession) recordCheckoutConversion(adSession);
       return jsonOk({ applied: false, reason: result.reason });
     }
     // Provision the sign-in account for whoever paid, so they can sign in with the same
@@ -133,6 +139,11 @@ export async function POST(request: Request) {
       } catch (error) {
         logApiError("/api/webhooks/stripe ensureOfficerForAccount", error);
       }
+    }
+    // After the account exists: a $0 trial is counted under its account id.
+    if (adSession) {
+      const conversion = recordCheckoutConversion(adSession);
+      if (conversion?.click) await copyAdClickToStripe(conversion);
     }
     return jsonOk({
       applied: true,

@@ -8,7 +8,9 @@ import { FOUNDER_ID } from "@/lib/seo";
 import "./globals.css";
 import { FunnelPageEvents } from "@/components/analytics/funnel-page-events";
 import { ClarityTag } from "@/components/analytics/clarity-tag";
+import { GoogleAdsTag } from "@/components/analytics/google-ads-tag";
 import { normalizeClarityId } from "@/lib/clarity";
+import { googleAdsConfig } from "@/lib/google-ads-config";
 import { SiteAssistant } from "@/components/assistant/site-assistant";
 import { WebMcpTools } from "@/components/agents/webmcp-tools";
 
@@ -84,6 +86,10 @@ const GA_IDS = (process.env.NEXT_PUBLIC_GA_ID ?? "")
   .map((id) => id.trim())
   .filter((id) => /^G-[A-Z0-9]+$/.test(id));
 const GA_ID = GA_IDS[0];
+// Google Ads stays off until its id and both labels are set at build time (docs/GOOGLE_ADS.md). It shares
+// the Analytics library below, so the page never loads Google's script twice.
+const GOOGLE_ADS_ID = googleAdsConfig()?.id;
+const GTAG_ID = GA_ID ?? GOOGLE_ADS_ID;
 // Microsoft Clarity stays off until NEXT_PUBLIC_CLARITY_ID is set at build time (public project ID, not a secret).
 const CLARITY_ID = normalizeClarityId(process.env.NEXT_PUBLIC_CLARITY_ID);
 
@@ -95,10 +101,8 @@ export default function RootLayout({
   // Resource hints only for origins this page actually loads (same gate as the scripts
   // below), so a build with GA4/Clarity off doesn't open connections to nothing.
   // React/Next hoist these into <head> wherever they're called during render.
-  if (GA_ID) {
-    preconnect("https://www.googletagmanager.com");
-    preconnect("https://www.google-analytics.com");
-  }
+  if (GTAG_ID) preconnect("https://www.googletagmanager.com");
+  if (GA_ID) preconnect("https://www.google-analytics.com");
   if (CLARITY_ID) preconnect("https://www.clarity.ms");
 
   return (
@@ -111,18 +115,19 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        {GA_ID ? (
+        {GTAG_ID ? (
           <>
             {/* The gtag() queue below is defined early, so events fired before the library arrives
                 wait in the page and send once it loads. The ~150 KB library itself loads after the
                 page has finished loading, so it no longer competes with the hero image on a phone.
                 Accepted trade-off: a visitor who leaves before then sends none of the queued events. */}
-            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GTAG_ID}`} strategy="lazyOnload" />
             <Script id="ga4-init" strategy="afterInteractive">
               {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());${GA_IDS.map((id) => `gtag('config','${id}');`).join("")}`}
             </Script>
           </>
         ) : null}
+        {GOOGLE_ADS_ID ? <GoogleAdsTag /> : null}
         <FunnelPageEvents />
         <WebMcpTools />
         {CLARITY_ID ? <ClarityTag projectId={CLARITY_ID} /> : null}

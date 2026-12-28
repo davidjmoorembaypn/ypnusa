@@ -2,6 +2,9 @@
 
 Read this first each session. Update it after every PR or milestone, before the `/compact` reminder.
 
+## Waiting on the owner
+- 2026-12-28 Google Ads conversion tracking (branch `feat/google-ads-conversion-tracking`): built and tested, **off** until the three Google Ads ids are filled in. Reference, privacy wording to approve and the go-live order: `docs/GOOGLE_ADS.md`. `client_reference_id` on Stripe links can now be `ZIP_gclid_...`; read it only through `parseCheckoutReference()`.
+
 ## Merged to `main`
 - 2026-12-27 public page markup audit (branch `fix/public-page-markup-audit`): all 575 sitemap pages checked by script (status, security headers, caching, JSON-LD, titles, headings, alt text). Fixed: thumbnail alt text from the post title on `/blog` and the 7 `/topics/*` pages (`postThumbAlt()`), the lower-case title of the GEO playbook post, a second BreadcrumbList with old addresses on `/features/hyper-local-seo-pages` and `/mlo-marketing/mortgage-marketing-glossary`, and the home page hero photo's description being hidden from screen readers (the hero video is unchanged). Everything else passed
 - 2026-12-27 eight questions (branch `claude/eight-questions`; becomes "merged" only with the owner's go-ahead): one page per question. New post `best-mortgage-broker-software` (best broker software, and what The Mortgage Office costs); sourced rewrite of the imported lead-cost post; "Where can I buy mortgage leads?" section on the company comparison; $500,000 and $300,000 answers on the pay post; break-even table on the worth-it post. All in `blog-gaps-2026-12.ts` and `blog-answers-2026-11.ts`; the word-for-word questions are pinned in `blog-gaps-2026-12.test.ts`. Prices were read Dec 26 2026; recheck them quarterly (ARIVE, LendingPad, Loansifter, lead prices) and the 2028 qualified mortgage fee threshold next December.

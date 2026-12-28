@@ -78,6 +78,7 @@ const NON_LANDING_PREFIXES = [
   "/analytics",
   "/api",
   "/billing",
+  "/checkout",
   "/dashboard",
   "/embed",
   "/lo/",

@@ -187,11 +187,8 @@ up automatically on the server, under `/var/backups/ypnusa/`:
 
 - Every backup is checked before it is kept: a copy that isn't valid, or that looks emptied out, is refused.
 - An off-server copy to Amazon S3 is made only if the server setting `YPNUSA_BACKUP_S3_URI` is filled in. Without it,
-  backups exist only on the server itself. On the live server it is set (bucket `ypnusa-backups-573745863689`, kept 90
-  days). The server has no instance role of its own, so the backup service reads the AWS keys that the Systems Manager
-  agent keeps fresh: the drop-in `/etc/systemd/system/ypnusa-backup.service.d/offhost-s3.conf` sets
-  `AWS_SHARED_CREDENTIALS_FILE=/var/lib/amazon/ssm/credentials` and `AWS_DEFAULT_REGION=us-east-2`. That role may only
-  add files under `ypnusa/` in the bucket. A new server needs the same drop-in.
+  backups exist only on the server itself. On the live server (since Dec 28, 2026) it is set to a private
+  bucket with versioning, kept 35 days. The server's own instance role may only add files under `backups/` in it.
 - Restoring a backup replaces the live data, so do it only with a developer. The restore tool
   (`ypnusa-restore`, source in [aws/ops/ypnusa-restore.sh](../aws/ops/ypnusa-restore.sh)) keeps a copy of the
   current data first and puts it back automatically if the site doesn't come up healthy.

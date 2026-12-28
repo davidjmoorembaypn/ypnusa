@@ -8,6 +8,10 @@ what currently serves traffic.
 
 ## Where it actually runs
 
+> **Dec 28, 2026:** production moved to a new server in a different AWS account of the owner's (the old account was
+> suspended). The new one is tagged `ypnus-app`, is a t3.small, and has its own instance role (`ypnus-app-server`): Session
+> Manager, adding backup files, and reading `/ypnusa/*` settings. No quarantine SCP applies there. The rest of this page still fits.
+
 | What | Value |
 | --- | --- |
 | Instance | tag `Name=YPNUSA`, region **us-east-2** (ID kept out of the public repo) |

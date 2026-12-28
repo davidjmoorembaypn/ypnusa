@@ -189,7 +189,7 @@ install -d "$TOOLS/scripts" "$TOOLS/aws/apache" "$TOOLS/aws/ops/systemd"
 fetch() { curl -fsSL --retry 3 -o "$TOOLS/$1" "$REPO_RAW/$1"; }
 fetch scripts/aws-install-release.sh
 for f in install-front-door.sh issue-cert.sh zz-ypnus-com.conf.tmpl; do fetch "aws/apache/$f"; done
-for f in install-ops.sh ypnusa-backup.sh ypnusa-restore.sh ypnusa-followups.sh ypnusa-preflight.sh; do fetch "aws/ops/$f"; done
+for f in install-ops.sh ypnusa-backup.sh ypnusa-restore.sh ypnusa-followups.sh ypnusa-load-secrets.sh ypnusa-preflight.sh; do fetch "aws/ops/$f"; done
 for f in ypnusa-backup.service ypnusa-backup.timer ypnusa-followups.service ypnusa-followups.timer; do fetch "aws/ops/systemd/$f"; done
 
 # ---------------------------------------------------------------- app release

@@ -220,7 +220,7 @@ The settings that matter most, by name only:
 | `CEREBRO_GATE_MODE`, `CEREBRO_PHONE_PEPPER_V1`, `CEREBRO_PHONE_PEPPER_V2`, `CEREBRO_DISPATCH_SIGNING_KEY`, `CEREBRO_A2P_CAMPAIGN_STATUS`, `CEREBRO_RETENTION` | The send gate for texts. See [CEREBRO_COMPLIANCE.md](CEREBRO_COMPLIANCE.md). | The gate is off. **Once it is on, never change or remove a pepper:** STOP replies stored with it could no longer be found. Keep a safe copy in the password manager. |
 | `LEAD_ALERT_MLO_EMAILS` | `true` emails each new lead to the loan officer it is routed to (never the house account or a sample officer). On since Nov 29, 2026. | Only the house inbox gets new-lead emails. |
 
-`ANTHROPIC_API_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, the three `TWILIO_` settings, `NEXT_PUBLIC_GA_ID`,
+`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `AI_PROVIDER`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, the three `TWILIO_` settings, `NEXT_PUBLIC_GA_ID`,
 `GA_MEASUREMENT_API_SECRET`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and the three secret `CEREBRO_` settings
 (the two peppers and the signing key) can instead be saved in
 AWS Systems Manager Parameter Store (us-east-2) as SecureString parameters named `/ypnusa/<SETTING>`;

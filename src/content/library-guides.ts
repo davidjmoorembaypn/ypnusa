@@ -46,6 +46,7 @@ export const START_HERE_GUIDES: readonly { label: string; href: string }[] = [
   { label: "Best software for mortgage brokers and what it costs", href: "/blog/best-mortgage-broker-software" },
   { label: "What loan officers and brokers make per loan", href: "/blog/how-much-do-loan-officers-make-per-loan" },
   { label: "What a 24/7 mortgage assistant does", href: "/blog/24-7-mortgage-assistant" },
+  { label: "AI real estate leads: a guide for loan officers", href: "/blog/ai-real-estate-leads" },
   { label: "AI assistants for loan officers: the full guide", href: "/blog/agentic-ai-assistants-for-loan-officers" },
 ];
 

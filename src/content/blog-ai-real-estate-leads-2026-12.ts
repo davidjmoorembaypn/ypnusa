@@ -100,7 +100,7 @@ export const AI_REAL_ESTATE_LEADS: BlogPost = {
 <li><strong>A way to reach a person.</strong> The Consumer Financial Protection Bureau has warned about chatbots that give wrong answers or keep people from a human.</li>
 <li><strong>Records.</strong> Keep chat transcripts and AI-written messages the way you keep emails.</li>
 </ul>
-<p>One change in 2026 matters most. The Homebuyers Privacy Protection Act took effect in March 2026. Credit bureaus can now sell a "trigger lead" only for a firm offer of credit, and only to a company the consumer has authorized, one that made or services their current mortgage, or a bank or credit union where they hold an account. That makes your own database, website and content more valuable. Read <a href="/blog/mortgage-trigger-leads-how-they-work">how trigger leads work now</a> and <a href="/blog/managing-regulatory-friction-staying-audit-ready-in-2026">how to stay audit-ready in 2026</a>.</p>
+<p>One change in 2026 matters most. The Homebuyers Privacy Protection Act took effect in March 2026. Credit bureaus can now sell a "trigger lead" only for a firm offer of credit or insurance, and only to a company the consumer has authorized, one that made or services their current mortgage, or a bank or credit union where they hold an account. That makes your own database, website and content more valuable. Read <a href="/blog/mortgage-trigger-leads-how-they-work">how trigger leads work now</a> and <a href="/blog/managing-regulatory-friction-staying-audit-ready-in-2026">how to stay audit-ready in 2026</a>.</p>
 <p>This is general education, not legal advice. Bring in your compliance team before any AI tool talks to borrowers, not after.</p>
 
 <h2 id="zero-ad-spend">How to start with no ad spend</h2>
@@ -155,7 +155,7 @@ export const AI_REAL_ESTATE_LEADS: BlogPost = {
 ${src("https://www.scotsmanguide.com/news/survey-finds-mortgage-brokers-are-receptive-to-ai-but-slow-to-adopt/", "Scotsman Guide, May 1, 2026: AD Mortgage survey of 250 brokers")}
 ${src("https://www.congress.gov/119/plaws/publ36/PLAW-119publ36.htm", "Congress.gov: Homebuyers Privacy Protection Act, Public Law 119-36")}
 ${src("https://www.law.cornell.edu/cfr/text/47/64.1200", "47 CFR 64.1200: TCPA consent and opt-out rules")}
-${src("https://www.consumerfinance.gov/rules-policy/regulations/1026/24/", "CFPB: Regulation Z §1026.24, advertising")}
+${src("https://www.law.cornell.edu/cfr/text/12/1026.24", "Cornell LII: Regulation Z §1026.24, advertising")}
 ${src("https://files.consumerfinance.gov/f/documents/cfpb_chatbot-issue-spotlight_2023-06.pdf", "CFPB: Chatbots in consumer finance (June 2023)")}
 </ul>`,
   faq: [
@@ -177,7 +177,7 @@ ${src("https://files.consumerfinance.gov/f/documents/cfpb_chatbot-issue-spotligh
     },
     {
       q: "Are trigger leads banned in 2026?",
-      a: "Not completely. Since March 2026 credit bureaus can sell them only for firm offers of credit, and only to companies the consumer authorized, their current mortgage lender or servicer, or a bank or credit union where they have an account.",
+      a: "Not completely. Since March 2026 credit bureaus can sell them only for firm offers of credit or insurance, and only to companies the consumer authorized, their current mortgage lender or servicer, or a bank or credit union where they have an account.",
     },
     {
       q: "How much should a solo loan officer spend on AI lead tools?",

@@ -1,5 +1,6 @@
 import { DataLookup } from "@/components/embed/data-lookup";
-import { MONITOR_PATH, formatRateChange, loadMonitor, monitorView, monthShort, yearBefore } from "@/lib/central-valley-monitor";
+import { MONITOR_PATH, formatRateChange, monitorView, monthShort, yearBefore } from "@/lib/central-valley-monitor";
+import { currentMonitor } from "@/lib/central-valley-monitor-source";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
 const n = (value: number) => value.toLocaleString("en-US");
@@ -7,7 +8,7 @@ const n = (value: number) => value.toLocaleString("en-US");
 /** Embeddable county lookup. ?county= takes a five-digit county code and is only used to preselect a listed option. */
 export default async function EmbedCentralValleyPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { county } = await searchParams;
-  const view = monitorView(await loadMonitor());
+  const view = monitorView(currentMonitor());
   const year = view.permitMonth.slice(0, 4);
   const options = [...view.rows]
     .sort((a, b) => a.name.localeCompare(b.name))

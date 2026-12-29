@@ -250,7 +250,7 @@ export default function Home() {
             <p className={EYEBROW}>Live Cerebro demo, no sign-up</p>
             <h2 className={`mt-3 ${H2}`}>From a borrower&rsquo;s first question to your next call</h2>
             <p className="mt-4 text-slate-700">
-              Play the borrower. Tap a scenario or type your own question, and watch the handoff you&rsquo;d get in your dashboard fill in as Cerebro replies.
+              Below is a real reply from the demo to a made-up first-time buyer, and the handoff it put in the dashboard. Tap a borrower or type your own question to try it live.
             </p>
           </div>
           <div className="mt-8">

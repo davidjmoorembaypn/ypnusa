@@ -32,4 +32,4 @@ No code change was made, so the commit/push gate (`npm run lint` → `npm run bu
 This report + `latest.md` pointer, pushed directly to `main` (a docs update, in the allowlist). No application code touched.
 
 ## Live verification
-Not applicable — no deploy-affecting change was made tonight. Production remains on `1f9a8f4`, which `https://ypnus.com/api/health` already confirmed as live before this run started.
+This was a docs-only commit, but it still pushes to `main`, which deploys. Confirmed live: `https://ypnus.com/api/health` reported `build.commit: db5a6cc` (`builtAt: 2026-12-29T10:28:56.858Z`) about 28 minutes after the push — a little past the usual ~20-minute auto-update window, but it landed cleanly with no sign of rollback.

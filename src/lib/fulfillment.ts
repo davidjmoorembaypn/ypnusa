@@ -1,3 +1,4 @@
+import { planPaymentsMatchingCharge, type RefundedCharge } from "@/lib/conversions";
 import { emitPlanChange } from "@/lib/events/app-events";
 import { eventRecordingOn } from "@/lib/events/pipeline";
 import { onePlanAtATime, retryStaleWrites, subscriptionRepository } from "@/lib/repositories";
@@ -569,7 +570,7 @@ async function lockZipOnPaidInvoiceOnce(input: PaidInvoiceInput, observe?: PlanO
   if (existing.status === "cancelled") return { applied: false, reason: "Subscription is cancelled." };
   const zip = existing.pendingZip;
   // The payment behind a monthly plan's FIRST real payment is remembered, so a full refund of
-  // exactly that payment can cancel the plan and release the ZIP code (releaseOnFirstPaymentRefund).
+  // exactly that payment can cancel the plan and release the ZIP code (cancelPlanOnFullRefund).
   // A trial's first payment is its pending ZIP code's lock; otherwise only the creating invoice counts.
   // A renewal never overwrites it.
   const isFirstPayment = Boolean(zip) || input.billingReason === "subscription_create";
@@ -600,39 +601,60 @@ async function lockZipOnPaidInvoiceOnce(input: PaidInvoiceInput, observe?: PlanO
 }
 
 
-export interface FirstPaymentRefund {
+export interface PlanRefund {
   /** The charge (ch_…) and PaymentIntent (pi_…) of the refunded payment. */
   chargeId?: string;
   paymentIntentId?: string;
   /** Stripe's own flag: true only when the whole charge has been refunded. */
   fullyRefunded: boolean;
+  /** The refunded charge itself, to find its plan when no payment id was stored. */
+  charge?: RefundedCharge;
   eventId: string;
   eventCreatedAt: number;
 }
 
-export type FirstPaymentRefundResult =
+export type PlanRefundResult =
   | { applied: true; stripeSubscriptionId: string; zips: string[] }
-  | { applied: false; reason: string };
+  | {
+      applied: false;
+      reason: string;
+      /** The refunded plan, when it was already cancelled here (a repeat delivery). */
+      cancelledSubscriptionId?: string;
+      /** A paying customer was refunded but the plan to cancel is not certain: a person has to look. */
+      needsOwner?: boolean;
+    };
+
+const isRecurring = (record: RevenueSubscriptionRecord) => Boolean(record.stripeSubscriptionId) && !record.stripeSubscriptionId!.startsWith("prepaid_");
 
 /**
- * A full refund of a monthly plan's first payment cancels that plan and releases its ZIP code.
- * Refunding only part of it changes nothing, and neither does a refund of a later month's payment
- * (the plan simply runs on until it is cancelled). The cancel is the same single save the
- * `customer.subscription.deleted` event makes, so a second delivery of the same refund (same event id,
- * or the plan already cancelled) is a no-op and the caller never cancels at Stripe twice.
+ * A full refund of any payment for a monthly or yearly plan cancels that plan and releases its ZIP
+ * code (owner, Dec 29 2026: "if somebody gets refunded ... it's automatically canceled").
+ * Refunding only part of a payment changes nothing. The plan is found by its stored payment id, else
+ * by the recorded payment the charge belongs to (planPaymentsMatchingCharge). Nothing is guessed: when
+ * no single plan fits, or the payment was the difference for a plan change, nothing is cancelled and
+ * `needsOwner` is set. The cancel is the same single save the `customer.subscription.deleted` event
+ * makes, so a repeat of the same refund is a no-op here.
  * One-time prepaid plans are not handled here: they release through their own `prepaid_<pi>` record.
  */
-export async function releaseOnFirstPaymentRefund(refund: FirstPaymentRefund): Promise<FirstPaymentRefundResult> {
+export async function cancelPlanOnFullRefund(refund: PlanRefund): Promise<PlanRefundResult> {
   if (!refund.fullyRefunded) return { applied: false, reason: "Partial refund: the plan and its ZIP code stay." };
   const refs = [refund.paymentIntentId, refund.chargeId].filter((value): value is string => Boolean(value?.trim()));
-  if (refs.length === 0) return { applied: false, reason: "Refund names no payment." };
-  const match = (await subscriptionRepository().list()).find(
-    (record) =>
-      Boolean(record.stripeSubscriptionId) && !record.stripeSubscriptionId!.startsWith("prepaid_") && Boolean(record.stripePaymentIntentId) && refs.includes(record.stripePaymentIntentId!),
-  );
-  if (!match) return { applied: false, reason: "No monthly plan's first payment matches this refund." };
-  if (match.status === "cancelled") return { applied: false, reason: "Plan is already cancelled." };
+  const plans = (await subscriptionRepository().list()).filter(isRecurring);
+  let match = plans.find((record) => Boolean(record.stripePaymentIntentId) && refs.includes(record.stripePaymentIntentId!));
+  if (!match && refund.charge) {
+    const payments = planPaymentsMatchingCharge(refund.charge);
+    const paidPlans = new Set(payments.map((payment) => payment.stripeSubscriptionId));
+    if (paidPlans.size === 1 && !payments.some((payment) => payment.billingReason === "subscription_update")) {
+      match = plans.find((record) => paidPlans.has(record.stripeSubscriptionId!));
+    }
+  }
+  if (!match) {
+    const customerId = refund.charge?.customerId;
+    const hasLivePlan = Boolean(customerId) && plans.some((record) => record.stripeCustomerId === customerId && record.status !== "cancelled");
+    return { applied: false, reason: "No single plan matches this refund.", ...(hasLivePlan ? { needsOwner: true } : {}) };
+  }
   const planId = match.stripeSubscriptionId!;
+  if (match.status === "cancelled") return { applied: false, reason: "Plan is already cancelled.", cancelledSubscriptionId: planId };
   const result = await applyFulfillmentEvent({
     stripeCustomerId: match.stripeCustomerId,
     stripeSubscriptionId: planId,
@@ -640,7 +662,7 @@ export async function releaseOnFirstPaymentRefund(refund: FirstPaymentRefund): P
     eventCreatedAt: refund.eventCreatedAt,
     eventId: refund.eventId,
   });
-  if (!result.ok) return { applied: false, reason: result.error };
-  if (!result.applied) return { applied: false, reason: result.reason };
+  if (!result.ok) return { applied: false, reason: result.error, needsOwner: true };
+  if (!result.applied) return { applied: false, reason: result.reason, needsOwner: true };
   return { applied: true, stripeSubscriptionId: planId, zips: [...match.claimedZips] };
 }

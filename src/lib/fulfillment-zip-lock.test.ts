@@ -119,7 +119,7 @@ describe("ZIP code locks only on the first real payment", async () => {
     const refundOf = (ref: string, extra: { fullyRefunded?: boolean; eventId?: string } = {}) => {
       clock += 1;
       return import("./fulfillment").then((m) =>
-        m.releaseOnFirstPaymentRefund({
+        m.cancelPlanOnFullRefund({
           paymentIntentId: ref,
           chargeId: "ch_x",
           fullyRefunded: extra.fullyRefunded ?? true,
@@ -153,7 +153,7 @@ describe("ZIP code locks only on the first real payment", async () => {
     it("also matches by the charge id", async () => {
       await paidTrial("sub_c", "cus_c", "ch_first");
       const result = await import("./fulfillment").then((m) =>
-        m.releaseOnFirstPaymentRefund({ chargeId: "ch_first", fullyRefunded: true, eventId: "evt_c", eventCreatedAt: clock + 10 }),
+        m.cancelPlanOnFullRefund({ chargeId: "ch_first", fullyRefunded: true, eventId: "evt_c", eventCreatedAt: clock + 10 }),
       );
       assert.equal(result.applied, true);
       assert.equal(record("sub_c").status, "cancelled");

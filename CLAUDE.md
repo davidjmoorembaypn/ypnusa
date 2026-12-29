@@ -6,12 +6,70 @@ Owner's standing rules. Two kinds of change need the owner's approval in the pul
 
 At the start of a session, read `docs/STATUS.md` first. Whenever you finish a PR or milestone, update `docs/STATUS.md` before reminding me to run `/compact`.
 
+## Hard constraints (owner, Dec 28 2026)
+
+These win over anything else in this file or in older docs.
+
+- **Brand:** YPN INC, doing business as YPN USA. Never "Young Professionals Network".
+- **Audience:** YPN USA markets and sells only to mortgage loan officers (B2B), never to homebuyers, borrowers or real estate agents. The homeowner pages and borrower intake exist only to bring inquiries to those loan officers. Do not sell YPN USA to homeowners on them.
+- **Wording:** always "ZIP code" (or "ZIP-code"), never a bare "zip" in anything people read. Code names such as `zip` are fine.
+- **Prices:** Free $0, Pro $99/mo, Growth $199/mo, Exclusive $299/mo. Only a confirmed paid Stripe subscription locks a ZIP code: no free holds, no locks from bill credits.
+- **Author:** David Jonathan Moore, MBA. Never add his California DRE license number to YPN USA, and never type it in this public repository, not even in a rule against it: `src/lib/founder-license.test.ts` fails if it appears.
+- **Hosting:** Next.js 16 on Node.js, only on AWS EC2 (us-east-2). Never add Vercel files or packages (`vercel.json`, `@vercel/*`) or new WordPress references. The imported posts in `src/content/wp-import` and the redirects for old WordPress addresses stay.
+
+## Commands
+
+Node 20.9 or newer (CI uses 20), npm only. No `.env` file or database is needed for any of these.
+
+| Task | Command |
+| --- | --- |
+| Install | `npm ci` |
+| Run locally | `npm run dev` (port 3000) |
+| Typecheck | `npx tsc --noEmit` (there is no `typecheck` script) |
+| Lint | `npm run lint` |
+| All tests | `npm test` |
+| One test file | `npx tsx --test src/lib/consent.test.ts` |
+| Build | `npm run build` |
+
+**After every code change, run typecheck and lint, and fix what they report before calling the work done.** Also run the tests next to the files you changed. Before a pull request, run `npm test` and `npm run build` too: CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build, in that order. Linux CI decides; some tests fail only on Windows.
+
+## Architecture
+
+One Next.js App Router app serves all of ypnus.com. Pages and API routes are in `src/app`, UI in `src/components`, logic in `src/lib` (tests sit beside the code as `*.test.ts`), long copy in `src/content`. `REPO-MAP.md` maps the SEO and sign-up files.
+
+| Area | Where |
+| --- | --- |
+| Landing pages, loan officers | `src/app/page.tsx`, `src/app/{pricing,features,cerebro,claim-territory,check-zip,vs,compare,blog,topics}` |
+| Landing pages, homeowners | `src/app/{markets,zip,mortgage-loans,self-employed-mortgage}`, `src/app/embed/{calculator,intake}` |
+| Loan officer dashboard | `src/app/dashboard` (Today, borrowers, approvals, tools), `src/app/portal` (CRM, live chats, appointments), `src/app/{account,billing,onboarding}` |
+| Cerebro chat | `src/app/api/assistant/chat` → `src/lib/ai/chat-agent.ts`; rules in `prompts.ts`, final reply check in `reply-guard.ts` |
+| Cerebro intake and demo | `src/app/api/intake/tick` → `src/lib/intake-engine.ts`; `src/app/api/cerebro-demo` |
+| Cerebro governed turns | `src/app/api/cerebro/{turn,approve,approvals,feedback}` → `src/lib/cerebro` (`turn` is off until `CEREBRO_ADLC_ENABLED=true`) |
+| Voice and texts in | `src/app/api/voice/*` (inbound calls only), `src/app/api/webhooks/sms` (STOP, START, HELP) |
+| Messages out | `src/lib/automation.ts`, `src/lib/cerebro-dispatch.ts`, `src/lib/outreach.ts`; send gate in `src/lib/cerebro-gate` |
+| Billing | `src/app/api/webhooks/stripe` → `src/lib/stripe-webhook.ts` → `src/lib/fulfillment.ts`; plans in `src/lib/pricing.ts`, access in `src/lib/entitlements.ts` |
+| ZIP code locks | `lockZipOnPaidInvoice()` in `src/lib/fulfillment.ts`, `src/lib/territory-ledger.ts`, `src/lib/territory.ts`, `src/app/api/territory/*` |
+| Storage | `src/lib/db.ts` (`data/store.json`); subscriptions and locks only through `src/lib/repositories` |
+
+Plan ids do not match plan names: `growth` is Pro, `pro` is Growth, `elite` is Exclusive. Never rename the ids; Stripe and saved subscriptions use them.
+
+## Non-negotiable: Cerebro, borrower data and messaging
+
+These hold for every feature, prompt, form and integration. A change that breaks one is not done. More detail: `.claude/rules/cerebro-compliance.md`, `docs/COMPLIANCE_MESSAGING.md`, `docs/CEREBRO_COMPLIANCE.md`.
+
+1. **No rates, credit decisions or advice.** Cerebro never quotes or locks a rate, never says a borrower is approved, prequalified, eligible or denied, and never gives tax or legal advice. It hands those to the licensed loan officer. Never weaken `COMPLIANCE_GUARDRAILS` (`src/lib/ai/prompts.ts`) or `src/lib/ai/reply-guard.ts`.
+2. **No sensitive identity data.** Cerebro intake never asks for or stores a Social Security number, date of birth, account number or credit report. If a borrower offers one, tell them not to share it and keep it out of lead records and logs.
+3. **No protected traits.** Never ask for, infer, score or route on race, color, religion, national origin, sex, marital or family status, age, disability or public assistance income. The only related question allowed is the existing VA loan eligibility one (`veteranStatus`).
+4. **Consent is logged first.** No automated text or call goes out without a consent record: when, where and the exact wording shown (`src/lib/consent.ts`). AI voice needs its own explicit grant. Every new send path calls `canContact()`.
+5. **Quiet hours.** Texts and calls go out only 8am to 9pm in the borrower's local time, and stricter state hours apply when the send gate is on. One exception exists today: the first "we got your request" text may go out within 10 minutes of the request. Do not add others.
+6. **Opt-out is instant and global.** STOP is saved before anything else, cancels queued messages, and blocks that number for every loan officer until it replies START. Check `isNumberStopped()` again right before each text is sent.
+
 ## Token and context efficiency
 1. **Script before reading.** Never read 10+ files into context one by one. Use small local grep/node/python scripts to scan, count and summarize, and print only compact summary tables.
 2. **Targeted reads only.** Use line ranges/offsets and ripgrep, not whole files. Don't re-read an unchanged file already inspected this session.
 3. **Quiet commands.** Filter noisy output (`--no-cli-pager` and `--query` for the AWS CLI; `--quiet` or show only errors for builds and tests).
 4. **Batch and be concise.** Reply with short tables or bullets. No code recaps, fluff or full diffs unless asked.
-5. **Fresh context.** After each finished PR or milestone, once it is saved to `CLAUDE.md` or `docs/SITE_INDEX.md`, remind the owner to run `/compact` or `/clear`.
+5. **Fresh context.** After each finished PR or milestone, once it is saved to `CLAUDE.md` or `docs/STATUS.md`, remind the owner to run `/compact` or `/clear`.
 
 ## High-leverage SEO and LLM visibility
 1. **Author and entity loop.** Every blog post and research page names "David Jonathan Moore, MBA" as author (not "YPN USA"), backed by Person/Organization JSON-LD `sameAs` links: ORCID `0009-0008-8069-8897`, LinkedIn, SaaSHub. No license record until a verified number exists (see License numbers below). (The existing rule still holds: never claim a review that did not happen.)
@@ -35,7 +93,7 @@ At the start of a session, read `docs/STATUS.md` first. Whenever you finish a PR
 - **Metadata:** every indexable route exports `metadata` or `generateMetadata` with a unique title, description, Open Graph tags and a canonical on `https://ypnus.com`. Use `marketingMetadata()` from `src/lib/seo.ts`. Aim for titles of 50 to 60 characters; 60 is the limit. Descriptions in `PAGE_SEO` stop at 155. `/embed/*` pages are noindex on purpose.
 - **Market pages:** never a page that only swaps the city name. See the `ypn-market-page` skill.
 - **Speed:** `next/image` with dimensions, `next/font`, and cache rules in `headers()` in `next.config.ts`.
-- **Hosting:** production is one AWS server running Apache in front of Next.js. There is **no CloudFront** or other CDN, so do not write CDN invalidations or assume an edge cache.
+- **Hosting:** production is one AWS server (us-east-2) running Apache in front of Next.js. It moved to a new server in a new AWS account on Dec 28 2026; `aws/README.md` and `docs/STATUS.md` have the details. Merging to `main` is the deploy: GitHub builds the release and the server installs it by itself, usually within 20 minutes. Confirm with `build.commit` at `https://ypnus.com/api/health`. There is **no CloudFront** or other CDN, so do not write CDN invalidations or assume an edge cache.
 
 ## Skills
 
@@ -45,6 +103,10 @@ At the start of a session, read `docs/STATUS.md` first. Whenever you finish a PR
 | `ypn-market-page` | Adding or editing a city, metro, county or ZIP code page |
 | `/ypn-compare-page <competitor>` | Building or upgrading a "YPN USA vs" page. Runs only when typed |
 | `ypn-aws-preflight` | Before merging to `main` (merging deploys), and to confirm a deploy |
+| `run-ypnusa` | Running and smoke-testing the app locally |
+| `/ship-pr <numbers>` | Merging approved pull requests one at a time. Runs only when typed |
+| `/add-affiliate` | Adding a credit-prep partner with its disclosure. Runs only when typed |
+
 ## GitHub PR & Sitemap Guardrails (Must Follow)
 - Always follow all rules and skills in `AGENTS.md` (`ypn-ymyl-audit`, `ypn-market-page`, `ypn-aws-preflight`).
 - NEVER commit or push directly to `main` (merging to `main` deploys to production). Always work on a new branch and open a Pull Request.

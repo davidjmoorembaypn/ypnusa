@@ -61,7 +61,7 @@ These hold for every feature, prompt, form and integration. A change that breaks
 2. **No sensitive identity data.** Cerebro intake never asks for or stores a Social Security number, date of birth, account number or credit report. If a borrower offers one, tell them not to share it and keep it out of lead records and logs.
 3. **No protected traits.** Never ask for, infer, score or route on race, color, religion, national origin, sex, marital or family status, age, disability or public assistance income. The only related question allowed is the existing VA loan eligibility one (`veteranStatus`).
 4. **Consent is logged first.** No automated text or call goes out without a consent record: when, where and the exact wording shown (`src/lib/consent.ts`). AI voice needs its own explicit grant. Every new send path calls `canContact()`.
-5. **Quiet hours.** Texts and calls go out only 8am to 9pm in the borrower's local time, and stricter state hours apply when the send gate is on. One exception exists today: the first "we got your request" text may go out within 10 minutes of the request. Do not add others.
+5. **Quiet hours.** Texts and automated calls go out only 8am to 9pm in the borrower's local time, and stricter state hours always apply. There are no exceptions: a message that falls outside the hours waits, and a borrower whose location is unknown is not texted.
 6. **Opt-out is instant and global.** STOP is saved before anything else, cancels queued messages, and blocks that number for every loan officer until it replies START. Check `isNumberStopped()` again right before each text is sent.
 
 ## Token and context efficiency

@@ -69,6 +69,38 @@ export function recordInvoicePaid(event: Stripe.Event): { recorded: boolean; rea
   return recordPaymentConversion(record);
 }
 
+/** What Stripe's charge.refunded event says about the payment that was refunded. */
+export interface RefundedCharge {
+  customerId?: string;
+  /** The whole charge, in cents, and its currency (not the refunded part). */
+  amountCents: number;
+  currency?: string;
+  /** Unix seconds: when the card was charged. */
+  chargedAt: number;
+}
+
+/** Stripe marks an invoice paid within seconds of the charge going through. */
+const PAID_AFTER_CHARGE_SECONDS = { min: -60, max: 600 };
+
+/**
+ * The plan payments a refunded charge can be. Stripe's current webhook versions name no payment on
+ * invoice.paid and no invoice on charge.refunded (seen on the live events of Dec 1 and Dec 5 2026),
+ * so the two are matched on what both do say: the customer, the exact amount and the moment paid.
+ */
+export function planPaymentsMatchingCharge(charge: RefundedCharge): PaymentConversionRecord[] {
+  if (!charge.customerId || !(charge.amountCents > 0)) return [];
+  return readDb().paymentConversions.filter((payment) => {
+    const seconds = Date.parse(payment.paidAt) / 1000 - charge.chargedAt;
+    return (
+      payment.stripeCustomerId === charge.customerId &&
+      payment.amountPaidCents === charge.amountCents &&
+      (!charge.currency || payment.currency === charge.currency) &&
+      seconds >= PAID_AFTER_CHARGE_SECONDS.min &&
+      seconds <= PAID_AFTER_CHARGE_SECONDS.max
+    );
+  });
+}
+
 export interface ConversionSummary {
   /** Distinct customers with at least one confirmed live payment. */
   paidCustomers: number;

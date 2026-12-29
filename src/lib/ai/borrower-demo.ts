@@ -2,6 +2,7 @@ import { getAiProvider, type AiMessage } from "@/lib/ai/provider";
 import { utcDay } from "@/lib/free-tier";
 import { REPLY_RULES, replyViolations } from "@/lib/ai/reply-guard";
 import { errorCategory } from "@/lib/http";
+import { scrubSensitive } from "@/lib/sensitive-data";
 
 /**
  * "Try Cerebro live" on the homepage: a visitor plays a borrower for up to DEMO_MAX_TURNS
@@ -88,7 +89,7 @@ const FORMATTED_ID = /\b\d{3}-\d{2}-\d{4}\b|\b\d{9,}\b/g;
  * usual shapes only and is not a guarantee.
  */
 export function maskPersonalDetails(text: string): string {
-  return text.replace(EMAIL_ADDRESS, "[email removed]").replace(PHONE_NUMBER, "[phone removed]").replace(FORMATTED_ID, "[number removed]");
+  return scrubSensitive(text).replace(EMAIL_ADDRESS, "[email removed]").replace(PHONE_NUMBER, "[phone removed]").replace(FORMATTED_ID, "[number removed]");
 }
 
 function cleanField(value: unknown): string | undefined {

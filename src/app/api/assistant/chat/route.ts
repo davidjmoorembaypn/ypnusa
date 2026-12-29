@@ -170,6 +170,7 @@ export async function POST(request: Request) {
       funnelSource,
       officerSlug,
       userMessage: message,
+      ipAddress: clientKey(request),
       // Kill switch on: public and borrower chats still save the message (and alert the officer)
       // but make no model call. The dashboard assistant already stopped above with its own message.
       modelPaused: cerebroPaused(),

@@ -17,6 +17,7 @@ When a lead is routed to the officer, YPN USA sends one `POST` to the officer's 
     "name": "...", "email": "...", "phone": "...", "contactConsent": true,
     "zip": "93277", "loanProgram": "FHA", "purchaseOrRefinance": "purchase",
     "timeline": "...", "creditBand": "...", "propertyType": "...", "firstTimeBuyer": true,
+    "occupancy": "primary_residence", "loanPurpose": "purchase", "priceRange": "...",
     "leadScore": 72, "leadScoreBand": "hot", "funnelSource": "..."
   }
 }

@@ -66,7 +66,7 @@ describe("borrower follow-up tools", () => {
     executeSavePrequalDetails({ toolName: "save_prequal_details", input }, s);
     executeSavePrequalDetails({ toolName: "save_prequal_details", input }, s);
     const lead = readDb().borrowerLeads.find((l) => l.id === leadId);
-    assert.equal(lead?.prequalRequest?.notes, "my ssn is [removed]");
+    assert.equal(lead?.prequalRequest?.notes, "my ssn is [Social Security number removed]");
     assert.equal(readDb().cerebroActions.filter((a) => a.borrowerLeadId === leadId && a.kind === "prequal_request").length, 1);
   });
 });

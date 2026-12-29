@@ -77,7 +77,7 @@ function isSyncedSnapshot(snapshot: FinalOutcome): snapshot is BorrowerFinalizeS
   return "borrowerLeadId" in snapshot;
 }
 
-export async function intakeTick(payload: IntakeTickRequest): Promise<IntakeTickResponse> {
+export async function intakeTick(payload: IntakeTickRequest, from: { ipAddress?: string } = {}): Promise<IntakeTickResponse> {
   const emptyProgress = { pct: 0, completed: 0, totalApplicable: 0 };
 
   const program = coerceLoanProgram(payload.loanProgram);
@@ -218,7 +218,7 @@ export async function intakeTick(payload: IntakeTickRequest): Promise<IntakeTick
       // names text and email, so those are the channels a "yes" covers.
       session.consentCapture =
         merged.answers.contactConsent === true
-          ? { source: "intake_form", textShown: awaiting.prompt, at: new Date().toISOString(), channels: ["email", "sms"] }
+          ? { source: "intake_form", textShown: awaiting.prompt, at: new Date().toISOString(), channels: ["email", "sms"], ...(from.ipAddress ? { ipAddress: from.ipAddress } : {}) }
           : undefined;
     }
     persistSession(session);

@@ -4,6 +4,7 @@ import { appendAppointment, cancelPendingFollowUps, readDb } from "./db";
 import { emitAppointmentBooked } from "./events/app-events";
 import { googleAccessToken, googleOAuthConfigured } from "./google-calendar";
 import { requestProviderJson } from "./outbound";
+import { scrubSensitive } from "./sensitive-data";
 import { generateId } from "./id";
 import type {
   AppointmentRecord,
@@ -483,7 +484,7 @@ export async function bookAppointment(input: {
     start: start.toISOString(),
     end: end.toISOString(),
     createdAt: new Date().toISOString(),
-    borrowerNotes: input.notes,
+    borrowerNotes: input.notes && scrubSensitive(input.notes),
     provider: connection.provider,
     externalEventId: providerEvent.externalEventId,
     meetingUrl: providerEvent.meetingUrl,

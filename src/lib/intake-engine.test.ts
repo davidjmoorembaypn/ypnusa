@@ -17,6 +17,7 @@ delete process.env.MLO_CALENDAR_CONFIG_JSON;
 const replies: Partial<Record<keyof BorrowerAnswers, string>> = {
   purchaseRefiIntent: "refinance",
   zip: "93720",
+  occupancy: "primary_residence",
   targetLoanAmountUsd: "500000",
   estimatedCreditBand: "670-739",
   timeline: "1_3_months",
@@ -68,6 +69,7 @@ describe("intake engine tick loop", async () => {
     assert.deepEqual(prompts, [
       "borrower_goal",
       "property_zip",
+      "occupancy",
       "target_amount",
       "timeline",
       "credit_band",
@@ -104,7 +106,7 @@ describe("intake engine tick loop", async () => {
     assert.equal(opening.ok, true);
     assert.match(opening.assistantMessage, /YPN USA intake assistant/);
     assert.equal(opening.activeStep?.id, "borrower_goal");
-    assert.deepEqual(opening.progress, { pct: 0, completed: 0, totalApplicable: 9 });
+    assert.deepEqual(opening.progress, { pct: 0, completed: 0, totalApplicable: 10 });
 
     const second = await intakeTick({
       sessionId: opening.sessionId,
@@ -215,7 +217,14 @@ describe("intake engine tick loop", async () => {
     });
     assert.equal(zipped.ok, true);
     assert.equal(zipped.answers.zip, "93720");
-    assert.equal(zipped.activeStep?.id, "target_amount");
+    assert.equal(zipped.activeStep?.id, "occupancy");
+
+    const occupied = await intakeTick({
+      sessionId: opening.sessionId,
+      loanProgram: "CONVENTIONAL",
+      incoming: { field: "occupancy", rawValue: "investment" },
+    });
+    assert.equal(occupied.activeStep?.id, "target_amount");
 
     const invalid = await intakeTick({
       sessionId: opening.sessionId,

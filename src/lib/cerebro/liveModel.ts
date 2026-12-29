@@ -1,4 +1,5 @@
 import { getAiProvider, type AiToolDefinition } from "@/lib/ai/provider";
+import { scrubSensitive } from "@/lib/sensitive-data";
 import { estimateTokens, type CerebroModel, type ModelStep, type ModelStepInput } from "./model";
 import { OfflinePlanner } from "./offlinePlanner";
 
@@ -57,7 +58,7 @@ export class ProviderModel implements CerebroModel {
   async step(input: ModelStepInput): Promise<ModelStep> {
     const provider = getAiProvider();
     if (!provider) return new OfflinePlanner().step(input);
-    const messages = [{ role: "user" as const, content: input.userMessage }];
+    const messages = [{ role: "user" as const, content: scrubSensitive(input.userMessage) }];
     if (input.toolResults.length > 0) {
       messages.push({
         role: "user" as const,

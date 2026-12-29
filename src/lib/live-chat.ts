@@ -4,6 +4,7 @@ import { requiredDisclosures, type ComplianceOfficer } from "./compliance/guardr
 import { zipToState } from "./compliance/zip-state";
 import { findPublicOfficerPage, type PublicOfficerPage } from "./officer-profile";
 import { alertOfficerOfChatReply } from "./push-alerts";
+import { scrubSensitive } from "./sensitive-data";
 import type { ChatMessageRecord, ChatSessionRecord } from "./types";
 
 /**
@@ -254,7 +255,7 @@ export function handBackChat(sessionId: string, viewer: ChatViewer): TakeoverRes
 
 /** The officer's own reply to the borrower. Only while the chat is taken over. */
 export function officerReply(sessionId: string, viewer: ChatViewer, text: unknown): TakeoverResult {
-  const content = typeof text === "string" ? text.trim().slice(0, MAX_OFFICER_MESSAGE_LENGTH) : "";
+  const content = typeof text === "string" ? scrubSensitive(text.trim()).slice(0, MAX_OFFICER_MESSAGE_LENGTH) : "";
   if (!content) return { ok: false, code: "EMPTY_MESSAGE" };
   // The borrower sees the name of whoever actually typed it, even after the chat moved officers.
   const authorName = officerFirstNameFor(viewer.sub);
@@ -289,7 +290,7 @@ export function appendBorrowerMessageIfTakenOver(sessionId: string, content: str
   writeDb((db) => {
     const session = db.chatSessions.find((item) => item.id === sessionId);
     if (!session || session.handledBy !== "officer") return;
-    pushMessage(session, { id: generateId("msg"), role: "user", content, createdAt: new Date().toISOString() });
+    pushMessage(session, { id: generateId("msg"), role: "user", content: scrubSensitive(content), createdAt: new Date().toISOString() });
     session.updatedAt = new Date().toISOString();
     stored = structuredClone(session);
   });

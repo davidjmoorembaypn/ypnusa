@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { textingHoursDecision, whereabouts } from "./cerebro-gate/texting-hours";
+import { appendToVault, consentIp } from "./consent-vault";
 import { readDb, writeDb, writeDbDurably } from "./db";
 import { generateId } from "./id";
 import type { ConsentChannel, ConsentRecord, DbShape } from "./types";
@@ -17,9 +19,12 @@ import type { ConsentChannel, ConsentRecord, DbShape } from "./types";
  *   the AI assistant, or a START reply). That is the opt-in registered with US carriers for
  *   our A2P 10DLC campaign, so a lead sent in by a partner (lead_webhook) or a bare legacy yes
  *   is never texted. Email and calls are unchanged.
- * - Texts and calls are held outside 8am to 9pm in the borrower's local time. When the
- *   time zone is unknown, both US Eastern and US Pacific must be inside that window.
- *   Email has no quiet hours.
+ * - Texts and AI calls are held outside the hours allowed where the borrower's ZIP code is: 8am to
+ *   9pm federally, less in the stricter states (src/lib/cerebro-gate/policy.ts). There are no
+ *   exceptions, not even for an instant reply. With no ZIP code on file nobody can say what time it
+ *   is there, so nothing is sent (location_unknown).
+ * - Calls a person makes follow the same hours when the ZIP code is known; otherwise 8am to 9pm on
+ *   both coasts. Email has no quiet hours.
  */
 
 const QUIET_START_HOUR = 21; // 9pm: no texts or calls from here...
@@ -78,7 +83,14 @@ export function latestConsent(
 export type ContactDecision =
   | { allowed: true }
   | { allowed: false; reason: "opted_out" | "no_consent" }
-  | { allowed: false; reason: "quiet_hours"; retryAt: string };
+  | { allowed: false; reason: "quiet_hours"; retryAt: string }
+  /** A text or AI call to someone whose ZIP code, and so local time, is not on file. */
+  | { allowed: false; reason: "location_unknown" };
+
+/** True when the borrower agreed and has not opted out, whether or not this is a good moment. */
+export function hasConsent(decision: ContactDecision): boolean {
+  return decision.allowed || decision.reason === "quiet_hours" || decision.reason === "location_unknown";
+}
 
 /** Consent sources that are the ypnus.com text opt-in registered with carriers. */
 const SMS_OPT_IN_SOURCES = ["intake_form", "chat_assistant", "sms_start"];
@@ -95,6 +107,9 @@ export function canContact(input: {
   /** The consent box from the original intake, for leads with no ledger record yet. */
   legacyConsent?: boolean;
   now?: Date;
+  /** The borrower's ZIP code: sets the state and time zones the hours are judged by. */
+  zip?: string;
+  /** Judge by this zone and the federal hours instead of the ZIP code. */
   timeZone?: string;
 }): ContactDecision {
   const record = latestConsent(input.db, input.borrowerLeadId, input.channel);
@@ -108,7 +123,18 @@ export function canContact(input: {
   if (!consented) return { allowed: false, reason: "no_consent" };
 
   const now = input.now ?? new Date();
-  if (QUIET_HOUR_CHANNELS.has(input.channel) && isQuietHours(now, input.timeZone)) {
+  if (!QUIET_HOUR_CHANNELS.has(input.channel)) return { allowed: true };
+  if (!input.timeZone) {
+    const place = whereabouts(input.zip);
+    if (place.timeZones.length > 0 || input.channel !== "call") {
+      const hours = textingHoursDecision(now, place.timeZones, place.state);
+      if (hours.open) return { allowed: true };
+      return hours.reason === "quiet_hours"
+        ? { allowed: false, reason: "quiet_hours", retryAt: hours.retryAt }
+        : { allowed: false, reason: "location_unknown" };
+    }
+  }
+  if (isQuietHours(now, input.timeZone)) {
     return { allowed: false, reason: "quiet_hours", retryAt: nextAllowedContactTime(now, input.timeZone).toISOString() };
   }
   return { allowed: true };
@@ -124,11 +150,11 @@ export function recordConsent(input: Omit<ConsentRecord, "id" | "at"> & { at?: s
 }
 
 /** Direct borrower choices outrank an earlier entry dated ahead of the server clock. */
-function appendDirectConsent(db: Pick<DbShape, "consents">, record: ConsentRecord): void {
+export function appendDirectConsent(db: Pick<DbShape, "consents" | "consentChain">, record: ConsentRecord): void {
   const prior = latestConsent(db, record.borrowerLeadId, record.channel);
   const priorOrder = prior?.precedenceAt ?? prior?.at;
   if (priorOrder && priorOrder > record.at) record.precedenceAt = priorOrder;
-  db.consents.push(record);
+  appendToVault(db, record);
 }
 
 /**
@@ -147,6 +173,8 @@ export interface ConsentCapture {
   capturedOn?: string;
   /** The ZIP code the borrower gave. */
   zip?: string;
+  /** The IP address the request came from, as the server saw it. Left out when it is not known. */
+  ipAddress?: string;
   /**
    * The channels that wording covers. Defaults to email and text (the two the intake question
    * names). A phone call is only included when the wording asked for it.
@@ -200,6 +228,7 @@ export function consentRecordsForCapture(input: {
     ...(input.capture.textShown ? { textShown: input.capture.textShown.slice(0, 2000), textVersion: consentTextVersion(input.capture.textShown) } : {}),
     ...(input.capture.capturedOn ? { capturedOn: input.capture.capturedOn.slice(0, 300) } : {}),
     ...(/^\d{5}$/.test(input.capture.zip?.trim() ?? "") ? { zip: input.capture.zip!.trim() } : {}),
+    ...(consentIp(input.capture.ipAddress) ? { ipAddress: consentIp(input.capture.ipAddress) } : {}),
     at,
   }));
 }
@@ -209,7 +238,7 @@ export function recordCaptureConsent(input: Parameters<typeof consentRecordsForC
   const records = consentRecordsForCapture(input);
   if (records.length === 0) return records;
   writeDb((db) => {
-    db.consents.push(...records);
+    for (const record of records) appendToVault(db, record);
   });
   return records;
 }

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import dnsCallback from "node:dns";
 import https from "node:https";
 import { readDb, writeDb } from "@/lib/db";
+import { intakeState } from "@/lib/handoff/intake-state";
 import { generateId } from "@/lib/id";
 import { OUTBOUND_TIMEOUT_MS } from "@/lib/outbound";
 import { scoreLead } from "@/lib/scoring/lead-score";
@@ -171,6 +172,11 @@ export interface CrmLeadEvent {
     timeline?: string;
     creditBand?: string;
     propertyType?: string;
+    occupancy?: string;
+    /** Purchase, refinance, cash-out refinance or HELOC, when the borrower said. */
+    loanPurpose?: string;
+    /** In the borrower's own words, or the amount they typed. */
+    priceRange?: string;
     firstTimeBuyer?: boolean;
     leadScore?: number;
     leadScoreBand?: string;
@@ -209,6 +215,7 @@ export function buildCrmEvent(delivery: CrmDeliveryRecord): CrmLeadEvent | null 
   const crm = db.crmLeads.find((item) => item.borrowerLeadId === lead.id);
   const answers = lead.answers;
   const score = scoreLead({ lead });
+  const intake = intakeState(answers);
   return {
     ...base,
     lead: {
@@ -226,6 +233,9 @@ export function buildCrmEvent(delivery: CrmDeliveryRecord): CrmLeadEvent | null 
       timeline: answers.timeline,
       creditBand: answers.estimatedCreditBand,
       propertyType: answers.propertyType,
+      occupancy: intake.occupancy,
+      loanPurpose: intake.purpose,
+      priceRange: intake.priceRange,
       firstTimeBuyer: answers.firstTimeBuyer,
       leadScore: score.score,
       leadScoreBand: score.band,

@@ -17,8 +17,11 @@ import type {
   ChatCapturedFields,
   ChatMessageRecord,
   ChatSessionRecord,
+  ConsentChannel,
   LeadQuality,
   LoanProgram,
+  LoanPurpose,
+  PropertyOccupancy,
   QualificationSummary,
 } from "@/lib/types";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
@@ -79,6 +82,8 @@ import { guardAssistantReply } from "./reply-guard";
 import { ensureNextStep, hardshipOverreach, hardshipReplacement, missingBorrowerField, sessionHardship, turnDirective } from "./next-step";
 import { findOpenNeighbors } from "@/lib/zip-neighbors";
 import { checkToolInput } from "./tool-input";
+import { applyOptOutFromChat } from "@/lib/opt-out";
+import { SENSITIVE_REMOVED_DIRECTIVE, removeSensitiveData, scrubSensitive } from "@/lib/sensitive-data";
 import { argumentsHash, newChatAuditId, recordChatAudit, type ToolAuditOutcome } from "./tool-audit";
 import {
   appendBorrowerMessageIfTakenOver,
@@ -675,6 +680,8 @@ export interface AssistantTurnInput {
   /** public_site only: hashed network address for the Free visitor cap (src/lib/free-tier.ts). Never the raw address. */
   visitorKey?: string;
   userMessage: string;
+  /** The visitor's IP address, kept only with a consent they give in this turn (src/lib/consent-vault.ts). */
+  ipAddress?: string;
   /**
    * True while Cerebro's kill switch is on (config/cerebro/cerebro-context.json). The turn takes
    * the offline path: the message is saved and the officer still alerted, but no model is called.
@@ -812,6 +819,24 @@ function appendMessage(session: ChatSessionRecord, role: ChatMessageRecord["role
   }
 }
 
+/**
+ * Keeps an opt-out on the chat itself, so a lead made later in the chat never carries consent for
+ * that channel. The stored chat is changed too: a chat the officer has taken over is not saved again.
+ */
+function rememberOptOut(session: ChatSessionRecord, channels: readonly ConsentChannel[]): void {
+  session.optOutChannels = [...new Set([...(session.optOutChannels ?? []), ...channels])];
+  writeDb((db) => {
+    const stored = db.chatSessions.find((item) => item.id === session.id);
+    if (stored) stored.optOutChannels = session.optOutChannels;
+  });
+}
+
+const CHANNEL_WORDS: Record<ConsentChannel, string> = { sms: "text", call: "phone call", email: "email", ai_voice: "automated call" };
+
+function optOutDirective(channels: readonly ConsentChannel[]): string {
+  return `\n\nThe visitor just asked not to be contacted by ${channels.map((channel) => CHANNEL_WORDS[channel]).join(", ")}. That is already recorded. Say so in one short sentence, don't argue, don't ask for that contact detail or consent again, and keep helping here in the chat if they want.`;
+}
+
 /** Merges tool-reported fields into the session, keeping prior values when the model omits a key. */
 function mergeCapturedFields(
   session: ChatSessionRecord,
@@ -829,6 +854,10 @@ function mergeCapturedFields(
   if (input.program !== undefined && LOAN_PROGRAMS.includes(input.program)) next.program = input.program;
   if (input.timeline !== undefined && CHAT_TIMELINES.includes(input.timeline)) next.timeline = input.timeline;
   if (typeof input.priceRange === "string" && input.priceRange.trim()) next.priceRange = input.priceRange.trim().slice(0, 80);
+  if (input.occupancy !== undefined && OCCUPANCIES.includes(input.occupancy)) next.occupancy = input.occupancy;
+  if (input.propertyType !== undefined && PROPERTY_TYPES.includes(input.propertyType)) next.propertyType = input.propertyType;
+  if (input.creditTier !== undefined && CREDIT_TIERS.includes(input.creditTier)) next.creditTier = input.creditTier;
+  if (input.purpose !== undefined && LOAN_PURPOSES.includes(input.purpose)) next.purpose = input.purpose;
   if (input.zip !== undefined) {
     const zip = normalizeZip(input.zip);
     if (isValidZip(zip)) next.zip = zip;
@@ -838,11 +867,11 @@ function mergeCapturedFields(
   session.capturedFields = next;
   if (zipChanged || stateChanged) rerouteLinkedLead(session);
 
-  if (typeof input.summary === "string" && input.summary.trim()) session.summary = input.summary.trim();
+  if (typeof input.summary === "string" && input.summary.trim()) session.summary = scrubSensitive(input.summary.trim());
   // The readiness score is worked out here from the captured fields, never taken from the model.
   session.leadScore = chatReadinessScore(session);
   if (typeof input.recommendedNextAction === "string" && input.recommendedNextAction.trim()) {
-    session.recommendedAction = input.recommendedNextAction.trim();
+    session.recommendedAction = scrubSensitive(input.recommendedNextAction.trim());
   }
 
   const f = session.capturedFields;
@@ -984,6 +1013,11 @@ function inferLoanProgram(leadType: ChatCapturedFields["leadType"]): LoanProgram
 const LOAN_PROGRAMS: readonly LoanProgram[] = ["FHA", "VA", "CONVENTIONAL", "DSCR", "HELOC", "REFI", "JUMBO"];
 const CHAT_TIMELINES: readonly NonNullable<ChatCapturedFields["timeline"]>[] = ["lt_30", "1_3_months", "3_6_months", "6_plus_months", "unsure"];
 
+const OCCUPANCIES: readonly PropertyOccupancy[] = ["primary_residence", "second_home", "investment"];
+const PROPERTY_TYPES: readonly NonNullable<ChatCapturedFields["propertyType"]>[] = ["single_family", "condo", "townhouse", "multi_family", "manufactured"];
+const CREDIT_TIERS: readonly NonNullable<ChatCapturedFields["creditTier"]>[] = ["740-850", "670-739", "620-669", "580-619", "unknown"];
+const LOAN_PURPOSES: readonly LoanPurpose[] = ["purchase", "refinance", "cash_out_refinance", "heloc"];
+
 /** What the chat captured, in the shape the intake form and the scorer use. Nothing is invented. */
 function chatAnswers(f: ChatCapturedFields): BorrowerAnswers {
   return {
@@ -996,6 +1030,11 @@ function chatAnswers(f: ChatCapturedFields): BorrowerAnswers {
     contactConsent: f.consent,
     purchaseRefiIntent: f.leadType === "refinance" ? "refinance" : f.leadType === "buyer" ? "purchase" : "unsure",
     ...(f.timeline ? { timeline: f.timeline } : {}),
+    ...(f.occupancy ? { occupancy: f.occupancy } : {}),
+    ...(f.propertyType ? { propertyType: f.propertyType } : {}),
+    ...(f.creditTier ? { estimatedCreditBand: f.creditTier } : {}),
+    ...(f.priceRange ? { priceRange: f.priceRange } : {}),
+    ...(f.purpose ? { loanPurpose: f.purpose } : {}),
   };
 }
 
@@ -1041,13 +1080,16 @@ function recordChatConsentWithdrawal(session: ChatSessionRecord): void {
  * No-ops if the session isn't qualified yet, or already has a linked lead —
  * never creates a second borrower/CRM lead for the same session.
  */
-export function linkQualifiedLead(session: ChatSessionRecord): void {
+export function linkQualifiedLead(session: ChatSessionRecord, from: { ipAddress?: string } = {}): void {
   recordChatConsentWithdrawal(session);
   if (session.status !== "qualified") return;
   if (session.borrowerLeadId || session.crmLeadId) return;
 
   const f = session.capturedFields;
   const answers: BorrowerAnswers = chatAnswers(f);
+  // A channel they asked us not to use earlier in this chat is left out of the consent.
+  const channels = (["email", "sms", "call"] as const).filter((channel) => !session.optOutChannels?.includes(channel));
+  if (channels.length === 0) answers.contactConsent = false;
   // Scored here as well, so a session linked without a capture call still carries the fixed-points score.
   session.leadScore = chatReadinessScore(session);
 
@@ -1076,7 +1118,8 @@ export function linkQualifiedLead(session: ChatSessionRecord): void {
   const result = logCrmActivity(answers, qualification, route.officer.id, session.funnelSource, session.id, {
     source: `chat_assistant:${session.id}`,
     textShown: CONTACT_CONSENT_QUESTION,
-    channels: ["email", "sms", "call"],
+    channels: [...channels],
+    ipAddress: from.ipAddress,
   });
 
   session.borrowerLeadId = result.borrowerLeadId;
@@ -1263,7 +1306,8 @@ export function trimHistoryForModel(messages: ChatMessageRecord[]): AiMessage[] 
   const firstUser = recent.findIndex((message) => message.role === "user");
   return (firstUser === -1 ? [] : recent.slice(firstUser)).map((message) => ({
     role: message.role,
-    content: message.content,
+    // Chats saved before messages were cleaned on the way in can still hold one of these numbers.
+    content: scrubSensitive(message.content),
   }));
 }
 
@@ -1279,7 +1323,13 @@ export function trimHistoryForModel(messages: ChatMessageRecord[]): AiMessage[] 
  */
 export async function runAssistantTurn(input: AssistantTurnInput): Promise<AssistantTurnResult> {
   const session = loadOrCreateSession(input);
-  const userMessage = input.userMessage.trim().slice(0, MAX_MESSAGE_LENGTH);
+  // Before anything is saved, forwarded to the officer or sent to the model. Cleaned first and cut
+  // to length second, so a number sitting on the cut is still recognised.
+  const cleaned = removeSensitiveData(input.userMessage.trim());
+  const userMessage = cleaned.text.slice(0, MAX_MESSAGE_LENGTH);
+  // "Don't text me", "not interested": recorded by fixed rules, whatever the model makes of it.
+  const optOut = session.mode !== "lead_qualification" && !session.borrowerLeadId ? null : applyOptOutFromChat({ leadId: session.borrowerLeadId, sessionId: session.id, text: userMessage });
+  if (optOut) rememberOptOut(session, optOut.channels);
   if (session.mode === "lead_qualification" && session.handledBy === "officer") {
     // Live Takeover: the loan officer answers this chat, so Cerebro stays silent.
     const stored = appendBorrowerMessageIfTakenOver(session.id, userMessage);
@@ -1369,7 +1419,10 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
   const system =
     (preparation
       ? systemPromptFor(session) + "\nAnswer the visitor's preparation question first. Use this guidance: " + preparation
-      : systemPromptFor(session)) + turnDirective(session, userMessage);
+      : systemPromptFor(session)) +
+    turnDirective(session, userMessage) +
+    (cleaned.removed.length > 0 ? SENSITIVE_REMOVED_DIRECTIVE : "") +
+    (optOut ? optOutDirective(optOut.channels) : "");
   const history = trimHistoryForModel(session.messages);
   if (input.mode === "mlo_dashboard" || input.mode === "public_site") recordModelUsage(session);
 
@@ -1388,7 +1441,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
         // turn) so a schedule_meeting call later in the same turn sees a
         // linked session immediately — see runWithTools's doc comment.
         try {
-          linkQualifiedLead(session);
+          linkQualifiedLead(session, { ipAddress: input.ipAddress });
         } catch (error) {
           console.error("[chat-agent] linkQualifiedLead (mid-turn) failed", error);
         }
@@ -1447,7 +1500,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
   }
 
   try {
-    linkQualifiedLead(session);
+    linkQualifiedLead(session, { ipAddress: input.ipAddress });
   } catch (error) {
     console.error("[chat-agent] linkQualifiedLead failed", error);
   }

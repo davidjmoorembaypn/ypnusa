@@ -6,6 +6,7 @@ import { claimKey, releaseKey, setKeyRef } from "@/lib/idempotency";
 import { inContractJobsFor, statusUpdateJobFor } from "@/lib/in-contract-emails";
 import { isInContractStage, loanStageOf } from "@/lib/loan-stage";
 import { reviewRequestFor } from "@/lib/review-requests";
+import { scrubSensitive } from "@/lib/sensitive-data";
 import { hashInboundToken } from "./link";
 
 /**
@@ -163,7 +164,7 @@ export function applyCrmUpdate(
       }
     }
     if (note) {
-      crm.notes.push(`From your CRM ▸ ${note}`);
+      crm.notes.push(scrubSensitive(`From your CRM ▸ ${note}`));
       applied.push("note");
     }
     crm.crmUpdatedAt = Number.isNaN(updatedAtMs) ? now.toISOString() : new Date(updatedAtMs).toISOString();

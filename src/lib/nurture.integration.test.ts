@@ -18,6 +18,7 @@ const answers: BorrowerAnswers = {
   email: "taylor@example.com",
   phone: "+15555550123",
   contactConsent: true,
+  zip: "93722",
   timeline: "1_3_months",
   estimatedCreditBand: "670-739",
   purchaseRefiIntent: "purchase",
@@ -80,7 +81,10 @@ describe("borrower nurture and booking integration", async () => {
       ["day_30_check_in", "day_60_check_in", "day_90_check_in"],
     );
 
-    const result = await processDueFollowUps({ borrowerLeadId: lead.id, limit: 2 });
+    // Texts wait for daytime where the borrower lives, so the test picks noon in California.
+    const daytime = new Date(Date.now() + 24 * 60 * 60_000);
+    daytime.setUTCHours(20, 0, 0, 0);
+    const result = await processDueFollowUps({ borrowerLeadId: lead.id, limit: 2, now: daytime });
     assert.equal(result.processed, 2);
     assert.equal(result.failed, 0);
 

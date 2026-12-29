@@ -171,6 +171,8 @@ export function decideDispatch(
   // Written for another officer before the lead moved (a ZIP code claim or a reroute): never send it.
   if (lead.assignedLoId !== action.loId) return { action: "skip" };
   if (isTestLead(lead)) return { action: "skip" };
+  // They sent something that may be an opt-out (src/lib/opt-out.ts): a person reads it first.
+  if (!approved && lead.outreachPausedAt) return { action: "needs_officer", reason: "Needs your OK: the borrower may have asked us to stop. Read their message first." };
   // One of Cerebro's lead picks is a "let's talk" check-in written for the borrower's situation
   // on the day it was drafted. Even after the officer approved it, it does not go out once the
   // loan has moved past the early stages or the borrower has since booked a call.
@@ -205,9 +207,10 @@ export function decideDispatch(
   }
 
   const consentChannel = action.channel === "email" ? "email" : action.channel === "text" ? "sms" : "call";
-  const contact = canContact({ db, borrowerLeadId: lead.id, channel: consentChannel, legacyConsent: lead.answers.contactConsent === true, now });
+  const contact = canContact({ db, borrowerLeadId: lead.id, channel: consentChannel, legacyConsent: lead.answers.contactConsent === true, zip: lead.answers.zip, now });
   if (!contact.allowed) {
-    if (contact.reason === "quiet_hours") return { action: "hold", reason: "Outside 8am to 9pm; will retry." };
+    if (contact.reason === "quiet_hours") return { action: "hold", reason: "Outside the hours texts are allowed where the borrower lives; will retry." };
+    if (contact.reason === "location_unknown") return { action: "needs_officer", reason: "Needs your OK: add the borrower's ZIP code first, so Cerebro knows their local time." };
     return { action: "needs_officer", reason: contact.reason === "opted_out" ? "Needs your OK: the borrower opted out, so it won't be sent." : "Needs your OK: no consent on record to contact them this way." };
   }
   const isText = action.channel === "text";

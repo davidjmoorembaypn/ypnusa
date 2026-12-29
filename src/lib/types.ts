@@ -36,6 +36,9 @@ export type FollowUpPlan =
 export type FollowUpChannel = "email" | "sms";
 export type CalendarProvider = "local" | "google" | "microsoft" | "calendly";
 
+export type PropertyOccupancy = "primary_residence" | "second_home" | "investment";
+export type LoanPurpose = "purchase" | "refinance" | "cash_out_refinance" | "heloc";
+
 export interface BorrowerAnswers {
   loanProgram: LoanProgram;
   name?: string;
@@ -50,6 +53,12 @@ export interface BorrowerAnswers {
   employment?: string;
   veteranStatus?: "yes" | "no" | "unsure";
   propertyType?: string;
+  /** How the borrower plans to use the property. */
+  occupancy?: PropertyOccupancy;
+  /** The price range or budget in the borrower's own words, e.g. "around $380,000". */
+  priceRange?: string;
+  /** What the loan is for, when the borrower said more than purchase or refinance. */
+  loanPurpose?: LoanPurpose;
   purchaseRefiIntent?: "purchase" | "refinance" | "unsure";
   timeline?: string;
   estimatedDownPaymentUsd?: number;
@@ -179,6 +188,11 @@ export interface BorrowerLeadRecord {
   assignedLoId: string;
   crmLeadId: string;
   sessionId?: string;
+  /**
+   * Set when the borrower sent something that may be an opt-out (src/lib/opt-out.ts). Nothing
+   * goes out on its own until the loan officer has read it and chosen to resume.
+   */
+  outreachPausedAt?: string;
   /** Set when the borrower asked to hear when rates move. Alerts are still drafted for the officer to approve. */
   rateAlerts?: { channel: "text" | "email"; optedInAt: string; optedOutAt?: string };
   /** What the borrower shared toward a prequal letter (self-reported ranges, never SSN or account numbers). */
@@ -304,7 +318,7 @@ export interface IntakeSessionRecord {
    * How and when the borrower agreed to be contacted, with the exact wording shown. Copied into
    * the consent ledger when the lead is created (src/lib/consent.ts).
    */
-  consentCapture?: { source: string; textShown?: string; at: string; channels?: ConsentChannel[] };
+  consentCapture?: { source: string; textShown?: string; at: string; channels?: ConsentChannel[]; ipAddress?: string };
 }
 
 export interface AnalyticsEventRecord {
@@ -464,6 +478,11 @@ export interface ChatCapturedFields {
   priceRange?: string;
   /** How soon the borrower wants to move. The first three values are the ones the readiness score gives points for. */
   timeline?: "lt_30" | "1_3_months" | "3_6_months" | "6_plus_months" | "unsure";
+  occupancy?: PropertyOccupancy;
+  propertyType?: "single_family" | "condo" | "townhouse" | "multi_family" | "manufactured";
+  /** Self-reported credit range, in the bands the intake form uses. Never a pulled score. */
+  creditTier?: "740-850" | "670-739" | "620-669" | "580-619" | "unknown";
+  purpose?: LoanPurpose;
 }
 
 export interface ChatSessionRecord {
@@ -504,6 +523,8 @@ export interface ChatSessionRecord {
    */
   audience?: "officer" | "borrower";
   handledByChangedAt?: string;
+  /** Channels the visitor asked not to be contacted on before there was a lead to record it on. */
+  optOutChannels?: ConsentChannel[];
 }
 
 export type AutopilotPageType = "profile" | "landing_page" | "seo" | "chatbot" | "lead_form";
@@ -934,6 +955,21 @@ export interface ConsentRecord {
   at: string;
   /** Ledger ordering for a direct choice after a clock-skewed entry. The event time stays in at. */
   precedenceAt?: string;
+  /** The IP address the consent came from (encrypted at rest). Missing means it was not recorded. */
+  ipAddress?: string;
+  /** This entry's place in the tamper-evident chain (src/lib/consent-vault.ts). Missing on entries from before it. */
+  seal?: { seq: number; prevHash: string; detailHash: string; hash: string };
+  /** Makes the fingerprint of the wording and IP address impossible to guess from (encrypted at rest). */
+  sealSalt?: string;
+  /** Set when a privacy erase removed the wording and IP address from an opt-out that is kept. */
+  detailErasedAt?: string;
+}
+
+/** The end of the consent chain, and the links whose entries a privacy erase removed. */
+export interface ConsentChainState {
+  seq: number;
+  hash: string;
+  erased: Array<{ seq: number; prevHash: string; hash: string; at: string }>;
 }
 
 /**
@@ -1247,6 +1283,7 @@ export interface DbShape {
   siteOptimizer: SiteOptimizerState;
   mloDrip: MloDripState;
   consents: ConsentRecord[];
+  consentChain: ConsentChainState;
   smsOptIns: SmsOptInRecord[];
   smsStops: SmsStopRecord[];
   processedKeys: ProcessedKeyRecord[];

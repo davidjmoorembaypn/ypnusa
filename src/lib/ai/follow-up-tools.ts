@@ -10,6 +10,7 @@ import type {
   LoanOfficerRecord,
   PrequalRequest,
 } from "@/lib/types";
+import { scrubSensitive } from "@/lib/sensitive-data";
 import { checkMarketingCompliance } from "./marketing-compliance";
 import type { AiToolCall, AiToolDefinition } from "./provider";
 
@@ -65,10 +66,9 @@ function str(value: unknown, max: number): string | undefined {
   return trimmed ? trimmed.slice(0, max) : undefined;
 }
 
-/** Strips anything that looks like an SSN, card or account number before it is stored. */
-function scrubSensitive(text: string | undefined): string | undefined {
-  if (!text) return text;
-  return text.replace(/\b\d{3}-?\d{2}-?\d{4}\b/g, "[removed]").replace(/\b\d{9,}\b/g, "[removed]");
+/** Notes the model writes are cleaned too, in case it repeats a number from an older message. */
+function cleanNote(text: string | undefined): string | undefined {
+  return text ? scrubSensitive(text) : text;
 }
 
 function linkedLead(session: ChatSessionRecord): BorrowerLeadRecord | { error: string } {
@@ -113,15 +113,15 @@ export function executeSavePrequalDetails(call: AiToolCall, session: ChatSession
   const employments = new Set(["w2", "self_employed", "retired", "other"]);
   const request: PrequalRequest = {
     requestedAt: new Date().toISOString(),
-    targetPrice: scrubSensitive(str(input.targetPrice, 60)),
-    downPayment: scrubSensitive(str(input.downPayment, 80)),
+    targetPrice: cleanNote(str(input.targetPrice, 60)),
+    downPayment: cleanNote(str(input.downPayment, 80)),
     creditRange: creditRanges.has(input.creditRange as string) ? (input.creditRange as PrequalRequest["creditRange"]) : undefined,
     employment: employments.has(input.employment as string) ? (input.employment as PrequalRequest["employment"]) : undefined,
-    monthlyIncomeRange: scrubSensitive(str(input.monthlyIncomeRange, 60)),
+    monthlyIncomeRange: cleanNote(str(input.monthlyIncomeRange, 60)),
     docsReady: Array.isArray(input.docsReady)
-      ? input.docsReady.map((doc) => scrubSensitive(str(doc, 40))).filter((doc): doc is string => Boolean(doc)).slice(0, 8)
+      ? input.docsReady.map((doc) => cleanNote(str(doc, 40))).filter((doc): doc is string => Boolean(doc)).slice(0, 8)
       : undefined,
-    notes: scrubSensitive(str(input.notes, 300)),
+    notes: cleanNote(str(input.notes, 300)),
   };
   writeDb((db) => {
     const stored = db.borrowerLeads.find((item) => item.id === lead.id);

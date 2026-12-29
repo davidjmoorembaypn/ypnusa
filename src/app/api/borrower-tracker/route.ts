@@ -23,7 +23,7 @@ export async function GET() {
 }
 
 /**
- * POST /api/borrower-tracker { leadId, stage?, note?, followUpOn? }
+ * POST /api/borrower-tracker { leadId, stage?, note?, followUpOn?, resumeOutreach? }
  *
  * Changes one borrower's loan stage, note or follow-up day. The officer comes from the session,
  * never from the request, so one officer can't change another's borrower.
@@ -42,10 +42,10 @@ export async function POST(request: Request) {
   try {
     const parsed = await parseJsonBody(request);
     if (!parsed.ok || !isRecord(parsed.data)) return jsonError("Nothing to change.", 400, "INVALID_BODY");
-    const { leadId, stage, note, followUpOn } = parsed.data;
+    const { leadId, stage, note, followUpOn, resumeOutreach } = parsed.data;
     const result = updateTrackedBorrower(
       { userId: session.sub, email: session.email, isAdmin: session.role === "admin" },
-      { leadId: typeof leadId === "string" ? leadId : "", stage, note, followUpOn },
+      { leadId: typeof leadId === "string" ? leadId : "", stage, note, followUpOn, resumeOutreach },
     );
     if (result.ok) return NextResponse.json({ ok: true, borrower: result.borrower }, noStore);
     if (result.code === "NOT_FOUND") return jsonError(result.error, 404, "NOT_FOUND");

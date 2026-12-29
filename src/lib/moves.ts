@@ -195,7 +195,7 @@ function borrowerMoves(viewer: TrackerViewer, busyLeads: ReadonlySet<string>, ha
     // They just approved a message to them, unless they picked this follow-up day after that.
     const handled = handledAt.get(lead.id);
     if (handled && !(due && (crm?.followUpSetAt ?? "") > handled)) continue;
-    const contact = canContact({ db, borrowerLeadId: lead.id, channel: "call", legacyConsent: lead.answers.contactConsent === true, now });
+    const contact = canContact({ db, borrowerLeadId: lead.id, channel: "call", legacyConsent: lead.answers.contactConsent === true, zip: lead.answers.zip, now });
     if (!contact.allowed && contact.reason !== "quiet_hours") continue;
     if (due) {
       calls.push({

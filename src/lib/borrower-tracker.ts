@@ -1,6 +1,7 @@
 import { DEFAULT_TIME_ZONE } from "./appointments";
 import { HOUSE_OFFICER_ID } from "./crm";
 import { readDb, writeDb } from "./db";
+import { handoffCard, type HandoffCard } from "./handoff/handoff-card";
 import { generateId } from "./id";
 import { inContractEmailsOn, inContractJobsFor, partnerOffersOn, statusUpdateJobFor } from "./in-contract-emails";
 import { loanTypeLabel } from "./lead-feed";
@@ -17,6 +18,8 @@ import {
   type LoanStage,
 } from "./loan-stage";
 import { emitStageChange } from "./events/app-events";
+import { leadContext } from "./lead-agent/context";
+import { scrubSensitive } from "./sensitive-data";
 import type { CrmLeadRecord, LoanOfficerRecord } from "./types";
 
 /**
@@ -50,6 +53,10 @@ export interface TrackedBorrower {
   note: string;
   followUpOn?: string;
   due?: FollowUpDue;
+  /** Set while Cerebro's follow-ups are paused because the borrower may have asked us to stop. */
+  outreachPausedAt?: string;
+  /** What the borrower told us, in one place for the first call. */
+  handoff: HandoffCard;
 }
 
 export interface TrackerSettings {
@@ -101,12 +108,13 @@ export function trackerViewFor(viewer: TrackerViewer, now: Date = new Date(), ma
   const ids = trackerOfficerIds(viewer);
   const today = todayIn(officerTimeZone(db.loanOfficers, ids), now);
   const crmByLead = new Map(db.crmLeads.map((crm) => [crm.borrowerLeadId, crm]));
+  const leadById = new Map(db.borrowerLeads.map((lead) => [lead.id, lead]));
   const counts = emptyCounts();
   let dueNow = 0;
 
   const borrowers = db.borrowerLeads
     .filter((lead) => ids.has(lead.assignedLoId))
-    .map((lead): TrackedBorrower => {
+    .map((lead): Omit<TrackedBorrower, "handoff"> => {
       const crm = crmByLead.get(lead.id);
       const stage = loanStageOf(crm?.status);
       const due = OPEN(stage) ? followUpDue(crm?.followUpOn, today) : undefined;
@@ -124,10 +132,13 @@ export function trackerViewFor(viewer: TrackerViewer, now: Date = new Date(), ma
         note: crm?.officerNote ?? "",
         followUpOn: crm?.followUpOn,
         due,
+        ...(lead.outreachPausedAt ? { outreachPausedAt: lead.outreachPausedAt } : {}),
       };
     })
     .sort(trackerOrder)
-    .slice(0, maxRows);
+    .slice(0, maxRows)
+    // Only for the rows shown: each card reads the borrower's chat and appointments.
+    .map((row) => ({ ...row, handoff: handoffCard(leadContext(db, leadById.get(row.leadId)!), now) }));
 
   return { today, settings: settingsFor(db.loanOfficers, ids), borrowers, counts, dueNow };
 }
@@ -184,9 +195,11 @@ export function updateTrackerSettings(
 
 const DUE_RANK: Record<FollowUpDue, number> = { overdue: 0, today: 1, later: 2 };
 
+type TrackerRow = Omit<TrackedBorrower, "handoff">;
+
 /** Due follow-ups first (overdue, then today), then open loans newest first, then Closed and Lost. */
-function trackerOrder(a: TrackedBorrower, b: TrackedBorrower): number {
-  const rank = (row: TrackedBorrower) => (row.due ? DUE_RANK[row.due] : OPEN(row.stage) ? 3 : 4);
+function trackerOrder(a: TrackerRow, b: TrackerRow): number {
+  const rank = (row: TrackerRow) => (row.due ? DUE_RANK[row.due] : OPEN(row.stage) ? 3 : 4);
   const byRank = rank(a) - rank(b);
   if (byRank !== 0) return byRank;
   if (a.due === "later" && b.due === "later" && a.followUpOn !== b.followUpOn) return (a.followUpOn ?? "") < (b.followUpOn ?? "") ? -1 : 1;
@@ -199,15 +212,17 @@ export interface TrackerUpdate {
   note?: unknown;
   /** YYYY-MM-DD, or "" / null to clear it. */
   followUpOn?: unknown;
+  /** True to let Cerebro's follow-ups go out again after the officer read an unclear message. */
+  resumeOutreach?: unknown;
 }
 
 export type TrackerUpdateResult =
-  | { ok: true; borrower: Pick<TrackedBorrower, "leadId" | "stage" | "note" | "followUpOn"> }
+  | { ok: true; borrower: Pick<TrackedBorrower, "leadId" | "stage" | "note" | "followUpOn" | "outreachPausedAt"> }
   | { ok: false; code: "INVALID" | "NOT_FOUND"; error: string };
 
 /** Cleans a typed note: no control characters, trimmed, at most MAX_OFFICER_NOTE characters. */
 function cleanNote(value: string): string {
-  return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, MAX_OFFICER_NOTE);
+  return scrubSensitive(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, MAX_OFFICER_NOTE);
 }
 
 /**
@@ -229,7 +244,7 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
     followUpOn = parseFollowUpDate(update.followUpOn) ?? undefined;
     if (!followUpOn) return { ok: false, code: "INVALID", error: "Pick a follow-up date from the calendar." };
   }
-  if (update.stage === undefined && update.note === undefined && followUpOn === undefined) {
+  if (update.stage === undefined && update.note === undefined && followUpOn === undefined && update.resumeOutreach !== true) {
     return { ok: false, code: "INVALID", error: "Nothing to change." };
   }
 
@@ -273,6 +288,10 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
         if (draft) db.cerebroActions.push(draft);
       }
     }
+    if (update.resumeOutreach === true && lead.outreachPausedAt) {
+      delete lead.outreachPausedAt;
+      crm.notes.push(`Loan officer read the message and resumed follow-ups on ${now.toISOString().slice(0, 10)}.`);
+    }
     if (typeof update.note === "string") {
       const note = cleanNote(update.note);
       if (note) crm.officerNote = note;
@@ -287,7 +306,7 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
     }
     result = {
       ok: true,
-      borrower: { leadId: lead.id, stage: loanStageOf(crm.status), note: crm.officerNote ?? "", followUpOn: crm.followUpOn },
+      borrower: { leadId: lead.id, stage: loanStageOf(crm.status), note: crm.officerNote ?? "", followUpOn: crm.followUpOn, outreachPausedAt: lead.outreachPausedAt },
     };
   });
   // After the write, never inside it: an event is recorded only for a stage that was saved.

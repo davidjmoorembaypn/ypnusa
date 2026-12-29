@@ -1,3 +1,4 @@
+import { scrubSensitive } from "@/lib/sensitive-data";
 import { appendAudit, newAuditId, promptHash, promptPreview, turnsToday, type AuditEntry } from "./auditLogger";
 import { loadContextConfig, loadTierLimits } from "./configLoader";
 import { createPendingAction } from "./hitlGate";
@@ -99,7 +100,7 @@ export async function runCerebroTurn(session: CerebroSessionContext | null, rawM
   // 1. Pre-flight. Nothing here calls the model.
   if (context.killSwitch.enabled) return preflightFailure(503, "MAINTENANCE", context.killSwitch.fallbackMessage, undefined, "maintenance");
   if (!session) return preflightFailure(401, "UNAUTHENTICATED", "Sign in to use Cerebro.");
-  const message = typeof rawMessage === "string" ? rawMessage.trim() : "";
+  const message = typeof rawMessage === "string" ? scrubSensitive(rawMessage.trim()) : "";
   if (!message) return preflightFailure(400, "MISSING_MESSAGE", "Type a message for Cerebro.");
 
   const limits = limitsConfig.tiers[session.tier];

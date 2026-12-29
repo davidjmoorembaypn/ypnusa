@@ -45,7 +45,7 @@ describe("canContact", () => {
   it("texts only borrowers who opted in on ypnus.com (the carrier-registered opt-in)", () => {
     const at = "2026-11-01T00:00:00Z";
     const text = (consents: ConsentRecord[], legacyConsent = true) =>
-      canContact({ db: { consents }, borrowerLeadId: "lead_1", channel: "sms", legacyConsent, now: NOON_PACIFIC }).allowed;
+      canContact({ db: { consents }, borrowerLeadId: "lead_1", channel: "sms", legacyConsent, zip: "93722", now: NOON_PACIFIC }).allowed;
     assert.equal(text([]), false, "a bare legacy yes is not a text opt-in");
     assert.equal(text([consent("sms", true, at, "lead_webhook:partner")]), false, "a partner's lead is never texted");
     assert.equal(text([consent("sms", true, at, "officer_marked")]), false);
@@ -67,7 +67,26 @@ describe("canContact", () => {
   it("AI voice calls need their own ledger grant", () => {
     assert.equal(canContact({ db: { consents: [] }, borrowerLeadId: "lead_1", channel: "ai_voice", legacyConsent: true, now: NOON_PACIFIC }).allowed, false);
     const db = { consents: [consent("ai_voice", true, "2026-11-01T00:00:00Z")] };
-    assert.equal(canContact({ db, borrowerLeadId: "lead_1", channel: "ai_voice", now: NOON_PACIFIC }).allowed, true);
+    assert.equal(canContact({ db, borrowerLeadId: "lead_1", channel: "ai_voice", zip: "93722", now: NOON_PACIFIC }).allowed, true);
+  });
+
+  it("goes by the hours where the borrower's ZIP code is, stricter states included", () => {
+    const db = { consents: [consent("sms", true, "2026-11-01T00:00:00Z", "intake_form"), consent("ai_voice", true, "2026-11-01T00:00:00Z")] };
+    const at = (zip: string | undefined, now: string, channel: "sms" | "ai_voice" | "call" | "email" = "sms") =>
+      canContact({ db, borrowerLeadId: "lead_1", channel, legacyConsent: true, zip, now: new Date(now) });
+    // 11pm in Fresno waits until 8am there, whichever automated channel it is.
+    assert.deepEqual(at("93722", "2026-11-17T07:00:00Z"), { allowed: false, reason: "quiet_hours", retryAt: "2026-11-17T16:00:00.000Z" });
+    assert.equal(at("93722", "2026-11-17T07:00:00Z", "ai_voice").allowed, false);
+    // 8:30pm: fine in California, too late in Florida.
+    assert.equal(at("93722", "2026-11-17T04:30:00Z").allowed, true);
+    assert.deepEqual(at("33101", "2026-11-17T01:30:00Z"), { allowed: false, reason: "quiet_hours", retryAt: "2026-11-17T14:00:00.000Z" });
+    // Nobody knows what time it is there: no text and no AI call at any hour. Email and the officer's own call are unaffected.
+    for (const zip of [undefined, "", "00000"]) {
+      assert.deepEqual(at(zip, "2026-11-16T20:00:00Z"), { allowed: false, reason: "location_unknown" });
+      assert.deepEqual(at(zip, "2026-11-16T20:00:00Z", "ai_voice"), { allowed: false, reason: "location_unknown" });
+      assert.equal(at(zip, "2026-11-16T20:00:00Z", "call").allowed, true);
+      assert.equal(at(zip, "2026-11-17T07:00:00Z", "email").allowed, true);
+    }
   });
 
   it("holds texts during quiet hours with a retry time, but not email", () => {

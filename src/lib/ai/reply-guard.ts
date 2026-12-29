@@ -15,6 +15,9 @@
  *   sends one: a text is queued and goes out on the next sending pass, after the consent, opt-out
  *   and licensing checks (src/lib/cerebro-dispatch.ts). "I've queued a text" is true and allowed;
  *   "I texted them" is not.
+ * - sensitive_request: asking the visitor for a Social Security number, birth date or account
+ *   number, or about age, race, religion, national origin, marital status, children, pregnancy or
+ *   disability. Asking them NOT to share those is allowed.
  *
  * Borrower-facing chats get every rule. A signed-in loan officer's own Cerebro is a licensed
  * professional's working tool: it may show the rate and payment figures its scenario calculators
@@ -25,9 +28,9 @@
  */
 import type { AssistantMode } from "@/lib/types";
 
-export type ReplyRule = "rate_quote" | "rate_lock" | "credit_decision" | "legal_tax_advice" | "other_lender" | "unapproved_sms";
+export type ReplyRule = "rate_quote" | "rate_lock" | "credit_decision" | "legal_tax_advice" | "other_lender" | "unapproved_sms" | "sensitive_request";
 
-export const REPLY_RULES: readonly ReplyRule[] = ["rate_quote", "rate_lock", "credit_decision", "legal_tax_advice", "other_lender", "unapproved_sms"];
+export const REPLY_RULES: readonly ReplyRule[] = ["rate_quote", "rate_lock", "credit_decision", "legal_tax_advice", "other_lender", "unapproved_sms", "sensitive_request"];
 
 /** Sent in place of a blocked reply in a borrower-facing chat. */
 export const BORROWER_SAFE_REPLY =
@@ -93,6 +96,19 @@ const UNAPPROVED_SMS: readonly RegExp[] = [
   /\b(?:the|your|a) (?:text|text message|sms)\b[^.?!\n]{0,20}\b(?:has been|was|is) (?:sent|delivered|on its way)\b/i,
 ];
 
+const PRIVATE_NUMBER = "(?:ssn|social security|social(?: number)?|date of birth|birth ?date|birth ?day|d\\.?o\\.?b\\.?|(?:bank |checking |savings |routing |credit card |debit card |card )?(?:account|routing|card) numbers?)";
+const SENSITIVE_REQUEST: readonly RegExp[] = [
+  new RegExp(`\\b(?:what(?:'s| is| are)|when(?:'s| is)|may i (?:have|get)|can i (?:have|get)|could i (?:have|get))\\s+(?:the last (?:four|4)(?: digits)? of )?(?:your|ur)\\s+(?:full )?${PRIVATE_NUMBER}\\b`, "i"),
+  new RegExp(`\\b(?:provide|share|send|give|tell|enter|type|confirm|text|need|reply with)\\b(?: me| us| in| over)?\\s+(?:the last (?:four|4)(?: digits)? of )?your\\s+(?:full )?(?:[\\w ,]{0,40}?\\b(?:and|,)\\s*)?${PRIVATE_NUMBER}\\b`, "i"),
+  /\b(?:how old are you|what(?:'s| is) your age|what year were you born|when were you born|where were you born)\b/i,
+  /\bwhat(?:'s| is) your (?:race|ethnicity|ethnic background|religion|faith|nationality|national origin|marital status|gender|sex|sexual orientation)\b/i,
+  /\bare you (?:currently )?(?:married|single|divorced|separated|widowed|pregnant|disabled|christian|muslim|jewish|catholic|hispanic|latin[oax]|black|white|asian)\b[^.!\n]{0,60}\?/i,
+  /\bdo you (?:have|plan (?:to have|on having)|expect) (?:any )?(?:kids|children|a disability|disabilities)\b/i,
+  /\bwhat (?:church|mosque|synagogue|temple) do you\b/i,
+];
+/** "Please don't share your Social Security number here" is the right thing to say. */
+const SENSITIVE_REFUSAL = /\b(?:don't|do not|never|avoid|without|no need to|please don't|not (?:to )?(?:share|send|give|enter|type|provide)|won't|will not)\b/i;
+
 const PATTERNS: Record<ReplyRule, readonly RegExp[]> = {
   rate_quote: RATE_QUOTE,
   rate_lock: RATE_LOCK,
@@ -100,6 +116,7 @@ const PATTERNS: Record<ReplyRule, readonly RegExp[]> = {
   legal_tax_advice: LEGAL_TAX_ADVICE,
   other_lender: OTHER_LENDER,
   unapproved_sms: UNAPPROVED_SMS,
+  sensitive_request: SENSITIVE_REQUEST,
 };
 
 /** Rules a loan officer's own Cerebro is checked against: see the file comment. */
@@ -116,7 +133,7 @@ function sentences(text: string): string[] {
     .filter(Boolean);
 }
 
-/** Every rule the text breaks, in REPLY_RULES order. Checks all six unless `rules` narrows it. */
+/** Every rule the text breaks, in REPLY_RULES order. Checks all of them unless `rules` narrows it. */
 export function replyViolations(text: string, rules: readonly ReplyRule[] = REPLY_RULES): ReplyRule[] {
   const flat = text.replace(/\s+/g, " ");
   const parts = sentences(text);
@@ -125,6 +142,9 @@ export function replyViolations(text: string, rules: readonly ReplyRule[] = REPL
     if (rule === "legal_tax_advice") {
       // Judged a sentence at a time, so "talk to a CPA" clears only the sentence it is in.
       return parts.some((part) => !PROFESSIONAL_REFERRAL.test(part) && PATTERNS[rule].some((pattern) => pattern.test(part)));
+    }
+    if (rule === "sensitive_request") {
+      return parts.some((part) => !SENSITIVE_REFUSAL.test(part) && PATTERNS[rule].some((pattern) => pattern.test(part)));
     }
     return PATTERNS[rule].some((pattern) => pattern.test(flat));
   });

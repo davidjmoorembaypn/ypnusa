@@ -24,6 +24,7 @@ const ALL_PROGRAMS: LoanProgram[] = [
 const STEP_IDS = [
   "borrower_goal",
   "property_zip",
+  "occupancy",
   "target_amount",
   "timeline",
   "credit_band",
@@ -116,6 +117,10 @@ describe("flow progress and next-step resolution", () => {
     );
     assert.equal(
       findNextStep("FHA", { ...answers, purchaseRefiIntent: "purchase", zip: "93720" })?.id,
+      "occupancy",
+    );
+    assert.equal(
+      findNextStep("FHA", { ...answers, purchaseRefiIntent: "purchase", zip: "93720", occupancy: "second_home" })?.id,
       "target_amount",
     );
   });
@@ -124,6 +129,7 @@ describe("flow progress and next-step resolution", () => {
     const complete = answersFor("CONVENTIONAL", {
       purchaseRefiIntent: "refinance",
       zip: "93720",
+      occupancy: "primary_residence",
       targetLoanAmountUsd: 400_000,
       timeline: "lt_30",
       estimatedCreditBand: "740-850",
@@ -152,7 +158,7 @@ describe("flow progress and next-step resolution", () => {
         "CONVENTIONAL",
         answersFor("CONVENTIONAL", { purchaseRefiIntent: "refinance", targetLoanAmountUsd: 400_000 }),
       ),
-      { pct: 22, completed: 2, totalApplicable: STEP_IDS.length },
+      { pct: 20, completed: 2, totalApplicable: STEP_IDS.length },
     );
   });
 });

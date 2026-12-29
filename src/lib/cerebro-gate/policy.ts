@@ -10,7 +10,7 @@ import type { ComplianceFinding } from "@/lib/growth/compliance";
  * law firm or industry page, not in the statute itself: see docs/CEREBRO_COMPLIANCE.md for the
  * sources, the dates they were read, and what a lawyer still has to confirm.
  */
-export const POLICY_VERSION = "2026-12-25.1";
+export const POLICY_VERSION = "2026-12-29.1";
 
 /**
  * P1: a person must look, and nothing releases it by itself, ever.
@@ -90,7 +90,7 @@ export const CEREBRO_POLICY = {
   crm: {
     allowedFields: [
       "name", "email", "phone", "contactConsent", "zip", "loanProgram", "purchaseOrRefinance", "timeline", "creditBand",
-      "propertyType", "firstTimeBuyer", "leadQuality", "urgency", "stage", "createdAt", "borrowerLeadId", "source",
+      "propertyType", "occupancy", "loanPurpose", "priceRange", "firstTimeBuyer", "leadQuality", "urgency", "stage", "createdAt", "borrowerLeadId", "source",
     ] as readonly string[],
     /** Never, whatever a mapping asks for: identity numbers and anything lending may not turn on. */
     forbiddenFields: /(ssn|social.?security|tax.?id|passport|driver|bank|account.?number|routing|birth|\bdob\b|\bage\b|race|ethnic|religion|national.?origin|marital|sex\b|gender|disab|familial)/i,

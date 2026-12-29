@@ -14,6 +14,8 @@ interface StageOption {
 interface BorrowerTrackerProps {
   initial: TrackerView;
   stages: StageOption[];
+  /** Paid plans can download a lead for their CRM or loan origination system. */
+  canExport: boolean;
 }
 
 type Filter = "all" | "due" | LoanStage;
@@ -21,7 +23,7 @@ type Filter = "all" | "due" | LoanStage;
 interface SaveResponse {
   ok?: boolean;
   error?: string;
-  borrower?: Pick<TrackedBorrower, "leadId" | "stage" | "note" | "followUpOn">;
+  borrower?: Pick<TrackedBorrower, "leadId" | "stage" | "note" | "followUpOn" | "outreachPausedAt">;
 }
 
 const STAGE_TONE: Record<LoanStage, string> = {
@@ -54,7 +56,7 @@ function dueOf(followUpOn: string | undefined, today: string, stage: LoanStage):
   return "later";
 }
 
-export function BorrowerTracker({ initial, stages }: BorrowerTrackerProps) {
+export function BorrowerTracker({ initial, stages, canExport }: BorrowerTrackerProps) {
   const [rows, setRows] = useState<TrackedBorrower[]>(initial.borrowers);
   const [filter, setFilter] = useState<Filter>(initial.dueNow > 0 ? "due" : "all");
   const today = initial.today;
@@ -77,7 +79,7 @@ export function BorrowerTracker({ initial, stages }: BorrowerTrackerProps) {
     setRows((current) =>
       current.map((row) =>
         row.leadId === saved.leadId
-          ? { ...row, stage: saved.stage, note: saved.note, followUpOn: saved.followUpOn, due: dueOf(saved.followUpOn, today, saved.stage) }
+          ? { ...row, stage: saved.stage, note: saved.note, followUpOn: saved.followUpOn, outreachPausedAt: saved.outreachPausedAt, due: dueOf(saved.followUpOn, today, saved.stage) }
           : row,
       ),
     );
@@ -120,7 +122,7 @@ export function BorrowerTracker({ initial, stages }: BorrowerTrackerProps) {
       ) : (
         <ul className="flex flex-col gap-3">
           {shown.map((row) => (
-            <BorrowerCard key={row.leadId} row={row} stages={stages} today={today} stageLabel={labelOf.get(row.stage) ?? ""} onSaved={applySaved} />
+            <BorrowerCard key={row.leadId} row={row} stages={stages} today={today} stageLabel={labelOf.get(row.stage) ?? ""} canExport={canExport} onSaved={applySaved} />
           ))}
         </ul>
       )}
@@ -271,12 +273,14 @@ function BorrowerCard({
   stages,
   today,
   stageLabel,
+  canExport,
   onSaved,
 }: {
   row: TrackedBorrower;
   stages: StageOption[];
   today: string;
   stageLabel: string;
+  canExport: boolean;
   onSaved: (saved: NonNullable<SaveResponse["borrower"]>) => void;
 }) {
   const [note, setNote] = useState(row.note);
@@ -284,7 +288,7 @@ function BorrowerCard({
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const hint = stages.find((stage) => stage.id === row.stage)?.hint;
 
-  async function save(change: { stage?: LoanStage; note?: string; followUpOn?: string | null }, done: string) {
+  async function save(change: { stage?: LoanStage; note?: string; followUpOn?: string | null; resumeOutreach?: true }, done: string) {
     setSaving(true);
     setMessage(null);
     try {
@@ -340,6 +344,26 @@ function BorrowerCard({
           ) : null}
         </div>
       ) : null}
+
+      {row.outreachPausedAt ? (
+        <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          <p className="font-semibold">Follow-ups are paused</p>
+          <p className="mt-1">
+            This borrower sent a message that may be asking us to stop. Read it in your alerts first. Resume only if they
+            still want to hear from you.
+          </p>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => save({ resumeOutreach: true }, "Follow-ups resumed.")}
+            className="mt-2 min-h-11 rounded-full border border-amber-700 bg-white px-4 font-semibold text-amber-950 disabled:opacity-60"
+          >
+            Resume follow-ups
+          </button>
+        </div>
+      ) : null}
+
+      <HandoffDetails row={row} canExport={canExport} />
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm font-semibold text-slate-800">
@@ -413,5 +437,74 @@ function BorrowerCard({
         ) : null}
       </div>
     </li>
+  );
+}
+
+const BAND_LABEL: Record<TrackedBorrower["handoff"]["band"], string> = { hot: "Call first", warm: "Warm", nurture: "Early" };
+
+/** What the borrower told us, what is still to ask, and the lead as a file. */
+function HandoffDetails({ row, canExport }: { row: TrackedBorrower; canExport: boolean }) {
+  const { handoff } = row;
+  const exportUrl = `/api/leads/${encodeURIComponent(row.leadId)}/export`;
+  const download = "inline-flex min-h-11 items-center rounded-full border border-slate-300 px-4 font-semibold text-violet-800";
+  return (
+    <details className="mt-4 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-semibold text-slate-900">
+        <span>Handoff card</span>
+        <span className="text-slate-700">
+          Readiness {handoff.readiness}/100 · {BAND_LABEL[handoff.band]}
+        </span>
+      </summary>
+      <div className="flex flex-col gap-4 border-t border-slate-200 p-4">
+        {handoff.summary ? <p className="text-slate-800">{handoff.summary}</p> : null}
+        {handoff.facts.length > 0 ? (
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {handoff.facts.map((fact) => (
+              <div key={fact.label}>
+                <dt className="text-slate-600">{fact.label}</dt>
+                <dd className="font-semibold text-slate-900">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {handoff.missing.length > 0 ? (
+          <div>
+            <p className="font-semibold text-slate-900">Still to ask</p>
+            <ul className="mt-1 list-disc pl-5 text-slate-700">
+              {handoff.missing.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {handoff.reasons.length > 0 ? (
+          <div>
+            <p className="font-semibold text-slate-900">Why this score</p>
+            <ul className="mt-1 list-disc pl-5 text-slate-700">
+              {handoff.reasons.map((reason) => (
+                <li key={reason.label}>
+                  {reason.label} (+{reason.points})
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-slate-600">
+              Fixed points that only order who to call first. Not a credit decision.
+            </p>
+          </div>
+        ) : null}
+        {canExport ? (
+          <div className="flex flex-wrap gap-2">
+            <a href={`${exportUrl}?format=mismo`} download className={download}>
+              Download MISMO 3.4 lead file
+            </a>
+            <a href={`${exportUrl}?format=json`} download className={download}>
+              Download JSON
+            </a>
+          </div>
+        ) : (
+          <p className="text-slate-600">Lead downloads for your CRM or loan software come with a paid plan.</p>
+        )}
+      </div>
+    </details>
   );
 }

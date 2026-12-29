@@ -3,6 +3,7 @@
 Read this first each session. Update it after every PR or milestone, before the `/compact` reminder.
 
 ## Waiting on the owner
+- 2026-12-28 `CLAUDE.md` update (branch `claude/project-thread-0n9vne`): commands, architecture map, compliance rules and the owner's hard constraints. Text approved by the owner; waits on the yes to merge. Docs only. Gaps found, not fixed: a Social Security number typed into the Cerebro chat stays in the saved transcript; a few visible texts still say "ZIP" without "code".
 - 2026-12-28 Google Ads conversion tracking (branch `feat/google-ads-conversion-tracking`): built and tested, **off** until the three Google Ads ids are filled in. Values leave out sales tax. Dec 29 (owner chose "Finish it, count real payments"): the ad click survives an emailed link opened in another browser and a landing on `/login`; a trial's first payment is offered to Google Ads as a password-protected file, off until `GOOGLE_ADS_UPLOAD_PASSWORD` is set. Privacy Policy wording approved by the owner 2026-12-28 and in the page. Reference and the go-live order: `docs/GOOGLE_ADS.md`. `client_reference_id` on Stripe links can now be `ZIP_gclid_...`; read it only through `parseCheckoutReference()`.
 
 ## Merged to `main`

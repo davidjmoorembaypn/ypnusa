@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       return NextResponse.redirect(new URL(`/login?error=${reason}`, origin), 303);
     }
 
-    const signedIn = await completeSignIn(result.email, result.next, origin);
+    const signedIn = await completeSignIn(result.email, result.next, origin, result.adClick);
     if (!signedIn.ok) return NextResponse.redirect(new URL(`/login?error=${signedIn.error}`, origin), 303);
     return NextResponse.redirect(signedIn.destination, 303);
   } catch (error) {

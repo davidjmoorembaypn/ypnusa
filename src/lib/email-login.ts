@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
 import { readDb, writeDb } from "@/lib/db";
 import { normalizeEmail } from "@/lib/accounts";
+import type { AdClick } from "@/lib/googleAds";
 import type { LoginTokenRecord } from "@/lib/types";
 
 /**
@@ -39,7 +40,7 @@ export type IssueLoginTokenResult =
   | { ok: true; token: string; email: string; expiresAt: string }
   | { ok: false; code: "INVALID_EMAIL" | "RATE_LIMITED" };
 
-export function issueLoginToken(rawEmail: unknown, rawNext: unknown, now = Date.now()): IssueLoginTokenResult {
+export function issueLoginToken(rawEmail: unknown, rawNext: unknown, now = Date.now(), adClick?: AdClick | null): IssueLoginTokenResult {
   const email = normalizeEmail(rawEmail);
   if (!email) return { ok: false, code: "INVALID_EMAIL" };
   const next = safeNextPath(rawNext);
@@ -57,6 +58,7 @@ export function issueLoginToken(rawEmail: unknown, rawNext: unknown, now = Date.
     next,
     createdAt: new Date(now).toISOString(),
     expiresAt: new Date(now + LOGIN_TOKEN_TTL_MS).toISOString(),
+    ...(adClick ? { adClick } : {}),
   };
   writeDb((db) => {
     // Drop anything older than a day so the table stays small.
@@ -68,7 +70,7 @@ export function issueLoginToken(rawEmail: unknown, rawNext: unknown, now = Date.
 }
 
 export type ConsumeLoginTokenResult =
-  | { ok: true; email: string; next: string }
+  | { ok: true; email: string; next: string; adClick?: AdClick }
   | { ok: false; code: "INVALID_TOKEN" | "EXPIRED_TOKEN" | "USED_TOKEN" };
 
 export function consumeLoginToken(rawToken: unknown, now = Date.now()): ConsumeLoginTokenResult {
@@ -95,7 +97,7 @@ export function consumeLoginToken(rawToken: unknown, now = Date.now()): ConsumeL
       return;
     }
     match.usedAt ??= new Date(now).toISOString();
-    result = { ok: true, email: match.email, next: safeNextPath(match.next) };
+    result = { ok: true, email: match.email, next: safeNextPath(match.next), ...(match.adClick ? { adClick: match.adClick } : {}) };
   });
   return result;
 }

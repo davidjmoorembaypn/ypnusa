@@ -10,7 +10,7 @@ export const metadata: Metadata = marketingMetadata({
   path: "/privacy-policy",
 });
 
-const LAST_UPDATED = "December 26, 2026";
+const LAST_UPDATED = "December 28, 2026";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -63,14 +63,20 @@ export default function PrivacyPolicyPage() {
       </ul>
       <h3>2.3 Information collected automatically</h3>
       <p>
-        We use a single first-party, functional session cookie to keep you signed in. We also use
-        analytics tools &mdash; Google Analytics and Microsoft
-        Clarity &mdash; to understand how visitors use the site and improve it. Clarity may record
-        how you interact with pages (for example, clicks, scrolling, and navigation). These tools
-        set cookies and receive device and usage information such as IP address, browser type, and
-        pages viewed. We use them for analytics only, not for cross-context behavioral advertising,
-        and we do not use third-party advertising cookies. If that changes, we will update this
-        Policy and, where required by law, obtain your consent first.
+        We use a first-party session cookie to keep you signed in. We also use analytics tools,
+        Google Analytics and Microsoft Clarity, to understand how visitors use the site and improve
+        it. Clarity may record how you interact with pages (for example, clicks, scrolling, and
+        navigation). These tools set cookies and receive device and usage information such as IP
+        address, browser type, and pages viewed.
+      </p>
+      <p>
+        If you reach us from a Google ad, we keep that ad&rsquo;s click ID in a first-party cookie
+        for up to 90 days, and Google Ads sets its own cookies. When you create a loan officer
+        account or buy a plan, we tell Google Ads that it happened, its value, and a scrambled
+        (hashed) form of your email address, so we can measure which ads work. We turn off ad
+        personalization for this data. We do not run Google Ads tags on loan officers&rsquo;
+        borrower pages, and we do not send borrower inquiries to Google Ads. If your browser sends a
+        Global Privacy Control signal, we do not do any of this.
       </p>
 
       <h2>3. How we use information</h2>
@@ -124,6 +130,10 @@ export default function PrivacyPolicyPage() {
         <li>
           <strong>Google Analytics and Microsoft Clarity</strong> &mdash; analytics on ypnus.com (see
           Section 2.3).
+        </li>
+        <li>
+          <strong>Google Ads</strong> measures which of our ads lead to loan officer accounts and
+          purchases (see Section 2.3).
         </li>
         <li>Hosting, infrastructure, email, and other service providers who process data on our behalf under contract.</li>
         <li>Regulators, law enforcement, or other parties when required by law, subpoena, or to protect rights, safety, or property.</li>

@@ -14,6 +14,7 @@ import augustBatchJson from "./src/content/august-batch-redirects.json";
 import duplicatePostRedirects from "./src/content/duplicate-post-redirects.json";
 import { US_STATES } from "./src/content/us-states";
 import bookLinks from "./src/content/book-links.json";
+import { googleAdsConfig } from "./src/lib/google-ads-config";
 // Posts folded into a stronger post: the 2026-08-07 batch plus later duplicates.
 const augustBatchRedirects: Record<string, string> = { ...augustBatchJson, ...duplicatePostRedirects };
 
@@ -36,6 +37,17 @@ const buildInfo = {
 const immutableCache = "public, max-age=31536000, immutable";
 const publicAssetCache = "public, max-age=86400, stale-while-revalidate=604800";
 
+/** What the Google Ads tag needs on top of the policy below; nothing while Google Ads is off. */
+const GOOGLE_ADS_CSP = googleAdsConfig()
+  ? {
+      script: " https://www.googleadservices.com https://www.google.com",
+      img: " https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com",
+      connect:
+        " https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://ad.doubleclick.net https://www.google.com https://google.com",
+      frame: " https://www.googletagmanager.com",
+    }
+  : { script: "", img: "", connect: "", frame: "" };
+
 /**
  * Real CSP (script-src/style-src/connect-src/img-src/...), not just frame-ancestors.
  * Origins enumerated from what the app actually loads: GA4 (src/app/layout.tsx),
@@ -50,9 +62,12 @@ const publicAssetCache = "public, max-age=86400, stale-while-revalidate=604800";
  * this repo. Two were missing from 5 to 14 Dec 2026 and the browser silently dropped them:
  * the Clarity tag loads its recorder from scripts.clarity.ms (and a pixel from c.clarity.ms),
  * and gtag sends GA4 page views to analytics.google.com. Clarity recorded nothing and GA4
- * received no hits. Google Ads and DoubleClick endpoints (remarketing, view-through
- * conversions, Google Signals) are still not allowed; adding them is a privacy decision.
- * src/lib/csp-analytics.test.ts fails if either origin is dropped again.
+ * received no hits. src/lib/csp-analytics.test.ts fails if either origin is dropped again.
+ *
+ * Google Ads and DoubleClick endpoints are allowed only in a build that has the Google Ads
+ * ids set (src/lib/google-ads-config.ts), because turning them on is a privacy decision. The hosts
+ * are Google's own list for the Ads conversion tag, for a US audience (www.google.com only):
+ * https://developers.google.com/tag-platform/security/guides/csp
  *
  * script-src and style-src keep 'unsafe-inline': some WordPress-imported blog posts
  * (src/content/wp-import/*.json) carry real inline <script> blocks (e.g. the ZIP
@@ -66,15 +81,15 @@ const publicAssetCache = "public, max-age=86400, stale-while-revalidate=604800";
 function contentSecurityPolicy(frameAncestors: string): string {
   return [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms" + GOOGLE_ADS_CSP.script,
     "style-src 'self' 'unsafe-inline'",
     // i.ytimg.com: the click-to-play video on the home page shows YouTube's thumbnail
     // (src/components/youtube-facade.tsx); without it the browser blocks the picture.
     // cdn-b.saashub.com: the SaaSHub listing badge in the footer (src/components/site-footer.tsx).
-    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.clarity.ms https://i.ytimg.com https://cdn-b.saashub.com",
+    "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://*.clarity.ms https://i.ytimg.com https://cdn-b.saashub.com" + GOOGLE_ADS_CSP.img,
     "font-src 'self' data:",
-    "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms",
-    "frame-src 'self' https://www.youtube-nocookie.com https://www.google.com",
+    "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms" + GOOGLE_ADS_CSP.connect,
+    "frame-src 'self' https://www.youtube-nocookie.com https://www.google.com" + GOOGLE_ADS_CSP.frame,
     "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

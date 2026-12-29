@@ -38,6 +38,12 @@ jobs:
           # Public Microsoft Clarity project ID (not a secret). Records public marketing pages only
           # (src/lib/clarity.ts); app, admin and borrower pages are never recorded.
           NEXT_PUBLIC_CLARITY_ID: x214y1lr5s
+          # Google Ads conversion tracking (docs/GOOGLE_ADS.md). Public ids, not secrets. Off until all three are
+          # filled in. Before filling them in, the Privacy Policy must describe it: src/lib/googleAds.test.ts
+          # stops the build if it still says the site uses no advertising cookies.
+          NEXT_PUBLIC_GOOGLE_ADS_ID: ""
+          NEXT_PUBLIC_GADS_SIGNUP_LABEL: ""
+          NEXT_PUBLIC_GADS_PURCHASE_LABEL: ""
           # Direct-to-Stripe checkout links, one per paid tier. Set as repository VARIABLES (Settings > Secrets and
           # variables > Actions > Variables) once the card-required Payment Links exist. Empty = unchanged behavior
           # (CTAs route through ypnus.com/lo-signup.html), so this is inert until then.

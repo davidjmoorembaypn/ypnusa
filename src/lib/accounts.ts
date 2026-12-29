@@ -1,5 +1,6 @@
 import { readDb, writeDb } from "@/lib/db";
 import { isLiveSubscription } from "@/lib/subscription-live";
+import type { AdClick } from "@/lib/googleAds";
 import { generateId } from "@/lib/id";
 import { PRICING_TIER_ORDER, type PricingTierId } from "@/lib/pricing";
 import type { EntitlementStatus } from "@/lib/session";
@@ -45,6 +46,8 @@ export function upsertAccount(input: {
   source: AccountRecord["source"];
   name?: string;
   markLogin?: boolean;
+  /** The Google ad click behind a new account. Never changes an existing one. */
+  adClick?: AdClick | null;
 }): AccountRecord {
   const email = normalizeEmail(input.email);
   if (!email) throw new Error("upsertAccount needs a valid email.");
@@ -65,6 +68,7 @@ export function upsertAccount(input: {
       source: input.source,
       ...(input.name ? { name: input.name } : {}),
       ...(input.markLogin ? { lastLoginAt: now } : {}),
+      ...(input.adClick ? { adClick: input.adClick } : {}),
     };
     db.accounts.push(created);
   });

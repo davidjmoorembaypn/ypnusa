@@ -52,6 +52,14 @@ describe("email sign-in links", () => {
     assert.deepEqual(issueLoginToken("not-an-email", "/dashboard"), { ok: false, code: "INVALID_EMAIL" });
   });
 
+  it("carries the ad click of the browser that asked for the link", () => {
+    const click = { gclid: "test_gclid_123", clickedAt: "2026-12-28T00:00:00.000Z" };
+    const issued = issueLoginToken("adclick@example.com", "/dashboard", Date.now(), click);
+    assert.ok(issued.ok);
+    if (!issued.ok) return;
+    assert.deepEqual(consumeLoginToken(issued.token), { ok: true, email: "adclick@example.com", next: "/dashboard", adClick: click });
+  });
+
   it("only allows same-site app paths after sign-in", () => {
     assert.equal(safeNextPath("/dashboard/leads"), "/dashboard/leads");
     assert.equal(safeNextPath("//evil.example"), "/dashboard");

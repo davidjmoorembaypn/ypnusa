@@ -1,3 +1,4 @@
+import { adClickFromRequest } from "@/lib/ad-conversions";
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBody } from "@/lib/http";
 import { enforceRateLimit, rateLimit } from "@/lib/rate-limit";
 import { getSiteOrigin } from "@/lib/request-host";
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
     const body = isRecord(parsed.data) ? parsed.data : {};
 
     const origin = await getSiteOrigin();
-    const issued = await sendSignInEmail(body.email, body.next, origin);
+    const issued = await sendSignInEmail(body.email, body.next, origin, await adClickFromRequest());
     if (!issued.ok) {
       if (issued.code === "INVALID_EMAIL") return jsonError("Enter a valid email address.", 400, issued.code);
       return jsonError("Too many sign-in links for this email. Try again in an hour.", 429, issued.code);

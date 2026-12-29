@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { isFunnelEvent, landingPageType, parseSignupEntry, trackFunnel } from "@/lib/funnel-events";
+import { reportConversion } from "@/lib/googleAds";
 import {
   WEBSITE_CHECK_PATH,
   WEBSITE_CHECK_SIGNUP_PARTNER,
@@ -40,6 +41,8 @@ export function FunnelPageEvents() {
           path: pathname,
           partner: websiteCheckPartnerFromSignup(url.searchParams),
         });
+        // Google Ads sign-up conversion: the server confirms the new account first. Off until the ids are set.
+        void reportConversion({ type: "signup" });
       }
       url.searchParams.delete("signup");
       url.searchParams.delete("signup_entry");

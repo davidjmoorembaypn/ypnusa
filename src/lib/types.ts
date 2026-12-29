@@ -1,4 +1,5 @@
 import type { OfficerLicense } from "./compliance/rules";
+import type { AdClick } from "./googleAds";
 import type { PricingTierId } from "./pricing";
 import type { EntitlementStatus } from "./session";
 
@@ -668,6 +669,32 @@ export interface PaymentConversionRecord {
   billingReason?: string;
 }
 
+/**
+ * One Google Ads conversion, kept so ad results can be checked against real accounts and payments
+ * (docs/GOOGLE_ADS.md). Written only while Google Ads tracking is on. Holds no plain email.
+ */
+export interface AdConversionRecord {
+  /** The transaction id Google Ads counts once: the account id, the checkout session id or the invoice id. */
+  id: string;
+  /**
+   * signup: a new free account or a $0 trial. purchase: a paid checkout. first_payment: a trial's first
+   * charge, which happens with no browser open, so only an offline upload can report it.
+   */
+  kind: "signup" | "purchase" | "first_payment";
+  recordedAt: string;
+  valueCents: number;
+  currency: string;
+  /** The ad click behind it, when there was one. */
+  click?: AdClick;
+  accountId?: string;
+  stripeCustomerId?: string;
+  stripeSubscriptionId?: string;
+  checkoutSessionId?: string;
+  emailSha256?: string;
+  /** When the buyer's browser sent it to Google. Missing: Google has not been told. */
+  sentAt?: string;
+}
+
 /** A YPN USA sign-in identity, owned by this app since the move off WordPress. */
 export interface AccountRecord {
   id: string;
@@ -679,6 +706,8 @@ export interface AccountRecord {
   /** How the account first appeared: self-serve sign-up or a Stripe checkout. */
   source: "email_signup" | "stripe_checkout";
   name?: string;
+  /** The Google ad click that led to this account, when there was one. */
+  adClick?: AdClick;
   /** Set by the owner at /admin/accounts: the account can't sign in, and its open sessions stop working. */
   suspendedAt?: string;
   /** The owner's note on why, shown only on the admin pages. */
@@ -708,6 +737,8 @@ export interface LoginTokenRecord {
   createdAt: string;
   expiresAt: string;
   usedAt?: string;
+  /** The Google ad click of the browser that asked for the link, which may not be the one that opens it. */
+  adClick?: AdClick;
 }
 
 /**
@@ -1204,6 +1235,7 @@ export interface DbShape {
   websiteAutopilotChanges: WebsiteAutopilotChange[];
   autopilotRuns: AutopilotRunRecord[];
   paymentConversions: PaymentConversionRecord[];
+  adConversions: AdConversionRecord[];
   agentOnboarding: AgentOnboardingRecord[];
   accounts: AccountRecord[];
   loginTokens: LoginTokenRecord[];

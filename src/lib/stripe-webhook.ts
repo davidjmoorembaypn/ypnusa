@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import type { FulfillmentPayload } from "@/lib/fulfillment";
+import { parseCheckoutReference } from "@/lib/googleAds";
 import { stripePlan, stripePlanFrom, type StripePlanKey } from "@/lib/stripe-plans";
 
 /**
@@ -98,7 +99,7 @@ export function mapStripeEventToFulfillmentPayload(event: Stripe.Event): Fulfill
           stripeSubscriptionId: prepaidRecordKey(paymentIntentId),
           paymentIntentId,
           termYears: prepaid,
-          zip: session.client_reference_id ?? undefined,
+          zip: parseCheckoutReference(session.client_reference_id).zip,
           eventType: "checkout.session.completed",
           paymentStatus: session.payment_status,
           tier: tierFromMetadata(session.metadata),
@@ -115,7 +116,7 @@ export function mapStripeEventToFulfillmentPayload(event: Stripe.Event): Fulfill
       return {
         stripeCustomerId: session.customer,
         stripeSubscriptionId: session.subscription,
-        zip: session.client_reference_id ?? undefined,
+        zip: parseCheckoutReference(session.client_reference_id).zip,
         eventType: "checkout.session.completed",
         paymentStatus: session.payment_status,
         tier: tierFromMetadata(session.metadata),

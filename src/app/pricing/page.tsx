@@ -29,6 +29,7 @@ import { faqJsonLd, jsonLdScript, marketingMetadata, softwareApplicationJsonLd }
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { MARKETING_SITE_URL } from "@/lib/site";
+import { LeadVendorComparison } from "@/components/lead-vendor-comparison";
 
 export async function generateMetadata(): Promise<Metadata> {
   const origin = MARKETING_SITE_URL;
@@ -289,6 +290,17 @@ export default function PricingPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="vs-shared-leads" aria-labelledby="vs-shared-leads-heading" className="scroll-mt-24 bg-slate-50 py-16 text-slate-900 sm:py-20">
+          <div className="mx-auto w-full max-w-4xl px-6">
+            <h2 id="vs-shared-leads-heading" className="text-center text-3xl font-semibold lg:text-4xl">
+              Your own ZIP code vs. shared leads
+            </h2>
+            <div className="mt-10">
+              <LeadVendorComparison />
             </div>
           </div>
         </section>

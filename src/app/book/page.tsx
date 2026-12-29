@@ -58,7 +58,7 @@ const READER_TOOLS: Array<{ name: string; body: string; href: string; cta: strin
   {
     name: "Co-branded payment calculator",
     body: "Preview a client calculator carrying your name and NMLS ID, then get the embed code for your site or a Realtor partner's.",
-    href: "/#calculator-preview",
+    href: "/features#client-calculator",
     cta: "Preview the calculator",
   },
   {

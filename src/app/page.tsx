@@ -139,7 +139,7 @@ export default function Home() {
           <HeroVideo />
           <div aria-hidden className="ypn-hero-overlay pointer-events-none absolute inset-0" />
         </div>
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-5 pb-14 pt-12 sm:px-8 sm:py-20 lg:min-h-[42rem] lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-16 lg:px-14 lg:py-28">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-5 pb-14 pt-12 sm:px-8 sm:py-20 lg:min-h-[42rem] lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-16 lg:px-14 lg:py-28">
           <div data-cerebro-avoid="" className="max-w-xl [text-shadow:0_1px_2px_rgb(2_6_23/0.6),0_2px_14px_rgb(2_6_23/0.45)]">
             <p className="text-sm font-semibold text-violet-100">For licensed mortgage loan officers</p>
             <h1 className="mt-3 text-balance text-[2.25rem] font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl lg:leading-[1.04]">
@@ -290,7 +290,7 @@ export default function Home() {
           <h2 id="learn-more-heading" className="text-sm font-semibold text-slate-900">
             Learn more
           </h2>
-          <ul className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-[13px] sm:text-sm lg:grid-cols-3">
             {LEARN_MORE.map(([label, href]) => (
               <li key={href}>
                 <Link href={href} className="text-slate-600 hover:text-slate-900 hover:underline">

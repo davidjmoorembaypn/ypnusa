@@ -12,7 +12,6 @@ import {
   PREPAID_5Y,
   PREPAID_5Y_REFUND_WINDOW_DAYS,
   PREPAID_5Y_YEARS,
-  PUBLIC_MONTHLY_PRICE_CENTS,
   PUBLIC_PRICING_TIERS,
   prepaid5ySavingsRatio,
   type CurrentPaidTierId,
@@ -22,8 +21,6 @@ import { BTN_ACCENT, BTN_PRIMARY, BTN_SECONDARY } from "./ui";
 
 type Billing = "monthly" | "prepaid_5y";
 
-const PRO_MONTHLY_DOLLARS = PUBLIC_MONTHLY_PRICE_CENTS.growth / 100;
-
 /** The trial is offered by the second button on every paid card, so it isn't repeated in the feature list. */
 const TRIAL_FEATURE = /15-day free trial/i;
 
@@ -31,84 +28,6 @@ function isPaid(tier: PricingTier): tier is PricingTier & { id: CurrentPaidTierI
   return tier.id === "growth" || tier.id === "pro" || tier.id === "elite";
 }
 
-/**
- * "1 closed loan = $X commission, covering Y months of Pro": two sliders, the visitor's own
- * numbers and our price. Arithmetic only; it predicts no leads, loans or income.
- */
-function CommissionRoiBar() {
-  const id = useId();
-  const [loanAmount, setLoanAmount] = useState(400_000);
-  const [bps, setBps] = useState(125);
-  const commission = Math.round((loanAmount * bps) / 10_000);
-  const months = Math.floor(commission / PRO_MONTHLY_DOLLARS);
-  /** One event when a slider is released, not one per pixel dragged. */
-  const report = (field: "loan_amount" | "bps") =>
-    track("home_roi_adjust", { field, loan_amount: loanAmount, bps, commission, months_of_pro: months });
-
-  return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" data-testid="commission-roi">
-      <div className="grid gap-5 md:grid-cols-[1fr_1fr_1.35fr] md:items-center md:gap-8">
-        <div>
-          <div className="flex items-baseline justify-between gap-3">
-            <label htmlFor={`${id}-loan`} className="text-sm font-semibold text-slate-900">
-              Average Loan Amount
-            </label>
-            <output htmlFor={`${id}-loan`} className="text-base font-bold text-slate-900">
-              {formatUsd(loanAmount)}
-            </output>
-          </div>
-          <input
-            id={`${id}-loan`}
-            type="range"
-            min={100_000}
-            max={1_500_000}
-            step={10_000}
-            value={loanAmount}
-            onChange={(event) => setLoanAmount(Number(event.target.value))}
-            onPointerUp={() => report("loan_amount")}
-            onKeyUp={() => report("loan_amount")}
-            aria-valuetext={formatUsd(loanAmount)}
-            className="mt-2 h-11 w-full accent-emerald-700"
-          />
-        </div>
-        <div>
-          <div className="flex items-baseline justify-between gap-3">
-            <label htmlFor={`${id}-bps`} className="text-sm font-semibold text-slate-900">
-              Commission / Comp (bps)
-            </label>
-            <output htmlFor={`${id}-bps`} className="text-base font-bold text-slate-900">
-              {bps} bps
-            </output>
-          </div>
-          <input
-            id={`${id}-bps`}
-            type="range"
-            min={25}
-            max={300}
-            step={5}
-            value={bps}
-            onChange={(event) => setBps(Number(event.target.value))}
-            onPointerUp={() => report("bps")}
-            onKeyUp={() => report("bps")}
-            aria-valuetext={`${bps} basis points`}
-            className="mt-2 h-11 w-full accent-emerald-700"
-          />
-        </div>
-        <p aria-live="polite" className="rounded-2xl bg-emerald-50 px-4 py-3 text-base leading-snug text-slate-900 ring-1 ring-emerald-200">
-          1 closed loan = <strong className="text-emerald-900">{formatUsd(commission)}</strong> commission &mdash; covering{" "}
-          <strong className="text-emerald-900">
-            {months} month{months === 1 ? "" : "s"}
-          </strong>{" "}
-          of Pro (${PRO_MONTHLY_DOLLARS}/mo).
-        </p>
-      </div>
-      <p className="mt-3 text-xs text-slate-600">
-        Simple math on your own numbers (loan amount &times; basis points). Your actual compensation depends on your comp plan. Not a
-        promise of leads, loans or income.
-      </p>
-    </div>
-  );
-}
 
 /** ROI bar, the monthly vs. 5-year prepaid toggle, and the four plan cards. */
 /**
@@ -130,9 +49,8 @@ export function HomePricing() {
 
   return (
     <div>
-      <CommissionRoiBar />
-
-      <div className="mt-8 flex flex-col items-center gap-3">
+      {/* The commission slider moved to /roi (Dec 29 2026) to keep the homepage short. */}
+      <div className="flex flex-col items-center gap-3">
         <div role="group" aria-label="Billing" className="inline-flex max-w-full rounded-full border border-slate-400 bg-white p-1">
           {(
             [
@@ -168,7 +86,9 @@ export function HomePricing() {
         </p>
       </div>
 
-      <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <p className="mt-6 text-center text-xs font-semibold text-slate-500 md:hidden">Swipe to see all four plans</p>
+      {/* On phones the plans sit side by side and swipe, instead of four tall cards stacked down the page. */}
+      <div className="-mx-5 mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:mt-8 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 xl:grid-cols-4">
         {PUBLIC_PRICING_TIERS.map((tier) => {
           const paid = isPaid(tier);
           const plan = paid ? PREPAID_5Y[tier.id] : null;
@@ -177,7 +97,7 @@ export function HomePricing() {
           return (
             <article
               key={tier.id}
-              className={`flex min-h-full flex-col rounded-3xl border bg-white p-6 text-slate-900 ${
+              className={`flex w-[85%] max-w-sm shrink-0 snap-start flex-col rounded-3xl border bg-white p-6 text-slate-900 md:min-h-full md:w-auto md:max-w-none ${
                 tier.highlight ? "border-emerald-700 shadow-xl shadow-emerald-900/10 ring-2 ring-emerald-700" : "border-slate-200 shadow-sm"
               }`}
             >

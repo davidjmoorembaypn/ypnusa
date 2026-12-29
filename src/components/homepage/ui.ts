@@ -15,4 +15,4 @@ export const LINK = "font-semibold text-violet-800 underline underline-offset-2 
 
 export const EYEBROW = "text-xs font-semibold uppercase tracking-[0.22em] text-violet-800";
 
-export const H2 = "text-balance text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]";
+export const H2 = "text-balance text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl lg:leading-[1.05]";

@@ -3,17 +3,14 @@ import type { Metadata } from "next";
 import { TerritoryClaim } from "@/components/territory-claim";
 import { HeroVideo } from "@/components/homepage/HeroVideo";
 import { HowItWorks } from "@/components/homepage/how-it-works";
-import { ClientCalculatorPreview } from "@/components/homepage/client-calculator-preview";
 import { TestimonialsSection } from "@/components/testimonials-section";
-import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { freeSignupHref } from "@/lib/checkout";
 import { FaqAccordion } from "@/components/homepage/faq-accordion";
 import { StickyZipBar } from "@/components/homepage/sticky-zip-bar";
-import { MobileCollapse } from "@/components/homepage/mobile-collapse";
 import { TrackedAnchor } from "@/components/homepage/tracked-anchor";
-import { BTN_PRIMARY, EYEBROW, H2, LINK } from "@/components/homepage/ui";
+import { EYEBROW, H2 } from "@/components/homepage/ui";
 import { YouTubeFacade } from "@/components/youtube-facade";
 import { EXPLAINER_VIDEO, explainerVideoJsonLd } from "@/lib/explainer-video";
 import { FOUNDER_ID, faqJsonLd, jsonLdScript, liveHeadline, marketingMetadata, softwareApplicationJsonLd } from "@/lib/seo";
@@ -30,28 +27,6 @@ import { CerebroLiveDemo } from "@/components/homepage/cerebro-live-demo";
 export async function generateMetadata(): Promise<Metadata> {
   return marketingMetadata({ ...PAGE_SEO.home, path: "/", absoluteTitle: true });
 }
-
-/** Only what Cerebro does today; anything not live belongs in COMING_SOON. */
-const CEREBRO_TODAY = [
-  {
-    audience: "For your borrowers",
-    items: [
-      ["Answers questions 24/7", "Explains programs and next steps in plain language, any hour, on your pages."],
-      ["Qualifies the inquiry", "Captures goal, timeline, price range and contact details, with consent."],
-      ["Records the conversation", "Everything the borrower said is saved, so your first call doesn't start from zero."],
-      ["Hands off to you", "Routes ready borrowers to you with a summary, never to another lender."],
-    ],
-  },
-  {
-    audience: "For you, the loan officer",
-    items: [
-      ["Builds your growth plan", "Tell it your market and your biggest challenge; it maps the next steps for your ZIP code."],
-      ["Works your pipeline", "Surfaces who needs a call today and follows up by email, on its own or after your approval."],
-      ["Drafts your marketing", "Local posts, Google Business Profile updates and Realtor co-marketing, for you to edit."],
-      ["Looks up live data", "Checks live ZIP code availability and quotes plans from the current price list."],
-    ],
-  },
-] as const;
 
 const NEVER = [
   "Offer or lock rates",
@@ -75,37 +50,20 @@ const HERO_TRUST = [
   "ZIP code locks at your first payment",
 ] as const;
 
-const PROGRAMS = ["FHA", "VA", "Conventional", "DSCR", "HELOC", "Refinance", "Jumbo"];
-
-/** YPN USA vs. shared lead vendors. No vendor prices or resale counts: we have no source for a figure. */
-const COMPARISON: ReadonlyArray<{ feature: string; ypn: string; shared: string }> = [
-  {
-    feature: "Territory Exclusivity",
-    ypn: "1 MLO per ZIP code within YPN USA",
-    shared: "The same lead is often sold to several lenders",
-  },
-  {
-    feature: "24/7 AI Borrower Qualification",
-    ypn: "Included: Cerebro answers and qualifies day and night",
-    shared: "Usually not included; you chase the lead yourself",
-  },
-  {
-    feature: "Co-Branded Client Calculator",
-    ypn: "Included, with your name and NMLS #",
-    shared: "Rarely offered",
-  },
-  {
-    feature: "Lead Ownership Across Brokerages",
-    ypn: "Your leads stay yours if you change companies",
-    shared: "Often tied to the vendor or your employer's account",
-  },
-];
-
-const FOUNDER_CREDENTIALS: ReadonlyArray<[string, string]> = [
-  ["Experience", "25+ years as a loan officer"],
-  ["Loans closed", "1,000+"],
-  ["Formerly", "JPMorgan Chase and Wells Fargo"],
-  ["Education", "MBA, Fresno State"],
+/** Guides and pages the homepage links to, for visitors and for search. */
+const LEARN_MORE: ReadonlyArray<[string, string]> = [
+  ["What Cerebro does", "/cerebro"],
+  ["Features", "/features"],
+  ["Compare plans", "/pricing"],
+  ["Find your market", "/loan-officers"],
+  ["Mortgage lead generation and ZIP code territory", "/topics/exclusive-mortgage-leads"],
+  ["Loan officer leads, ranked", "/blog/mortgage-lead-channels-ranked-for-2026"],
+  ["Loan officer marketing guides", "/topics/loan-officer-marketing"],
+  ["Local SEO for loan officers", "/topics/local-seo-for-loan-officers"],
+  ["Mortgage CRM and AI guides", "/topics/ai-lead-automation"],
+  ["Free loan officer income calculator", "/tools/loan-officer-income-calculator"],
+  ["Full ROI calculator", "/roi"],
+  ["About David", "/about"],
 ];
 
 const FAQ = [
@@ -158,15 +116,14 @@ const HOME_WEBPAGE_JSON_LD = {
   inLanguage: "en-US",
 };
 
-const CARD =
-  "rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_18px_40px_-24px_rgb(15_23_42/0.18)]";
-const SUBTLE_LINKS = "mt-4 text-sm text-slate-700";
+/** Apple-style quiet text link with a chevron, used instead of extra buttons. */
+const TEXT_LINK = "inline-flex min-h-11 items-center text-base font-semibold text-violet-800 hover:text-violet-950 hover:underline";
 
 export default function Home() {
   return (
     // pb reserves room for the sticky ZIP bar, so it never covers the last line of the footer.
     <div className="ypn-light flex min-h-full flex-col overflow-x-clip bg-slate-50 pb-[4.5rem] text-slate-900">
-      <SiteHeader tone="light" zipCtaHref="#claim" />
+      <SiteHeader tone="light" zipCtaHref="#claim" zipCtaOnPhones={false} />
 
       <main id="main-content" className="bg-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(HOME_WEBPAGE_JSON_LD) }} />
@@ -176,33 +133,37 @@ export default function Home() {
       {/* HERO: the neighborhood video fills the whole section and plays behind the copy
           (a portrait loop on phones). A graded scrim keeps the side with the copy dark and
           the houses clear, and a light text shadow backs it up; the ink fill shows only
-          until the poster paints. The ZIP code checker sits in a glass frame because it is
-          the page's main form. */}
+          until the poster paints. The ZIP code checker is the page's one main action. */}
       <section id="hero" className="relative isolate overflow-hidden bg-[#070a1a]">
         <div className="absolute inset-0 -z-10">
           <HeroVideo />
           <div aria-hidden className="ypn-hero-overlay pointer-events-none absolute inset-0" />
         </div>
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-7 px-4 pb-12 pt-10 sm:px-8 sm:py-16 lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-16 lg:gap-y-6 lg:px-14 lg:py-24">
-          <div data-cerebro-avoid="" className="max-w-xl [text-shadow:0_1px_2px_rgb(2_6_23/0.6),0_2px_14px_rgb(2_6_23/0.45)] lg:col-start-1 lg:row-start-1 lg:self-end">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-violet-50 [text-shadow:none]">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgb(52_211_153/0.25)]" />
-              For licensed mortgage loan officers nationwide
-            </p>
-            <h1 className="mt-4 text-balance text-[2rem] font-semibold leading-[1.1] tracking-tight text-white sm:text-5xl lg:leading-[1.06]">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-5 pb-14 pt-12 sm:px-8 sm:py-20 lg:min-h-[42rem] lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-16 lg:px-14 lg:py-28">
+          <div data-cerebro-avoid="" className="max-w-xl [text-shadow:0_1px_2px_rgb(2_6_23/0.6),0_2px_14px_rgb(2_6_23/0.45)]">
+            <p className="text-sm font-semibold text-violet-100">For licensed mortgage loan officers</p>
+            <h1 className="mt-3 text-balance text-[2.25rem] font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl lg:leading-[1.04]">
               {liveHeadline("/") ?? HOMEPAGE_HEADLINE}
             </h1>
-
-            <p className="mt-5 max-w-lg text-base font-medium leading-7 text-white/95 sm:text-lg sm:leading-8">
-              Cerebro is your own AI assistant. It answers borrower questions, qualifies purchase and refi inquiries, and follows up around the clock.
-              Each ZIP code belongs to one YPN USA loan officer. See whether yours is available, or try Cerebro free first.
+            <p className="mt-5 max-w-lg text-lg leading-8 text-white/90">
+              Cerebro, your own AI assistant, answers and qualifies borrowers around the clock. Each ZIP code belongs to one YPN USA loan officer.
             </p>
+            <TrackedAnchor
+              href={freeSignupHref("home")}
+              cta="hero_start_free"
+              className="mt-4 inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white"
+            >
+              Or try Cerebro free, no card &rsaquo;
+            </TrackedAnchor>
           </div>
 
-          <div id="claim" className="relative w-full max-w-md scroll-mt-24 rounded-[1.9rem] border border-white/25 bg-white/10 p-1.5 shadow-2xl shadow-black/40 backdrop-blur-sm lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+          <div id="claim" className="relative w-full max-w-md scroll-mt-24 rounded-[1.9rem] border border-white/25 bg-white/10 p-1.5 shadow-2xl shadow-black/40 backdrop-blur-sm lg:justify-self-end">
+            {/* Older links across the site point at /#territories; they land on this ZIP code check. */}
+            <span id="territories" aria-hidden className="absolute -top-24" />
             <TerritoryClaim source="hero" />
             <div className="px-3 pb-2 pt-3 text-white [text-shadow:0_1px_2px_rgb(2_6_23/0.6)]">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-100">Built by {AUTHOR_NAME}, a working loan officer</p>
+              <p className="text-[13px] font-semibold text-white/90">{HERO_TRUST.join(" · ")}</p>
+              <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-violet-100">Built by {AUTHOR_NAME}, a working loan officer</p>
               <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-semibold" aria-label="Founder credentials">
                 {HERO_PROOF.map(([label, value], i) => (
                   <li key={label} className="flex items-center gap-3">
@@ -219,313 +180,94 @@ export default function Home() {
               </ul>
             </div>
           </div>
-
-          {/* After the ZIP code card on phones (so the card stays near the top), under the copy on desktop. */}
-          <div data-cerebro-avoid="" className="max-w-xl [text-shadow:0_1px_2px_rgb(2_6_23/0.6),0_2px_14px_rgb(2_6_23/0.45)] lg:col-start-1 lg:row-start-2 lg:self-start">
-            <ul className="flex max-w-xl flex-wrap gap-2 text-[13px] font-semibold text-white" aria-label="How the ZIP code works">
-              {HERO_TRUST.map((item) => (
-                <li key={item} className="flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/35 px-3 py-1.5 backdrop-blur-sm">
-                  <span aria-hidden className="text-emerald-300">✓</span>
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-              <TrackedAnchor href={freeSignupHref("home")} cta="hero_start_free" className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-amber-300 underline-offset-4 hover:text-amber-100">
-                Explore Free ($0), no card
-              </TrackedAnchor>
-              <TrackedAnchor href="#cerebro" cta="hero_see_cerebro" className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-violet-300 underline-offset-4 hover:text-violet-200">
-                See How Cerebro Works
-              </TrackedAnchor>
-            </p>
-          </div>
-
         </div>
       </section>
 
-      {/* LIVE CEREBRO */}
-      <section id="cerebro" className="scroll-mt-24 border-b border-slate-200 bg-white py-14 md:py-20">
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+      {/* LIVE CEREBRO: the demo opens on a finished example and shows what Cerebro does. */}
+      <section id="cerebro" className="scroll-mt-24 bg-white py-20 md:py-28">
+        <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className={EYEBROW}>Live Cerebro demo, no sign-up</p>
-            <h2 className={`mt-3 ${H2}`}>From a borrower&rsquo;s first question to your next call</h2>
-            <p className="mt-4 text-slate-700">
+            <p className={EYEBROW}>Cerebro, live</p>
+            <h2 className={`mt-3 ${H2}`}>From a borrower&rsquo;s first question to your next call.</h2>
+            <p className="mt-5 text-lg leading-8 text-slate-600">
               Below is a real reply from the demo to a made-up first-time buyer, and the handoff it put in the dashboard. Tap a borrower or type your own question to try it live.
             </p>
           </div>
-          <div className="mt-8">
+          <div className="mt-12">
             <CerebroLiveDemo />
           </div>
-
-          <h3 className="mt-10 text-center text-2xl font-semibold text-slate-900 md:mt-14">What Cerebro does for you today</h3>
-          <p className="mx-auto mt-3 max-w-2xl text-center text-slate-700">
-            Cerebro works for your borrowers on your pages, under your brand, and for you inside your dashboard. These features
-            are live now.
-          </p>
-          <MobileCollapse label="See everything Cerebro does today" name="cerebro_features" className="mt-8">
-          <div className="grid gap-6 lg:grid-cols-2">
-            {CEREBRO_TODAY.map((column) => (
-              <div key={column.audience} className={CARD}>
-                <h4 className="text-lg font-semibold text-slate-900">{column.audience}</h4>
-                <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {column.items.map(([title, body]) => (
-                    <li key={title}>
-                      <p className="text-sm font-semibold text-violet-900">{title}</p>
-                      <p className="mt-1 text-[13px] leading-relaxed text-slate-700">{body}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          </MobileCollapse>
-          <ul className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2" aria-label="What Cerebro never does">
+          <ul className="mx-auto mt-10 flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2" aria-label="What Cerebro never does">
             {NEVER.map((item) => (
-              <li key={item} className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
+              <li key={item} className="flex items-center gap-1.5 text-sm text-slate-600">
                 <span aria-hidden className="font-bold text-rose-700">✕</span>
                 Never: {item.charAt(0).toLowerCase() + item.slice(1)}
               </li>
             ))}
           </ul>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">Programs supported:</span>
-            {PROGRAMS.map((p) => (
-              <span key={p} className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-800">
-                {p}
-              </span>
-            ))}
-          </div>
-          <div className="mt-8 text-center">
-            <Link href="/cerebro" className={BTN_PRIMARY}>
-              Meet Cerebro
+          <p className="mt-8 text-center">
+            <Link href="/cerebro" className={TEXT_LINK}>
+              Meet Cerebro &rsaquo;
             </Link>
-            <p className={SUBTLE_LINKS}>
-              Have a question first?{" "}
-              <OpenAssistantButton className={LINK}>Ask Cerebro</OpenAssistantButton>
-              <span aria-hidden> &middot; </span>
-              <Link href="/topics/ai-lead-automation" className={LINK}>
-                Mortgage CRM and AI guides
-              </Link>
-            </p>
-          </div>
+          </p>
         </div>
       </section>
 
       <HowItWorks />
 
       {/* BUILT BY A LOAN OFFICER (+ explainer video) */}
-      <section id="how-it-works-video" className="bg-white py-12 md:py-16">
+      <section id="how-it-works-video" className="bg-white py-20 md:py-28">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(explainerVideoJsonLd()) }} />
-        <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
-          <figure>
+        <div className="mx-auto w-full max-w-5xl px-5 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className={EYEBROW}>Built by a loan officer</p>
+            <h2 className={`mt-3 ${H2}`}>Built by a 25-year loan officer.</h2>
+            <p className="mt-5 text-lg leading-8 text-slate-600">
+              {AUTHOR_NAME} has closed over 1,000 home loans in 25 years, including time at Wells Fargo and JPMorgan Chase, and built YPN USA for loan officers who want to own their local market instead of buying shared leads.
+            </p>
+          </div>
+          <figure className="mx-auto mt-12 max-w-4xl">
             <YouTubeFacade videoId={EXPLAINER_VIDEO.id} title={EXPLAINER_VIDEO.title} tone="light" />
-            <figcaption className="mt-3 text-sm text-slate-700">
+            <figcaption className="mt-3 text-center text-sm text-slate-600">
               <span className="font-semibold text-slate-900">Watch: {EXPLAINER_VIDEO.title}.</span> David explains why holding a
               ZIP code that is exclusive within YPN USA beats renting clicks and shared leads.
             </figcaption>
           </figure>
-          <div>
-            <p className={EYEBROW}>Built by a loan officer</p>
-            <h2 className="mt-2 text-2xl font-semibold text-slate-900 lg:text-3xl">Built by a 25-year loan officer</h2>
-            <div className="mt-5 rounded-3xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
-              <p className="text-lg font-semibold text-slate-900">{AUTHOR_NAME}</p>
-              <p className="text-sm text-slate-700">Founder, YPN USA</p>
-              <dl className="mt-4 grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-                {FOUNDER_CREDENTIALS.map(([label, value]) => (
-                  <div key={label} className="contents">
-                    <dt className="text-slate-700">{label}</dt>
-                    <dd className="font-semibold text-slate-900">{value}</dd>
-                  </div>
-                ))}
-                {FOUNDER_LICENSE.label ? (
-                  <div className="contents">
-                    <dt className="text-slate-700">License</dt>
-                    <dd className="font-semibold text-slate-900">{FOUNDER_LICENSE.label}</dd>
-                  </div>
-                ) : null}
-              </dl>
-              {FOUNDER_LICENSE.nmlsUrl ? (
-                <a
-                  href={FOUNDER_LICENSE.nmlsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`mt-4 inline-flex min-h-[32px] items-center text-sm ${LINK}`}
-                >
-                  Verify on NMLS Consumer Access
-                </a>
-              ) : null}
-            </div>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link href="/consultation" className={BTN_PRIMARY}>
-                Talk to the founder
-              </Link>
-              <Link href="/book" className={`inline-flex min-h-11 items-center ${LINK}`}>
-                Read David&rsquo;s book, free
-              </Link>
-            </div>
-            <p className={SUBTLE_LINKS}>
-              <Link href="/about" className={LINK}>
-                About David
-              </Link>
-              <span aria-hidden> &middot; </span>
-              Free guides:{" "}
-              <Link href="/blog/mortgage-lead-channels-ranked-for-2026" className={LINK}>
-                loan officer leads, ranked
-              </Link>
-              ,{" "}
-              <Link href="/topics/loan-officer-marketing" className={LINK}>
-                loan officer marketing
-              </Link>{" "}
-              and{" "}
-              <Link href="/topics/local-seo-for-loan-officers" className={LINK}>
-                local SEO for loan officers
-              </Link>
-              .
-            </p>
-          </div>
+          <p className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            <Link href="/about" className={TEXT_LINK}>
+              About David &rsaquo;
+            </Link>
+            <Link href="/book" className={TEXT_LINK}>
+              Read David&rsquo;s book, free &rsaquo;
+            </Link>
+            <Link href="/consultation" className={TEXT_LINK}>
+              Talk to the founder &rsaquo;
+            </Link>
+          </p>
         </div>
       </section>
 
-      {/* YOUR ZIP CODE */}
-      <section id="territories" className="border-y border-slate-200 bg-slate-50 py-12 md:py-16 lg:py-20">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-12">
-          <div>
-            <p className={EYEBROW}>Exclusive ZIP codes</p>
-            <h2 className={`mt-3 ${H2}`}>Your ZIP code, yours alone</h2>
-            <p className="mt-4 text-lg text-slate-800">
-              Each paid plan includes one ZIP code. While you hold it, no other YPN USA loan officer can claim it, and borrower
-              inquiries from your YPN USA pages for that ZIP code route to you.
-            </p>
-            <ul className="mt-6 space-y-3 text-sm text-slate-800">
-              {[
-                "One YPN USA loan officer per ZIP code",
-                "It becomes yours when your first payment confirms",
-                "Add neighboring ZIP codes as paid add-ons, subject to availability",
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
-                  <span aria-hidden className="font-bold text-emerald-700">✓</span>
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <TrackedAnchor href="#claim" cta="territories_check_zip" className={`mt-6 ${BTN_PRIMARY}`}>
-              Check ZIP code availability
-            </TrackedAnchor>
-            <p className={SUBTLE_LINKS}>
-              Related reading:{" "}
-              <Link href="/topics/exclusive-mortgage-leads" className={LINK}>
-                mortgage lead generation and ZIP code territory
-              </Link>
-              <span aria-hidden> &middot; </span>
-              <Link href="/loan-officers" className={LINK}>
-                find your market
-              </Link>
-            </p>
-          </div>
-
-          <div>
-            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              <table className="w-full table-fixed border-collapse text-left text-[13px] leading-snug sm:text-sm">
-                <caption className="border-b border-slate-200 px-4 py-3 text-left text-base font-semibold text-slate-900">
-                  YPN USA vs. shared lead portals
-                </caption>
-                <colgroup>
-                  <col className="w-[30%]" />
-                  <col className="w-[36%]" />
-                  <col className="w-[34%]" />
-                </colgroup>
-                <thead>
-                  <tr className="align-bottom">
-                    <th scope="col" className="px-3 py-3 font-semibold text-slate-700 sm:px-4">
-                      <span className="sr-only">Feature</span>
-                    </th>
-                    <th scope="col" className="bg-emerald-50 px-3 py-3 font-bold text-emerald-950 sm:px-4">
-                      YPN USA
-                      <span className="block text-xs font-semibold text-emerald-900">$99&ndash;$299/mo</span>
-                    </th>
-                    <th scope="col" className="px-3 py-3 font-bold text-slate-900 sm:px-4">
-                      Shared Lead Vendors
-                      <span className="block text-xs font-semibold text-slate-700">Usually priced per lead</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {COMPARISON.map((row) => (
-                    <tr key={row.feature} className="border-t border-slate-200 align-top">
-                      <th scope="row" className="break-words px-3 py-3 font-semibold text-slate-900 sm:px-4">
-                        {row.feature}
-                      </th>
-                      <td className="break-words bg-emerald-50 px-3 py-3 font-medium text-emerald-950 sm:px-4">
-                        <span aria-hidden className="font-bold text-emerald-700">✓ </span>
-                        {row.ypn}
-                      </td>
-                      <td className="break-words px-3 py-3 text-slate-800 sm:px-4">
-                        <span aria-hidden className="font-bold text-slate-600">✕ </span>
-                        {row.shared}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-3 text-xs text-slate-600">
-              Shared lead vendor pricing and practices vary by vendor. Exclusivity applies within YPN USA; other lenders can still
-              market in your area.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* CLIENT CALCULATOR PREVIEW */}
-      <section id="calculator-preview" className="bg-white py-12 md:py-16">
-        <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className={EYEBROW}>Co-branded client tool</p>
-            <h2 className={`mt-3 ${H2}`}>Your borrowers and Realtor partners get a calculator with your name on it</h2>
-            <p className="mt-4 text-slate-700">
-              Type your name and NMLS # to preview it, then get the free embed code for your own website or a Realtor
-              partner&rsquo;s. On a paid plan it also carries your branding on your YPN USA pages.
-            </p>
-          </div>
-          <MobileCollapse label="Preview my co-branded calculator" name="client_calculator" className="mt-6 md:mt-10">
-            <ClientCalculatorPreview source="home" />
-          </MobileCollapse>
-        </div>
-      </section>
-
-      {/* PLANS AND ROI */}
-      <section id="pricing" className="border-y border-slate-200 bg-slate-50 py-16 lg:py-20">
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+      {/* PLANS */}
+      <section id="pricing" className="bg-slate-50 py-20 md:py-28">
+        <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <p className={EYEBROW}>Pricing</p>
             <h2 className={`mt-3 ${H2}`}>Simple pricing: $0, $99, $199 or $299 a month</h2>
-            <p className="mt-4 text-slate-700">
+            <p className="mt-5 text-lg leading-8 text-slate-600">
               Start free, or try any paid plan free for 15 days. Each paid plan includes one exclusive ZIP code within YPN USA,
               locked at your first payment.
             </p>
           </div>
-
-          <MoneyBackGuarantee className="mx-auto mt-8 max-w-3xl" />
-          <div className="mt-8">
+          <div className="mt-12">
             <HomePricing />
           </div>
-
-          <p className="mt-6 text-center text-sm text-slate-700">
-            <Link href="/pricing" className={LINK}>
-              Compare Plans
+          <MoneyBackGuarantee className="mx-auto mt-10 max-w-3xl" />
+          <p className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            <Link href="/pricing" className={TEXT_LINK}>
+              Compare plans &rsaquo;
             </Link>
-            <span aria-hidden> &middot; </span>
-            <Link href="/roi" className={LINK}>
-              Full ROI calculator
+            <Link href="/roi" className={TEXT_LINK}>
+              Full ROI calculator &rsaquo;
             </Link>
-            <span aria-hidden> &middot; </span>
-            <TrackedAnchor href="/tools/loan-officer-income-calculator" cta="pricing_income_calculator" className={LINK}>
-              Not ready yet? Free income calculator
-            </TrackedAnchor>
-            <span aria-hidden> &middot; </span>
-            <TrackedAnchor href="#claim" cta="pricing_check_zip" className={LINK}>
-              Check your ZIP code first
-            </TrackedAnchor>
           </p>
         </div>
       </section>
@@ -533,19 +275,32 @@ export default function Home() {
       <TestimonialsSection />
 
       {/* FAQ */}
-      <section className="bg-white py-16 lg:py-20">
-        <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+      <section className="bg-white py-20 md:py-28">
+        <div className="mx-auto w-full max-w-3xl px-5 sm:px-6">
           <h2 className={`text-center ${H2}`}>Questions loan officers ask</h2>
-          <div className="mt-10">
+          <div className="mt-12">
             <FaqAccordion items={FAQ} />
-          </div>
-          <div className="mt-10 text-center">
-            <TrackedAnchor href="#claim" cta="faq_check_zip" className={`${BTN_PRIMARY} min-h-[52px] px-8 text-base`}>
-              Check ZIP code availability
-            </TrackedAnchor>
           </div>
         </div>
       </section>
+
+      {/* LEARN MORE: guides and pages the sections above used to link to, kept in one quiet list. */}
+      <nav aria-labelledby="learn-more-heading" className="border-t border-slate-200 bg-white py-12">
+        <div className="mx-auto w-full max-w-5xl px-5 sm:px-6">
+          <h2 id="learn-more-heading" className="text-sm font-semibold text-slate-900">
+            Learn more
+          </h2>
+          <ul className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {LEARN_MORE.map(([label, href]) => (
+              <li key={href}>
+                <Link href={href} className="text-slate-600 hover:text-slate-900 hover:underline">
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
       </main>
 
       <SiteFooter tone="light" />

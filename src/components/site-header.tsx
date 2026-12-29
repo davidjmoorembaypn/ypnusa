@@ -28,12 +28,15 @@ export function SiteHeader({
   variant = "full",
   tone = "dark",
   zipCtaHref = "/claim-territory",
+  zipCtaOnPhones = true,
 }: {
   variant?: "full" | "focused";
   /** "light" is the homepage's white header; every other page keeps the dark one. */
   tone?: "dark" | "light";
   /** Where the header's "Check my ZIP code" button goes: a page's own ZIP code check when it has one. */
   zipCtaHref?: string;
+  /** False on pages whose own ZIP code check and bottom bar already cover phones (the homepage). */
+  zipCtaOnPhones?: boolean;
 } = {}) {
   const focused = variant === "focused";
   const light = tone === "light";
@@ -80,7 +83,7 @@ export function SiteHeader({
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-violet-700 text-sm font-black text-white">
             Y
           </span>
-          <span className={`text-sm font-semibold tracking-tight ${light ? "text-slate-900" : "text-white"}`}>
+          <span className={`whitespace-nowrap text-sm font-semibold tracking-tight ${light ? "text-slate-900" : "text-white"}`}>
             YPN<span className={light ? "text-violet-700" : "text-violet-300"}> USA</span>
           </span>
         </Link>
@@ -130,7 +133,7 @@ export function SiteHeader({
           ) : focused ? null : (
             <a
               href={zipCtaHref}
-              className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-[#09081b] shadow-lg shadow-amber-500/20 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+              className={`${zipCtaOnPhones ? "inline-flex" : "hidden sm:inline-flex"} min-h-[44px] items-center whitespace-nowrap rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-[#09081b] shadow-lg shadow-amber-500/20 transition duration-200 hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200`}
             >
               <span className="sm:hidden">Check ZIP code</span>
               <span className="hidden sm:inline">Check my ZIP code</span>

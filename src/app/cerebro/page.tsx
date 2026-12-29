@@ -54,6 +54,9 @@ const DASHBOARD: Array<[string, string]> = [
   ["Marketing drafts", "Posts and profile updates ready to edit and publish, so you're never starting from a blank page."],
 ];
 
+/** Loan programs Cerebro can explain to borrowers (moved here from the homepage, Dec 29 2026). */
+const PROGRAMS = ["FHA", "VA", "Conventional", "DSCR", "HELOC", "Refinance", "Jumbo"];
+
 const NEVER = [
   "Offer or lock rates. It can explain how programs work, but it never presents a rate as an offer.",
   "Make credit decisions. Qualifying questions help you prepare; approval is always a licensed decision.",
@@ -140,6 +143,14 @@ export default function CerebroPage() {
                 </li>
               ))}
             </ul>
+            <div className="mt-8 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">Programs supported:</span>
+              {PROGRAMS.map((p) => (
+                <span key={p} className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-800">
+                  {p}
+                </span>
+              ))}
+            </div>
           </div>
         </section>
 

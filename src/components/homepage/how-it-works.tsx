@@ -1,52 +1,43 @@
-import Link from "next/link";
-import { PUBLIC_PRICING_TIERS } from "@/lib/pricing";
-
 const STEPS: ReadonlyArray<{ title: string; body: string }> = [
   {
     title: "Check your ZIP code",
-    body: "Enter your ZIP code. Each ZIP code goes to one YPN USA loan officer, and it becomes yours when your first payment on a paid plan confirms. Checking is free.",
+    body: "Each ZIP code goes to one YPN USA loan officer, and it becomes yours when your first payment on a paid plan confirms. Checking is free.",
   },
   {
     title: "Capture purchase & refinance leads",
-    body: "Cerebro AI answers and qualifies borrowers on your pages 24/7, alongside client payment and buying-power calculators that carry your name and NMLS #.",
+    body: "Cerebro answers and qualifies borrowers on your pages 24/7, next to payment and buying-power calculators that carry your name and NMLS #.",
   },
   {
     title: "Convert borrowers faster",
-    body: "Cerebro follows up with borrowers who agreed to be contacted, by email and text, after its compliance checks. No inquiry goes cold while you're at a signing, and your time goes to the conversations that need a licensed loan officer.",
+    body: "Cerebro follows up by email and text with borrowers who agreed to be contacted, after its compliance checks, so no inquiry goes cold while you're at a signing.",
   },
 ];
 
-/** Three-step summary shown directly under the hero. Written for licensed mortgage loan officers only. */
+/** Three-step summary on the homepage, set as large numbered steps with no boxes. Written for licensed mortgage loan officers only. */
 export function HowItWorks() {
   return (
-    <section id="how-it-works" aria-labelledby="how-it-works-heading" className="border-b border-slate-200 bg-slate-50 py-12 text-slate-900 md:py-20">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+    <section id="how-it-works" aria-labelledby="how-it-works-heading" className="bg-slate-50 py-20 text-slate-900 md:py-28">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-800">How it works for loan officers</p>
-          <h2 id="how-it-works-heading" className="mt-3 text-balance text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-800">How it works</p>
+          <h2 id="how-it-works-heading" className="mt-3 text-balance text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl lg:leading-[1.05]">
             Lock a ZIP code. Capture leads. Convert faster.
           </h2>
         </div>
-        <ol className="mt-6 grid gap-3 md:mt-10 md:grid-cols-3 md:gap-5">
+        <ol className="mt-14 grid gap-10 md:mt-20 md:grid-cols-3 md:gap-12">
           {STEPS.map((step, i) => (
-            <li key={step.title} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_18px_40px_-24px_rgb(15_23_42/0.18)] md:block md:p-7">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-base font-bold text-white shadow-md shadow-emerald-900/20" aria-hidden>
+            <li key={step.title} className="text-center md:text-left">
+              <span className="block text-5xl font-semibold tracking-tight text-violet-700" aria-hidden>
                 {i + 1}
               </span>
-              <h3 className="self-center text-base font-semibold text-slate-900 md:mt-4 md:text-lg">
+              <h3 className="mt-3 text-xl font-semibold text-slate-900">
                 <span className="sr-only">Step {i + 1}: </span>
                 {step.title}
               </h3>
-              <p className="col-start-2 mt-1 text-sm leading-relaxed text-slate-700 md:mt-2">{step.body}</p>
+              <p className="mx-auto mt-2 max-w-sm text-base leading-7 text-slate-600 md:mx-0">{step.body}</p>
             </li>
           ))}
         </ol>
-        <p className="mt-6 text-center text-sm text-slate-700">
-          Plans: {PUBLIC_PRICING_TIERS.map((t) => `${t.name} ${t.price}`).join(", ")}. Paid plans are monthly and include one exclusive ZIP code.{" "}
-          <Link href="/pricing" className="font-semibold text-violet-800 underline underline-offset-2 hover:text-violet-950">
-            Compare plans
-          </Link>
-        </p>
       </div>
     </section>
   );

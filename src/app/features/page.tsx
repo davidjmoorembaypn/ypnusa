@@ -11,6 +11,7 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { OpenAssistantButton } from "@/components/assistant/open-assistant-button";
 import { LOAN_OFFICER_CRM_PATH } from "@/content/loan-officer-crm";
+import { ClientCalculatorPreview } from "@/components/homepage/client-calculator-preview";
 
 export async function generateMetadata(): Promise<Metadata> {
   const origin = MARKETING_SITE_URL;
@@ -169,6 +170,23 @@ export default function FeaturesPage() {
             </div>
             <div className="mt-12">
               <MortgageCalculator />
+            </div>
+          </div>
+        </section>
+
+        {/* CO-BRANDED CLIENT CALCULATOR (moved here from the homepage, Dec 29 2026) */}
+        <section id="client-calculator" className="scroll-mt-24 border-t border-slate-200 bg-slate-50 py-16 text-slate-900 sm:py-20">
+          <div className="mx-auto w-full max-w-5xl px-6">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-violet-600">Co-branded client tool</p>
+              <h2 className="mt-3 text-3xl font-semibold lg:text-4xl">Your borrowers and Realtor partners get a calculator with your name on it</h2>
+              <p className="mt-4 text-slate-600">
+                Type your name and NMLS # to preview it, then get the free embed code for your own website or a Realtor
+                partner&rsquo;s. On a paid plan it also carries your branding on your YPN USA pages.
+              </p>
+            </div>
+            <div className="mt-10">
+              <ClientCalculatorPreview source="features" />
             </div>
           </div>
         </section>

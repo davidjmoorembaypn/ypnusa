@@ -2,10 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { captureAdClick, configureGoogleAds, readAdClick, shouldTrackWithGoogleAds, withAdClick } from "@/lib/googleAds";
+import { captureAdClick, configureGoogleAds, readAdClick, shouldKeepAdClick, shouldTrackWithGoogleAds, withAdClick } from "@/lib/googleAds";
 
 /**
- * Google Ads on public marketing pages, mounted once in the root layout and only when the ids are set:
+ * Google Ads on public marketing pages and the sign-in page, mounted once in the root layout and only when the ids are set:
  * - remembers the ad click that brought the visitor (90 days);
  * - reports each page view to the shared Google tag;
  * - adds the ad click to a Stripe checkout link at the moment it is opened, wherever the link is on
@@ -16,9 +16,10 @@ export function GoogleAdsTag() {
   const lastPath = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!shouldTrackWithGoogleAds(pathname) || lastPath.current === pathname) return;
+    if (lastPath.current === pathname) return;
     lastPath.current = pathname;
-    captureAdClick();
+    if (shouldKeepAdClick(pathname)) captureAdClick();
+    if (!shouldTrackWithGoogleAds(pathname)) return;
     configureGoogleAds({ pathname });
   }, [pathname]);
 

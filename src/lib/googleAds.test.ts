@@ -11,6 +11,7 @@ import {
   readAdClick,
   sendConversion,
   serializeAdClick,
+  shouldKeepAdClick,
   shouldTrackWithGoogleAds,
   withAdClick,
 } from "./googleAds";
@@ -178,7 +179,9 @@ describe("in the browser", () => {
   });
 
   it("runs on marketing pages only, never on borrower or signed-in pages", () => {
-    for (const path of ["/", "/pricing", "/blog/some-post"]) assert.equal(shouldTrackWithGoogleAds(path), true, path);
-    for (const path of ["/lo/jane-doe", "/dashboard", "/onboarding", "/login", "/checkout/complete"]) assert.equal(shouldTrackWithGoogleAds(path), false, path);
+    for (const path of ["/", "/pricing", "/blog/some-post", "/login"]) assert.equal(shouldTrackWithGoogleAds(path), true, path);
+    for (const path of ["/lo/jane-doe", "/dashboard", "/onboarding", "/login/verify", "/checkout/complete"]) assert.equal(shouldTrackWithGoogleAds(path), false, path);
+    for (const path of ["/", "/login", "/dashboard", "/loans"]) assert.equal(shouldKeepAdClick(path), true, path);
+    for (const path of ["/lo/jane-doe", "/embed/intake", null]) assert.equal(shouldKeepAdClick(path), false, String(path));
   });
 });

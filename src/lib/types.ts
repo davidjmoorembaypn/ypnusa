@@ -737,6 +737,8 @@ export interface LoginTokenRecord {
   createdAt: string;
   expiresAt: string;
   usedAt?: string;
+  /** The Google ad click of the browser that asked for the link, which may not be the one that opens it. */
+  adClick?: AdClick;
 }
 
 /**

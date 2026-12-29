@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Stripe from "stripe";
 import { findAccountByEmail, normalizeEmail } from "@/lib/accounts";
 import { idOf, type InvoiceLike } from "@/lib/conversions";
@@ -26,7 +26,8 @@ import type { AccountRecord, AdConversionRecord } from "@/lib/types";
  * What counts:
  *  - a new free account, or a $0 trial checkout: one sign-up per account, $15;
  *  - a checkout that charged the card: a purchase, at the amount paid before sales tax;
- *  - a trial's first charge: kept for an offline upload, because no browser is open when it happens.
+ *  - a trial's first charge: no browser is open when it happens, so Google Ads collects it from us as a
+ *    file (src/lib/ad-first-payments.ts).
  * A $0 trial is never a purchase. An extra ZIP code add-on is not a new plan and is not counted.
  *
  * Records live in the data file, like accounts and paymentConversions, whichever store holds the plans.
@@ -85,6 +86,16 @@ export async function adClickFromRequest(): Promise<AdClick | null> {
   }
 }
 
+/** The ad click saved with an emailed sign-in link, unless the browser opening it sends Global Privacy Control. */
+export async function adClickFromLoginLink(click: AdClick | undefined): Promise<AdClick | null> {
+  if (!click || !googleAdsConfig()) return null;
+  try {
+    return (await headers()).get("sec-gpc") === "1" ? null : click;
+  } catch {
+    return null;
+  }
+}
+
 /** A brand-new free account. Admin accounts are ours, not customers. */
 export function recordSignupConversion(account: AccountRecord): AdConversionRecord | null {
   return quietly("signup", () =>
@@ -135,7 +146,7 @@ export function recordCheckoutConversion(session: Stripe.Checkout.Session): AdCo
   });
 }
 
-/** A trial's first charge: kept with the click that started the trial, for an offline upload. */
+/** A trial's first charge: kept with the click that started the trial, for the file Google Ads collects. */
 export function recordTrialFirstPayment(invoice: InvoiceLike): AdConversionRecord | null {
   return quietly("first payment", () => {
     const subscriptionId = idOf(invoice.parent?.subscription_details?.subscription) ?? idOf(invoice.subscription);

@@ -111,6 +111,13 @@ function CommissionRoiBar() {
 }
 
 /** ROI bar, the monthly vs. 5-year prepaid toggle, and the four plan cards. */
+/**
+ * Plan card buttons. Four cards side by side leave about 210px per button, so labels such as
+ * "Check ZIP code availability" can wrap to two lines there: tighter padding and a rounded-rectangle
+ * shape keep a two-line button from bulging like a stretched pill.
+ */
+const PLAN_BTN = "w-full xl:rounded-2xl xl:px-4";
+
 export function HomePricing() {
   const [billing, setBilling] = useState<Billing>("monthly");
   const prepaid = billing === "prepaid_5y";
@@ -230,22 +237,22 @@ export function HomePricing() {
                           trackPlanLockClicked(tier.id, "home_pricing", showPrepaid ? "prepaid_5y" : "monthly", false);
                           track("home_cta_click", { cta: "pricing_lock_needs_zip", plan: tier.id, billing });
                         }}
-                        className={`${showPrepaid ? BTN_ACCENT : BTN_PRIMARY} w-full`}
+                        className={`${showPrepaid ? BTN_ACCENT : BTN_PRIMARY} ${PLAN_BTN}`}
                       >
                         Check ZIP code availability
                       </a>
                       <p className="text-center text-xs text-slate-700">Free to check. Nothing is charged or reserved.</p>
                     </>
                   ) : showPrepaid ? (
-                    <PricingCta tierId={tier.id} variant="prepaid_5y" aria-describedby={termsId} className={`${BTN_ACCENT} w-full`}>
+                    <PricingCta tierId={tier.id} variant="prepaid_5y" aria-describedby={termsId} className={`${BTN_ACCENT} ${PLAN_BTN}`}>
                       Choose {tier.name} for {PREPAID_5Y_YEARS} years, ZIP code {lockableZip}
                     </PricingCta>
                   ) : (
-                    <PricingCta tierId={tier.id} variant="pay_now" className={`${BTN_PRIMARY} w-full`}>
+                    <PricingCta tierId={tier.id} variant="pay_now" className={`${BTN_PRIMARY} ${PLAN_BTN}`}>
                       Choose {tier.name} for ZIP code {lockableZip}
                     </PricingCta>
                   )}
-                  <PricingCta tierId={tier.id} variant="trial" className={`${BTN_SECONDARY} w-full`}>
+                  <PricingCta tierId={tier.id} variant="trial" className={`${BTN_SECONDARY} ${PLAN_BTN}`}>
                     Try {tier.name} free for 15 days
                   </PricingCta>
                   <p className="text-center text-xs text-slate-700">
@@ -254,7 +261,7 @@ export function HomePricing() {
                 </div>
               ) : (
                 <div className="mt-6 grid gap-2 md:mt-8">
-                  <PricingCta tierId={tier.id} className={`${BTN_SECONDARY} w-full`}>
+                  <PricingCta tierId={tier.id} className={`${BTN_SECONDARY} ${PLAN_BTN}`}>
                     Explore Free ($0)
                   </PricingCta>
                 </div>

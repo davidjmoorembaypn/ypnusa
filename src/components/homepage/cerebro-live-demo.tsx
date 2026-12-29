@@ -305,8 +305,10 @@ export function CerebroLiveDemo() {
           <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">SMS follow-up Cerebro writes</p>
             <p className={`mt-2 text-sm leading-relaxed ${followUp ? "text-slate-900" : "text-slate-500"}`}>{followUp || "Waiting…"}</p>
-            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950">
-              <span aria-hidden className="h-2 w-2 rounded-full bg-amber-600" />
+            {/* A rounded box, not a pill: the note runs to several lines on phones, and a full
+                pill bulged around it and squashed the dot into a line. */}
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-100 px-3 py-2 text-xs font-semibold leading-5 text-amber-950">
+              <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-600" />
               Cerebro texts borrowers who opted in, so you can stay with your signings. Prefer to approve each one first? Switch that on anytime.
             </p>
           </div>

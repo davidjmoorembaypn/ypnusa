@@ -150,7 +150,7 @@ export const PILLAR_PROBATE: PillarPost = {
 <li><strong>Check state rules.</strong> Many states add their own telemarketing and solicitation limits. Confirm with your compliance team or counsel before any campaign.</li>
 <li><strong>Use consent-based follow-up.</strong> When a family contacts you from your own page, follow up only as they agreed.</li>
 </ul>
-<p>This is where tools help without crossing lines. Cerebro, YPN USA's AI assistant, answers borrower questions in chat on your pages and takes intake, sends follow-up emails only to borrowers who opted in, texts only with consent and within quiet hours with STOP handling, and books appointments, stopping follow-ups once a borrower books. It can run live or wait for your approval, and it never quotes or locks rates or makes credit decisions. See <a href="/cerebro">how Cerebro handles borrower follow-up</a>, and the <a href="/loan-types/probate-inherited-property-leads">probate and inherited property page for loan officers</a> for how YPN USA approaches this niche.</p>
+<p>This is where tools help without crossing lines. Cerebro, YPN USA's AI assistant, answers borrower questions in chat on your pages and takes intake, sends follow-up emails only to borrowers who opted in, drafts texts for you to send, and books appointments, stopping follow-ups once a borrower books. It can run live or wait for your approval, and it never quotes or locks rates or makes credit decisions. See <a href="/cerebro">how Cerebro handles borrower follow-up</a>, and the <a href="/loan-types/probate-inherited-property-leads">probate and inherited property page for loan officers</a> for how YPN USA approaches this niche.</p>
 
 <h2 id="common-mistakes">Common mistakes on probate files</h2>
 <ul>

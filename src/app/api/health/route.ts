@@ -4,6 +4,7 @@ import { backupHealth } from "@/lib/backup-status";
 import { piiEncryptionStatus } from "@/lib/crypto/pii";
 import { storageMode } from "@/lib/db";
 import { gateStatus } from "@/lib/cerebro-gate/live";
+import { emailScheduleStatus } from "@/lib/email-schedule";
 import { eventPipelineStatus } from "@/lib/events/pipeline";
 import { jsonError, jsonOk, logApiError } from "@/lib/http";
 import { persistenceStatus } from "@/lib/repositories";
@@ -78,6 +79,8 @@ export async function GET() {
       cerebroGate: gateStatus(),
       // Whether outgoing email (Cerebro's borrower follow-ups, lead alerts) can send. On/off only.
       email: process.env.RESEND_API_KEY?.trim() ? "on" : "off",
+      // The site's own clock for scheduled emails (src/lib/email-schedule.ts). On/off and times only.
+      emailSchedule: emailScheduleStatus(),
       // Whether the Google login (Continue with Google, Connect Google Calendar) is set up. On/off only.
       google: googleOAuthConfigured() ? "on" : googleSignInConfigured() ? "signin-only" : "off",
       build: { commit: process.env.APP_COMMIT, builtAt: process.env.APP_BUILT_AT },

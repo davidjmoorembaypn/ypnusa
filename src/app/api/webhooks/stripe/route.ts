@@ -2,13 +2,14 @@ import { idOf, paymentRefOf, recordInvoicePaid, type InvoiceLike } from "@/lib/c
 import { normalizeEmail, upsertAccount } from "@/lib/accounts";
 import { copyAdClickToStripe, recordCheckoutConversion, recordTrialFirstPayment } from "@/lib/ad-conversions";
 import { ensureOfficerForAccount } from "@/lib/crm";
-import { applyFulfillmentEvent, lockZipOnPaidInvoice, releaseOnFirstPaymentRefund } from "@/lib/fulfillment";
+import { applyFulfillmentEvent, cancelPlanOnFullRefund, lockZipOnPaidInvoice } from "@/lib/fulfillment";
 import { jsonError, jsonOk, logApiError } from "@/lib/http";
 import { sendServerFunnelEvent } from "@/lib/funnel-server";
 import { mapStripeEventToFulfillmentPayload, verifyStripeWebhookEvent } from "@/lib/stripe-webhook";
 import { notifyPaymentFailed } from "@/lib/cerebro-payment-failed";
 import type Stripe from "stripe";
 import { cancelStripeSubscription } from "@/lib/stripe-cancel";
+import { notifyOwnerOfRefund } from "@/lib/refund-notice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,28 +81,42 @@ export async function POST(request: Request) {
       return jsonOk({ applied: true, event: "invoice.payment_failed" });
     }
 
+    let refundNeedsOwner: { customerId: string; reason: string } | undefined;
     if (event.type === "charge.refunded") {
-      // A full refund of a monthly plan's first payment cancels the plan and releases its ZIP code.
+      // A full refund of any monthly or yearly plan payment cancels the plan and releases its ZIP code.
       // (A refund of a one-time prepaid plan falls through to the prepaid path below.)
       const charge = event.data.object as Stripe.Charge;
-      const released = await releaseOnFirstPaymentRefund({
+      const customerId = idOf(charge.customer as string | { id: string } | null);
+      const released = await cancelPlanOnFullRefund({
         chargeId: charge.id,
         paymentIntentId: idOf(charge.payment_intent as string | { id: string } | null),
         fullyRefunded: charge.refunded === true,
+        charge: { customerId, amountCents: charge.amount, currency: charge.currency, chargedAt: charge.created },
         eventId: event.id,
         eventCreatedAt: event.created,
       });
-      if (released.applied) {
-        // The plan is already cancelled and its ZIP code free here; stop the billing at Stripe too.
-        const stripe = await cancelStripeSubscription(released.stripeSubscriptionId);
+      const planId = released.applied ? released.stripeSubscriptionId : released.cancelledSubscriptionId;
+      if (planId) {
+        // The plan is cancelled and its ZIP code free here; stop the billing at Stripe too.
+        const stripe = await cancelStripeSubscription(planId);
         if (!stripe.cancelled) {
           logApiError(
             "/api/webhooks/stripe refund",
-            new Error(`Refunded plan ${released.stripeSubscriptionId} was cancelled and its ZIP code released here, but NOT at Stripe (${stripe.reason}). Cancel it in the Stripe Dashboard.`),
+            new Error(`Refunded plan ${planId} was cancelled and its ZIP code released here, but NOT at Stripe (${stripe.reason}). Cancel it in the Stripe Dashboard.`),
           );
+          // Once per refund: a repeat delivery finds the plan already cancelled here.
+          if (released.applied) await notifyOwnerOfRefund({ kind: "still_billing", stripePath: `subscriptions/${planId}`, reason: stripe.reason });
+          // Stripe was only busy: let it deliver this refund again, and the cancel is tried again.
+          if (stripe.retry) return jsonError("Could not cancel the refunded plan at Stripe yet.", 500, "STRIPE_CANCEL_FAILED");
         }
-        return jsonOk({ applied: true, event: "charge.refunded", released: released.zips, stripeCancelled: stripe.cancelled });
+        return jsonOk({
+          applied: released.applied,
+          event: "charge.refunded",
+          released: released.applied ? released.zips : [],
+          stripeCancelled: stripe.cancelled,
+        });
       }
+      if (!released.applied && released.needsOwner && customerId) refundNeedsOwner = { customerId, reason: released.reason };
     }
 
     const payload = mapStripeEventToFulfillmentPayload(event);
@@ -110,6 +125,10 @@ export async function POST(request: Request) {
     }
 
     const result = await applyFulfillmentEvent(payload);
+    if (refundNeedsOwner && !(result.ok && result.applied)) {
+      logApiError("/api/webhooks/stripe refund", new Error(`Refund for ${refundNeedsOwner.customerId} matched no plan: ${refundNeedsOwner.reason}`));
+      await notifyOwnerOfRefund({ kind: "plan_not_found", stripePath: `customers/${refundNeedsOwner.customerId}`, reason: refundNeedsOwner.reason });
+    }
     if (!result.ok) {
       // A business-logic rejection (bad payload shape, unrecognized price) is
       // logged for follow-up but still acked 200 — Stripe would otherwise

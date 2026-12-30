@@ -53,7 +53,7 @@ const DEEP_DIVES = [
     bullets: [
       "FHA, VA, Conventional, DSCR, HELOC, Refinance, Jumbo flows",
       "Tire-kickers get nurtured; prime borrowers get flagged the moment they're hot",
-      "Confirmation email + SMS acknowledgment fire automatically",
+      "Confirmation email goes out automatically; follow-up texts are drafted for you",
       "Multi-day nurture ladder — no borrower waits hours for a callback",
     ],
   },

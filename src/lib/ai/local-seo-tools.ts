@@ -326,7 +326,7 @@ function buildZipGrowthPlan(call: AiToolCall, ctx: LocalSeoContext): string {
       steps.push({ step: `Lock ZIP code ${zip}`, why: "It is open now. It locks at the first payment on a paid plan; a free account or a trial does not hold it.", doneBy: "officer (pricing page); get_pricing for the exact plans" });
     }
     if (!officer?.nmlsId || !(officer.licenses ?? []).length) {
-      steps.push({ step: "Finish your profile: NMLS ID and the states you're licensed in", why: "Cerebro only emails and texts borrowers in states you list a license for, and every message carries your NMLS ID.", doneBy: "officer (dashboard profile)" });
+      steps.push({ step: "Finish your profile: NMLS ID and the states you're licensed in", why: "Cerebro only emails borrowers in states you list a license for, and every message carries your NMLS ID.", doneBy: "officer (dashboard profile)" });
     }
     steps.push({ step: `Get found in ${zip} on Google`, why: "Most borrowers start with a local search.", doneBy: "plan_local_seo with this ZIP code, then its steps in order" });
     steps.push({ step: `Publish a page about ${zip} built on the area's real figures`, why: "A page specific to the area gives borrowers there a reason to contact you.", doneBy: `get_zip_market_facts for ${zip}, then draft_landing_page` });

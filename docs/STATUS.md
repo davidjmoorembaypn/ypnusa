@@ -1,4 +1,4 @@
-# Handoff status (2026-12-29)
+# Handoff status (2026-12-30)
 
 Read this first each session. Update it after every PR or milestone, before the `/compact` reminder.
 

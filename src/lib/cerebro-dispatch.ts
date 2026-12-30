@@ -320,44 +320,27 @@ export async function dispatchCerebroMessages(
   return result;
 }
 
-let timer: ReturnType<typeof setInterval> | null = null;
-let busy = false;
-
-/** Every 5 minutes, sends what is due. Off with CEREBRO_DISPATCH_DISABLED=true. */
-export function startCerebroDispatchSchedule(): void {
-  if (timer || process.env.CEREBRO_DISPATCH_DISABLED === "true") return;
-  const tick = async () => {
-    if (busy) return;
-    busy = true;
-    try {
-      // Cerebro's own upkeep first (drafts for follow-ups that are due, stages, next dates), so a
-      // problem there never stops the sends and the sends see an up-to-date list.
-      const { runCerebroDeskSafely } = await import("./cerebro-desk");
-      runCerebroDeskSafely();
-      const result = await dispatchCerebroMessages();
-      const { retryPendingConfirmations, retryProviderCleanup, sendDueReminders } = await import("./appointments");
-      const reminders = await sendDueReminders();
-      if (reminders) console.log(`[cerebro-dispatch] sent ${reminders} appointment reminder(s)`);
-      const confirmed = await retryPendingConfirmations();
-      if (confirmed) console.log(`[cerebro-dispatch] finished ${confirmed} appointment confirmation(s) on retry`);
-      await retryProviderCleanup();
-      const { retryDemoEmails } = await import("./demo-autoreply");
-      const demoEmails = await retryDemoEmails();
-      if (demoEmails) console.log(`[cerebro-dispatch] sent ${demoEmails} demo email(s) on retry`);
-      const { sendDueOfficerRecaps } = await import("./officer-recap");
-      const recaps = await sendDueOfficerRecaps();
-      if (recaps) console.log(`[cerebro-dispatch] sent ${recaps} morning catch-up email(s)`);
-      const { sendDueValueSummaries } = await import("./value-summary");
-      const summaries = await sendDueValueSummaries();
-      if (summaries) console.log(`[cerebro-dispatch] sent ${summaries} monthly summary email(s)`);
-      if (result.sent || result.toOfficer) console.log(`[cerebro-dispatch] sent ${result.sent}, held ${result.held}, back to officer ${result.toOfficer}`);
-    } catch (error) {
-      console.error("[cerebro-dispatch] pass failed", error instanceof Error ? error.message : error);
-    } finally {
-      busy = false;
-    }
-  };
-  timer = setInterval(() => void tick(), 5 * 60 * 1000);
-  timer.unref?.();
-  setTimeout(() => void tick(), 90_000).unref?.();
+/** One pass of everything Cerebro sends on its own. Run every 5 minutes by src/lib/email-schedule.ts. */
+export async function runCerebroPass(): Promise<void> {
+  // Cerebro's own upkeep first (drafts for follow-ups that are due, stages, next dates), so a
+  // problem there never stops the sends and the sends see an up-to-date list.
+  const { runCerebroDeskSafely } = await import("./cerebro-desk");
+  runCerebroDeskSafely();
+  const result = await dispatchCerebroMessages();
+  const { retryPendingConfirmations, retryProviderCleanup, sendDueReminders } = await import("./appointments");
+  const reminders = await sendDueReminders();
+  if (reminders) console.log(`[cerebro-dispatch] sent ${reminders} appointment reminder(s)`);
+  const confirmed = await retryPendingConfirmations();
+  if (confirmed) console.log(`[cerebro-dispatch] finished ${confirmed} appointment confirmation(s) on retry`);
+  await retryProviderCleanup();
+  const { retryDemoEmails } = await import("./demo-autoreply");
+  const demoEmails = await retryDemoEmails();
+  if (demoEmails) console.log(`[cerebro-dispatch] sent ${demoEmails} demo email(s) on retry`);
+  const { sendDueOfficerRecaps } = await import("./officer-recap");
+  const recaps = await sendDueOfficerRecaps();
+  if (recaps) console.log(`[cerebro-dispatch] sent ${recaps} morning catch-up email(s)`);
+  const { sendDueValueSummaries } = await import("./value-summary");
+  const summaries = await sendDueValueSummaries();
+  if (summaries) console.log(`[cerebro-dispatch] sent ${summaries} monthly summary email(s)`);
+  if (result.sent || result.toOfficer) console.log(`[cerebro-dispatch] sent ${result.sent}, held ${result.held}, back to officer ${result.toOfficer}`);
 }

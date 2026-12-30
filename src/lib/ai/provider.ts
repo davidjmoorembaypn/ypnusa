@@ -129,8 +129,12 @@ export class FailoverAiProvider implements AiProvider {
     // A caller deadline covers the whole chain, not each provider: trying three providers
     // one after another must not multiply the wait past the web proxy's timeout.
     const deadline = request.timeoutMs ? Date.now() + request.timeoutMs : undefined;
+    let first = true;
     for (const provider of this.providers) {
-      const remaining = deadline === undefined ? undefined : deadline - Date.now();
+      // The first provider gets the caller's whole budget: reading the clock twice can cost a
+      // millisecond and pass it 3,029 of 3,030 ms. Backups get what is left of the shared deadline.
+      const remaining = deadline === undefined ? undefined : first ? request.timeoutMs : deadline - Date.now();
+      first = false;
       if (remaining !== undefined && remaining < MIN_FAILOVER_ATTEMPT_MS) break;
       try {
         return await provider.generate(remaining === undefined ? request : { ...request, timeoutMs: remaining });

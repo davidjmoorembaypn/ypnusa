@@ -84,6 +84,14 @@ const FAQ = [
     a: "Yes. Borrowers Cerebro captures for you are recorded under your account and stay yours on every plan, including if you move to another company.",
   },
   {
+    q: "Which loan programs can Cerebro talk borrowers through?",
+    a: "Cerebro explains how FHA, VA, conventional, DSCR, HELOC, refinance and jumbo loans generally work, in plain language, and asks the questions a loan officer would ask about goal, timeline, price range and area. It never quotes or locks rates and never makes credit decisions: every borrower is handed to you, the licensed loan officer, to confirm what fits.",
+  },
+  {
+    q: "How is YPN USA different from buying shared mortgage leads?",
+    a: "Shared lead vendors often sell the same lead to several lenders, usually priced per lead, and you chase it yourself. With YPN USA each ZIP code goes to one YPN USA loan officer, Cerebro answers and qualifies borrowers on your pages 24/7, and borrowers it captures for you stay yours if you change companies. Exclusivity applies within YPN USA; other lenders can still market in your area.",
+  },
+  {
     q: "Is YPN USA a lender?",
     a: "No. YPN USA (YPN Inc.) is a marketing technology platform for licensed mortgage loan officers. It is not a lender, does not quote or lock rates and does not make credit decisions, and nothing on the site is a commitment to lend. Every borrower is handed to you, the licensed loan officer.",
   },
@@ -113,6 +121,8 @@ const HOME_WEBPAGE_JSON_LD = {
   about: { "@id": `${MARKETING_SITE_URL}/#app` },
   author: { "@type": "Person", "@id": FOUNDER_ID, name: AUTHOR_NAME },
   primaryImageOfPage: { "@type": "ImageObject", url: `${MARKETING_SITE_URL}/assets/hero/hero-poster-v1-1600.webp` },
+  /** Bump when the homepage's visible content changes. */
+  dateModified: "2026-12-29",
   inLanguage: "en-US",
 };
 

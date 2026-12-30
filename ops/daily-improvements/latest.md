@@ -37,4 +37,4 @@ Commit `b2229a6`, pushed directly to `main` per `docs/AUTONOMOUS_IMPROVEMENTS.md
 `b2229a6` — `docs: bump STATUS.md header to match latest main commit date`, pushed directly to `main`.
 
 ## Live verification
-`https://ypnus.com/api/health` reported `build.commit: c61111a` before this push (the prior, already-live commit). Checked again a few minutes after pushing `b2229a6`; see follow-up note below once confirmed.
+`https://ypnus.com/api/health` reported `build.commit: c61111a` (the prior commit) 5 minutes after pushing. At ~19 minutes it showed `b2229a6` (the first of tonight's two commits, picked up by the auto-updater as an intermediate release), and at ~24 minutes it showed `4a9bf85` (this run's final commit). No sign of rollback at any point; production is healthy and serving tonight's change.

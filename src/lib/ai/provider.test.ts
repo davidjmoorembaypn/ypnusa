@@ -76,6 +76,22 @@ describe("FailoverAiProvider", () => {
     await assert.rejects(new FailoverAiProvider([failing("a"), failing("b")]).generate(request), /b down/);
   });
 
+  it("gives the first provider the whole budget even when the clock ticks between reads", async () => {
+    let now = 1_000_000;
+    mock.method(Date, "now", () => now++);
+    const seen: Array<number | undefined> = [];
+    const first: AiProvider = {
+      name: "first",
+      async generate(req) {
+        seen.push(req.timeoutMs);
+        return { text: "ok", toolCalls: [], stopReason: "end_turn" };
+      },
+    };
+    await new FailoverAiProvider([first]).generate({ ...request, timeoutMs: 3_030 });
+    mock.restoreAll();
+    assert.deepEqual(seen, [3_030]);
+  });
+
   it("shares one deadline across the chain instead of giving each backup the full timeout", async () => {
     mock.method(console, "error", () => {});
     const seen: Array<number | undefined> = [];

@@ -140,7 +140,7 @@ export const PILLAR_HARD_MONEY: PillarPost = {
 <p>Investor demand is also local. Our <a href="/loan-types/investor-mortgage-leads">investor mortgage leads page</a> explains how YPN USA pages are built for investor searches, and <a href="/markets/metro">our metro market pages</a> show the areas we cover.</p>
 <h3>Follow-up between deals</h3>
 <p>Investors buy again, but only from people who stay in front of them. A simple system matters more than a clever one: track each investor's projects, their expected finish dates and their next exit.</p>
-<p>On your YPN USA pages, <a href="/cerebro">Cerebro</a> can answer investor questions in chat, take intake and book a call with confirmation and reminder emails. It sends follow-up emails to people who opted in and texts only with consent, inside quiet hours, with STOP handling and your NMLS ID line. It does not quote or lock rates and does not make credit decisions, so terms always come from you and the lender. For a CRM view of where each loan stands, see <a href="/platform/loan-officer-crm">the loan officer CRM page</a>.</p>
+<p>On your YPN USA pages, <a href="/cerebro">Cerebro</a> can answer investor questions in chat, take intake and book a call with confirmation and reminder emails. It sends follow-up emails to people who opted in, with an unsubscribe link and your NMLS ID line, and drafts texts for you to send. It does not quote or lock rates and does not make credit decisions, so terms always come from you and the lender. For a CRM view of where each loan stands, see <a href="/platform/loan-officer-crm">the loan officer CRM page</a>.</p>
 
 <h2 id="red-flags">Red flags and common mistakes</h2>
 <h3>Red flags that should stop the file</h3>

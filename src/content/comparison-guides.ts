@@ -89,7 +89,7 @@ const YPN_HIGHLIGHTS = [
   "It asks what you would ask (purchase or refinance, timeline, price range, area and contact details, with consent) and hands ready borrowers to you with a summary.",
   "Every conversation is saved to your account, and borrowers you capture stay with you if you change brokerages.",
   "Drafts local social posts, Google Business Profile updates and Realtor co-marketing copy for you to review before anything goes out.",
-  "Paid plans add one ZIP code that no other YPN USA loan officer can claim, SMS and email nurture, and calendar booking with CRM mirroring.",
+  "Paid plans add one ZIP code that no other YPN USA loan officer can claim, email follow-up with texts drafted for you, and calendar booking with CRM mirroring.",
   "Cerebro never quotes or locks rates and never makes credit decisions; those stay with you.",
 ];
 

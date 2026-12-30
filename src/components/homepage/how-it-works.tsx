@@ -9,7 +9,7 @@ const STEPS: ReadonlyArray<{ title: string; body: string }> = [
   },
   {
     title: "Convert borrowers faster",
-    body: "Cerebro follows up by email and text with borrowers who agreed to be contacted, after its compliance checks, so no inquiry goes cold while you're at a signing.",
+    body: "Cerebro follows up by email with borrowers who agreed to be contacted, after its compliance checks, and drafts texts for you, so no inquiry goes cold while you're at a signing.",
   },
 ];
 

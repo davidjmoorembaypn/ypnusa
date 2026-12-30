@@ -1,35 +1,40 @@
-# Nightly autonomous improvements — 2026-12-29
+# Nightly autonomous improvements — 2026-12-30
 
 ## Pre-flight checks
 - Read `docs/AUTONOMOUS_IMPROVEMENTS.md` and `docs/HANDS_OFF_OPERATIONS.md` fresh, in full, before touching anything.
-- `git status` on a fresh pull of `main`: clean, up to date with `origin/main`.
-- `main` HEAD (`1f9a8f4`) matched the live `build.commit` from `https://ypnus.com/api/health` (also `1f9a8f4`, built 2026-12-29T05:11:43.993Z). No sign of a stuck or mid-deploy state. Production `/api/health` is otherwise healthy: storage, backups (0.3h old), email and Google all report ok; database/events/Cerebro gate subsystems are off by design (not yet cut over), consistent with `docs/STATUS.md`.
-- AWS SSM `ypnusa-auto-update status` check (`ROLLBACK_FAILED` detection): **could not run**, for a more specific reason than the last several nights' "needs re-authentication." This session's AWS access resolves to account `193131272170` (role `AccountFullAccessRole`), and `ec2:DescribeInstances` tagged `Name=YPNUSA` in `us-east-2` returns zero instances. Per `aws/README.md`, production moved on 2026-12-28 to a new server in a *different* AWS account of the owner's — this session simply has no access to that account at all, not just a stale SSM session. Per this run's own instructions, I proceeded on the git/health checks alone rather than treating the missing access as a reason to stop. No other evidence of a `ROLLBACK_FAILED` state was found; production looks fully healthy from the outside (see above and the live spot-checks below).
-- As independent confirmation the deploy pipeline itself is fine, I re-checked last night's urgent finding: `/research/central-valley-housing-monitor`, which hung indefinitely on 2026-12-28, now returns `200` in under a second — fixed by commit `d245b72` ("never make a page rebuild wait for a download"), merged and live since. Spot-checked 9 other routes (`/`, `/pricing`, `/markets`, `/research/mortgage-denial-rates`, `/blog`, `/cerebro`, `/features`, `/checkout/complete`, `/dashboard`): all 200 (or the expected 307 auth redirect for `/dashboard`), zero latency issues.
+- `git status` on a fresh pull of `main`: clean. HEAD was detached at `c61111a` at session start (same commit as `origin/main`'s tip); checked out `main` and confirmed it tracks `origin/main` with nothing ahead/behind.
+- `main` HEAD (`c61111a`) matched the live `build.commit` from `https://ypnus.com/api/health` (also `c61111a`, built `2026-12-30T03:47:29.690Z`). Rest of `/api/health` looked healthy: storage ok, backups 0.3h old, email/Google `on`, no database/events/Cerebro-gate alarms (those subsystems are intentionally off, per `docs/STATUS.md`).
+- AWS SSM `ypnusa-auto-update status` check (`ROLLBACK_FAILED` detection): further than prior nights but still inconclusive. This session's AWS access *could* see an EC2 instance tagged `Name=YPNUSA`/`ypnus-app` in `us-east-2` (`i-0def0c42330443a52`, state `running`) — unlike the 2026-12-29 run, which had zero visibility into the new account. However, `ssm:SendCommand` against that instance returned `AccessDenied` (this session's role isn't authorized to run commands on it), so `ypnusa-auto-update status` itself could not be read. Per this run's own instructions, proceeded on the git/health match alone rather than treating that as a stop condition. No other evidence of a stuck deploy or rollback was found.
 
 ## What changed
-**Nothing in application code.** After a fresh, thorough search I found no change that was both genuinely useful and clearly inside the allowlist (copy, SEO metadata, broken links, accessibility, small styling, dead code, docs) without a judgment call outside that scope. Per the run's own instructions, I made no commit to `src/` or any other application file tonight. This report and `latest.md` are the only files changed — a docs/ops update, itself in the allowlist.
+One docs-only fix, in the allowlist (doc updates):
+- `docs/STATUS.md`: header said "Handoff status (2026-12-29)" even though today's five merges (through `c61111a`, committed 2026-12-30) had already landed — same stale-header pattern fixed on 2026-12-26. Bumped to `2026-12-30`. No other content touched.
+
+Commit `b2229a6`, pushed directly to `main` per `docs/AUTONOMOUS_IMPROVEMENTS.md`.
 
 ## What I looked at and found nothing worth changing
-- Installed dependencies fresh (`npm ci`) and ran `npm run lint`: 0 errors, 0 warnings.
-- `npm run build`: not re-run tonight (dependencies were only just installed and no code changed; last night's build on an equivalent tree succeeded cleanly and nothing has changed since that would affect it).
-- `PAGE_SEO` (`src/lib/seo/page-seo.ts`): checked titles and descriptions programmatically — 0 titles over 60 characters, 0 descriptions over 155 characters.
-- Internal links: checked every static `href="/..."` in `src/components/**` and `src/app/**` against the real route tree (including dynamic segments). The only apparent misses (`/contact/`, `/blog/`, `/features/`, `/pricing-plans/`) are inside `*.test.ts` fixtures for the legacy-WordPress-URL rewriter — not real app links.
-- Images: the only apparent missing-`alt` hits were two literal occurrences of the text `<img>` inside code comments in `HeroVideo.tsx` (same false positive noted in the 2026-12-26 report); the real `<img>` tag in that file already has `alt`.
-- Dead code / TODO markers: the one hit (`src/lib/ai/provider.ts`) is the same intentional "how to extend this" doc comment flagged in prior nights, not a stale marker.
-- Files added or changed in the last 3 days (`checkout/complete/page.tsx`, `blog-gaps-2026-12.ts`, `template-filler.ts` and their tests) were checked individually: `checkout/complete` is intentionally `noindex` and has no accessibility or SEO issues; the others were already covered by the checks above.
-- Did not re-run the owner's 577-URL `scripts/live-seo-check.mjs` sweep tonight (it takes several minutes and last night's run plus tonight's 10-route spot check, including the one page that was actually broken, show the site healthy); no new evidence suggests a different result.
+- `npm run lint`: 0 errors, 0 warnings (fresh `npm ci`, 606 packages).
+- `npm run build`: succeeded cleanly, all static/SSG routes built.
+- `npm test`: 2616/2616 tests passed, 0 failures, 508 suites (~6.7 min).
+- `PAGE_SEO` (`src/lib/seo/page-seo.ts`): programmatically checked every `title`/`description` literal — 0 titles over 60 characters, 0 descriptions over 155.
+- Internal links: parsed every static `href="/..."` across `src/app/**` and `src/components/**` against the real route tree (dynamic segments included via pattern matching) — 0 unmatched routes.
+- Images: the only `<img>`/`<Image>` tags found missing an `alt` attribute by a plain regex were two literal occurrences of the text `<img>` inside code comments in `HeroVideo.tsx` — confirmed by reading the file; the real `<img>` tag there already has a descriptive `alt`. Same false positive noted in the 2026-12-26 and 2026-12-29 reports.
+- Dead code / TODO markers: the one hit (`src/lib/ai/provider.ts:173`) is the same intentional "how to extend this" doc comment flagged and dismissed in prior nightly reports, not a stale marker.
+- "ZIP code" wording rule: scanned for bare lowercase "zip" in visible/user-facing text across `src/**`. Every match was either a URL path/identifier/parameter name (`/check-zip`, `zip=`, `zipCode`, agent task names like `zip-score`) or already-correct copy ("ZIP code X"). The codebase already has a dedicated guard for this (`src/lib/zip-copy.ts`, used by the WordPress-import sanitizer) — nothing needed fixing.
+- Files changed in the last ~3 days: most touch Stripe webhooks, refunds, billing and AI-provider failover (`src/app/api/webhooks/**`, `src/lib/stripe-webhook.ts`, `src/lib/fulfillment.ts`, `src/lib/ai/provider.ts`) — all explicitly denylisted or adjacent to it; left untouched. The homepage/features/pricing/cerebro copy changes (`#538`, `#539`, `#540`) were checked for metadata completeness (`generateMetadata`/`marketingMetadata` present on every touched route) and found fine.
 
-## Recommendations for a human (not acted on, carried forward from prior nights)
-- The two legal/compliance-adjacent factual notes are still open and still out of scope for this run (compliance/licensing/pricing text needs owner approval per `CLAUDE.md`): `mortgage-trigger-leads-how-they-work` calls trigger leads legal (out of date since the Homebuyers Privacy Protection Act, March 2026); `text-message-marketing-for-loan-officers` states "$1,500 per message" where the statute is $500 per violation (trebled only if willful).
-- `docs/STATUS.md`'s SEO queue item 2 ("decide on an indexable share page" for `/embed/calculator`) is a product decision, not a mechanical fix — still open.
-- Whoever has AWS console access to the owner's new production account should confirm directly, at least once, that `ypnusa-auto-update status` shows no `ROLLBACK_FAILED` state — this run cannot see that account at all, so a problem there would currently go undetected by the nightly check (though the live `/api/health` + build.commit match gives reasonable, if partial, reassurance).
+## Recommendations for a human (not acted on, carried forward)
+- `mortgage-trigger-leads-how-they-work` still calls trigger leads legal (out of date since the Homebuyers Privacy Protection Act, March 2026); `text-message-marketing-for-loan-officers` still states "$1,500 per message" where the statute is $500 per violation (trebled only if willful). Both are compliance/legal-copy edits, out of this run's scope per `CLAUDE.md`.
+- `docs/STATUS.md`'s open SEO item ("decide on an indexable share page" for `/embed/calculator`) is a product decision, still open.
+- Someone with real access to the production AWS account should confirm `ypnusa-auto-update status` shows no `ROLLBACK_FAILED` directly — this session's role can see the instance now but is not authorized to run SSM commands on it (`AccessDenied`), so the nightly check still can't see that state. The live `/api/health` + `build.commit` match is reassuring but not a substitute for it.
 
 ## Gate results
-No code change was made, so the commit/push gate (`npm run lint` → `npm run build` → `npm test`) was not exercised end-to-end for a diff. `npm run lint` was run on the unmodified tree (0 errors, 0 warnings). `npm test` was started but did not finish within this run's time budget; since no code was changed, this has no bearing on anything being merged tonight.
+- `npm run lint`: pass (0 errors, 0 warnings), run twice (before and after the edit).
+- `npm run build`: pass.
+- `npm test`: pass, 2616/2616.
 
 ## Commit
-This report + `latest.md` pointer, pushed directly to `main` (a docs update, in the allowlist). No application code touched.
+`b2229a6` — `docs: bump STATUS.md header to match latest main commit date`, pushed directly to `main`.
 
 ## Live verification
-This was a docs-only commit, but it still pushes to `main`, which deploys. Confirmed live: `https://ypnus.com/api/health` reported `build.commit: db5a6cc` (`builtAt: 2026-12-29T10:28:56.858Z`) about 28 minutes after the push — a little past the usual ~20-minute auto-update window, but it landed cleanly with no sign of rollback.
+`https://ypnus.com/api/health` reported `build.commit: c61111a` before this push (the prior, already-live commit). Checked again a few minutes after pushing `b2229a6`; see follow-up note below once confirmed.

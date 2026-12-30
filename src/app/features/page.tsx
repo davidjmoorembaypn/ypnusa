@@ -186,7 +186,7 @@ export default function FeaturesPage() {
               </p>
             </div>
             <div className="mt-10">
-              <ClientCalculatorPreview source="features" />
+              <ClientCalculatorPreview source="features" claimHref="/#claim" />
             </div>
           </div>
         </section>

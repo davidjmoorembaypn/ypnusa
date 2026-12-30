@@ -34,9 +34,8 @@ describe("borrower follow-ups and an outage", async () => {
       return new Response(JSON.stringify({ id: "email" }), { status: 200, headers: { "content-type": "application/json" } });
     }) as typeof fetch;
     writeDb((db) => {
-      const { id: _id, ...base } = db.loanOfficers[0];
       db.loanOfficers.push({
-        ...base, id: OFFICER, name: "Casey Officer", email: "casey@officer.example", nmlsId: "123456",
+        ...db.loanOfficers[0], id: OFFICER, name: "Casey Officer", email: "casey@officer.example", nmlsId: "123456",
         entitlementTier: "growth", entitlementStatus: "active", licenses: [{ state: "CA", type: "ca_dre", number: "01234567" }],
       });
     });

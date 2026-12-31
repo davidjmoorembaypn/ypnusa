@@ -11,6 +11,7 @@ import { isCityMarketIndexable } from "@/lib/city-market";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
 import { INDEXABLE_STATE_MARKETS, stateMarketPath } from "@/lib/state-markets";
 import { LOAN_LIMITS_CHECKED_ON, LOAN_LIMITS_HUB_PATH, LOAN_LIMIT_STATES, isLoanLimitStateIndexable, loanLimitStatePath } from "@/lib/loan-limits";
+import { BANK_STATEMENT_CALC_PATH, NICHE_CALC_LAST_MODIFIED, SHORT_TERM_RENTAL_CALC_PATH } from "@/content/niche-calculators";
 import { MLO_TOOLS_CHECKED_ON, MLO_TOOLS_PATH } from "@/content/mlo-tools";
 import { BUNDLED_MONITOR, MONITOR_PATH } from "@/lib/central-valley-monitor";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
@@ -165,6 +166,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/embed`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}${MLO_TOOLS_PATH}`, lastModified: new Date(MLO_TOOLS_CHECKED_ON), changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/tools/loan-officer-income-calculator`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
+    ...[BANK_STATEMENT_CALC_PATH, SHORT_TERM_RENTAL_CALC_PATH].map((path) => ({
+      url: `${origin}${path}`,
+      lastModified: new Date(`${NICHE_CALC_LAST_MODIFIED}T00:00:00.000Z`),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     { url: `${origin}/tools/equity`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}/tools/gbp-optimizer`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}/tools/website-seo-check`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },

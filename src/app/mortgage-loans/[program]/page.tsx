@@ -10,6 +10,7 @@ import {
   DSCR_CALIFORNIA_FAQS,
   SELF_EMPLOYED_HUB_PATH,
 } from "@/content/self-employed-loans";
+import { SHORT_TERM_RENTAL_CALC_PATH } from "@/content/niche-calculators";
 import type { LoanProgram } from "@/lib/types";
 
 /** Programs that borrow against a home the borrower already owns. */
@@ -61,6 +62,7 @@ export default async function MortgageLoanProgramPage({ params }: Props) {
         path={path}
         program={program}
         related={[
+          { label: "Short-term rental DSCR calculator (free)", href: SHORT_TERM_RENTAL_CALC_PATH },
           { label: "Self-employed and investor mortgages in the Central Valley", href: SELF_EMPLOYED_HUB_PATH },
           { label: BANK_STATEMENT_CONTENT.label, href: BANK_STATEMENT_PATH },
         ]}

@@ -13,6 +13,7 @@ const SHOWN_IN = [
   "src/components/cost-per-funded-loan-calculator.tsx",
   "src/app/tools/equity/page.tsx",
   "src/app/embed/equity/page.tsx",
+  "src/components/niche-calculators/calculator-page.tsx",
   "src/app/tools/loan-officer-income-calculator/page.tsx",
 ];
 

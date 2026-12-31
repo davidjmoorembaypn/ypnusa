@@ -1,5 +1,6 @@
 import { BLOG_POSTS } from "@/content/blog";
 import { PROGRAM_CONTENT } from "@/content/mortgage-programs";
+import { BANK_STATEMENT_CALC_PATH, SHORT_TERM_RENTAL_CALC_PATH } from "@/content/niche-calculators";
 import { BANK_STATEMENT_CONTENT, BANK_STATEMENT_PATH, SELF_EMPLOYED_HUB_PATH } from "@/content/self-employed-loans";
 import { LOCAL_SEO_PROFILES, getLocalSeoPath } from "@/lib/local-seo";
 import { PROGRAM_LIST } from "@/lib/programs";
@@ -43,6 +44,8 @@ const MORTGAGE_LINKS = (): SiloLink[] => [
     group: "Local mortgage help",
   })),
   { label: "Home Equity Snapshot", href: "/tools/equity", group: "Free tools" },
+  { label: "Bank statement income calculator", href: BANK_STATEMENT_CALC_PATH, group: "Free tools" },
+  { label: "Short-term rental calculator", href: SHORT_TERM_RENTAL_CALC_PATH, group: "Free tools" },
   { label: "Mortgage payment calculator", href: "/mortgage-payment-calculator", group: "Free tools" },
   { label: "Conforming loan limits by state", href: "/mortgage-loans/loan-limits", group: "Free tools" },
   { label: "City home loan markets", href: "/markets/city", group: "Local mortgage help" },

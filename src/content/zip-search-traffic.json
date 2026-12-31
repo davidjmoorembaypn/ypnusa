@@ -1,0 +1,10 @@
+{
+  "startDate": "2026-12-01",
+  "endDate": "2026-12-28",
+  "fetchedOn": "2026-12-31",
+  "rows": [
+    { "zip": "93277", "impressions": 1, "clicks": 0 },
+    { "zip": "93720", "impressions": 1, "clicks": 0 },
+    { "zip": "93722", "impressions": 1, "clicks": 0 }
+  ]
+}

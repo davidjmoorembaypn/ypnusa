@@ -9,6 +9,7 @@ import { freeSignupHref } from "@/lib/checkout";
 import { ZIP_EXCLUSIVITY_NOTE } from "@/lib/claim-copy";
 import { ZipInput } from "@/components/zip-input";
 import { isCompleteZip } from "@/lib/zip-session";
+import { ZipLoanDemandCard, ZipSearchTrafficCard, toLoanDemandView, toSearchTrafficView } from "@/components/zip-loan-demand";
 import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
 
 /** 60-day estimate from /api/territory/check (Census-based, see src/lib/zip-demand.ts). */
@@ -32,6 +33,8 @@ interface CheckResponse {
   state?: string | null;
   demand?: Demand | null;
   market?: unknown;
+  loanDemand?: unknown;
+  searchTraffic?: unknown;
   error?: string;
 }
 
@@ -173,6 +176,8 @@ function Result({ data }: { data: CheckResponse }) {
         <p className="mt-1 text-slate-700">The Census has no residential data for this ZIP code, so there is no activity estimate.</p>
       )}
       <ZipMarketSnapshot market={toZipMarketView(data.market)} className="mt-4" />
+      <ZipLoanDemandCard demand={toLoanDemandView(data.loanDemand)} className="mt-4" />
+      {data.zip ? <ZipSearchTrafficCard zip={data.zip} traffic={toSearchTrafficView(data.searchTraffic)} className="mt-4" /> : null}
       <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900">
         {data.available ? (
           <>

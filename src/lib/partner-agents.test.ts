@@ -12,6 +12,8 @@ delete process.env.RESEND_API_KEY;
 delete process.env.OPEN_HOUSE_AGENT_EMAILS;
 
 const EMAIL = "pat@example.com";
+/** The email without its link addresses, whose random codes can hold any digits. */
+const readable = (html: string) => html.replace(/href="[^"]*"/g, "");
 
 describe("open house agents", async () => {
   const { readDb, writeDb } = await import("./db");
@@ -109,7 +111,7 @@ describe("open house agents", async () => {
     assert.equal(await agents.shareWithAgent(session, offer.wording, new Date(), send), true);
     assert.equal(mail.length, 1);
     assert.match(mail[0].html, /Sam Buyer[\s\S]*5595550111[\s\S]*sam@example\.com[\s\S]*100 Example St/);
-    assert.doesNotMatch(mail[0].html, /380k|620|FHA|400,?000/);
+    assert.doesNotMatch(readable(mail[0].html), /380k|620|FHA|400,?000/);
     assert.equal(readDb().agentShares[0].textShown, offer.wording);
     assert.equal(agents.agentShareOffer(session), null, "asked and sent once");
     assert.equal(await agents.shareWithAgent(session, offer.wording, new Date(), send), false);
@@ -202,7 +204,7 @@ describe("open house agents", async () => {
       assert.match(enEspanol, /el agente y el prestamista que quiera/);
       assert.equal(await agents.shareWithAgent(chat, offer.wording, new Date(), send), true);
       assert.match(mail[0].html, /Sam Buyer[\s\S]*Homes in ZIP code 93618/);
-      assert.doesNotMatch(mail[0].html, /380k|620|FHA|400,?000|100 Example/);
+      assert.doesNotMatch(readable(mail[0].html), /380k|620|FHA|400,?000|100 Example/);
       assert.equal(readDb().agentShares[0].pageZip, "93618");
       assert.equal(agents.agentShareOffer({ ...chat, funnelSource: "partner-93618-0000000000" }), null);
     });

@@ -14,7 +14,7 @@ import { pageTitle, socialImageFor } from "@/lib/seo";
 import { LOCAL_SEO_PROFILES, getLocalSeoProfile, getPublicBusinessProfile } from "@/lib/local-seo";
 import { paidLedgerClaimedZips } from "@/lib/territory";
 import { zipPaymentScenario } from "@/lib/zip-payment-scenario";
-import { ZIP_PUBLIC_ORIGIN, isZipIndexable, nearestIndexableZips, zipCanonicalUrl } from "@/lib/zip-index";
+import { ZIP_PUBLIC_ORIGIN, isZipIndexable, nearestIndexableZips, zipCanonicalUrl, zipLanguages } from "@/lib/zip-index";
 
 type Props = {
   params: Promise<{ zipcode: string }>;
@@ -56,7 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: pageTitle(title),
       description,
       keywords: borrowerZipKeywords(borrower),
-      alternates: { canonical },
+      alternates: { canonical, languages: zipLanguages(zipcode) },
       openGraph: { type: "website", url: canonical, title, description, siteName: "YPN USA", images: [socialImageFor(ZIP_PUBLIC_ORIGIN)] },
       robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
     };

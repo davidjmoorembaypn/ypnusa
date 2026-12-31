@@ -12,14 +12,18 @@ export const REVIEW_BY = "2027-07-31";
 
 export const HOME_LIMITS_SOURCE = {
   name: "California HCD, 2026 HOME income limits",
+  nameEs: "HCD de California, límites de ingreso HOME 2026",
   url: "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/2026-california-HOME-income-limits_0.pdf",
   effective: "June 1, 2026",
+  effectiveEs: "1 de junio de 2026",
 } as const;
 
 export const CALHFA_LIMITS_SOURCE = {
   name: "CalHFA, 2026 income limits",
+  nameEs: "CalHFA, límites de ingreso 2026",
   url: "https://calhfa.ca.gov/homeownership/limits/income/income.pdf",
   effective: "June 30, 2026",
+  effectiveEs: "30 de junio de 2026",
 } as const;
 
 type EightLimits = readonly [number, number, number, number, number, number, number, number];
@@ -108,6 +112,8 @@ export interface HelpProgram {
   name: string;
   /** One or two sentences in plain words, from the program's own page. */
   about: string;
+  /** The same in Spanish. Change both together. */
+  aboutEs: string;
   /** Which published limit applies. "own" = the program has its own list, which we link and do not copy. */
   incomeTest: "calhfa" | "home_low_income" | "own";
   firstTimeOnly: boolean;
@@ -120,6 +126,7 @@ const CALIFORNIA_PROGRAMS: readonly HelpProgram[] = [
     id: "calhfa-myhome",
     name: "CalHFA MyHome Assistance",
     about: "A second loan of up to 3.5% of the price with an FHA loan, or 3% with a conventional loan. No payments are due until you sell, refinance or pay off the home.",
+    aboutEs: "Un segundo préstamo de hasta 3.5% del precio con un préstamo FHA, o 3% con uno convencional. No hay pagos hasta que venda, refinancie o termine de pagar la casa.",
     incomeTest: "calhfa",
     firstTimeOnly: true,
     url: "https://calhfa.ca.gov/homebuyer/programs/myhome.htm",
@@ -129,6 +136,7 @@ const CALIFORNIA_PROGRAMS: readonly HelpProgram[] = [
     id: "gsfa-golden-opportunities",
     name: "Golden Opportunities (Golden State Finance Authority)",
     about: "Up to 5% toward the down payment or closing costs, as a 15-year second loan plus a possible gift. Repeat buyers can ask too.",
+    aboutEs: "Hasta 5% para el pago inicial o los gastos de cierre, como un segundo préstamo a 15 años más un posible regalo. También puede preguntar quien ya ha comprado casa antes.",
     incomeTest: "own",
     firstTimeOnly: false,
     url: "https://gsfahome.org/programs/dpa/go.shtml",
@@ -145,6 +153,7 @@ const LOCAL_PROGRAMS: ReadonlyArray<{ county: string; cities?: readonly string[]
       id: "fresno-city-map",
       name: "City of Fresno Mortgage Assistance Program",
       about: "Up to $100,000 as a 0% loan that is forgiven after 15 years, for a first home inside Fresno city limits. County islands don't count.",
+      aboutEs: "Hasta $100,000 como préstamo al 0% que se perdona después de 15 años, para la primera casa dentro de los límites de la ciudad de Fresno. No cuentan las zonas del condado rodeadas por la ciudad.",
       incomeTest: "home_low_income",
       firstTimeOnly: true,
       url: "https://www.fresno.gov/wp-content/uploads/2026/03/Updated-2025-PLHA-Mortgage-Assistance-Program-Guidelines-2026-10w1414.pdf",
@@ -158,6 +167,8 @@ const LOCAL_PROGRAMS: ReadonlyArray<{ county: string; cities?: readonly string[]
       name: "Fresno County Homebuyer Assistance",
       about:
         "A 0% loan with payments put off for up to 30 years. It covers unincorporated areas, county islands in Fresno, and homes in Fowler, Kerman, Kingsburg, Mendota, Orange Cove, Reedley, Sanger and Selma.",
+      aboutEs:
+        "Un préstamo al 0% con los pagos aplazados hasta 30 años. Cubre zonas del condado fuera de las ciudades, las que están rodeadas por Fresno, y casas en Fowler, Kerman, Kingsburg, Mendota, Orange Cove, Reedley, Sanger y Selma.",
       incomeTest: "home_low_income",
       firstTimeOnly: true,
       url: "https://www.fresnocountyca.gov/Departments/Public-Works-and-Planning/divisions-of-public-works-and-planning/community-development-division/housing-programs",
@@ -170,6 +181,7 @@ const LOCAL_PROGRAMS: ReadonlyArray<{ county: string; cities?: readonly string[]
       id: "self-help-enterprises",
       name: "Self-Help Enterprises homebuyer assistance",
       about: `A nonprofit that runs down payment programs for ${county} County and for several cities nearby. It works first come, first served, while money lasts.`,
+      aboutEs: `Una organización sin fines de lucro que administra programas de pago inicial para el condado de ${county} y varias ciudades cercanas. Se atiende por orden de llegada, mientras haya fondos.`,
       incomeTest: "home_low_income" as const,
       firstTimeOnly: true,
       url: "https://www.selfhelpenterprises.org/programs/down-payment-assistance/",
@@ -183,6 +195,7 @@ const LOCAL_PROGRAMS: ReadonlyArray<{ county: string; cities?: readonly string[]
       id: "hanford-home-sweet-home",
       name: "Hanford HOME Sweet Home",
       about: "Up to 35% of the price as a 45-year 0% loan, for Hanford residents buying a first home inside city limits. The city keeps an interest list.",
+      aboutEs: "Hasta 35% del precio como préstamo al 0% a 45 años, para residentes de Hanford que compran su primera casa dentro de la ciudad. La ciudad tiene una lista de interesados.",
       incomeTest: "home_low_income",
       firstTimeOnly: true,
       url: "https://hanfordca.gov/1213",
@@ -196,6 +209,7 @@ const LOCAL_PROGRAMS: ReadonlyArray<{ county: string; cities?: readonly string[]
       id: "madera-city-fthb",
       name: "City of Madera First-Time Homebuyers Program",
       about: "Help with the down payment and closing costs on a first home inside Madera city limits.",
+      aboutEs: "Ayuda con el pago inicial y los gastos de cierre de la primera casa dentro de los límites de la ciudad de Madera.",
       incomeTest: "home_low_income",
       firstTimeOnly: true,
       url: "https://www.madera.gov/living-in-madera/housing-grants-assistance-programs/",
@@ -207,6 +221,7 @@ const LOCAL_PROGRAMS: ReadonlyArray<{ county: string; cities?: readonly string[]
 /** Shown as a plain note, because buyers ask for it by name. Change it when CalHFA opens another round. */
 export const DREAM_FOR_ALL = {
   note: "Dream For All, the state's 20% shared appreciation loan, is closed to new applications. The last round closed on March 16, 2026.",
+  noteEs: "Dream For All, el préstamo estatal de 20% con plusvalía compartida, está cerrado a nuevas solicitudes. La última ronda cerró el 16 de marzo de 2026.",
   url: "https://calhfa.ca.gov/dream/",
   checkedOn: "2026-12-30",
 } as const;

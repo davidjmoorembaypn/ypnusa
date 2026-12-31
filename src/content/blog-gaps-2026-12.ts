@@ -87,7 +87,7 @@ export const MORTGAGE_ASSISTANT_24_7: BlogPost = {
 <li><strong>No dead ends.</strong> The Consumer Financial Protection Bureau has warned that chatbots which give wrong answers or trap people away from a human can harm consumers and break the law. Anyone who asks for a person gets one.</li>
 <li><strong>Say it's a bot.</strong> Some states, including California, have rules about bots that hide what they are. Disclosing it everywhere is the simple policy.</li>
 </ul>
-<p>More detail is in <a href="/blog/can-an-ai-chatbot-talk-to-mortgage-borrowers">can an AI chatbot talk to mortgage borrowers</a>.</p>
+<p>More detail is in <a href="/blog/can-an-ai-chatbot-talk-to-mortgage-borrowers">can an AI chatbot talk to mortgage borrowers</a>. For the other ways to use AI, read our guide to <a href="/blog/ai-real-estate-leads">AI real estate leads</a>.</p>
 
 <h2>Eight questions to ask before you choose one</h2>
 <ol>
@@ -291,6 +291,7 @@ export const WHAT_ARE_MORTGAGE_LEADS: BlogPost = {
 <li><strong>Inbound leads.</strong> A borrower finds your own page, profile or video and contacts you.</li>
 <li><strong>Public record and life event lists.</strong> Probate, divorce or new construction data. These people didn't ask for a loan, so contact rules are stricter and tone matters more.</li>
 </ol>
+<p>Software can now help find, answer and rank many of these people. See <a href="/blog/ai-real-estate-leads">what AI real estate leads are</a> and how to start without ads.</p>
 
 <h2>What do mortgage leads cost?</h2>
 <p>Prices change often and depend on state, loan type and credit profile. As a public reference point, HousingWire's guide to buying mortgage leads lists about $30 to $100 per lead for LendingTree and $100 to $200 for Bankrate. Aged lists cost far less and take far more calls. Our own breakdown is in <a href="/blog/what-do-mortgage-leads-cost-pricing-benchmarks-by-source">what mortgage leads cost by source</a>.</p>

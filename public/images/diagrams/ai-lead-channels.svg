@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" font-family="Arial, Helvetica, sans-serif">
+  <rect width="800" height="400" rx="16" fill="#f8fafc"/>
+  <g fill="none" stroke="#7c3aed" stroke-width="3">
+    <path d="M300 80 C370 80 370 200 430 200"/>
+    <path d="M300 200 H430"/>
+    <path d="M300 320 C370 320 370 200 430 200"/>
+    <path d="M610 200 H646"/>
+  </g>
+  <path d="M424 192 L438 200 L424 208 Z M640 192 L654 200 L640 208 Z" fill="#7c3aed"/>
+  <g fill="#ffffff" stroke="#cbd5e1" stroke-width="2">
+    <rect x="30" y="35" width="270" height="90" rx="12"/>
+    <rect x="30" y="155" width="270" height="90" rx="12"/>
+    <rect x="30" y="275" width="270" height="90" rx="12"/>
+  </g>
+  <rect x="440" y="150" width="170" height="100" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="656" y="150" width="120" height="100" rx="12" fill="#5b21b6"/>
+  <g text-anchor="middle">
+    <g font-size="20" font-weight="700" fill="#0f172a">
+      <text x="165" y="74">Your database</text>
+      <text x="165" y="194">Website assistant</text>
+      <text x="165" y="314">Local content</text>
+      <text x="525" y="194">One follow-up</text>
+      <text x="525" y="220">list</text>
+    </g>
+    <g font-size="16" fill="#475569">
+      <text x="165" y="102">Scoring ranks who to call</text>
+      <text x="165" y="222">Answers and books calls</text>
+      <text x="165" y="342">Search and AI answers</text>
+    </g>
+    <g font-size="20" font-weight="700" fill="#ffffff">
+      <text x="716" y="194">Booked</text>
+      <text x="716" y="220">call</text>
+    </g>
+  </g>
+</svg>

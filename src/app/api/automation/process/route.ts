@@ -1,5 +1,5 @@
 import { runScheduledAutomation } from "@/lib/automation-run";
-import { runExclusively } from "@/lib/email-schedule";
+import { runExclusively, scheduledEmailsStopped } from "@/lib/email-schedule";
 import { jsonError, jsonOk, logApiError, requireSecret } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
@@ -18,6 +18,7 @@ export async function POST(request: Request) {
     });
     if (limited) return limited;
 
+    if (scheduledEmailsStopped()) return jsonOk({ skipped: "Scheduled emails are switched off (YPN_EMAIL_SCHEDULE=off)." });
     // The site also runs this by itself every 5 minutes (src/lib/email-schedule.ts); two runs never overlap.
     const run = await runExclusively(runScheduledAutomation);
     return jsonOk(run.ran ? run.value : { skipped: "A scheduled run is already under way." });

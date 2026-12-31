@@ -82,7 +82,7 @@ export function ZipPageForm({ settings, watchers }: { settings?: ZipPageSettings
           </label>
           <p className="text-sm leading-6 text-slate-600">
             Buyers and homeowners sign up on your ZIP code page. The email shows home prices, and the payment example only if you turned it on above.
-            {watchers.map(({ zip, count }) => ` ${count === 1 ? "1 person watches" : `${count} people watch`} ${zip}.`).join("")}
+            {watchers.filter(({ count }) => count > 0).map(({ zip, count }) => ` ${count === 1 ? "1 person watches" : `${count} people watch`} ${zip}.`).join("")}
           </p>
         </fieldset>
       ) : null}

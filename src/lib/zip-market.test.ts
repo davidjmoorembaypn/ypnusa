@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HOME_VALUE_TOP_CODE, marketFromRow, parseMarketRows, taxRateFromRow, zipMarket, zipPropertyTaxRatePct } from "./zip-market";
+import { HOME_VALUE_TOP_CODE, marketFromRow, parseMarketRows, taxFromRow, zipMarket, zipPropertyTax } from "./zip-market";
 
 test("parses rows and keeps empty columns as null, not zero", () => {
   const rows = parseMarketRows("93618|315400|61250|5100|8200\n00601||17060||5397\nbad|1|2|3|4");
@@ -39,12 +39,13 @@ test("malformed ZIP codes give null; a real one gets Census figures", () => {
   assert.equal(zipMarket("90210")?.homeValueTopCoded, true);
 });
 
-test("property tax is a percent of the median value, and missing or top-coded figures give null", () => {
+test("property tax is a percent of the median value, and a missing figure gives null", () => {
   const row = parseMarketRows("93618|300000|61250|5100|8200|2700").get("93618");
-  assert.equal(taxRateFromRow(row), 0.9);
-  assert.equal(taxRateFromRow(parseMarketRows("93618|300000|61250|5100|8200").get("93618")), null);
-  assert.equal(taxRateFromRow({ ...row!, medianRealEstateTax: 10_001 }), null);
-  assert.equal(taxRateFromRow({ ...row!, medianHomeValue: 2_000_001 }), null);
-  assert.equal(taxRateFromRow(undefined), null);
-  assert.equal(zipPropertyTaxRatePct("9361"), null);
+  assert.deepEqual(taxFromRow(row), { pct: 0.9, atLeast: false });
+  assert.deepEqual(taxFromRow({ ...row!, medianHomeValue: 500_000, medianRealEstateTax: 10_001 }), { pct: 2, atLeast: true });
+  assert.equal(taxFromRow(parseMarketRows("93618|300000|61250|5100|8200").get("93618")), null);
+  assert.equal(taxFromRow({ ...row!, medianHomeValue: 2_000_001 }), null);
+  assert.equal(taxFromRow(undefined), null);
+  assert.equal(zipPropertyTax("9361"), null);
+  assert.ok(zipPropertyTax("75024")!.pct > 1);
 });

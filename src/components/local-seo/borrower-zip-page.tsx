@@ -4,7 +4,10 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
 import { BorrowerQuickStart, TrackedPhoneLink } from "@/components/local-seo/borrower-quick-start";
-import { borrowerIntakeHref, borrowerProgramSections, type BorrowerZipPageData } from "@/content/borrower-zip-pages";
+import { borrowerProgramSections, type BorrowerZipPageData } from "@/content/borrower-zip-pages";
+import { borrowerIntakeHref } from "@/lib/borrower-intake-href";
+import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
+import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
 import { BUSINESS_ADDRESS, BUSINESS_NAME, BUSINESS_TELEPHONE } from "@/lib/business-profile";
 import { FounderLicenseText } from "@/components/founder-disclosure";
@@ -31,11 +34,13 @@ export function BorrowerZipPage({
   intel,
   neighbors,
   owner,
+  scenario,
 }: {
   page: BorrowerZipPageData;
   intel: ZipLocalIntel;
   neighbors: ZipDistance[];
   owner: PublicOfficerPage | null;
+  scenario: ZipPaymentScenario | null;
 }) {
   const { zip, city, stateCode, county } = page;
   const canonical = zipCanonicalUrl(zip);
@@ -153,6 +158,8 @@ export function BorrowerZipPage({
             />
           </div>
         </section>
+
+        {scenario ? <ZipPaymentEstimate scenario={scenario} /> : null}
 
         <section aria-labelledby="programs-heading" className="mx-auto max-w-6xl px-6 py-14">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-700">Loan options</p>

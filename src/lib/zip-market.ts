@@ -114,18 +114,25 @@ export function zipMarket(zip: string): ZipMarket | null {
 /** The Census top-codes median property tax: at or above this means "this much or more". */
 const TAX_TOP_CODE = 10_000;
 
-/**
- * What owner households in the ZIP code paid in property tax, as a percent of their home's value
- * (median tax ÷ median value, two decimals). Null when either is missing or top-coded, or when the
- * result is outside anything a U.S. county charges. Long-time owners often pay less than a new buyer.
- */
-export function taxRateFromRow(row: ZipMarketSourceRow | undefined): number | null {
-  const { medianHomeValue: value, medianRealEstateTax: tax } = row ?? {};
-  if (!value || !tax || value >= HOME_VALUE_TOP_CODE || tax >= TAX_TOP_CODE) return null;
-  const pct = Math.round((tax / value) * 10_000) / 100;
-  return pct >= 0.1 && pct <= 4 ? pct : null;
+export interface ZipPropertyTax {
+  /** Percent of the home's value a year, two decimals. */
+  pct: number;
+  /** The Census reports the tax only as "$10,000 or more", so the real share is this or higher. */
+  atLeast: boolean;
 }
 
-export function zipPropertyTaxRatePct(zip: string): number | null {
-  return /^\d{5}$/.test(zip) ? taxRateFromRow(load().get(zip)) : null;
+/**
+ * What owner households in the ZIP code paid in property tax, as a percent of their home's value
+ * (median tax ÷ median value). Null when either is missing, when the value is top-coded, or when the
+ * result is outside anything a U.S. county charges. Long-time owners often pay less than a new buyer.
+ */
+export function taxFromRow(row: ZipMarketSourceRow | undefined): ZipPropertyTax | null {
+  const { medianHomeValue: value, medianRealEstateTax: tax } = row ?? {};
+  if (!value || !tax || value >= HOME_VALUE_TOP_CODE) return null;
+  const pct = Math.round((Math.min(tax, TAX_TOP_CODE) / value) * 10_000) / 100;
+  return pct >= 0.1 && pct <= 4 ? { pct, atLeast: tax >= TAX_TOP_CODE } : null;
+}
+
+export function zipPropertyTax(zip: string): ZipPropertyTax | null {
+  return /^\d{5}$/.test(zip) ? taxFromRow(load().get(zip)) : null;
 }

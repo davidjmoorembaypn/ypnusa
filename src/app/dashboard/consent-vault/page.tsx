@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SessionBar } from "@/components/session-bar";
+import { CallRecords } from "@/components/voice/call-records";
 import { requireSession } from "@/lib/auth";
 import { CHANNEL_LABEL, parseVaultFilter, STATUS_LABEL, vaultViewFor, type VaultRow } from "@/lib/consent-vault-view";
 import { planNameFor, requireFeatureOrError } from "@/lib/plan-features";
+import { callsFor } from "@/lib/voice/call-view";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -174,6 +176,7 @@ export default async function ConsentVaultPage({ searchParams }: { searchParams:
             </section>
           </>
         )}
+        <CallRecords calls={callsFor(session.sub)} />
       </div>
     </main>
   );

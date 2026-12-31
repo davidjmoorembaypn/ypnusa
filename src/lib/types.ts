@@ -1288,6 +1288,33 @@ export interface PastClientRecord {
   refusalKeys?: string[];
 }
 
+/**
+ * One phone call Cerebro handled on a loan officer's own line (src/lib/voice/call-log.ts). What was
+ * said is on the linked chat, cleaned the same way as a web chat. No audio is kept.
+ */
+export interface VoiceCallRecord {
+  id: string;
+  callSid?: string;
+  officerUserId: string;
+  direction: "inbound" | "outbound";
+  /** The other person's number, as phoneKey() writes it. */
+  phone: string;
+  /** Outbound only: the lead we called. */
+  borrowerLeadId?: string;
+  /** Outbound only: the AI-voice consent the call relied on. */
+  consentId?: string;
+  startedAt: string;
+  updatedAt: string;
+  /** The exact words said before anything else, and their fingerprint. */
+  disclosure: string;
+  disclosureVersion: string;
+  /** Their answer to "is that OK?". Missing until they give one. */
+  agreed?: boolean;
+  answeredAt?: string;
+  sessionId?: string;
+  outcome: "started" | "talking" | "declined" | "connecting" | "transferred" | "not_answered" | "opted_out" | "voicemail" | "failed";
+}
+
 /** One saved open house (/dashboard/open-house). Its public page is /open-house/{slug}. */
 export interface OpenHouseRecord {
   id: string;
@@ -1360,4 +1387,5 @@ export interface DbShape {
   officerProgress: OfficerProgressRecord[];
   pastClients: PastClientRecord[];
   openHouses: OpenHouseRecord[];
+  voiceCalls: VoiceCallRecord[];
 }

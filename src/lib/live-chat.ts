@@ -202,11 +202,19 @@ export function transcriptMessages(session: Pick<ChatSessionRecord, "messages">)
   }));
 }
 
+/** Where a conversation came from when it wasn't typed on a web page. */
+export const TEXT_CHAT_SOURCE = "text_message";
+export const AI_CALL_SOURCE = "ai_phone_call";
+
+export function isPhoneConversation(session: Pick<ChatSessionRecord, "funnelSource">): boolean {
+  return session.funnelSource === TEXT_CHAT_SOURCE || session.funnelSource === AI_CALL_SOURCE;
+}
+
 // ── Takeover actions ─────────────────────────────────────────────────────────
 
 export type TakeoverResult =
   | { ok: true; session: ChatSessionRecord }
-  | { ok: false; code: "NOT_FOUND" | "FORBIDDEN" | "NOT_TAKEN_OVER" | "EMPTY_MESSAGE" };
+  | { ok: false; code: "NOT_FOUND" | "FORBIDDEN" | "NOT_TAKEN_OVER" | "EMPTY_MESSAGE" | "NOT_A_WEB_CHAT" };
 
 function mutateChat(
   sessionId: string,
@@ -261,6 +269,8 @@ export function officerReply(sessionId: string, viewer: ChatViewer, text: unknow
   const authorName = officerFirstNameFor(viewer.sub);
   return mutateChat(sessionId, viewer, (session) => {
     if (session.handledBy !== "officer") return { ok: false, code: "NOT_TAKEN_OVER" };
+    // The borrower is on their phone, not on our page: a message typed here would never reach them.
+    if (isPhoneConversation(session)) return { ok: false, code: "NOT_A_WEB_CHAT" };
     pushMessage(session, {
       id: generateId("msg"),
       role: "assistant",

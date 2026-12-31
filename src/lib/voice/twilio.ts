@@ -85,6 +85,39 @@ export function gatherSpeechTwiml(text: string, actionUrl: string): string {
   );
 }
 
+/**
+ * Asks a question a caller can answer by voice or by pressing one key. Silence is an answer too:
+ * Twilio posts to `actionUrl` with nothing in it, so the route decides what silence means.
+ */
+export function gatherAnswerTwiml(text: string, actionUrl: string, input: "speech dtmf" | "dtmf" = "speech dtmf"): string {
+  const speech = input === "dtmf" ? "" : ` speechTimeout="auto" speechModel="phone_call"`;
+  return (
+    `${TWIML_HEADER}<Response>` +
+    `<Gather input="${input}" numDigits="1" timeout="6"${speech} actionOnEmptyResult="true" action="${escapeXml(actionUrl)}" method="POST">` +
+    `<Say voice="${VOICE}">${escapeXml(toSpeakableText(text))}</Say>` +
+    `</Gather>` +
+    `</Response>`
+  );
+}
+
+/**
+ * Rings the loan officer and plays them `whisperUrl` before the caller is put through. The caller
+ * keeps hearing ringing until the officer accepts. `actionUrl` gets the call back afterwards.
+ */
+export function dialWithWhisperTwiml(text: string, phoneNumber: string, whisperUrl: string, actionUrl: string): string {
+  return (
+    `${TWIML_HEADER}<Response>` +
+    `<Say voice="${VOICE}">${escapeXml(toSpeakableText(text))}</Say>` +
+    `<Dial timeout="20" answerOnBridge="true" action="${escapeXml(actionUrl)}">` +
+    `<Number url="${escapeXml(whisperUrl)}">${escapeXml(normalizePhoneForDial(phoneNumber))}</Number>` +
+    `</Dial></Response>`
+  );
+}
+
+/** Says nothing. In a whisper, this is what puts the caller through. */
+export const CONTINUE_TWIML = `${TWIML_HEADER}<Response/>`;
+export const HANGUP_TWIML = `${TWIML_HEADER}<Response><Hangup/></Response>`;
+
 /** Speaks `text`, then ends the call — used for a graceful, explicit goodbye. */
 export function sayAndHangupTwiml(text: string): string {
   return (
@@ -126,6 +159,21 @@ export function dialStatusTwiml(dialCallStatus: string): string {
     `<Hangup/>` +
     `</Response>`
   );
+}
+
+/** The form fields of a request that Twilio signed, or the refusal to send back. */
+export async function readSignedVoiceRequest(request: Request): Promise<{ params: Record<string, string>; query: URLSearchParams } | { refused: Response }> {
+  const authToken = process.env.TWILIO_AUTH_TOKEN;
+  const params: Record<string, string> = {};
+  for (const [key, value] of (await request.formData()).entries()) if (typeof value === "string") params[key] = value;
+  if (!isSignedVoiceRequest(request.url, params, request.headers.get("x-twilio-signature"), authToken)) {
+    return { refused: twiml(REJECT_TWIML, authToken ? 403 : 503) };
+  }
+  return { params, query: new URL(request.url).searchParams };
+}
+
+export function twiml(body: string, status = 200): Response {
+  return new Response(body, { status, headers: { "Content-Type": "text/xml" } });
 }
 
 /** A fixed rejection response for requests that don't verify as genuinely from Twilio. */

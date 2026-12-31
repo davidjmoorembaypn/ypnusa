@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 import { runAssistantTurn } from "@/lib/ai/chat-agent";
 import { logApiError } from "@/lib/http";
-import { copyKeywordToDatabase } from "@/lib/cerebro-gate/live";
-import { flushDbDurably } from "@/lib/db";
-import { applyOptOutFromNumber } from "@/lib/opt-out";
+import { stopRequestReply } from "@/lib/voice/stop-request";
 import { dialTwiml, gatherSpeechTwiml, REJECT_TWIML, sayAndHangupTwiml, isSignedVoiceRequest, voiceUrl } from "@/lib/voice/twilio";
 
 export const runtime = "nodejs";
@@ -11,10 +9,6 @@ export const dynamic = "force-dynamic";
 
 const TWIML_HEADERS = { "Content-Type": "text/xml" };
 const NO_SPEECH_REPROMPT = "Sorry, I didn't quite catch that — go ahead whenever you're ready.";
-
-/** Said, word for word, after a caller asks us to stop. Compliance wording: the owner approves changes. */
-const OPT_OUT_CONFIRMATION = "Understood. We've recorded your request, and we won't call or text this number again. Goodbye.";
-const CHANNEL_OPT_OUT_CONFIRMATION = "Understood. We've recorded your request. Goodbye.";
 
 /**
  * Twilio posts here after each <Gather> in the loop this route itself
@@ -58,17 +52,8 @@ export async function POST(request: Request) {
       return new NextResponse(gatherSpeechTwiml(NO_SPEECH_REPROMPT, actionUrl), { headers: TWIML_HEADERS });
     }
 
-    const optOut = applyOptOutFromNumber({ from: params.From ?? "", text: speech, source: "voice_call" });
-    if (optOut) {
-      // On disk before the caller is told it is done.
-      flushDbDurably();
-      if (optOut.numberStopped) await copyKeywordToDatabase({ phone: params.From ?? "", keyword: "stop", messageSid: params.CallSid });
-      // With no lead and no STOP on the number nothing was saved yet: the conversation below keeps it instead.
-      if ((optOut.kind === "stop" || optOut.kind === "wrong_number") && (optOut.leads > 0 || optOut.numberStopped)) {
-        const both = optOut.channels.includes("sms") && optOut.channels.includes("call");
-        return new NextResponse(sayAndHangupTwiml(both ? OPT_OUT_CONFIRMATION : CHANNEL_OPT_OUT_CONFIRMATION), { headers: TWIML_HEADERS });
-      }
-    }
+    const stopped = await stopRequestReply({ phone: params.From ?? "", text: speech, callSid: params.CallSid });
+    if (stopped) return new NextResponse(sayAndHangupTwiml(stopped), { headers: TWIML_HEADERS });
 
     const result = await runAssistantTurn({
       mode: "lead_qualification",

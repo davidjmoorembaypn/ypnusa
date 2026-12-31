@@ -32,6 +32,7 @@ const LABELS: Record<PrivacyCollection, string> = {
   crmDeliveries: "CRM sends",
   propertyEvaluations: "Home value checks",
   pastClients: "Past-client list entries",
+  voiceCalls: "Phone calls with Cerebro",
   analyticsEvents: "Activity events",
   consents: "Consent records",
 };

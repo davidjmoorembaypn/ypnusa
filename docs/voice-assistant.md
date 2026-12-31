@@ -86,6 +86,28 @@ that can't be done from code.
 5. Call the number. First turn is a static greeting; every turn after that
    is the real AI assistant.
 
+## Officer lines (built, switched off)
+
+A separate line for each Exclusive loan officer. The shared line above does not change.
+
+| Step | Address | What happens |
+| --- | --- | --- |
+| Someone calls the officer's number | `/api/voice/inbound` | Says it is an AI and that the call is written down, and asks for a yes. No yes means the officer's phone rings instead and nothing reaches the AI |
+| They want the officer | `/api/voice/warm-transfer` | The officer hears a first name and a goal (under 10 seconds) and presses 1. Without the 1, the caller is told the officer can't take the call |
+| The officer asks Cerebro to call a lead | `/api/voice/outbound-trigger` | Needs a recorded yes to an AI voice. No form collects one today, so every request is refused |
+
+- **One rule for every state.** A phone number doesn't show where a caller is, so everyone gets the strictest treatment. There is no state list to keep up to date.
+- **No audio is recorded.** The words are saved on the chat, with Social Security numbers, birth dates and account numbers removed. Each call's notice and answer show under Consent records.
+- **Another phone service** (Vapi, Retell) means writing one more `VoiceProvider` in `src/lib/voice/provider.ts`. Only Twilio is built.
+
+To switch on, after the owner's yes and a compliance review of `src/lib/voice/disclosures.ts`:
+
+1. Set `CEREBRO_VOICE_NUMBERS` and `CEREBRO_VOICE_ENABLED=true` on the server.
+2. In Twilio, set the number's "A call comes in" to `https://ypnus.com/api/voice/inbound` (POST).
+3. Call it from your own phone: say yes once, no once, and let the transfer ring out once.
+
+`CEREBRO_SMS_INTAKE_ENABLED=true` lets Cerebro answer texts (`src/lib/sms-intake.ts`). It needs carrier (A2P) approval first.
+
 ## Limitations / follow-ups not built here
 
 - **English only** — Twilio's speech recognition defaults to `en-US`; a

@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { logApiError } from "@/lib/http";
 import { APP_SITE_URL, MARKETING_SITE_URL } from "@/lib/site";
 import { copyKeywordToDatabase } from "@/lib/cerebro-gate/live";
 import { handleInboundSms } from "@/lib/sms-inbound";
+import { answerInboundSms, smsIntakeEnabled } from "@/lib/sms-intake";
 import { validateTwilioSignature } from "@/lib/voice/twilio";
 
 export const runtime = "nodejs";
@@ -47,6 +48,17 @@ export async function POST(request: Request) {
       // The data file has it on disk by now and is what decides. The database gets its copy in one
       // transaction (off unless CEREBRO_GATE_MODE is on); this never throws and never takes long.
       await copyKeywordToDatabase({ phone: params.From ?? "", keyword: result.action === "opted_out" ? "stop" : "start", messageSid: params.MessageSid });
+    }
+    if (result.action === "none" && smsIntakeEnabled()) {
+      // Answered after Twilio has its response: Cerebro can take longer than Twilio waits.
+      after(async () => {
+        try {
+          const answer = await answerInboundSms({ from: params.From ?? "", body: params.Body ?? "", messageSid: params.MessageSid });
+          if (answer.action !== "replied") console.log(`[sms] cerebro: ${answer.action}${"reason" in answer ? ` (${answer.reason})` : ""}`);
+        } catch (error) {
+          logApiError("/api/webhooks/sms cerebro", error);
+        }
+      });
     }
     const body = result.reply ? `<?xml version="1.0" encoding="UTF-8"?><Response><Message>${escapeXml(result.reply)}</Message></Response>` : EMPTY;
     return new NextResponse(body, { headers: XML });

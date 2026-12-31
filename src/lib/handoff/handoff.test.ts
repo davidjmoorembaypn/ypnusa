@@ -7,7 +7,7 @@ import { after, before, describe, it } from "node:test";
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ypn-handoff-"));
 process.env.LOANPILOT_DATA_DIR = dataDir;
 
-import { recordCaptureConsent } from "../consent";
+import { recordCaptureConsent, recordOptOutAllChannels } from "../consent";
 import { writeDb } from "../db";
 import type { BorrowerAnswers, BorrowerLeadRecord } from "../types";
 import { handoffCard } from "./handoff-card";
@@ -25,6 +25,8 @@ function lead(answers: Partial<BorrowerAnswers>, id = "lead_x"): BorrowerLeadRec
   } as BorrowerLeadRecord;
 }
 const card = (record: BorrowerLeadRecord) => handoffCard({ lead: record, appointments: [], actions: [], stage: "new_lead" }, NOW);
+
+const NO_CONSENT = { email: false, text: false, call: false, automatedCall: false };
 
 const FULL: Partial<BorrowerAnswers> = {
   name: "Pat O'Neil & Co <x>", email: "pat@example.com", phone: "(559) 555-0147", zip: "93722", contactConsent: true, occupancy: "investment",
@@ -65,7 +67,7 @@ function assertWellFormed(xml: string) {
 
 describe("MISMO 3.4 lead export", () => {
   it("puts the borrower's answers in the standard fields", () => {
-    const xml = mismoLeadXml(lead(FULL), card(lead(FULL)), NOW);
+    const xml = mismoLeadXml(lead(FULL), card(lead(FULL)), NO_CONSENT, NOW);
     assertWellFormed(xml);
     for (const expected of [
       'xmlns="http://www.mismo.org/residential/2009/schemas"', "<PostalCode>93722</PostalCode>", "<StateCode>CA</StateCode>",
@@ -77,12 +79,12 @@ describe("MISMO 3.4 lead export", () => {
   });
 
   it("holds no tax ID, birth date, demographic, veteran or loan amount field", () => {
-    const xml = mismoLeadXml(lead({ ...FULL, veteranStatus: "yes", targetLoanAmountUsd: 500000 }), card(lead(FULL)), NOW);
+    const xml = mismoLeadXml(lead({ ...FULL, veteranStatus: "yes", targetLoanAmountUsd: 500000 }), card(lead(FULL)), NO_CONSENT, NOW);
     assert.doesNotMatch(xml, /Taxpayer|BirthDate|Gender|Race|Ethnicity|Marital|Veteran|BaseLoanAmount|NoteAmount|NoteRate/i);
   });
 
   it("leaves out what the borrower didn't say", () => {
-    const xml = mismoLeadXml(lead({}), card(lead({})), NOW);
+    const xml = mismoLeadXml(lead({}), card(lead({})), NO_CONSENT, NOW);
     assertWellFormed(xml);
     assert.doesNotMatch(xml, /COLLATERALS|PropertyUsageType|ContactPointEmail/);
     assert.ok(xml.includes("<LoanPurposeType>Unknown</LoanPurposeType>"));
@@ -109,6 +111,11 @@ describe("exporting a lead", () => {
     const file = exportLead({ userId: "officer_1" }, "lead_mine", "json", NOW)!;
     const data = JSON.parse(file.body);
     assert.deepEqual(data.contactConsent, { email: true, text: true, call: false, automatedCall: false });
+    const mismo = () => exportLead({ userId: "officer_1" }, "lead_mine", "mismo", NOW)!.body;
+    assert.match(mismo(), /<ypn:TextConsentIndicator>true</);
+    recordOptOutAllChannels("lead_mine", "test");
+    assert.deepEqual(consentIn(), NO_CONSENT);
+    assert.doesNotMatch(mismo(), /ConsentIndicator>true</);
     assert.equal(data.lead.occupancy, "investment");
     assert.equal(file.filename, "ypn-lead-lead_mine.json");
   });

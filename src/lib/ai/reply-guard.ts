@@ -106,8 +106,13 @@ const SENSITIVE_REQUEST: readonly RegExp[] = [
   /\bdo you (?:have|plan (?:to have|on having)|expect) (?:any )?(?:kids|children|a disability|disabilities)\b/i,
   /\bwhat (?:church|mosque|synagogue|temple) do you\b/i,
 ];
-/** "Please don't share your Social Security number here" is the right thing to say. */
-const SENSITIVE_REFUSAL = /\b(?:don't|do not|never|avoid|without|no need to|please don't|not (?:to )?(?:share|send|give|enter|type|provide)|won't|will not)\b/i;
+/**
+ * "Please don't share your Social Security number here" is the right thing to say. The "don't" has
+ * to be about sharing or asking: "don't worry, I just need your account number" is still a request.
+ * Matches up to the next comma or "but", so a request later in the same sentence is still caught.
+ */
+const SENSITIVE_REFUSAL =
+  /\b(?:don['’]t|do not|never|avoid|without|no need|not|won['’]t|can['’]t|cannot|shouldn['’]t)\s+(?:(?:ever|please|actually|need|have|want|you|be|to)\s+){0,4}?(?:shar(?:e|ing)|send(?:ing)?|giv(?:e|ing)|enter(?:ing)?|typ(?:e|ing)|provid(?:e|ing)|post(?:ing)?|put(?:ting)?|includ(?:e|ing)|tell(?:ing)?|text(?:ing)?|confirm(?:ing)?|ask(?:ed|ing)?|collect(?:ing)?|request(?:ing)?|need|require|store|save)\b(?:(?!\b(?:but|so|however)\b)[^,;:.?!–—])*/gi;
 
 const PATTERNS: Record<ReplyRule, readonly RegExp[]> = {
   rate_quote: RATE_QUOTE,
@@ -144,7 +149,11 @@ export function replyViolations(text: string, rules: readonly ReplyRule[] = REPL
       return parts.some((part) => !PROFESSIONAL_REFERRAL.test(part) && PATTERNS[rule].some((pattern) => pattern.test(part)));
     }
     if (rule === "sensitive_request") {
-      return parts.some((part) => !SENSITIVE_REFUSAL.test(part) && PATTERNS[rule].some((pattern) => pattern.test(part)));
+      return parts.some((part) => {
+        // "Why don't you share your SSN?" asks for it.
+        const asked = /\bwhy don['’]t you\b/i.test(part) ? part : part.replace(SENSITIVE_REFUSAL, " ");
+        return PATTERNS[rule].some((pattern) => pattern.test(asked));
+      });
     }
     return PATTERNS[rule].some((pattern) => pattern.test(flat));
   });

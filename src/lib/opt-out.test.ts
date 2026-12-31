@@ -11,11 +11,11 @@ process.env.TWILIO_AUTH_TOKEN = "test-token";
 
 import crypto from "node:crypto";
 import { POST as voiceRespond } from "../app/api/voice/respond/route";
-import { runAssistantTurn } from "./ai/chat-agent";
+import { linkQualifiedLead, runAssistantTurn } from "./ai/chat-agent";
 import { setAiProviderForTests, type AiGenerateRequest } from "./ai/provider";
 import { updateTrackedBorrower, trackerViewFor } from "./borrower-tracker";
 import { decideDispatch } from "./cerebro-dispatch";
-import { latestConsent, recordCaptureConsent } from "./consent";
+import { canContact, latestConsent, recordCaptureConsent } from "./consent";
 import { verifyConsentVault } from "./consent-vault";
 import { readDb, writeDb } from "./db";
 import { handleInboundSms } from "./sms-inbound";
@@ -169,11 +169,37 @@ describe("opt-outs in web chat", () => {
     assert.ok(second.borrowerLeadId);
     const now = granted(second.borrowerLeadId!);
     assert.equal(now.email, true);
-    assert.notEqual(now.sms, true);
+    assert.equal(now.sms, false);
     const record = latestConsent(readDb(), second.borrowerLeadId!, "email");
     assert.equal(record?.ipAddress, "203.0.113.7");
     const answers = readDb().borrowerLeads.find((item) => item.id === second.borrowerLeadId)!.answers;
     assert.deepEqual([answers.occupancy, answers.estimatedCreditBand, answers.loanPurpose], ["primary_residence", "670-739", "purchase"]);
+  });
+
+  it("a call refused before the lead exists stays refused, on the public site too", async () => {
+    for (const mode of ["lead_qualification", "public_site"] as const) {
+      model();
+      const first = await runAssistantTurn({ mode, userMessage: "Please don't call me, email is fine" });
+      const chat = () => readDb().chatSessions.find((item) => item.id === first.sessionId)!;
+      assert.ok(chat().optOutChannels?.includes("call"), mode);
+      const session = { ...structuredClone(chat()), status: "qualified" as const, capturedFields: { name: "Sam", email: "sam@example.com", phone: "559-555-0188", leadType: "buyer" as const, consent: true, zip: "93722" } };
+      linkQualifiedLead(session);
+      const leadId = session.borrowerLeadId!;
+      assert.deepEqual([granted(leadId).call, granted(leadId).email], [false, true], mode);
+      assert.deepEqual(canContact({ db: readDb(), borrowerLeadId: leadId, channel: "call", legacyConsent: true, zip: "93722", now: DAY }), { allowed: false, reason: "opted_out" });
+    }
+  });
+
+  it("details given after the lead exists are added to it, and nothing else changes", async () => {
+    model({ name: "Sam Sample", email: "sam@example.com", leadType: "buyer", consent: true, zip: "93722" });
+    const first = await runAssistantTurn({ mode: "lead_qualification", userMessage: "Yes, email me" });
+    const answers = () => readDb().borrowerLeads.find((item) => item.id === first.borrowerLeadId)!.answers;
+    const before = answers();
+    assert.equal(before.occupancy, undefined);
+    model({ occupancy: "investment", propertyType: "condo", purpose: "purchase", email: "other@example.com" });
+    await runAssistantTurn({ mode: "lead_qualification", sessionId: first.sessionId, userMessage: "It's an investment condo" });
+    assert.deepEqual(answers(), { ...before, occupancy: "investment", propertyType: "condo", loanPurpose: "purchase" });
+    assert.equal(readDb().borrowerLeads.length, 2);
   });
 
   it("a Social Security number never reaches the saved chat or the model, taken over or not", async () => {

@@ -59,7 +59,15 @@ function nameParts(fullName: string | undefined): { first?: string; last?: strin
   return parts.length === 2 ? { first: parts[0], last: parts[1], full } : { full };
 }
 
-export function mismoLeadXml(lead: BorrowerLeadRecord, card: HandoffCard, now: Date = new Date()): string {
+/** What is on record per channel right now, after any opt-out. */
+export interface ExportConsent {
+  email: boolean;
+  text: boolean;
+  call: boolean;
+  automatedCall: boolean;
+}
+
+export function mismoLeadXml(lead: BorrowerLeadRecord, card: HandoffCard, consent: ExportConsent, now: Date = new Date()): string {
   const answers = lead.answers;
   const state = intakeState(answers);
   const name = nameParts(answers.name);
@@ -108,7 +116,10 @@ export function mismoLeadXml(lead: BorrowerLeadRecord, card: HandoffCard, now: D
     leaf("ypn:PriceRangeStated", state.priceRange),
     leaf("ypn:TimelineStated", state.timeline),
     leaf("ypn:CreditRangeSelfReported", state.creditTier),
-    leaf("ypn:ContactConsentIndicator", answers.contactConsent === true),
+    leaf("ypn:EmailConsentIndicator", consent.email),
+    leaf("ypn:TextConsentIndicator", consent.text),
+    leaf("ypn:CallConsentIndicator", consent.call),
+    leaf("ypn:AutomatedCallConsentIndicator", consent.automatedCall),
     leaf("ypn:ReadinessScore", card.readiness),
     leaf("ypn:Notice", "Lead information as stated by the borrower. Not a loan application, credit decision or commitment to lend."),
   ]);

@@ -866,6 +866,7 @@ function mergeCapturedFields(
     const zip = normalizeZip(input.zip);
     if (isValidZip(zip)) next.zip = zip;
   }
+  syncLinkedLeadDetails(session.borrowerLeadId, session.capturedFields, next);
   const zipChanged = next.zip !== undefined && next.zip !== session.capturedFields.zip;
   const stateChanged = next.state !== undefined && next.state !== session.capturedFields.state;
   session.capturedFields = next;
@@ -882,6 +883,28 @@ function mergeCapturedFields(
   if (f.consent === true && f.name && (f.email || f.phone) && f.leadType) {
     session.status = "qualified";
   }
+}
+
+/**
+ * Loan details given after the lead was already made: copied onto it, so the handoff card, the
+ * downloads and the CRM show them. Only what changed in this turn, so nothing older is put back.
+ * Name, contact details and consent are left alone: a new number needs its own consent.
+ */
+function syncLinkedLeadDetails(leadId: string | undefined, before: ChatCapturedFields, after: ChatCapturedFields): void {
+  if (!leadId) return;
+  const changed: Partial<BorrowerAnswers> = {
+    ...(after.timeline !== before.timeline ? { timeline: after.timeline } : {}),
+    ...(after.priceRange !== before.priceRange ? { priceRange: after.priceRange } : {}),
+    ...(after.occupancy !== before.occupancy ? { occupancy: after.occupancy } : {}),
+    ...(after.propertyType !== before.propertyType ? { propertyType: after.propertyType } : {}),
+    ...(after.creditTier !== before.creditTier ? { estimatedCreditBand: after.creditTier } : {}),
+    ...(after.purpose !== before.purpose ? { loanPurpose: after.purpose } : {}),
+  };
+  if (Object.keys(changed).length === 0) return;
+  writeDb((db) => {
+    const lead = db.borrowerLeads.find((item) => item.id === leadId);
+    if (lead) lead.answers = { ...lead.answers, ...changed };
+  });
 }
 
 /**
@@ -1123,6 +1146,7 @@ export function linkQualifiedLead(session: ChatSessionRecord, from: { ipAddress?
     source: `chat_assistant:${session.id}`,
     textShown: CONTACT_CONSENT_QUESTION,
     channels: [...channels],
+    refused: session.optOutChannels,
     ipAddress: from.ipAddress,
   });
 
@@ -1341,7 +1365,8 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
   const cleaned = removeSensitiveData(input.userMessage.trim());
   const userMessage = cleaned.text.slice(0, MAX_MESSAGE_LENGTH);
   // "Don't text me", "not interested": recorded by fixed rules, whatever the model makes of it.
-  const optOut = session.mode !== "lead_qualification" && !session.borrowerLeadId ? null : applyOptOutFromChat({ leadId: session.borrowerLeadId, sessionId: session.id, text: userMessage });
+  // The public site's chat serves homebuyers too, so a "no" there is kept before a lead exists.
+  const optOut = session.mode === "mlo_dashboard" && !session.borrowerLeadId ? null : applyOptOutFromChat({ leadId: session.borrowerLeadId, sessionId: session.id, text: userMessage });
   if (optOut) rememberOptOut(session, optOut.channels);
   if (session.mode === "lead_qualification" && session.handledBy === "officer") {
     // Live Takeover: the loan officer answers this chat, so Cerebro stays silent.
@@ -1435,7 +1460,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       : systemPromptFor(session)) +
     turnDirective(session, userMessage) +
     (cleaned.removed.length > 0 ? SENSITIVE_REMOVED_DIRECTIVE : "") +
-    (optOut ? optOutDirective(optOut.channels) : "") +
+    (optOut && (session.mode !== "public_site" || session.audience !== "officer") ? optOutDirective(optOut.channels) : "") +
     listingStepFor(input);
   const history = trimHistoryForModel(session.messages);
   if (input.mode === "mlo_dashboard" || input.mode === "public_site") recordModelUsage(session);

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import dnsCallback from "node:dns";
 import https from "node:https";
+import { latestConsent } from "@/lib/consent";
 import { readDb, writeDb } from "@/lib/db";
 import { intakeState } from "@/lib/handoff/intake-state";
 import { generateId } from "@/lib/id";
@@ -216,6 +217,8 @@ export function buildCrmEvent(delivery: CrmDeliveryRecord): CrmLeadEvent | null 
   const answers = lead.answers;
   const score = scoreLead({ lead });
   const intake = intakeState(answers);
+  // The CRM checks this before calling or texting, so a later "no" to either one turns it off.
+  const refused = (["sms", "call"] as const).some((channel) => latestConsent(db, lead.id, channel)?.granted === false);
   return {
     ...base,
     lead: {
@@ -226,7 +229,7 @@ export function buildCrmEvent(delivery: CrmDeliveryRecord): CrmLeadEvent | null 
       name: answers.name,
       email: answers.email,
       phone: answers.phone,
-      contactConsent: answers.contactConsent === true,
+      contactConsent: answers.contactConsent === true && !refused,
       zip: answers.zip,
       loanProgram: answers.loanProgram,
       purchaseOrRefinance: answers.purchaseRefiIntent,

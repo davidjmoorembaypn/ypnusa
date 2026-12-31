@@ -180,6 +180,8 @@ export interface ConsentCapture {
    * names). A phone call is only included when the wording asked for it.
    */
   channels?: ConsentChannel[];
+  /** Channels they had already said no to. Each gets its own "no" entry, so an older yes/no box can't stand in for it. */
+  refused?: ConsentChannel[];
 }
 
 const DEFAULT_CAPTURE_CHANNELS: ConsentChannel[] = ["email", "sms"];
@@ -203,8 +205,8 @@ export function emailOptedOut(db: Pick<DbShape, "consents" | "borrowerLeads">, e
 
 /**
  * The ledger entries for one lead's consent at capture: one grant per channel the wording covers
- * and the lead gave an address for. Nothing when they did not agree. AI voice is never granted
- * here: it needs its own explicit grant.
+ * and the lead gave an address for, and one "no" per channel they had already refused. No grant
+ * when they did not agree. AI voice is never granted here: it needs its own explicit grant.
  */
 export function consentRecordsForCapture(input: {
   borrowerLeadId: string;
@@ -213,13 +215,21 @@ export function consentRecordsForCapture(input: {
   phone?: string;
   capture: ConsentCapture;
 }): ConsentRecord[] {
-  if (!input.consented) return [];
   const at = partnerConsentTime(input.capture.at, new Date());
+  const refusals = [...new Set(input.capture.refused ?? [])].map((channel) => ({
+    id: generateId("consent"),
+    borrowerLeadId: input.borrowerLeadId,
+    channel,
+    granted: false,
+    source: `${input.capture.source}:refused_earlier`,
+    at,
+  }));
+  if (!input.consented) return refusals;
   const channels = (input.capture.channels ?? DEFAULT_CAPTURE_CHANNELS).filter((channel) => {
-    if (channel === "ai_voice") return false;
+    if (channel === "ai_voice" || input.capture.refused?.includes(channel)) return false;
     return channel === "email" ? Boolean(input.email?.trim()) : Boolean(input.phone?.trim());
   });
-  return [...new Set(channels)].map((channel) => ({
+  const grants = [...new Set(channels)].map((channel) => ({
     id: generateId("consent"),
     borrowerLeadId: input.borrowerLeadId,
     channel,
@@ -231,6 +241,7 @@ export function consentRecordsForCapture(input: {
     ...(consentIp(input.capture.ipAddress) ? { ipAddress: consentIp(input.capture.ipAddress) } : {}),
     at,
   }));
+  return [...grants, ...refusals];
 }
 
 /** Writes the capture-time ledger entries for a new lead. Returns what was written. */

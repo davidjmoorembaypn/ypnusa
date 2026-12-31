@@ -117,7 +117,10 @@ describe("prequalification letter desk", () => {
     assert.ok(draft.ok);
     assert.match(draft.text, /765432/);
     const attempt = (text: string) => issueLetter({ officer: named, leadId: waitingLead, terms, text, reviewed: true, now });
-    assert.equal(attempt(`${draft.text}\nYour loan is guaranteed.`).ok, false);
+    for (const claim of ["Your loan is guaranteed.", "Your loan has a Guaranteed Rate of 5.99%.", "Guaranteed Rate: 5.99%", "Guaranteed Rate approval"]) {
+      assert.equal(attempt(`${draft.text}\n${claim}`).ok, false, claim);
+      assert.equal(attempt(draft.text.replace("Loan program: FHA", `Loan program: FHA. ${claim}`)).ok, false, claim);
+    }
     assert.deepEqual(attempt(draft.text).ok, true);
   });
 

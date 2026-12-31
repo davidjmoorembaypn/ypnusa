@@ -128,7 +128,7 @@ export type LetterResult<T> = ({ ok: true } & T) | { ok: false; status: 400 | 40
 const refuse = (status: 400 | 404 | 422, ...problems: string[]) => ({ ok: false as const, status, problems });
 
 /** The drafted letter for one of this officer's own borrowers, with the terms the officer set. */
-export function draftLetter(officer: LoanOfficerRecord, leadId: string, rawTerms: unknown, now = new Date()): LetterResult<{ text: string; mustKeep: string[]; names: string[]; draftedAt: string }> {
+export function draftLetter(officer: LoanOfficerRecord, leadId: string, rawTerms: unknown, now = new Date()): LetterResult<{ text: string; mustKeep: string[]; draftedAt: string }> {
   const lead = readDb().borrowerLeads.find((item) => item.id === leadId && item.assignedLoId === officer.id);
   if (!lead?.answers.name?.trim()) return refuse(404, "That borrower isn't in your pipeline.");
   const terms = parseLetterTerms(rawTerms);
@@ -139,19 +139,20 @@ export function draftLetter(officer: LoanOfficerRecord, leadId: string, rawTerms
   const checked = withDisclosures(lead, officer, "email", letter.text);
   if ("blocked" in checked) return refuse(422, checked.blocked);
   const added = checked.body.slice(letter.text.length).split("\n").map((line) => line.trim()).filter(Boolean);
-  return { ok: true, text: checked.body, mustKeep: [...letter.mustKeep, ...added], names: [officer.company, officer.email].flatMap((name) => (name?.trim() ? [name.trim()] : [])), draftedAt: now.toISOString() };
+  return { ok: true, text: checked.body, mustKeep: [...letter.mustKeep, ...added], draftedAt: now.toISOString() };
 }
 
 const flat = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
 
 /** What is wrong with the officer's edited wording, in plain words. Empty when it can be issued. */
-export function letterProblems(text: string, mustKeep: string[], names: string[] = []): string[] {
+export function letterProblems(text: string, mustKeep: string[], draft = ""): string[] {
   const problems: string[] = [];
   const body = flat(text);
   for (const line of mustKeep) if (!body.includes(flat(line))) problems.push(`Put this back in the letter: "${line}"`);
-  // A company can be called "Guaranteed" or "Rate": its name and required lines are not claims.
-  let claims = text;
-  for (const line of [...mustKeep, ...names].sort((a, b) => b.length - a.length)) claims = claims.split(line).join(" ");
+  // A company can be called "Guaranteed Rate". Only lines left exactly as drafted, like the
+  // signature, are skipped: the same words anywhere else in the letter are still a claim.
+  const drafted = new Set(draft.split("\n").map((line) => line.trim()));
+  const claims = text.split("\n").filter((line) => !drafted.has(line.trim())).join("\n");
   if (/\bapr\b/i.test(claims) || /\b(?:rate|interest)\b[^.\n]{0,60}\d|\d(?:\.\d+)?\s?%[^.\n]{0,30}\b(?:rate|interest)\b/i.test(claims)) problems.push("Take out the interest rate or APR. A prequalification letter here never states one.");
   if (/\bpre[-\s]?approv/i.test(claims) || /\bguarante/i.test(claims)) problems.push("Take out \"preapproved\" and \"guaranteed\". This letter is a prequalification, not an approval.");
   if (removeSensitiveData(text).removed.length) problems.push("Take out the Social Security number, birth date or account number.");
@@ -173,7 +174,7 @@ export function issueLetter(input: { officer: LoanOfficerRecord; leadId: string;
   if (input.reviewed !== true) return refuse(422, "Tick the box to say you reviewed this borrower yourself.");
   const text = typeof input.text === "string" ? input.text.replace(/\r\n/g, "\n").trim() : "";
   if (!text || text.length > MAX_LETTER) return refuse(400, `Keep the letter between 1 and ${MAX_LETTER} characters.`);
-  const problems = letterProblems(text, draft.mustKeep, draft.names);
+  const problems = letterProblems(text, draft.mustKeep, draft.text);
   if (problems.length) return refuse(422, ...problems);
 
   const at = now.toISOString();

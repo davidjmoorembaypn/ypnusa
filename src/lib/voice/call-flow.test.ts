@@ -151,6 +151,40 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
       assert.equal(isNumberStopped(readDb(), BORROWER), true);
     });
 
+    it("offers a ready caller the officer once, and rings only on a yes", async () => {
+      const { READY_SCORE, callerScore } = await import("./ready-caller");
+      const talkTo = async () => next((await post(next((await ring()).body), { From: BORROWER, Digits: "1" })).body);
+      const makeReady = (timeline: "lt_30" | "researching") => writeDb((db) => {
+        const session = db.chatSessions.at(-1)!;
+        session.borrowerLeadId = "lead_1";
+        session.messages = Array.from({ length: 6 }, (_, i) => ({ ...session.messages[0], id: `m${i}`, role: "user" as const }));
+        Object.assign(db.borrowerLeads[0], { createdAt: new Date().toISOString(), prequalRequest: { docsReady: ["pay_stubs"], downPayment: "5%" } });
+        Object.assign(db.borrowerLeads[0].answers, { timeline, contactConsent: true, estimatedCreditBand: "740-850", email: "sam@example.com", phone: "5595550123" });
+      });
+      const say = (url: string, speech: string) => post(url, { From: BORROWER, SpeechResult: speech });
+
+      let url = await talkTo();
+      await say(url, "I want to buy soon");
+      makeReady("researching");
+      const sessionId = readDb().chatSessions.at(-1)!.id;
+      assert.ok(callerScore(sessionId)! < READY_SCORE);
+      assert.doesNotMatch((await say(url, "Just looking")).body, /put you through/);
+
+      makeReady("lt_30");
+      const offered = (await say(url, "Actually within the month")).body;
+      assert.match(offered, /I can put you through to Lena Officer now/);
+      const no = (await say(next(offered), "No thanks")).body;
+      assert.match(no, /What else can I help you with/);
+      assert.doesNotMatch((await say(next(no), "What papers do I need?")).body, /put you through/, "asked once a call");
+
+      url = await talkTo();
+      await say(url, "I want to buy");
+      makeReady("lt_30");
+      const again = (await say(url, "Within the month")).body;
+      assert.match((await say(next(again), "Yes")).body, /<Dial/);
+      assert.equal(callerScore("nobody"), null);
+    });
+
     it("puts the caller through only after the officer presses 1", async () => {
       const run = async (digits: string) => {
         model("Let me get Lena for you.", "request_human_handoff");

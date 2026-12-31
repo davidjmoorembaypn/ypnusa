@@ -25,6 +25,11 @@ export function outboundDisclosure(officerName: string): string {
   );
 }
 
+/** Asked once, after Cerebro's answer, when the caller looks ready to talk (ready-caller.ts). */
+export function transferOffer(officerName: string): string {
+  return `I can put you through to ${officerName} now. Would you like that? Say yes or press 1. To keep talking with me, say no or press 2.`;
+}
+
 export const STOP_DIGIT = "9";
 
 export type DisclosureAnswer = "yes" | "no" | "unclear";

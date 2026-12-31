@@ -1312,6 +1312,8 @@ export interface VoiceCallRecord {
   agreed?: boolean;
   answeredAt?: string;
   sessionId?: string;
+  /** When Cerebro offered to put a ready caller through. Asked once a call. */
+  offeredTransferAt?: string;
   outcome: "started" | "talking" | "declined" | "connecting" | "transferred" | "not_answered" | "opted_out" | "voicemail" | "failed";
 }
 

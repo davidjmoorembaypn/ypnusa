@@ -1,4 +1,5 @@
 import { zipToState } from "../compliance/zip-state";
+import type { DraftLoan } from "./draft-loan";
 import type { HandoffCard } from "./handoff-card";
 import { intakeState } from "./intake-state";
 import type { BorrowerLeadRecord, LoanPurpose, PropertyOccupancy } from "../types";
@@ -10,14 +11,16 @@ import type { BorrowerLeadRecord, LoanPurpose, PropertyOccupancy } from "../type
  *
  * Left out on purpose:
  * - Social Security number, birth date and every demographic field. We never collect them.
- * - The loan amount: the intake asks for "home price or loan amount", so it isn't known which it
- *   is. The borrower's own words go in the extension instead of a guess in a loan field.
+ * - The loan amount, unless the loan officer types it (draft-loan.ts): the intake asks for "home
+ *   price or loan amount", so it isn't known which it is. The borrower's own words go in the
+ *   extension instead of a guess in a loan field.
  * - Rates and terms. YPN USA never quotes them.
  */
 
 const MISMO_NAMESPACE = "http://www.mismo.org/residential/2009/schemas";
 const YPN_NAMESPACE = "https://ypnus.com/schemas/lead/1";
-export const MISMO_MODEL = "3.4.0";
+/** The full identifier in Fannie Mae's own sample files; importers can check it. */
+export const MISMO_MODEL = "3.4.032420160128";
 
 type Child = string | null;
 
@@ -59,6 +62,8 @@ function nameParts(fullName: string | undefined): { first?: string; last?: strin
   return parts.length === 2 ? { first: parts[0], last: parts[1], full } : { full };
 }
 
+const dollars = (value: number | undefined) => value?.toFixed(2);
+
 /** What is on record per channel right now, after any opt-out. */
 export interface ExportConsent {
   email: boolean;
@@ -67,10 +72,15 @@ export interface ExportConsent {
   automatedCall: boolean;
 }
 
-export function mismoLeadXml(lead: BorrowerLeadRecord, card: HandoffCard, consent: ExportConsent, now: Date = new Date()): string {
+/** One dwelling for sure. "2 to 4 units" doesn't say how many, so it is left for the loan officer. */
+const ONE_UNIT = new Set(["single_family", "condo", "townhouse", "manufactured"]);
+
+export function mismoLeadXml(lead: BorrowerLeadRecord, card: HandoffCard, consent: ExportConsent, now: Date = new Date(), draft?: DraftLoan): string {
   const answers = lead.answers;
   const state = intakeState(answers);
-  const name = nameParts(answers.name);
+  const name = draft ? { first: draft.firstName, last: draft.lastName, full: `${draft.firstName} ${draft.lastName}` } : nameParts(answers.name);
+  // A purchase has a contract price; anything else has the home's estimated value.
+  const purchase = state.purpose === "purchase";
   const digits = answers.phone?.replace(/\D/g, "") ?? "";
   const phone = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
 
@@ -78,8 +88,10 @@ export function mismoLeadXml(lead: BorrowerLeadRecord, card: HandoffCard, consen
     group("COLLATERALS", [
       group("COLLATERAL", [
         group("SUBJECT_PROPERTY", [
-          group("ADDRESS", [leaf("PostalCode", state.zip), leaf("StateCode", state.zip ? (zipToState(state.zip) ?? undefined) : undefined)]),
-          group("PROPERTY_DETAIL", [leaf("PropertyUsageType", state.occupancy && USAGE[state.occupancy])]),
+          group("ADDRESS", [leaf("AddressLineText", draft?.street), leaf("CityName", draft?.city), leaf("PostalCode", state.zip), leaf("StateCode", state.zip ? (zipToState(state.zip) ?? undefined) : undefined)]),
+          group("PROPERTY_DETAIL", [leaf("FinancedUnitCount", state.propertyType && ONE_UNIT.has(state.propertyType) ? 1 : undefined), leaf("PropertyUsageType", state.occupancy && USAGE[state.occupancy])]),
+          group("PROPERTY_VALUATIONS", [group("PROPERTY_VALUATION", [group("PROPERTY_VALUATION_DETAIL", [leaf("PropertyValuationAmount", dollars(draft?.homeValueUsd))])])]),
+          group("SALES_CONTRACTS", [group("SALES_CONTRACT", [group("SALES_CONTRACT_DETAIL", [leaf("SalesContractAmount", purchase ? dollars(draft?.homeValueUsd) : undefined)])])]),
         ]),
       ], ' SequenceNumber="1"'),
     ]),
@@ -88,6 +100,7 @@ export function mismoLeadXml(lead: BorrowerLeadRecord, card: HandoffCard, consen
         group("LOAN_DETAIL", [leaf("HELOCIndicator", state.purpose === "heloc" ? true : undefined)]),
         group("REFINANCE", [leaf("RefinanceCashOutDeterminationType", state.purpose === "cash_out_refinance" ? "CashOut" : undefined)]),
         group("TERMS_OF_LOAN", [
+          leaf("BaseLoanAmount", dollars(draft?.loanAmountUsd)),
           leaf("LoanPurposeType", state.purpose ? PURPOSE[state.purpose] : "Unknown"),
           leaf("LoanPurposeTypeOtherDescription", state.purpose === "heloc" ? "HELOC" : undefined),
           leaf("MortgageType", mortgageType(answers.loanProgram)),
@@ -126,7 +139,7 @@ export function mismoLeadXml(lead: BorrowerLeadRecord, card: HandoffCard, consen
 
   const body = [
     group("ABOUT_VERSIONS", [
-      group("ABOUT_VERSION", [leaf("CreatedDatetime", now.toISOString()), leaf("DataVersionIdentifier", "YPN USA lead export 1")]),
+      group("ABOUT_VERSION", [leaf("CreatedDatetime", now.toISOString()), leaf("DataVersionIdentifier", "YPN USA lead export 2")]),
     ]),
     group("DEAL_SETS", [group("DEAL_SET", [group("DEALS", [deal])])]),
     group("EXTENSION", [group("OTHER", [extension])]),

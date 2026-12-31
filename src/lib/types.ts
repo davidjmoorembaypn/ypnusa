@@ -1314,6 +1314,38 @@ export interface OpenHouseRecord {
   partnerName?: string;
   partnerCompany?: string;
   partnerLicense?: string;
+  /** The agent's record (src/lib/partner-agents.ts), when the officer added their email. */
+  partnerAgentId?: string;
+}
+
+/** A real estate agent a loan officer runs open houses with. "confirmed" is set only by the agent's own click. */
+export interface PartnerAgentRecord {
+  id: string;
+  ownerUserId: string;
+  createdAt: string;
+  /** Lowercased. Encrypted at rest. */
+  email: string;
+  name: string;
+  company?: string;
+  license?: string;
+  /** "stopped" counts for every loan officer who has this address. */
+  status: "invited" | "confirmed" | "stopped";
+  /** When each "do you want these?" email went out. */
+  invites: string[];
+  confirmedAt?: string;
+  stoppedAt?: string;
+}
+
+/** One buyer who pressed yes to one agent getting their contact details, with the exact words shown. */
+export interface AgentShareRecord {
+  id: string;
+  borrowerLeadId: string;
+  partnerAgentId: string;
+  openHouseId: string;
+  at: string;
+  /** Encrypted at rest. */
+  textShown: string;
+  textVersion: string;
 }
 
 export interface DbShape {
@@ -1360,4 +1392,6 @@ export interface DbShape {
   officerProgress: OfficerProgressRecord[];
   pastClients: PastClientRecord[];
   openHouses: OpenHouseRecord[];
+  partnerAgents: PartnerAgentRecord[];
+  agentShares: AgentShareRecord[];
 }

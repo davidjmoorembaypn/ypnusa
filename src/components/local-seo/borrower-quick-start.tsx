@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { track } from "@/lib/track";
-import { borrowerIntakeHref } from "@/content/borrower-zip-pages";
+import { borrowerIntakeHref } from "@/lib/borrower-intake-href";
 
 type Goal = "buy" | "refinance";
 type LoanChoice = "FHA" | "VA" | "CONVENTIONAL" | "unsure";

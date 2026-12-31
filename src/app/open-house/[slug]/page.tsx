@@ -6,7 +6,7 @@ import { officerLicenseLines } from "@/lib/compliance/guardrails";
 import { flyerPartnerLine } from "@/lib/flyer";
 import { officerChatContext } from "@/lib/live-chat";
 import { formatUsPhone, officerPagePath, usPhoneHref } from "@/lib/officer-profile";
-import { figuresCurrent, PUBLIC_PAGE_MAX_AGE_MS, openHousePath, openHouseSource, paymentExample, publicOpenHouse } from "@/lib/open-house";
+import { figuresCurrent, OPEN_HOUSE_STARTERS, openHouseIntro, PUBLIC_PAGE_MAX_AGE_MS, openHousePath, openHouseSource, paymentExample, publicOpenHouse } from "@/lib/open-house";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
 /** Cached for a minute, not force-dynamic, so a missing home is a real 404 (see /lo/[slug]). */
@@ -56,7 +56,8 @@ export default async function PublicOpenHousePage({ params }: Props) {
             <p className="font-semibold">Questions about financing it? Ask {fullName}.</p>
             <p className="text-sm text-slate-600">Mortgage loan officer{company ? `, ${company}` : ""} · NMLS #{nmlsId}</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <a href={usPhoneHref(phone)} className="inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800">Call {formatUsPhone(phone)}</a>
+              {chat ? <a href="#ask" className="inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800">Ask Cerebro about this home</a> : null}
+              <a href={usPhoneHref(phone)} className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold hover:bg-slate-50">Call {formatUsPhone(phone)}</a>
               <Link href={officerPagePath(officer.slug)} className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold hover:bg-slate-50">About {fullName.split(/\s+/)[0]}</Link>
             </div>
           </div>
@@ -96,7 +97,9 @@ export default async function PublicOpenHousePage({ params }: Props) {
         </section>
 
         {chat ? (
-          <OfficerPageChat officerSlug={chat.slug} officerFirstName={chat.firstName} disclosures={chat.disclosures} funnelSource={openHouseSource(home)} intro={`Ask what goes into a monthly payment, or how to get started on ${home.address}.`} />
+          <div id="ask" className="scroll-mt-4">
+          <OfficerPageChat officerSlug={chat.slug} officerFirstName={chat.firstName} disclosures={chat.disclosures} funnelSource={openHouseSource(home)} intro={openHouseIntro(home)} starters={OPEN_HOUSE_STARTERS} />
+          </div>
         ) : null}
 
         <footer className="text-center text-xs leading-5 text-slate-600">

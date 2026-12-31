@@ -1,4 +1,5 @@
 import { borrowerFacingOfficer, houseOfficerRecord, HOUSE_OFFICER_ID, withHouseLicense } from "@/lib/crm";
+import { officerTimeZone } from "@/lib/appointments";
 import { applyComplianceGuardrails, describeBlock, type ComplianceOfficer } from "@/lib/compliance/guardrails";
 import { appendCrmNote, readDb, saveCerebroAction, writeDb } from "@/lib/db";
 import { generateId } from "@/lib/id";
@@ -461,6 +462,7 @@ export function executeDraftPrequalLetter(call: AiToolCall, officer: LoanOfficer
     officer,
     terms: { amount, program, validDays, city: str(call.input.propertyCity, 60) },
     now: today,
+    timeZone: officerTimeZone(officer),
     nmlsPlaceholder: NMLS_PLACEHOLDER,
   }).text;
   // State disclosures (e.g. California DRE) and the license-state check.

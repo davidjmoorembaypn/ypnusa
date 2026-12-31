@@ -98,4 +98,37 @@ describe("prequalification letter desk", () => {
     assert.equal(letterCandidates(officer).find((item) => item.leadId === waitingLead)?.askedAt, undefined);
     assert.deepEqual(issuedLetters({ ...officer, id: "lo_someone_else" }), []);
   });
+
+  it("dates the letter where the officer is, and a letter drafted before midnight can be issued after", () => {
+    const evening = new Date("2027-01-06T07:50:00Z"); // 11:50 PM on Jan 5 in California
+    const draft = draftLetter(officer, waitingLead, terms, evening);
+    assert.ok(draft.ok);
+    assert.match(draft.text, /^January 5, 2027[^]*Valid through: April 5, 2027/);
+    const attempt = (draftedAt: unknown, at: string) => issueLetter({ officer, leadId: waitingLead, terms, text: draft.text, reviewed: true, draftedAt, now: new Date(at) }).ok;
+    assert.equal(attempt(undefined, "2027-01-06T08:10:00Z"), false);
+    assert.equal(attempt("2027-02-06T07:50:00Z", "2027-01-06T08:10:00Z"), false, "a date in the future is ignored");
+    assert.equal(attempt(draft.draftedAt, "2027-01-20T08:10:00Z"), false, "an old draft has to be drafted again");
+    assert.equal(attempt(draft.draftedAt, "2027-01-06T08:10:00Z"), true);
+  });
+
+  it("a company called Guaranteed Rate can issue a letter, but not promise one", () => {
+    const named = { ...officer, company: "Guaranteed Rate", companyNmlsId: "765432", email: "lo@guaranteedrate.example" };
+    const draft = draftLetter(named, waitingLead, terms, now);
+    assert.ok(draft.ok);
+    assert.match(draft.text, /765432/);
+    const attempt = (text: string) => issueLetter({ officer: named, leadId: waitingLead, terms, text, reviewed: true, now });
+    assert.equal(attempt(`${draft.text}\nYour loan is guaranteed.`).ok, false);
+    assert.deepEqual(attempt(draft.text).ok, true);
+  });
+
+  it("opens an old borrower or letter that the short lists leave out", () => {
+    const old = addLead(officer.id, { name: "Old Buyer" }, { createdAt: "2020-01-01T00:00:00Z" });
+    for (let i = 0; i < 51; i += 1) addLead(officer.id, { name: `Buyer ${i}` });
+    assert.equal(letterCandidates(officer).some((item) => item.leadId === old), false);
+    assert.equal(letterCandidates(officer, old)[0]?.name, "Old Buyer");
+    const [letter] = issuedLetters(officer);
+    assert.equal(issuedLetters(officer, letter.id).length, 1);
+    assert.deepEqual(issuedLetters({ ...officer, id: "lo_someone_else" }, letter.id), []);
+    assert.deepEqual(letterCandidates({ ...officer, id: "lo_someone_else" }, old), []);
+  });
 });

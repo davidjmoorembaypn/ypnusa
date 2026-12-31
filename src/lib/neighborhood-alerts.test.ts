@@ -7,7 +7,7 @@ import type { SendEmailInput } from "./email";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ypn-watch-"));
 process.env.LOANPILOT_DATA_DIR = dataDir;
-process.env.SESSION_SECRET = "test-secret-test-secret-test-secret-1234";
+process.env.SESSION_SECRET = "test-secret-for-watches";
 
 const DAY = 86_400_000;
 /** 10 AM Pacific. */

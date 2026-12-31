@@ -6,6 +6,8 @@ import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
 import { ZipTerritoryBanner } from "@/components/local-seo/zip-territory-banner";
 import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
 import { ZipOfficerSection } from "@/components/local-seo/zip-officer-section";
+import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
+import type { HelpArea } from "@/content/down-payment-help";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
@@ -33,6 +35,7 @@ export function ZipMarketPage({
   sameCityZip,
   scenario,
   owner,
+  helpArea,
 }: {
   intel: ZipLocalIntel;
   indexable: boolean;
@@ -42,6 +45,7 @@ export function ZipMarketPage({
   scenario: ZipPaymentScenario | null;
   /** The loan officer who holds this ZIP code, or null when nobody does. */
   owner: PublicOfficerPage | null;
+  helpArea: HelpArea | null;
 }) {
   const { zip, city, state } = intel;
   const place = city && state ? `${city}, ${state}` : `ZIP code ${zip}`;
@@ -104,6 +108,8 @@ export function ZipMarketPage({
         ) : null}
 
         {scenario ? <ZipPaymentEstimate scenario={scenario} /> : null}
+
+        {helpArea ? <DownPaymentQuiz area={helpArea} /> : null}
 
         {indexable || intel.county ? (
           // County facts are checked for the flagship counties, so a visitor on a same-city page that

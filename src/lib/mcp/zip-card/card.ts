@@ -12,7 +12,6 @@ import { ZIP_CARD_TOOL, zipCardSentence, zipCardView, zipPlaceLabel, type ZipCar
 const CHECK_TIMEOUT_MS = 20_000;
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const card = byId("card");
 const form = byId<HTMLFormElement>("form");
 const input = byId<HTMLInputElement>("zip");
 const checkButton = byId<HTMLButtonElement>("check");
@@ -112,6 +111,8 @@ function drawFailed(zip: string): void {
   const retry = el("button", { text: "Try again" }) as HTMLButtonElement;
   retry.type = "button";
   retry.addEventListener("click", () => {
+    // The field may have been edited since: show the ZIP code that is really being checked.
+    input.value = zip;
     input.focus();
     void check(zip);
   });
@@ -174,11 +175,11 @@ app.ontoolinput = ({ arguments: args }) => {
 app.ontoolresult = (result) => {
   // The person may already have checked something else; their own check wins.
   if (latest > 0) return;
-  const view = draw(result, input.value);
-  if (view.kind !== "answer") return;
-  input.value = view.answer.zip;
-  // An old conversation reopened: the stored answer may no longer be true.
-  if (view.stale) void check(view.answer.zip);
+  const stored = zipCardView(result);
+  if (stored.kind === "answer") input.value = stored.answer.zip;
+  // An old conversation reopened: the stored answer may no longer be true, so it is never shown.
+  if (stored.kind === "answer" && stored.stale) void check(stored.answer.zip);
+  else draw(result, input.value);
 };
 app.ontoolcancelled = () => {
   if (latest === 0) setBusy(false);
@@ -186,7 +187,7 @@ app.ontoolcancelled = () => {
 
 function applyInsets(): void {
   const insets = app.getHostContext()?.safeAreaInsets;
-  if (insets) card.style.margin = `${insets.top}px max(${insets.right}px, auto) ${insets.bottom}px max(${insets.left}px, auto)`;
+  if (insets) document.body.style.padding = `${insets.top}px ${insets.right}px ${insets.bottom}px ${insets.left}px`;
 }
 app.onhostcontextchanged = applyInsets;
 

@@ -37,7 +37,7 @@ Not available here: a loan officer's own dashboard Cerebro (their leads, drafts 
 - **Locked down.** The card is one self-contained file that loads nothing from the internet. It reaches this server only through the chat app, and opens links only by asking the chat app.
 - **Files:** `card.html`, `card.css`, `card.ts` (the card), `data.ts` (what card and server share), `server.ts` (the tool and the page). After changing the card or `data.ts` run `npm run build:zip-card`, which rebuilds `html.generated.ts`; a test fails if you forget. If the change must not mix with a copy a chat app has stored, raise the number in `ZIP_CARD_URI`.
 - **Packages:** `@modelcontextprotocol/ext-apps` and `@modelcontextprotocol/client` (version 2) only build the card, so they are development packages and are not on the server. The server itself still runs `@modelcontextprotocol/sdk` version 1; the two never meet, because the card talks to the chat app and the chat app talks to the server. Next.js already serves the endpoint, so the `node` and `express` packages from the MCP Apps instructions are not needed.
-- **Turn it off:** remove the `registerZipCard(server)` line in `src/lib/mcp/server.ts`, or revert its pull request.
+- **Turn it off:** revert its pull request (#553). Removing only the `registerZipCard(server)` line is not enough: the server's instructions in `src/lib/mcp/server.ts` and the tool lists in `mcp.test.ts` name the tool too.
 
 ## The same tools inside the page (WebMCP)
 

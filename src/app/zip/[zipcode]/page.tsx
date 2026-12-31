@@ -12,8 +12,7 @@ import { buildZipLocalIntel } from "@/content/zip-local-intel";
 import { clampDescription, firstSentence } from "@/lib/seo/meta-description";
 import { pageTitle, socialImageFor } from "@/lib/seo";
 import { LOCAL_SEO_PROFILES, getLocalSeoProfile, getPublicBusinessProfile } from "@/lib/local-seo";
-import { paidLedgerClaimedZips } from "@/lib/territory";
-import { zipPaymentScenario } from "@/lib/zip-payment-scenario";
+import { publicZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import { ZIP_PUBLIC_ORIGIN, isZipIndexable, nearestIndexableZips, zipCanonicalUrl, zipLanguages } from "@/lib/zip-index";
 
 type Props = {
@@ -103,9 +102,7 @@ export default async function ZipMortgagePage({ params }: Props) {
 
   const indexable = isZipIndexable(zipcode);
   const neighbors = indexable ? nearestIndexableZips(zipcode, 5) : [];
-  // A ZIP code held by a loan officer is that officer's own marketing, and an ad that names a rate has
-  // to name an APR (Regulation Z, 12 CFR 1026.24). So the estimate stays off until the officer asks for it.
-  const scenario = paidLedgerClaimedZips().has(zipcode) ? null : zipPaymentScenario(zipcode);
+  const scenario = publicZipPaymentScenario(zipcode);
   const county = intel.county ?? countiesForZip(zipcode)?.[0]?.county?.name;
   const helpArea = county ? downPaymentHelpArea({ zip: zipcode, city: intel.city, state: intel.state, county }) : null;
   const borrower = borrowerZipPage(zipcode);

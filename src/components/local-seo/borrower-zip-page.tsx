@@ -8,6 +8,7 @@ import { borrowerProgramSections, type BorrowerZipPageData } from "@/content/bor
 import { borrowerProgramSectionsEs, condado, SPANISH_ZIPS } from "@/content/borrower-zip-pages-es";
 import { zipIntelFaqsEs } from "@/content/zip-local-intel-es";
 import { borrowerIntakeHref } from "@/lib/borrower-intake-href";
+import { OfficerGoogleReviews } from "@/components/local-seo/officer-google-reviews";
 import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
 import type { HelpArea } from "@/content/down-payment-help";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
@@ -189,6 +190,8 @@ export function BorrowerZipPage({
             />
           </div>
         </section>
+
+        <OfficerGoogleReviews officer={owner} lang={lang} />
 
         {scenario ? <ZipPaymentEstimate scenario={scenario} lang={lang} /> : null}
 

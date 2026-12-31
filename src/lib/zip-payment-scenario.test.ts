@@ -39,6 +39,11 @@ describe("payment estimate on a ZIP code page", () => {
   });
 
   it("stays off a ZIP code page held by a loan officer", () => {
-    assert.match(readFileSync("src/app/zip/[zipcode]/page.tsx", "utf8"), /paidLedgerClaimedZips\(\)\.has\(zipcode\) \? null : zipPaymentScenario\(zipcode\)/);
+    // The rule itself is tested in zip-page-settings.test.ts: off unless that officer turned it on.
+    for (const page of ["src/app/zip/[zipcode]/page.tsx", "src/app/es/zip/[zipcode]/page.tsx"]) {
+      const source = readFileSync(page, "utf8");
+      assert.match(source, /publicZipPaymentScenario\(zipcode\)/);
+      assert.doesNotMatch(source, /\bzipPaymentScenario\(/);
+    }
   });
 });

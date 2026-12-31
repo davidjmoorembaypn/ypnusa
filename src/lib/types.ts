@@ -656,6 +656,17 @@ export interface OfficerProfileRecord {
   updatedAt: string;
 }
 
+/** What an officer shows on their ZIP code pages (/dashboard/zip-page). See src/lib/zip-page-settings.ts. */
+export interface ZipPageSettings {
+  /** Their own business on Google. */
+  reviewsUrl?: string;
+  /** Google's "Embed a map" address for that business. Google serves the live rating in it. */
+  mapEmbedUrl?: string;
+  /** They asked for the monthly payment estimate on pages that carry their name. Off by default. */
+  paymentEstimate?: true;
+  updatedAt: string;
+}
+
 /** Per-MLO activation policy for Cerebro's real lead-follow-up agent. */
 export interface AgentOnboardingRecord {
   userId: string;
@@ -681,6 +692,8 @@ export interface AgentOnboardingRecord {
   officerProfile?: OfficerProfileRecord;
   /** Headshot metadata. Set only by the server after a validated upload (POST /api/onboarding/photo). */
   officerPhoto?: OfficerPhotoRecord;
+  /** Set only through /api/zip-page. */
+  zipPage?: ZipPageSettings;
   createdAt: string;
   updatedAt: string;
 }

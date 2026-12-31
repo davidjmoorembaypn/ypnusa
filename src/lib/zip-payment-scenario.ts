@@ -3,6 +3,8 @@ import { zipPlace } from "@/lib/geo/zip-geo";
 import { DEFAULT_TAX_RATE_PCT } from "@/lib/home-calc";
 import { countiesForZip, countyLimit, LOAN_LIMIT_YEARS } from "@/lib/loan-limits";
 import { currentMarketRates, type MarketRates } from "@/lib/market-rates";
+import { publicOfficerPageForZip } from "@/lib/officer-profile";
+import { paidLedgerClaimedZips } from "@/lib/territory";
 import { zipMarket, zipPropertyTax } from "@/lib/zip-market";
 
 /**
@@ -33,6 +35,16 @@ function propertyTax(zip: string, state: string): Pick<ZipPaymentScenario, "taxR
   }
   const taxRatePct = Math.max(DEFAULT_TAX_RATE_PCT, paid?.pct ?? 0);
   return { taxRatePct, taxNote: `Property tax uses an example of ${taxRatePct}% of the price a year.${paid ? " Owners here often pay more." : ""}` };
+}
+
+/**
+ * The estimate for a public ZIP code page. A page a loan officer holds is that officer's own
+ * marketing, and an ad that names a rate or a payment has to give an APR (Regulation Z, 12 CFR
+ * 1026.24). So it stays off there until the officer turns it on, after asking their company.
+ */
+export function publicZipPaymentScenario(zip: string): ZipPaymentScenario | null {
+  if (paidLedgerClaimedZips().has(zip) && !publicOfficerPageForZip(zip)?.settings?.paymentEstimate) return null;
+  return zipPaymentScenario(zip);
 }
 
 export function zipPaymentScenario(zip: string, now: Date = new Date(), rates: MarketRates | null = currentMarketRates(now)): ZipPaymentScenario | null {

@@ -44,6 +44,7 @@ export function isMarketingDraft(action: Pick<CerebroQueuedActionRecord, "kind">
 export interface QueueItem {
   id: string;
   kind: CerebroQueuedActionRecord["kind"];
+  borrowerLeadId: string;
   borrower: string;
   channel: CerebroQueuedActionRecord["channel"];
   preferredWindow?: string;
@@ -112,6 +113,7 @@ export function queueViewFor(officer: LoanOfficerRecord, now = new Date()): Queu
         id: action.id,
         // An older weekly post was queued as a first reply: show it as what it is.
         kind: isMarketingDraft(action) && action.kind === "follow_up_draft" ? "social_post_draft" : action.kind,
+        borrowerLeadId: action.borrowerLeadId,
         borrower: borrower(action.borrowerLeadId),
         channel: action.channel,
         preferredWindow: action.preferredWindow,

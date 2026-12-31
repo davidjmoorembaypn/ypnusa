@@ -122,6 +122,11 @@ describe("prequalification letter desk", () => {
       assert.equal(attempt(draft.text.replace("Loan program: FHA", `Loan program: FHA. ${claim}`)).ok, false, claim);
     }
     assert.deepEqual(attempt(draft.text).ok, true);
+    for (const city of ["Visalia. Your loan is guaranteed.", "Visalia. Interest rate: 6"]) {
+      const typed = draftLetter(named, waitingLead, { ...terms, city }, now);
+      assert.ok(typed.ok);
+      assert.equal(issueLetter({ officer: named, leadId: waitingLead, terms: { ...terms, city }, text: typed.text, reviewed: true, now }).ok, false, city);
+    }
   });
 
   it("opens an old borrower or letter that the short lists leave out", () => {
@@ -129,7 +134,16 @@ describe("prequalification letter desk", () => {
     for (let i = 0; i < 51; i += 1) addLead(officer.id, { name: `Buyer ${i}` });
     assert.equal(letterCandidates(officer).some((item) => item.leadId === old), false);
     assert.equal(letterCandidates(officer, old)[0]?.name, "Old Buyer");
-    const [letter] = issuedLetters(officer);
+    const issue = (leadId: string, at: Date) => {
+      const draft = draftLetter(officer, leadId, terms, at);
+      assert.ok(draft.ok);
+      const issued = issueLetter({ officer, leadId, terms, text: draft.text, reviewed: true, now: at });
+      assert.ok(issued.ok);
+      return issued;
+    };
+    const letter = issue(old, new Date("2020-01-02T20:00:00Z"));
+    for (const { leadId } of letterCandidates(officer)) issue(leadId, now);
+    assert.equal(issuedLetters(officer).some((item) => item.id === letter.id), false);
     assert.equal(issuedLetters(officer, letter.id).length, 1);
     assert.deepEqual(issuedLetters({ ...officer, id: "lo_someone_else" }, letter.id), []);
     assert.deepEqual(letterCandidates({ ...officer, id: "lo_someone_else" }, old), []);

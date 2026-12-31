@@ -150,8 +150,9 @@ export function letterProblems(text: string, mustKeep: string[], draft = ""): st
   const body = flat(text);
   for (const line of mustKeep) if (!body.includes(flat(line))) problems.push(`Put this back in the letter: "${line}"`);
   // A company can be called "Guaranteed Rate". Only lines left exactly as drafted, like the
-  // signature, are skipped: the same words anywhere else in the letter are still a claim.
-  const drafted = new Set(draft.split("\n").map((line) => line.trim()));
+  // signature, are skipped: the same words anywhere else in the letter are still a claim. The
+  // property area is the officer's own typing, so it is always checked.
+  const drafted = new Set(draft.split("\n").map((line) => line.trim()).filter((line) => !line.startsWith("Property area:")));
   const claims = text.split("\n").filter((line) => !drafted.has(line.trim())).join("\n");
   if (/\bapr\b/i.test(claims) || /\b(?:rate|interest)\b[^.\n]{0,60}\d|\d(?:\.\d+)?\s?%[^.\n]{0,30}\b(?:rate|interest)\b/i.test(claims)) problems.push("Take out the interest rate or APR. A prequalification letter here never states one.");
   if (/\bpre[-\s]?approv/i.test(claims) || /\bguarante/i.test(claims)) problems.push("Take out \"preapproved\" and \"guaranteed\". This letter is a prequalification, not an approval.");

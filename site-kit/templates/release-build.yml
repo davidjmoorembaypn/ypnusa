@@ -1,0 +1,49 @@
+# Copy to .github/workflows/release-build.yml in the new site's repository.
+# Every merge to main builds the site and publishes a release. The server installs it by itself.
+# Needs `output: "standalone"` in next.config.
+name: Release build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test --if-present
+      - run: npm run build
+        env:
+          GIT_COMMIT: ${{ github.sha }}
+      - name: Pack
+        run: |
+          set -euo pipefail
+          out=dist/nodejs
+          mkdir -p "$out/.next"
+          cp -a .next/standalone/. "$out/"
+          cp -a .next/static "$out/.next/static"
+          if [ -d public ]; then cp -a public "$out/public"; fi
+          rm -rf "$out"/.env*
+          test -f "$out/server.js"
+          tar -czf app-build.tar.gz -C dist nodejs
+          sha256sum app-build.tar.gz > app-build.tar.gz.sha256
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "app-build-${GITHUB_SHA::7}" app-build.tar.gz app-build.tar.gz.sha256 \
+            --target "$GITHUB_SHA" --latest --title "Build ${GITHUB_SHA::7}" --notes "Installed by the server on its own."

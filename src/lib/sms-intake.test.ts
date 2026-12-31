@@ -174,6 +174,11 @@ describe("Cerebro by text, with simulated messages", async () => {
       assert.deepEqual(await text("Hello"), { action: "saved_for_officer", reason: "daily_limit" });
     });
 
+    it("a yes that Twilio reads as signing up again is still an answer to us, a START is not", () => {
+      const reads = (body: string) => handleInboundSms({ from: BORROWER, body, messageSid: `SM_in_${++id}`, optOutType: "START" });
+      assert.deepEqual([reads("Yes").alsoMessage, reads("START").alsoMessage], [true, undefined]);
+    });
+
     describe("booking a call by text", () => {
       const firstText = async () => {
         const texts: string[] = [];
@@ -199,18 +204,18 @@ describe("Cerebro by text, with simulated messages", async () => {
         agreed();
         const on = await firstText();
         assert.equal(on.texts.length, 1);
-        assert.match(on.texts[0], /I'm Cerebro, an AI assistant\. Want to book a call with Lena Officer\? Reply here/);
+        assert.match(on.texts[0], /I'm Cerebro, an AI assistant\. To book a call with Lena Officer, reply CALL and I'll send open times/);
         assert.match(on.texts[0], /STOP to opt out[^]*NMLS #1234567/);
         assert.equal(on.job.invitedReply, true);
         assert.ok(on.ms < 10_000, "out within 10 seconds of the form");
 
         delete process.env.CEREBRO_SMS_INTAKE_ENABLED;
         const off = await firstText();
-        assert.doesNotMatch(off.texts[0], /Cerebro|Want to book/);
+        assert.doesNotMatch(off.texts[0], /Cerebro|To book/);
         assert.equal(off.job.invitedReply, undefined);
         process.env.CEREBRO_SMS_INTAKE_ENABLED = "true";
         writeDb((db) => { db.agentOnboarding = []; });
-        assert.doesNotMatch((await firstText()).texts[0], /Want to book/, "no live page, so no one would answer");
+        assert.doesNotMatch((await firstText()).texts[0], /To book/, "no live page, so no one would answer");
       });
 
       it("a yes gets real open times, and a pick lands on the officer's calendar", async () => {
@@ -234,7 +239,8 @@ describe("Cerebro by text, with simulated messages", async () => {
           },
         } as never);
 
-        assert.equal((await text("Yes please", {})).action, "replied");
+        assert.equal(handleInboundSms({ from: BORROWER, body: "CALL", messageSid: "SM_call" }).action, "none", "CALL is not an opt-out word");
+        assert.equal((await text("CALL")).action, "replied");
         assert.match(asked[0].system, /It began with your own text: "I'm Cerebro, an AI assistant/);
         assert.equal(readDb().appointments.length, 0, "offering a time books nothing");
         assert.equal((await text("The first one")).action, "replied");
@@ -242,7 +248,7 @@ describe("Cerebro by text, with simulated messages", async () => {
         assert.deepEqual([booked.borrowerLeadId, booked.loId, booked.start, booked.status], ["lead_1", OFFICER, startIso, "booked"]);
         assert.match(sent[1].body, /You're booked/);
         assert.equal(readDb().chatSessions.length, 1);
-        assert.match(readDb().chatSessions[0].messages[0].content, /Want to book a call/);
+        assert.match(readDb().chatSessions[0].messages[0].content, /To book a call/);
 
         // The same time can't be taken twice, and a second booking isn't made by accident.
         step = 2;

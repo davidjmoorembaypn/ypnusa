@@ -1400,7 +1400,7 @@ export function trimHistoryForModel(messages: ChatMessageRecord[]): AiMessage[] 
 function textMessageDirective(session: ChatSessionRecord): string {
   if (session.funnelSource !== TEXT_CHAT_SOURCE) return "";
   const [opening] = session.messages;
-  const began = opening?.role === "assistant" ? ` It began with your own text: "${opening.content}" If their first reply is a yes, look up real open times with schedule_meeting and offer two or three.` : "";
+  const began = opening?.role === "assistant" ? ` It began with your own text: "${opening.content}" If they reply CALL or say yes, look up real open times with schedule_meeting and offer two or three.` : "";
   return `\n\nThis conversation is by text message. Keep every answer to one or two short sentences.${began}`;
 }
 

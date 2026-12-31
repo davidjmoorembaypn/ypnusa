@@ -68,9 +68,10 @@ export interface OutreachDeliveryResult {
 
 /**
  * The first text once Cerebro answers texts: the same sign-up notice, plus who is texting and how
- * to book. Sent only when a reply really is answered (src/lib/sms-ready.ts).
+ * to book. Sent only when a reply really is answered (src/lib/sms-ready.ts). It asks for CALL, not
+ * a yes: Twilio reads a lone YES as signing up again and sends its own notice back.
  */
-export const bookingTextInvite = (officerName: string) => `I'm Cerebro, an AI assistant. Want to book a call with ${officerName}? Reply here and I'll send open times.`;
+export const bookingTextInvite = (officerName: string) => `I'm Cerebro, an AI assistant. To book a call with ${officerName}, reply CALL and I'll send open times.`;
 
 const outreachCopy: Record<FollowUpPlan, (firstName: string, officerName: string) => string> = {
   immediate_confirmation_email: (firstName, officerName) =>

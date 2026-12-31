@@ -61,7 +61,7 @@ export async function runScheduledAutomation() {
     return 0;
   });
   // "Watch my neighborhood": at most one email per run, 8 AM to 6 PM Pacific, only to people who
-  // confirmed. Off unless NEIGHBORHOOD_ALERTS=on (src/lib/neighborhood-alerts.ts).
+  // confirmed. NEIGHBORHOOD_ALERTS=off stops it (src/lib/neighborhood-alerts.ts).
   const neighborhoodAlerts = await runDueNeighborhoodAlerts().catch((error) => {
     logApiError("/api/automation/process neighborhood-alerts", error);
     return 0;

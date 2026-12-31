@@ -25,9 +25,14 @@ export interface SchedulePlan {
   followUps: boolean;
 }
 
+/** The emergency stop. It holds for this clock and for POST /api/automation/process, which the server's timer calls. */
+export function scheduledEmailsStopped(env: EnvLike = process.env): boolean {
+  return env.YPN_EMAIL_SCHEDULE?.trim().toLowerCase() === "off";
+}
+
 /** What this process should run on its own. */
 export function schedulePlan(env: EnvLike = process.env, cwd: string = process.cwd()): SchedulePlan {
-  if (env.YPN_EMAIL_SCHEDULE?.trim().toLowerCase() === "off") return { cerebro: false, followUps: false };
+  if (scheduledEmailsStopped(env)) return { cerebro: false, followUps: false };
   if (env.NODE_ENV === "production" && `${cwd}/`.startsWith(LIVE_SERVER_DIR)) return { cerebro: true, followUps: true };
   // A standby or a developer's machine: Cerebro's pass keeps its own switch, and follow-ups only go
   // out when something calls POST /api/automation/process.

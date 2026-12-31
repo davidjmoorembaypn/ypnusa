@@ -24,7 +24,7 @@ export function readCall(id: string | null | undefined): VoiceCallRecord | null 
   return (id && readDb().voiceCalls.find((call) => call.id === id)) || null;
 }
 
-export function updateCall(id: string, change: Partial<Pick<VoiceCallRecord, "callSid" | "agreed" | "answeredAt" | "sessionId" | "outcome">>): void {
+export function updateCall(id: string, change: Partial<Pick<VoiceCallRecord, "callSid" | "agreed" | "answeredAt" | "sessionId" | "offeredTransferAt" | "outcome">>): void {
   writeDb((db) => {
     const call = db.voiceCalls.find((item) => item.id === id);
     if (call) Object.assign(call, change, { updatedAt: new Date().toISOString() });

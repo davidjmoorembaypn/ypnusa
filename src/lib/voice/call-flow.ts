@@ -5,7 +5,8 @@ import { AI_CALL_SOURCE } from "../live-chat";
 import { phoneKey } from "../phone-key";
 import type { VoiceCallRecord } from "../types";
 import { readCall, startCall, updateCall } from "./call-log";
-import { inboundDisclosure, readDisclosureAnswer, STOP_DIGIT } from "./disclosures";
+import { inboundDisclosure, readDisclosureAnswer, STOP_DIGIT, transferOffer } from "./disclosures";
+import { callerScore, READY_SCORE } from "./ready-caller";
 import { lineForNumber, lineForOfficer, voiceEnabled, type VoiceLine } from "./settings";
 import { stopRequestReply } from "./stop-request";
 import { CONTINUE_TWIML, dialWithWhisperTwiml, gatherAnswerTwiml, gatherSpeechTwiml, HANGUP_TWIML, sayAndHangupTwiml, voiceUrl } from "./twilio";
@@ -20,6 +21,7 @@ import { whisperText } from "./whisper";
 const UNAVAILABLE = "Sorry, this line isn't available right now. Please try again later. Goodbye.";
 const OPENING = "Thanks. How can I help you today?";
 const REPROMPT = "Sorry, I didn't quite catch that. Go ahead whenever you're ready.";
+const CARRY_ON = "Of course. What else can I help you with?";
 const NOT_THE_TIME = "No problem. We'll end the call here. Goodbye.";
 
 type Fields = Record<string, string>;
@@ -101,7 +103,21 @@ async function talk(call: VoiceCallRecord, line: VoiceLine, params: Fields): Pro
   // Asked for a person, the officer took the chat over, or Cerebro can't answer: a person does.
   if (result.humanMode || !result.providerConfigured) return connect(call, line, `One moment. Connecting you with ${line.page.profile.fullName}.`);
   if (result.handoffRequested) return connect(call, line, result.reply);
+  if (!call.offeredTransferAt && (callerScore(result.sessionId) ?? 0) >= READY_SCORE) {
+    updateCall(call.id, { offeredTransferAt: new Date().toISOString() });
+    return gatherAnswerTwiml(`${result.reply} ${transferOffer(line.page.profile.fullName)}`, step("inbound", "ready", call));
+  }
   return gatherSpeechTwiml(result.reply, step("inbound", "talk", call));
+}
+
+/** Their answer to "I can put you through now". Only a plain yes rings the officer; a new question goes back to Cerebro. */
+async function ready(call: VoiceCallRecord, line: VoiceLine, params: Fields): Promise<string> {
+  if (!call.agreed) return sayAndHangupTwiml(UNAVAILABLE);
+  const speech = (params.SpeechResult ?? "").trim();
+  const said = readDisclosureAnswer({ speech, digits: params.Digits });
+  if (said === "yes") return connect(call, line, `One moment. Connecting you with ${line.page.profile.fullName}.`);
+  if (params.Digits || said === "no" && speech.split(/\s+/).length <= 3 || !speech) return gatherSpeechTwiml(CARRY_ON, step("inbound", "talk", call));
+  return talk(call, line, params);
 }
 
 /** /api/voice/inbound: the talking side of a call. */
@@ -114,6 +130,7 @@ export async function inboundStep(params: Fields, query: URLSearchParams): Promi
   if (stage === "answered") return answered(call, params);
   if (stage === "agree") return agree(call, line, params);
   if (stage === "talk") return talk(call, line, params);
+  if (stage === "ready") return ready(call, line, params);
   return sayAndHangupTwiml(UNAVAILABLE);
 }
 

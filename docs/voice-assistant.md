@@ -93,6 +93,7 @@ A separate line for each Exclusive loan officer. The shared line above does not 
 | Step | Address | What happens |
 | --- | --- | --- |
 | Someone calls the officer's number | `/api/voice/inbound` | Says it is an AI and that the call is written down, and asks for a yes. No yes means the officer's phone rings instead and nothing reaches the AI |
+| The caller looks ready (80 or more of 100, `src/lib/voice/ready-caller.ts`) | `/api/voice/inbound?stage=ready` | Cerebro offers once to put them through. Only a plain yes rings the officer |
 | They want the officer | `/api/voice/warm-transfer` | The officer hears a first name and a goal (under 10 seconds) and presses 1. Without the 1, the caller is told the officer can't take the call |
 | The officer asks Cerebro to call a lead | `/api/voice/outbound-trigger` | Needs a recorded yes to an AI voice. No form collects one today, so every request is refused |
 

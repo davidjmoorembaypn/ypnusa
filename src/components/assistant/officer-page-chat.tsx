@@ -53,9 +53,15 @@ export function OfficerPageChat(props: {
   officerFirstName: string;
   /** Disclosure lines from the compliance engine (name + NMLS, company NMLS, Equal Housing). */
   disclosures: string[];
+  /** Set on an open house page: the lead source, which also tells the server which home it is. */
+  funnelSource?: string;
+  /** Shown before the first message. */
+  intro?: string;
 }) {
   const { officerSlug, officerFirstName, disclosures } = props;
-  const storageKey = `ypn_officer_chat_${officerSlug}`;
+  const funnelSource = props.funnelSource ?? `lo-chat-${officerSlug}`.slice(0, 64);
+  // Each open house keeps its own chat, so questions about one home never mix with another.
+  const storageKey = `ypn_officer_chat_${props.funnelSource ?? officerSlug}`;
   const [msgs, setMsgs] = useState<Bubble[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -131,7 +137,7 @@ export function OfficerPageChat(props: {
           message,
           sessionId: sessionIdRef.current ?? undefined,
           officerSlug,
-          funnelSource: `lo-chat-${officerSlug}`.slice(0, 64),
+          funnelSource,
         }),
       });
       const body = res.headers.get("content-type")?.includes("application/json")
@@ -194,7 +200,7 @@ export function OfficerPageChat(props: {
       >
         {msgs.length === 0 ? (
           <p className="m-auto max-w-xs text-center text-sm text-slate-500">
-            Ask about buying, selling or refinancing. Say hello to start.
+            {props.intro ?? "Ask about buying, selling or refinancing. Say hello to start."}
           </p>
         ) : null}
         {msgs.map((bubble) => (

@@ -33,6 +33,7 @@ export const PRIVACY_COLLECTIONS = [
   "cerebroActions",
   "crmDeliveries",
   "propertyEvaluations",
+  "pastClients",
   "analyticsEvents",
   "consents",
 ] as const;
@@ -145,6 +146,7 @@ export function findPrivacyMatch(db: DbShape, input: PrivacyLookup): PrivacyMatc
   ids.propertyEvaluations = db.propertyEvaluations
     .filter((evaluation) => matches(evaluation.email, evaluation.phone))
     .map((evaluation) => evaluation.id);
+  ids.pastClients = db.pastClients.filter((client) => matches(client.email, client.phone)).map((client) => client.id);
   ids.analyticsEvents = db.analyticsEvents
     .filter((event) => {
       const leadId = payloadLeadId(event.payload);

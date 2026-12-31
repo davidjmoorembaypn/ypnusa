@@ -22,6 +22,7 @@ const HIDDEN_PREFIXES = [
   "/offline",
   "/assistant",
   "/lo/",
+  "/open-house/",
   "/unsubscribe",
   "/api",
   "/wp-",

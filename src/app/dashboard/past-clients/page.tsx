@@ -1,0 +1,170 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { MarkButtons, MessageButtons, RemoveList } from "@/components/past-clients/client-actions";
+import { UploadList } from "@/components/past-clients/upload-list";
+import { SessionBar } from "@/components/session-bar";
+import { requireSession } from "@/lib/auth";
+import { formatUsPhone } from "@/lib/officer-profile";
+import { EQUITY_PERCENT, RATE_GAP_POINTS } from "@/lib/past-clients/rules";
+import { currentAverage, officerFor, pastClientList, type PastClientView, type TextPermission } from "@/lib/past-clients/store";
+import { planNameFor, requireFeatureOrError } from "@/lib/plan-features";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Past clients",
+  robots: { index: false, follow: false },
+};
+
+const MAX_SHOWN = 50;
+
+const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+const TEXT_NOTE: Record<TextPermission, string> = {
+  ok: "",
+  no_phone: "No phone number in your file, so there's no text option.",
+  no_consent: "Texting is off for this client: we have no record that they agreed to get texts from you.",
+  stopped: "Texting is off for this client: they asked not to be texted.",
+  later: "It's outside texting hours where this client lives. The text option comes back in the morning.",
+};
+
+function facts(client: PastClientView): string {
+  return [
+    client.closeDate ? `Closed ${day.format(new Date(client.closeDate))}` : "",
+    client.loanAmountUsd ? money.format(client.loanAmountUsd) : "",
+    client.ratePct !== undefined ? `${client.ratePct}% in your file` : "",
+  ].filter(Boolean).join(" · ");
+}
+
+function ClientCard({ client }: { client: PastClientView }) {
+  const draft = client.draft;
+  const emailHref = client.emailOk && draft?.ok ? `mailto:${encodeURIComponent(client.email!)}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}` : undefined;
+  const textHref = client.textPermission === "ok" && draft?.ok ? `sms:+1${client.phone}?&body=${encodeURIComponent(draft.text)}` : undefined;
+  return (
+    <li className="rounded-2xl border border-slate-200 bg-white">
+      <details>
+        <summary className="flex min-h-14 cursor-pointer flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4">
+          <span className="min-w-0">
+            <span className="block break-words font-semibold">{client.name}</span>
+            <span className="block text-sm text-slate-600">{facts(client) || client.address}</span>
+          </span>
+          <span className="flex flex-wrap gap-2">
+            {client.reasons.map((reason) => <span key={reason} className="rounded-full bg-violet-100 px-3 py-1 text-sm font-medium text-violet-900">{reason}</span>)}
+          </span>
+        </summary>
+        <div className="grid gap-4 border-t border-slate-100 px-5 py-4">
+          {client.address ? <p className="text-sm text-slate-700">{client.address}</p> : null}
+          {client.phone ? <p className="text-sm text-slate-700">Phone: <a href={`tel:+1${client.phone}`} className="font-semibold text-violet-700 underline">{formatUsPhone(client.phone)}</a></p> : null}
+          {draft?.ok ? (
+            <>
+              <div>
+                <p className="text-sm font-semibold">A message you can send</p>
+                <p className="mt-2 whitespace-pre-line rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-800">{draft.body}</p>
+              </div>
+              <MessageButtons emailHref={emailHref} textHref={textHref} copy={draft.body} />
+              <p className="text-sm text-slate-600">
+                {client.email ? "" : "No email address in your file. "}
+                {TEXT_NOTE[client.textPermission]}
+              </p>
+            </>
+          ) : draft ? (
+            <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950">No message for this client: {draft.problem}</p>
+          ) : null}
+          <MarkButtons id={client.id} contacted={Boolean(client.contactedAt)} />
+        </div>
+      </details>
+    </li>
+  );
+}
+
+/** A loan officer's own closed loans, with the ones worth a check-in first. Nothing here sends on its own. */
+export default async function PastClientsPage() {
+  const session = await requireSession("/dashboard/past-clients");
+  const locked = requireFeatureOrError(session, "past_clients") !== null;
+  const average = locked ? null : await currentAverage();
+  const list = pastClientList({ userId: session.sub, email: session.email, isAdmin: session.role === "admin" }, average);
+  const hasProfile = officerFor(session.sub) !== null;
+
+  return (
+    <main className="min-h-full bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
+      <div className="mx-auto flex max-w-3xl flex-col gap-6">
+        <nav className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <Link href="/dashboard" className="font-semibold text-violet-700 hover:text-violet-900">Back to dashboard</Link>
+          <SessionBar />
+        </nav>
+
+        <header>
+          <h1 className="text-3xl font-semibold tracking-tight">Past clients</h1>
+          <p className="mt-2 text-slate-700">Upload your closed loans and see who is worth a call. Nothing is sent unless you send it.</p>
+        </header>
+
+        {locked ? (
+          <section className="rounded-2xl border border-violet-200 bg-violet-50 p-6">
+            <h2 className="text-lg font-semibold">Part of the {planNameFor("past_clients")} plan and higher</h2>
+            <p className="mt-2 text-slate-700">You can upload your list as soon as your plan includes it.</p>
+            <Link href="/billing" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800">See plans</Link>
+          </section>
+        ) : (
+          <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="upload">
+            <h2 id="upload" className="text-lg font-semibold">{list.total ? `${list.total} ${list.total === 1 ? "client" : "clients"} on your list` : "Start with your list"}</h2>
+            <p className="mb-4 mt-1 text-sm text-slate-700">
+              A CSV file from your loan system or a spreadsheet. We read name, address, ZIP code, loan amount, rate, close date, loan-to-value, email and phone. Every other column is left out. Please don&rsquo;t include Social Security numbers.
+            </p>
+            <UploadList hasList={list.total > 0} />
+          </section>
+        )}
+
+        {!locked && list.total > 0 && !hasProfile ? (
+          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <h2 className="font-semibold text-amber-950">Add your name and NMLS ID to get messages</h2>
+            <p className="mt-1 text-sm text-amber-900">Every mortgage message has to show them.</p>
+            <Link href="/onboarding?step=profile" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800">Complete my profile</Link>
+          </section>
+        ) : null}
+
+        {!locked && list.total > 0 ? (
+          <section aria-labelledby="worth">
+            <h2 id="worth" className="text-lg font-semibold">Worth a check-in ({list.worthACheckIn.length})</h2>
+            <p className="mt-1 text-sm text-slate-700">
+              {average
+                ? `Shown when the rate in your file is at least ${RATE_GAP_POINTS} points above the ${average.ratePct}% U.S. 30-year average for ${day.format(new Date(average.date))} (Freddie Mac survey, from FRED), or when your file shows ${EQUITY_PERCENT}% equity or more. `
+                : `Today's average rate isn't available, so this only shows clients with ${EQUITY_PERCENT}% equity or more in your file. `}
+              This is for you only. It isn&rsquo;t a rate, an offer or a sign that anyone qualifies.
+            </p>
+            {list.worthACheckIn.length ? (
+              <ul className="mt-3 grid gap-3">{list.worthACheckIn.slice(0, MAX_SHOWN).map((client) => <ClientCard key={client.id} client={client} />)}</ul>
+            ) : (
+              <p className="mt-3 rounded-2xl border border-slate-200 bg-white p-5 text-slate-700">No one right now.</p>
+            )}
+            {list.worthACheckIn.length > MAX_SHOWN ? <p className="mt-3 text-sm text-slate-600">Showing the first {MAX_SHOWN}. More appear as you reach out.</p> : null}
+            {list.others ? <p className="mt-3 text-sm text-slate-600">{list.others} more on your list with no reason to call today.</p> : null}
+          </section>
+        ) : null}
+
+        {!locked && list.contacted.length ? (
+          <section aria-labelledby="contacted">
+            <h2 id="contacted" className="text-lg font-semibold">Reached out in the last 90 days ({list.contacted.length})</h2>
+            <ul className="mt-3 grid gap-3">{list.contacted.slice(0, MAX_SHOWN).map((client) => <ClientCard key={client.id} client={client} />)}</ul>
+          </section>
+        ) : null}
+
+        {!locked && list.doNotContact.length ? (
+          <section aria-labelledby="leave">
+            <h2 id="leave" className="text-lg font-semibold">Do not contact ({list.doNotContact.length})</h2>
+            <p className="mt-1 text-sm text-slate-700">{list.doNotContact.slice(0, MAX_SHOWN).map((client) => client.name).join(", ")}</p>
+          </section>
+        ) : null}
+
+        {list.total > 0 ? (
+          <section aria-labelledby="remove">
+            <h2 id="remove" className="text-lg font-semibold">Remove your list</h2>
+            <p className="mb-3 mt-1 text-sm text-slate-700">Deletes the clients you uploaded. Anyone who asked not to be contacted stays marked, so a new upload doesn&rsquo;t bring them back.</p>
+            <RemoveList />
+          </section>
+        ) : null}
+      </div>
+    </main>
+  );
+}

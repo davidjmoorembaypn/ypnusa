@@ -1259,6 +1259,61 @@ export interface OfficerProgressRecord {
   snoozed: Record<string, string>;
 }
 
+/**
+ * A closed loan from a loan officer's own list, uploaded at /dashboard/past-clients. It is not a
+ * lead: nothing is sent to these people by the site, and only the officer who uploaded it sees it.
+ */
+export interface PastClientRecord {
+  id: string;
+  /** Signed-in account that uploaded it. */
+  ownerUserId: string;
+  importedAt: string;
+  /** Personal fields, encrypted at rest. */
+  borrowerName: string;
+  propertyAddress?: string;
+  email?: string;
+  phone?: string;
+  zipCode?: string;
+  loanAmountUsd?: number;
+  /** Note rate in percent, as the officer's file stated it. */
+  ratePct?: number;
+  /** YYYY-MM-DD */
+  closeDate?: string;
+  /** Loan-to-value estimate in percent, as the officer's file stated it. */
+  ltvPct?: number;
+  contactedAt?: string;
+  /** The client asked not to be contacted. Kept when the list is replaced or removed. */
+  doNotContactAt?: string;
+}
+
+/** One saved open house (/dashboard/open-house). Its public page is /open-house/{slug}. */
+export interface OpenHouseRecord {
+  id: string;
+  slug: string;
+  ownerUserId: string;
+  createdAt: string;
+  updatedAt: string;
+  address: string;
+  /** Date and time line as the officer typed it. */
+  when?: string;
+  priceUsd: number;
+  downPaymentPct: number;
+  /** The rate the officer entered for the example, in percent. Never filled in by Cerebro. */
+  ratePct: number;
+  aprPct: number;
+  termYears: number;
+  taxYearlyUsd: number;
+  insuranceYearlyUsd: number;
+  hoaMonthlyUsd: number;
+  /** Mortgage insurance the officer entered. 0 when they left it blank. */
+  miMonthlyUsd: number;
+  /** When the rate and APR above were last entered. The example is hidden once they are old. */
+  figuresAt: string;
+  partnerName?: string;
+  partnerCompany?: string;
+  partnerLicense?: string;
+}
+
 export interface DbShape {
   loanOfficers: LoanOfficerRecord[];
   sessions: IntakeSessionRecord[];
@@ -1301,4 +1356,6 @@ export interface DbShape {
   websiteSeoChecks: WebsiteSeoCheckRecord[];
   adminAudit: AdminAuditRecord[];
   officerProgress: OfficerProgressRecord[];
+  pastClients: PastClientRecord[];
+  openHouses: OpenHouseRecord[];
 }

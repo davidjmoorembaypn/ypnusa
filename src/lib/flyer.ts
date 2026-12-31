@@ -42,7 +42,7 @@ function first(value: string | string[] | undefined): string {
 }
 
 /** Letters, digits, spaces and . , ' & # - / only. Anything else is dropped, never repaired. */
-function clean(value: string | string[] | undefined, max: number): string | undefined {
+export function cleanFlyerText(value: string | string[] | undefined, max: number): string | undefined {
   const text = first(value)
     .normalize("NFKC")
     .replace(/[^\p{L}\p{N} .,'&#/-]/gu, "")
@@ -54,11 +54,11 @@ function clean(value: string | string[] | undefined, max: number): string | unde
 }
 
 export function parseFlyerInput(params: Record<string, string | string[] | undefined>): FlyerInput {
-  const address = clean(params.address, MAX_ADDRESS);
-  const partnerName = clean(params.partner, MAX_PARTNER_NAME);
+  const address = cleanFlyerText(params.address, MAX_ADDRESS);
+  const partnerName = cleanFlyerText(params.partner, MAX_PARTNER_NAME);
   // A brokerage or license number means nothing without the agent's name.
-  const partnerCompany = partnerName ? clean(params.partnerCompany, MAX_PARTNER_COMPANY) : undefined;
-  const partnerLicense = partnerName ? clean(params.partnerLicense, MAX_PARTNER_LICENSE) : undefined;
+  const partnerCompany = partnerName ? cleanFlyerText(params.partnerCompany, MAX_PARTNER_COMPANY) : undefined;
+  const partnerLicense = partnerName ? cleanFlyerText(params.partnerLicense, MAX_PARTNER_LICENSE) : undefined;
   return {
     ...(address ? { address } : {}),
     ...(partnerName ? { partnerName } : {}),
@@ -127,8 +127,9 @@ export type FlyerResult =
 /**
  * Builds the flyer for a live officer page, or says what to fix. Nothing is drawn when the
  * officer's wording breaks an advertising rule or the profile is missing its NMLS ID.
+ * `scanTo` sends the code to a page of ours other than the intake form (an open house page).
  */
-export function buildFlyer(page: PublicOfficerPage, input: FlyerInput, origin: string = MARKETING_SITE_URL): FlyerResult {
+export function buildFlyer(page: PublicOfficerPage, input: FlyerInput, origin: string = MARKETING_SITE_URL, scanTo?: string): FlyerResult {
   const partnerLine = flyerPartnerLine(input);
   const fields: Record<string, string> = {};
   if (input.address) fields["Property line"] = input.address;
@@ -152,7 +153,7 @@ export function buildFlyer(page: PublicOfficerPage, input: FlyerInput, origin: s
   });
   if (checked.blocked) return { ok: false, problems: checked.reasons.map((reason) => describeBlock(reason, checked.state)) };
 
-  const scanUrl = flyerScanUrl(page, origin);
+  const scanUrl = scanTo ?? flyerScanUrl(page, origin);
   return {
     ok: true,
     headline: FLYER_HEADLINE,

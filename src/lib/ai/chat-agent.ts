@@ -95,6 +95,7 @@ import {
   officerLicensedFor,
   reconcileWithStored,
 } from "@/lib/live-chat";
+import { openHouseChatPrompt, openHouseForChat } from "@/lib/open-house";
 
 /** Modes where the assistant talks to a prospective customer, not an MLO about their own pipeline. */
 const CUSTOMER_FACING_MODES: AssistantMode[] = ["public_site", "lead_qualification"];
@@ -767,7 +768,9 @@ function systemPromptFor(session: ChatSessionRecord): string {
   const base = buildSystemPrompt(session.mode);
   if (session.mode !== "lead_qualification" || !session.officerSlug) return base;
   const officer = officerChatContext(session.officerSlug);
-  return officer ? `${base}\n\n${officerChatPrompt(officer)}` : base;
+  if (!officer) return base;
+  const openHouse = openHouseForChat(session.funnelSource, officer.userId);
+  return [base, officerChatPrompt(officer), ...(openHouse ? [openHouseChatPrompt(openHouse, officer.firstName)] : [])].join("\n\n");
 }
 
 function humanModeResult(session: ChatSessionRecord): AssistantTurnResult {

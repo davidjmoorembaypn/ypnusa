@@ -10,6 +10,8 @@ process.env.LOANPILOT_DATA_DIR = dataDir;
 import { recordCaptureConsent, recordOptOutAllChannels } from "../consent";
 import { writeDb } from "../db";
 import type { BorrowerAnswers, BorrowerLeadRecord } from "../types";
+import { pushNumberKeyword } from "../sms-stops";
+import { phoneKey } from "../phone-key";
 import { handoffCard } from "./handoff-card";
 import { intakeState } from "./intake-state";
 import { exportLead } from "./lead-export";
@@ -40,6 +42,12 @@ describe("intake state and handoff card", () => {
     assert.equal(state.creditTier, undefined);
     assert.equal(state.missing.length, 7);
     assert.deepEqual(intakeState(lead(FULL).answers).missing, []);
+  });
+
+  it("cleans a chat summary saved before summaries were cleaned", () => {
+    const old = handoffCard({ lead: lead(FULL), chat: { summary: "Buying. SSN 123-45-6789", messages: [], capturedFields: {} }, appointments: [], actions: [], stage: "new_lead" } as never, NOW);
+    assert.match(old.summary ?? "", /^Buying\./);
+    assert.doesNotMatch(old.summary ?? "", /6789/);
   });
 
   it("HELOC counts as a purpose", () => {
@@ -113,6 +121,11 @@ describe("exporting a lead", () => {
     assert.deepEqual(data.contactConsent, { email: true, text: true, call: false, automatedCall: false });
     const mismo = () => exportLead({ userId: "officer_1" }, "lead_mine", "mismo", NOW)!.body;
     assert.match(mismo(), /<ypn:TextConsentIndicator>true</);
+    const key = phoneKey(FULL.phone)!;
+    writeDb((db) => pushNumberKeyword(db, key, "stop", NOW));
+    assert.deepEqual(consentIn(), { email: true, text: false, call: false, automatedCall: false });
+    writeDb((db) => pushNumberKeyword(db, key, "start", new Date(NOW.getTime() + 1000)));
+    assert.equal(consentIn().text, true);
     recordOptOutAllChannels("lead_mine", "test");
     assert.deepEqual(consentIn(), NO_CONSENT);
     assert.doesNotMatch(mismo(), /ConsentIndicator>true</);

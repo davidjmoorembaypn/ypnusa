@@ -3,6 +3,7 @@ import { isStopKeyword, latestConsent, recordConsent, recordOptOutAllChannels } 
 import { cancelPendingFollowUps, flushDbDurably, readDb, writeDb } from "@/lib/db";
 import { claimKey, isKeyClaimed } from "@/lib/idempotency";
 import { applyOptOutFromNumber } from "@/lib/opt-out";
+import { resumeLeadOutreach } from "@/lib/outreach-pause";
 import { phoneKey } from "@/lib/phone-key";
 import { applyLoanOfficerSmsKeyword } from "@/lib/sms-opt-in-store";
 import { pushNumberKeyword } from "@/lib/sms-stops";
@@ -105,7 +106,7 @@ export function handleInboundSms(input: {
   writeDb((db) => {
     pushNumberKeyword(db, key, "start");
     // A clear yes answers whatever unclear message paused their outreach.
-    for (const lead of db.borrowerLeads) if (leadIds.includes(lead.id)) delete lead.outreachPausedAt;
+    for (const lead of db.borrowerLeads) if (leadIds.includes(lead.id)) resumeLeadOutreach(db, lead);
   });
   applyLoanOfficerSmsKeyword(key, "start");
   for (const leadId of leadIds) {

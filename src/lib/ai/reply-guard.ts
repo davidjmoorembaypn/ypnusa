@@ -96,7 +96,7 @@ const UNAPPROVED_SMS: readonly RegExp[] = [
   /\b(?:the|your|a) (?:text|text message|sms)\b[^.?!\n]{0,20}\b(?:has been|was|is) (?:sent|delivered|on its way)\b/i,
 ];
 
-const PRIVATE_NUMBER = "(?:ssn|social security|social(?: number)?|date of birth|birth ?date|birth ?day|d\\.?o\\.?b\\.?|(?:bank |checking |savings |routing |credit card |debit card |card )?(?:account|routing|card) numbers?)";
+const PRIVATE_NUMBER = "(?:ssn|social security|social(?: number)?(?! (?:media|network|profile|handle|page|post|link))|date of birth|birth ?date|birth ?day|d\\.?o\\.?b\\.?|(?:bank |checking |savings |routing |credit card |debit card |card )?(?:account|routing|card) numbers?)";
 const SENSITIVE_REQUEST: readonly RegExp[] = [
   new RegExp(`\\b(?:what(?:'s| is| are)|when(?:'s| is)|may i (?:have|get)|can i (?:have|get)|could i (?:have|get))\\s+(?:the last (?:four|4)(?: digits)? of )?(?:your|ur)\\s+(?:full )?${PRIVATE_NUMBER}\\b`, "i"),
   new RegExp(`\\b(?:provide|share|send|give|tell|enter|type|confirm|text|need|reply with)\\b(?: me| us| in| over)?\\s+(?:the last (?:four|4)(?: digits)? of )?your\\s+(?:full )?(?:[\\w ,]{0,40}?\\b(?:and|,)\\s*)?${PRIVATE_NUMBER}\\b`, "i"),

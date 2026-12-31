@@ -78,7 +78,7 @@ export function applyCrmUpdate(
   const leadId = cleanId(body.leadId);
   const externalId = cleanId(body.externalId);
   const status = text(body.status, MAX_STATUS_LENGTH);
-  const note = text(body.note, MAX_NOTE_LENGTH);
+  const note = text(body.note, Number.POSITIVE_INFINITY);
   const updatedAtRaw = text(body.updatedAt, 40);
   const updatedAtMs = updatedAtRaw ? Date.parse(updatedAtRaw) : NaN;
   if (updatedAtRaw && Number.isNaN(updatedAtMs)) {
@@ -164,7 +164,8 @@ export function applyCrmUpdate(
       }
     }
     if (note) {
-      crm.notes.push(scrubSensitive(`From your CRM ▸ ${note}`));
+      // Cleaned before it is cut, so a number sitting on the cut is still recognised.
+      crm.notes.push(`From your CRM ▸ ${scrubSensitive(note).slice(0, MAX_NOTE_LENGTH)}`);
       applied.push("note");
     }
     crm.crmUpdatedAt = Number.isNaN(updatedAtMs) ? now.toISOString() : new Date(updatedAtMs).toISOString();

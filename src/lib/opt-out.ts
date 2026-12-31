@@ -2,6 +2,7 @@ import { appendDirectConsent, latestConsent } from "./consent";
 import { readDb, writeDb } from "./db";
 import { generateId } from "./id";
 import { classifyOptOut, type OptOutIntent, type OptOutKind } from "./opt-out-intent";
+import { PAUSED_ON_MESSAGE } from "./outreach-pause";
 import { phoneKey } from "./phone-key";
 import { alertOfficerOfLead } from "./push-alerts";
 import { scrubSensitive } from "./sensitive-data";
@@ -56,7 +57,7 @@ function recordOnLead(db: DbShape, leadId: string, intent: OptOutIntent, source:
     const covered = intent.kind === "unclear" || intent.channels.includes(job.channel);
     if (job.borrowerLeadId === leadId && job.status === "pending" && covered) {
       job.status = "cancelled";
-      job.lastError = `Cancelled: ${NOTE[intent.kind].toLowerCase()}.`;
+      job.lastError = intent.kind === "unclear" ? PAUSED_ON_MESSAGE : `Cancelled: ${NOTE[intent.kind].toLowerCase()}.`;
     }
   }
   if (alreadyKnown) return false;
@@ -94,7 +95,7 @@ function apply(leadIds: readonly string[], intent: OptOutIntent, source: string,
 
 /** For a text or call, where the phone company tells us the number. Null when the words are not an opt-out. */
 export function applyOptOutFromNumber(input: { from: string; text: string; source: "sms_reply" | "voice_call"; now?: Date }): AppliedOptOut | null {
-  const intent = classifyOptOut(input.text, "reply");
+  const intent = classifyOptOut(input.text, input.source === "voice_call" ? "call" : "reply");
   const key = phoneKey(input.from);
   if (!intent || !key) return null;
   const leadIds = readDb().borrowerLeads.filter((lead) => phoneKey(lead.answers.phone) === key).map((lead) => lead.id);

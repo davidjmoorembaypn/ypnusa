@@ -17,7 +17,7 @@
  * treat someone: the only inputs are what the visitor said they want, trouble they said they have
  * with their own home or payment, and what they have already given.
  */
-import type { ChatCapturedFields, ChatSessionRecord } from "@/lib/types";
+import type { ChatCapturedFields, ChatSessionRecord, ConsentChannel } from "@/lib/types";
 
 export type HardshipKind = "foreclosure" | "payment_trouble" | "bankruptcy";
 
@@ -133,9 +133,20 @@ const AFFORDABILITY =
 const REAL_ESTATE_AGENT = /\b(?:i'?m|i am|we'?re|we are|as) (?:a |an )?(?:real estate agent|realtor|listing agent|buyer'?s agent|broker associate|real estate broker)\b/i;
 
 /** The one detail still missing from a borrower's request, in the order the intake asks for it. */
-export function missingBorrowerField(fields: ChatCapturedFields): "goal" | "zip" | "name" | "contact" | "consent" | null {
+/** They asked not to be contacted at all, so there is no contact detail or consent left to ask for. */
+export function contactRefused(refused: readonly ConsentChannel[] | undefined): boolean {
+  return (["email", "sms", "call"] as const).every((channel) => refused?.includes(channel));
+}
+
+/** The one contact detail still worth asking for after they refused the other, or both. */
+export function contactDetailToAsk(refused: readonly ConsentChannel[] | undefined): "email" | "phone" | "either" {
+  if (refused?.includes("email")) return "phone";
+  return refused?.includes("sms") && refused.includes("call") ? "email" : "either";
+}
+
+export function missingBorrowerField(fields: ChatCapturedFields, refused?: readonly ConsentChannel[]): "goal" | "zip" | "name" | "contact" | "consent" | null {
   if (!fields.leadType) return "goal";
-  if (fields.leadType === "other") return null;
+  if (fields.leadType === "other" || contactRefused(refused)) return null;
   if (!fields.zip) return "zip";
   if (!fields.name) return "name";
   if (!fields.email && !fields.phone) return "contact";
@@ -154,7 +165,7 @@ const MISSING_FIELD_ASK: Record<NonNullable<ReturnType<typeof missingBorrowerFie
 const LOAN_OFFICER_SELF =
   /\b(?:i'?m|i am|we'?re|we are|as) (?:a |an )?(?:licensed )?(?:loan officer|mortgage (?:loan )?(?:officer|originator|broker|banker)|mlo|loan originator|lender)\b|\bmy (?:nmls|territory|borrowers|pipeline)\b/i;
 
-type DirectiveSession = Pick<ChatSessionRecord, "mode" | "messages" | "capturedFields" | "audience" | "officerUserId" | "status">;
+type DirectiveSession = Pick<ChatSessionRecord, "mode" | "messages" | "capturedFields" | "audience" | "officerUserId" | "status" | "optOutChannels">;
 
 /**
  * A note for this turn, added to the end of the system prompt. Empty for a loan officer's own
@@ -170,7 +181,10 @@ export function turnDirective(session: DirectiveSession, userMessage: string): s
   const agent = REAL_ESTATE_AGENT.test(said);
   // A borrower signal wins, as it does for the session's own audience field.
   const officer = session.audience === "officer" || (session.audience !== "borrower" && !agent && LOAN_OFFICER_SELF.test(said));
-  const missing = missingBorrowerField(session.capturedFields);
+  const noContact = contactRefused(session.optOutChannels);
+  const missing = missingBorrowerField(session.capturedFields, session.optOutChannels);
+  const detail = contactDetailToAsk(session.optOutChannels);
+  const ask = missing === "contact" && detail !== "either" ? (detail === "email" ? "the best email to reach them" : "the best phone number to reach them") : missing && MISSING_FIELD_ASK[missing];
   const NO_LEGAL =
     "Give no legal or tax detail at all: no statutes, no bankruptcy chapters, no IRS forms, nothing about how debt is taxed, " +
     "and nothing about what the law lets them do. Say that an attorney or a tax professional answers those.";
@@ -188,10 +202,12 @@ export function turnDirective(session: DirectiveSession, userMessage: string): s
       `Earlier in this chat the visitor said they are in trouble with their own home or payment. Stay gentle and unhurried. ${NO_LEGAL} ` +
         "Do not repeat the help lines you already gave. If they have said yes to a loan officer, get them there: " +
         (missing && missing !== "goal"
-          ? `ask only for ${MISSING_FIELD_ASK[missing]}.`
+          ? `ask only for ${ask}.`
           : missing === "goal"
             ? "ask for the ZIP code of the home, then their name, then how to reach them, one at a time."
-            : "offer real open times with schedule_meeting, or request_callback if they would rather be called."),
+            : noContact
+              ? "they asked not to be contacted, so do not ask for contact details. Keep helping here in the chat."
+              : "offer real open times with schedule_meeting, or request_callback if they would rather be called."),
     );
   } else {
     if (LOSS.test(userMessage)) lines.push("They mentioned a loss. Open with one sentence of plain sympathy, then help exactly as you would anyone else.");
@@ -231,10 +247,12 @@ export function turnDirective(session: DirectiveSession, userMessage: string): s
       TIME_CRITICAL.test(userMessage) || session.capturedFields.urgency === "critical" || session.capturedFields.timeline === "lt_30";
     if (urgent && missing) {
       lines.push(
-        `This visitor is on a short clock. Keep the answer brief, then move straight to getting them to a loan officer: the next thing to ask for is ${MISSING_FIELD_ASK[missing]}, and only that.`,
+        `This visitor is on a short clock. Keep the answer brief, then move straight to getting them to a loan officer: the next thing to ask for is ${ask}, and only that.`,
       );
     } else if (missing && missing !== "goal") {
-      lines.push(`The next detail still missing is ${MISSING_FIELD_ASK[missing]}. After you answer, ask only for that.`);
+      lines.push(`The next detail still missing is ${ask}. After you answer, ask only for that.`);
+    } else if (noContact) {
+      lines.push("They asked not to be contacted. Do not ask for an email, a phone number or permission to contact them. Keep helping here in the chat.");
     } else if (!missing && session.capturedFields.leadType && session.capturedFields.leadType !== "other") {
       lines.push(
         "Everything needed is captured. Offer the next move yourself: real open times with schedule_meeting, or request_callback if they would rather be called.",
@@ -246,7 +264,7 @@ export function turnDirective(session: DirectiveSession, userMessage: string): s
 }
 
 export interface EnsureNextStepInput {
-  session: Pick<ChatSessionRecord, "mode" | "messages" | "capturedFields" | "audience">;
+  session: Pick<ChatSessionRecord, "mode" | "messages" | "capturedFields" | "audience" | "optOutChannels">;
   /** The next intake question for this session (chat-agent's intakeQuestion). */
   nextQuestion: string;
   /**
@@ -272,7 +290,7 @@ export function ensureNextStep(reply: string, input: EnsureNextStepInput): strin
   if (session.audience === "officer") return reply;
   const goal = session.capturedFields.leadType;
   if (!goal || goal === "other") return reply;
-  if (missingBorrowerField(session.capturedFields) === "consent") return reply;
+  if (missingBorrowerField(session.capturedFields, session.optOutChannels) === "consent") return reply;
   if (sessionHardship(session).length > 0) return reply;
   if (input.neverAppend.includes(input.nextQuestion)) return reply;
   if (writesSpanish(userText(session)) || writesSpanish(reply)) return reply;

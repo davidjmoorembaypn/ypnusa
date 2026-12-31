@@ -1,3 +1,4 @@
+import { PAUSED_AT_SEND } from "./outreach-pause";
 import { appendAnalytics, persistFollowUpsBatch, readDb, writeDb } from "./db";
 import { canContact } from "./consent";
 import { automationDailyLimitFor, resolveOfficerEntitlement } from "./entitlements";
@@ -205,8 +206,6 @@ export function scheduleBorrowerJourney(
   return created;
 }
 
-const PAUSED_MESSAGE = "Cancelled: the borrower may have asked us to stop. Read their message first.";
-
 /**
  * A step this many days past the day it was meant for is dropped, never sent late: after an outage
  * a borrower must not get "I received your request" or a day-1 note a week afterwards.
@@ -270,7 +269,7 @@ function sendTimeStop(jobId: string, now: Date): { message: string; event: strin
   if (!decision.allowed && decision.reason !== "quiet_hours") {
     return { message: cancelReason(decision.reason), event: decision.reason };
   }
-  if (lead?.outreachPausedAt) return { message: PAUSED_MESSAGE, event: "outreach_paused" };
+  if (lead?.outreachPausedAt) return { message: PAUSED_AT_SEND, event: "outreach_paused" };
   // The loan stage the officer set (src/lib/loan-stage.ts): drip emails stop once an application
   // is in, and nothing goes out on its own to a Closed or Lost lead.
   const stage = stageForLead(db.crmLeads, job.borrowerLeadId);

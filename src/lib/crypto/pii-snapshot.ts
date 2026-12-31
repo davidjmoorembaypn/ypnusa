@@ -14,7 +14,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   loAlerts: ["summary"],
   followUps: ["recipient", "bodySummary"],
   appointments: ["borrowerNotes"],
-  chatSessions: ["messages", "capturedFields", "summary"],
+  chatSessions: ["messages", "capturedFields", "summary", "consentGiven"],
   demoRequests: ["name", "workEmail", "phone", "message"],
   propertyEvaluations: ["name", "email", "phone", "currentMortgageBalanceUsd"],
   cerebroActions: ["subject", "body", "preferredWindow", "originalBody", "originalSubject"],

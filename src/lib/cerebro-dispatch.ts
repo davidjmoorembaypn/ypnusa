@@ -172,7 +172,8 @@ export function decideDispatch(
   if (lead.assignedLoId !== action.loId) return { action: "skip" };
   if (isTestLead(lead)) return { action: "skip" };
   // They sent something that may be an opt-out (src/lib/opt-out.ts): a person reads it first.
-  if (!approved && lead.outreachPausedAt) return { action: "needs_officer", reason: "Needs your OK: the borrower may have asked us to stop. Read their message first." };
+  // An approval given before that message does not count: the officer had not seen it yet.
+  if (lead.outreachPausedAt && !(action.approvedAt && Date.parse(action.approvedAt) > Date.parse(lead.outreachPausedAt))) return { action: "needs_officer", reason: "Needs your OK: the borrower may have asked us to stop. Read their message first." };
   // One of Cerebro's lead picks is a "let's talk" check-in written for the borrower's situation
   // on the day it was drafted. Even after the officer approved it, it does not go out once the
   // loan has moved past the early stages or the borrower has since booked a call.

@@ -136,3 +136,12 @@ describe("mergeStructuredAnswer — ZIP code steps", () => {
     }
   });
 });
+
+describe("mergeStructuredAnswer — choices", () => {
+  it("takes only one of the listed choices", () => {
+    const occupancy = step({ id: "occupancy", fieldPath: "occupancy", kind: "select", chips: [{ label: "Second home", value: "second_home" }] });
+    const picked = mergeStructuredAnswer(base, occupancy, "second_home");
+    assert.ok(picked.ok && picked.answers.occupancy === "second_home");
+    for (const raw of ["toString", "a boat"]) assert.equal(mergeStructuredAnswer(base, occupancy, raw).ok, false, raw);
+  });
+});

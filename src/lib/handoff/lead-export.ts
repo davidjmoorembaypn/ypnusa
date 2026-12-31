@@ -2,6 +2,7 @@ import { trackerOfficerIds, type TrackerViewer } from "../borrower-tracker";
 import { canContact, hasConsent } from "../consent";
 import { readDb } from "../db";
 import { leadContext } from "../lead-agent/context";
+import { isNumberStopped } from "../sms-stops";
 import { handoffCard } from "./handoff-card";
 import { intakeState } from "./intake-state";
 import { mismoLeadXml } from "./mismo";
@@ -29,7 +30,7 @@ export function exportLead(viewer: TrackerViewer, leadId: string, format: LeadEx
   const agreed = (channel: "email" | "sms" | "call" | "ai_voice") =>
     hasConsent(canContact({ db, borrowerLeadId: lead.id, channel, zip: lead.answers.zip, now }));
   // Only what is on record per channel, never the old single yes/no box. Check it again before each contact: it can change.
-  const contactConsent = { email: agreed("email"), text: agreed("sms"), call: agreed("call"), automatedCall: agreed("ai_voice") };
+  const contactConsent = { email: agreed("email"), text: agreed("sms") && !isNumberStopped(db, lead.answers.phone), call: agreed("call"), automatedCall: agreed("ai_voice") };
   if (format === "mismo") return { body: mismoLeadXml(lead, card, contactConsent, now), contentType: "application/xml; charset=utf-8", filename: `${filename}-mismo34.xml` };
 
   const { missing, ...said } = intakeState(lead.answers);

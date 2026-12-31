@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { isIP } from "node:net";
 import { isEncryptedValue } from "./crypto/pii";
 import type { ConsentChainState, ConsentRecord, DbShape } from "./types";
 
@@ -133,6 +134,5 @@ export function verifyConsentVault(db: Vault): VaultCheck {
 /** An IP address worth storing: a real IPv4 or IPv6 address, or nothing. "unknown" is never stored as one. */
 export function consentIp(raw: string | undefined): string | undefined {
   const value = raw?.trim().replace(/^::ffff:(?=\d+\.)/i, "") ?? "";
-  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(value)) return value.split(".").every((part) => Number(part) <= 255) ? value : undefined;
-  return value.length <= 45 && value.includes(":") && /^[0-9a-f:]+$/i.test(value) ? value.toLowerCase() : undefined;
+  return isIP(value) && !value.includes("%") ? value.toLowerCase() : undefined;
 }

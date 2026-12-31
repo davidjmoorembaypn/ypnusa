@@ -112,6 +112,24 @@ describe("opt-outs written in ordinary words, by text", () => {
     assert.ok(trackerViewFor({ userId: "officer_1" }).borrowers[0].outreachPausedAt);
     assert.equal(updateTrackedBorrower({ userId: "officer_1" }, { leadId: "lead_1", resumeOutreach: true }).ok, true);
     assert.equal(lead().outreachPausedAt, undefined);
+    // Only what the pause cancelled comes back.
+    assert.deepEqual(pending().sort(), ["email", "sms"]);
+  });
+
+  it("a pause blocks a draft approved before it, and the officer's later approval sends it", () => {
+    writeDb((db) => {
+      const lead = db.borrowerLeads.find((item) => item.id === "lead_1")!;
+      lead.answers.email = "pat@borrowermail.net";
+      lead.outreachPausedAt = "2026-12-29T19:00:00.000Z";
+    });
+    const officer = { id: "officer_1", name: "Lee Officer", email: "lee@lendermail.net", nmls: "123456", cerebroReplyMode: "live" };
+    const draft = { id: "a1", kind: "follow_up_draft", channel: "email", status: "approved", loId: "officer_1", borrowerLeadId: "lead_1", createdAt: "2026-12-29T17:00:00.000Z", subject: "Hi", body: "Hi" };
+    const decide = (approvedAt?: string) =>
+      decideDispatch({ ...draft, approvedAt } as never, readDb().borrowerLeads.find((item) => item.id === "lead_1"), officer as never, readDb(), DAY);
+    const paused = /may have asked us to stop/;
+    assert.match(JSON.stringify(decide("2026-12-29T18:00:00.000Z")), paused);
+    assert.match(JSON.stringify(decide()), paused);
+    assert.doesNotMatch(JSON.stringify(decide("2026-12-29T19:30:00.000Z")), paused);
   });
 
   it("an ordinary reply changes nothing", () => {
@@ -137,6 +155,21 @@ describe("opt-outs by phone", () => {
     assert.match(body, /recorded your request/);
     assert.match(body, /<Hangup\/>/);
     assert.equal(granted("lead_1").call, false);
+  });
+
+  it("a bare no to Cerebro's question doesn't end the follow-ups", async () => {
+    setAiProviderForTests({ name: "scripted", generate: async () => ({ text: "Okay.", toolCalls: [], stopReason: "end_turn" }) } as never);
+    assert.equal((await call("No")).status, 200);
+    assert.equal(granted("lead_1").sms, true);
+    assert.equal(pending().length, 2);
+  });
+
+  it("doesn't say a refusal is recorded when no lead has the number, and keeps it on the chat", async () => {
+    writeDb((db) => { db.borrowerLeads = []; });
+    setAiProviderForTests({ name: "scripted", generate: async () => ({ text: "Okay.", toolCalls: [], stopReason: "end_turn" }) } as never);
+    const body = await (await call("Please don't call me, just text me")).text();
+    assert.doesNotMatch(body, /recorded your request/);
+    assert.deepEqual(readDb().chatSessions[0].optOutChannels, ["call", "ai_voice"]);
   });
 
   it("an unsigned request changes nothing", async () => {
@@ -188,6 +221,26 @@ describe("opt-outs in web chat", () => {
       assert.deepEqual([granted(leadId).call, granted(leadId).email], [false, true], mode);
       assert.deepEqual(canContact({ db: readDb(), borrowerLeadId: leadId, channel: "call", legacyConsent: true, zip: "93722", now: DAY }), { allowed: false, reason: "opted_out" });
     }
+  });
+
+  it("someone who asked not to be contacted is not asked for contact details again", async () => {
+    const requests = model({ leadType: "buyer", zip: "93722", name: "Sam" });
+    const first = await runAssistantTurn({ mode: "lead_qualification", userMessage: "I'm buying in 93722. Please don't contact me" });
+    assert.doesNotMatch(first.reply, /best (?:email|phone)|May a local loan officer/);
+    await runAssistantTurn({ mode: "lead_qualification", sessionId: first.sessionId, userMessage: "ok" });
+    const system = JSON.stringify(requests.at(-1));
+    assert.match(system, /asked not to be contacted/);
+    assert.doesNotMatch(system, /next detail still missing is/);
+  });
+
+  it("the consent record keeps the time and address of the yes, not of a later message", async () => {
+    model({ consent: true, email: "sam@example.com", leadType: "buyer", zip: "93722" });
+    const first = await runAssistantTurn({ mode: "lead_qualification", userMessage: "Yes, email me", ipAddress: "203.0.113.7" });
+    assert.equal(first.borrowerLeadId, undefined);
+    model({ name: "Sam" });
+    const second = await runAssistantTurn({ mode: "lead_qualification", sessionId: first.sessionId, userMessage: "I'm Sam", ipAddress: "198.51.100.9" });
+    assert.equal(latestConsent(readDb(), second.borrowerLeadId!, "email")?.ipAddress, "203.0.113.7");
+    assert.equal(readDb().chatSessions.find((item) => item.id === first.sessionId)?.consentGiven, undefined);
   });
 
   it("details given after the lead exists are added to it, and nothing else changes", async () => {

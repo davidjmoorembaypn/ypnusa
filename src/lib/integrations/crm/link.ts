@@ -7,6 +7,7 @@ import { intakeState } from "@/lib/handoff/intake-state";
 import { generateId } from "@/lib/id";
 import { OUTBOUND_TIMEOUT_MS } from "@/lib/outbound";
 import { scoreLead } from "@/lib/scoring/lead-score";
+import { isNumberStopped } from "@/lib/sms-stops";
 import type { CrmConnectionRecord, CrmDeliveryRecord } from "@/lib/types";
 import { checkOutboundUrlResolves, isPrivateAddress } from "./url-safety";
 
@@ -218,7 +219,7 @@ export function buildCrmEvent(delivery: CrmDeliveryRecord): CrmLeadEvent | null 
   const score = scoreLead({ lead });
   const intake = intakeState(answers);
   // The CRM checks this before calling or texting, so a later "no" to either one turns it off.
-  const refused = (["sms", "call"] as const).some((channel) => latestConsent(db, lead.id, channel)?.granted === false);
+  const refused = (["sms", "call"] as const).some((channel) => latestConsent(db, lead.id, channel)?.granted === false) || isNumberStopped(db, answers.phone);
   return {
     ...base,
     lead: {

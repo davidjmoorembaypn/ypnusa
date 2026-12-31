@@ -81,7 +81,7 @@ import { queueLeadForOfficer } from "@/lib/integrations/crm/link";
 import { CONTACT_CONSENT_QUESTION } from "@/lib/sms-program";
 import { scoreLead } from "@/lib/scoring/lead-score";
 import { guardAssistantReply } from "./reply-guard";
-import { ensureNextStep, hardshipOverreach, hardshipReplacement, missingBorrowerField, sessionHardship, turnDirective } from "./next-step";
+import { contactDetailToAsk, contactRefused, ensureNextStep, hardshipOverreach, hardshipReplacement, missingBorrowerField, sessionHardship, turnDirective } from "./next-step";
 import { findOpenNeighbors } from "@/lib/zip-neighbors";
 import { checkToolInput } from "./tool-input";
 import { applyOptOutFromChat } from "@/lib/opt-out";
@@ -966,6 +966,8 @@ const OPEN_QUESTION = "Thanks. What can I help you with today?";
 const ZIP_QUESTION = "Thanks! What's the ZIP code of the home, or the area you're looking in?";
 const NAME_QUESTION = "Got it. What's your name?";
 const CONTACT_QUESTION = "Thanks. What's the best email or phone number to reach you?";
+const EMAIL_QUESTION = "Thanks. What's the best email to reach you?";
+const PHONE_QUESTION = "Thanks. What's the best phone number to reach you?";
 const CONSENT_QUESTION = "May a local loan officer contact you by phone, text or email about this? You can say no.";
 const ALL_SET_LINE = "Thanks, you're all set. A local loan officer will reach out. Is there anything else I can help with?";
 const ASK_AGAIN_LINE = "Sorry, that one didn't come through on my end. Could you ask it again, maybe in different words?";
@@ -981,6 +983,8 @@ const BACKUP_LINES: ReadonlySet<string> = new Set([
   ZIP_QUESTION,
   NAME_QUESTION,
   CONTACT_QUESTION,
+  EMAIL_QUESTION,
+  PHONE_QUESTION,
   CONSENT_QUESTION,
   ALL_SET_LINE,
   ASK_AGAIN_LINE,
@@ -1007,10 +1011,11 @@ function intakeQuestion(session: ChatSessionRecord): string {
     // A chat already known to be a loan officer's is never asked who they are again.
     return session.audience === "officer" ? OPEN_QUESTION : AUDIENCE_QUESTION;
   }
-  if (f.leadType === "other") return OPEN_QUESTION;
+  // Nobody who asked not to be contacted is asked for a contact detail or consent again.
+  if (f.leadType === "other" || contactRefused(session.optOutChannels)) return OPEN_QUESTION;
   if (!f.zip) return ZIP_QUESTION;
   if (!f.name) return NAME_QUESTION;
-  if (!f.email && !f.phone) return CONTACT_QUESTION;
+  if (!f.email && !f.phone) return { email: EMAIL_QUESTION, phone: PHONE_QUESTION, either: CONTACT_QUESTION }[contactDetailToAsk(session.optOutChannels)];
   if (f.consent !== true) return CONSENT_QUESTION;
   return ALL_SET_LINE;
 }
@@ -1109,6 +1114,9 @@ function recordChatConsentWithdrawal(session: ChatSessionRecord): void {
  */
 export function linkQualifiedLead(session: ChatSessionRecord, from: { ipAddress?: string } = {}): void {
   recordChatConsentWithdrawal(session);
+  // The yes can come a turn or more before there is enough for a lead: keep the time and address of the yes itself.
+  if (session.capturedFields.consent !== true) delete session.consentGiven;
+  else if (!session.borrowerLeadId) session.consentGiven ??= { at: nowIso(), ...(from.ipAddress ? { ipAddress: from.ipAddress } : {}) };
   if (session.status !== "qualified") return;
   if (session.borrowerLeadId || session.crmLeadId) return;
 
@@ -1147,8 +1155,9 @@ export function linkQualifiedLead(session: ChatSessionRecord, from: { ipAddress?
     textShown: CONTACT_CONSENT_QUESTION,
     channels: [...channels],
     refused: session.optOutChannels,
-    ipAddress: from.ipAddress,
+    ...session.consentGiven,
   });
+  delete session.consentGiven;
 
   session.borrowerLeadId = result.borrowerLeadId;
   session.crmLeadId = result.crmLeadId;
@@ -1523,13 +1532,13 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       if (sessionHardship(session).length > 0 && (guarded.blocked.length > 0 || hardshipOverreach(reply))) {
         if (guarded.blocked.length === 0) console.warn(`[chat-agent] hardship reply replaced mode=${session.mode}`);
         // The full message goes out once; after that a short line and the next intake question.
-        const missing = missingBorrowerField(session.capturedFields);
+        const missing = missingBorrowerField(session.capturedFields, session.optOutChannels);
         reply = hardshipReplacement(session, missing === "zip" || missing === "name" || missing === "contact" ? intakeQuestion(session) : undefined);
       }
       reply = ensureNextStep(reply, {
         session,
         nextQuestion: intakeQuestion(session),
-        neverAppend: [ALL_SET_LINE, CONSENT_QUESTION],
+        neverAppend: [ALL_SET_LINE, CONSENT_QUESTION, OPEN_QUESTION],
         handedOff: handoffPhone !== undefined,
       });
     }

@@ -65,6 +65,19 @@ describe("sensitive data", () => {
     }
   });
 
+  it("removes an account number said without the word number, and keeps balances and email addresses", () => {
+    for (const text of ["my account is 0012345678", "account: 0012345678", "savings account 0012345678"]) assert.doesNotMatch(scrubSensitive(text), /0012345678/, text);
+    for (const text of ["my checking account balance is 250000", "I have 250000 in my savings account", "email jane123456789@example.com please", "jane1234567890123@example.com"]) assert.equal(scrubSensitive(text), text);
+  });
+
+  it("never reads across its own marker", () => {
+    for (const text of ["SSN 123-45-6789, down payment 5000", "DOB 4/12/1985, closing 3/15/2027", "ssn 123-45-6789 zip 93722"]) {
+      const once = scrubSensitive(text);
+      assert.ok(once.endsWith(text.split(" ").at(-1)!), once);
+      assert.equal(scrubSensitive(once), once);
+    }
+  });
+
   it("stays fast on hostile input", () => {
     const started = Date.now();
     for (const text of ["1 ".repeat(5000), "ssn ".repeat(2500), "born ".repeat(2000), "account number ".repeat(700), "1-".repeat(5000)]) scrubSensitive(text);

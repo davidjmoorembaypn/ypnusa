@@ -148,3 +148,9 @@ test("a long borrower answer with one credit-decision sentence keeps the rest, w
     assert.equal(guardAssistantReply(`Your rate is locked for 45 days. ${rest}`, mode).reply, BORROWER_SAFE_REPLY);
   }
 });
+
+test("social media is not a private number, and a refusal elsewhere in the sentence doesn't excuse a request", () => {
+  assert.deepEqual(replyViolations("What is your social media handle?"), []);
+  assert.deepEqual(replyViolations("Please don’t share your Social Security number here."), []);
+  for (const text of ["What is your social?", "Please share your social security number.", "If you do not know your credit score, please share your SSN."]) assert.deepEqual(replyViolations(text), ["sensitive_request"], text);
+});

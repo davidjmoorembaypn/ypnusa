@@ -1,3 +1,4 @@
+import { scrubSensitive } from "../sensitive-data";
 import type { LeadContext } from "../lead-agent/context";
 import { readinessFor } from "../lead-agent/readiness";
 import type { LeadScoreReason } from "../scoring/lead-score";
@@ -41,6 +42,6 @@ export function handoffCard(ctx: LeadContext, now: Date = new Date()): HandoffCa
     reasons: readiness.reasons,
     facts: facts.flatMap(([label, value]) => (value ? [{ label, value }] : [])),
     missing: state.missing,
-    ...(ctx.chat?.summary ? { summary: ctx.chat.summary } : {}),
+    ...(ctx.chat?.summary ? { summary: scrubSensitive(ctx.chat.summary) } : {}),
   };
 }

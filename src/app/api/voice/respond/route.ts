@@ -63,7 +63,8 @@ export async function POST(request: Request) {
       // On disk before the caller is told it is done.
       flushDbDurably();
       if (optOut.numberStopped) await copyKeywordToDatabase({ phone: params.From ?? "", keyword: "stop", messageSid: params.CallSid });
-      if (optOut.kind === "stop" || optOut.kind === "wrong_number") {
+      // With no lead and no STOP on the number nothing was saved yet: the conversation below keeps it instead.
+      if ((optOut.kind === "stop" || optOut.kind === "wrong_number") && (optOut.leads > 0 || optOut.numberStopped)) {
         const both = optOut.channels.includes("sms") && optOut.channels.includes("call");
         return new NextResponse(sayAndHangupTwiml(both ? OPT_OUT_CONFIRMATION : CHANNEL_OPT_OUT_CONFIRMATION), { headers: TWIML_HEADERS });
       }

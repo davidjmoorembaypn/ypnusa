@@ -30,28 +30,33 @@ const DATE =
 const SSN_LABEL = "(?:ssn|ss\\s?#|s\\.s\\.n\\.?|ss\\s(?:number|num|no)|social security(?: number| num| no\\.?| #)?|social(?: number| #)?|itin|tax(?:payer)? id(?:entification)?(?: number)?)";
 /** The words inside "[account number removed]" are ours, not a label for the number after them. */
 const NOT_MARKER = "(?<!\\[)";
-/** Up to 30 characters with no digit between a label and its number ("my social is: "). */
-const GAP = "[^\\d\\n]{0,30}?";
+/** An email address keeps its digits: "jane123456789@example.com". */
+const NOT_IN_EMAIL = "(?![\\w.+-]*@)";
+/** Up to 30 characters with no digit and none of our markers between a label and its number ("my social is: "). */
+const GAP = "[^\\d\\n[]{0,30}?";
 
 const SSN_FORMATTED = new RegExp(`(?<![\\d$-])\\d{3}${SEP}{1,3}\\d{2}${SEP}{1,3}\\d{4}(?![\\d-])`, "g");
 /** Exactly nine digits in a row, not an amount. No phone number, ZIP code or price is written this way. */
-const SSN_BARE = /(?<![\d$#+.,/-])(?<!\$\s)\d{9}(?![\d%]|[.,]\d)/g;
+const SSN_BARE = new RegExp(`(?<![\\d$#+.,/-])(?<!\\$\\s)\\d{9}(?![\\d%]|[.,]\\d)${NOT_IN_EMAIL}`, "g");
 /** After a label: nine digits spaced any way, or just the last four. A 10-digit phone number is left alone. */
 const SSN_LABELLED = new RegExp(`(\\b${NOT_MARKER}${SSN_LABEL}\\b${GAP})((?:\\d${SEP}?){8}\\d|\\d{4})(?!${SEP}?\\d)`, "gi");
-const SSN_LAST_FOUR = new RegExp(`(?<!\\d${SEP}?)\\d{4}(?!\\d)(\\s+(?:is|are|=)\\b[^\\d\\n]{0,40}\\b${NOT_MARKER}${SSN_LABEL}\\b)`, "gi");
+const SSN_LAST_FOUR = new RegExp(`(?<!\\d${SEP}?)\\d{4}(?!\\d)(\\s+(?:is|are|=)\\b[^\\d\\n[]{0,40}\\b${NOT_MARKER}${SSN_LABEL}\\b)`, "gi");
 
 const BIRTH_LABEL = "(?:d\\.?o\\.?b\\.?|date of birth|birth\\s?date|birth\\s?day|b-?day|born(?: on| in)?)";
 const BIRTH_AFTER_LABEL = new RegExp(`(\\b${NOT_MARKER}${BIRTH_LABEL}(?![a-z])${GAP})(${DATE}|(?:19|20)\\d{2}\\b|\\d{6}(?:\\d{2})?\\b|${MONTH}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b)`, "gi");
-const BIRTH_BEFORE_LABEL = new RegExp(`(?<!\\d)(${DATE})(?!\\d)([^\\d\\n]{0,25}\\b${NOT_MARKER}${BIRTH_LABEL}(?![a-z]))`, "gi");
+const BIRTH_BEFORE_LABEL = new RegExp(`(?<!\\d)(${DATE})(?!\\d)([^\\d\\n[]{0,25}\\b${NOT_MARKER}${BIRTH_LABEL}(?![a-z]))`, "gi");
 const WHOLE_DATE = new RegExp(`^\\W*(?:it'?s\\s+)?(${DATE})\\W*$`, "i");
 const ADULT_YEARS = 18;
 
 const CARD = /(?<!\d)(?:\d{4}[- ]\d{4}[- ]\d{4}[- ]\d{1,7}|\d{4}[- ]\d{6}[- ]\d{5})(?!\d)/g;
 /** 12 to 19 digits in a row: a card or bank account. An international number starts with "+". */
-const LONG_RUN = /(?<![\d$+.,])(?<!\$\s)\d{12,19}(?!\d)/g;
+const LONG_RUN = new RegExp(`(?<![\\d$+.,])(?<!\\$\\s)\\d{12,19}(?!\\d)${NOT_IN_EMAIL}`, "g");
 const ACCOUNT_LABEL =
-  "(?:(?:bank|checking|savings|brokerage|credit card|debit card|card|routing|loan|aba|iban|acct|account)\\s*(?:account|acct)?\\s*(?:number|num|no\\.|#)|routing|acct|(?:bank|checking|savings) account)";
-const ACCOUNT_LABELLED = new RegExp(`(\\b${NOT_MARKER}${ACCOUNT_LABEL}(?![a-z])[^\\d\\n$]{0,20}?)(\\d(?:[- ]?\\d){5,18})(?![\\d,%]|\\.\\d)`, "gi");
+  "(?:(?:bank|checking|savings|brokerage|credit card|debit card|card|routing|loan|aba|iban|acct|account)\\s*(?:account|acct)?\\s*(?:number|num|no\\.|#)|routing|acct)";
+const ACCOUNT_LABELLED = new RegExp(`(\\b${NOT_MARKER}${ACCOUNT_LABEL}(?![a-z])[^\\d\\n$[]{0,20}?)(\\d(?:[- ]?\\d){5,18})(?![\\d,%]|\\.\\d)`, "gi");
+
+/** "My account is 0012345678": with no "number" said, only a long run right after it counts, so a balance is kept. */
+const ACCOUNT_PLAIN = /(\b(?<!\[)accounts?(?:\s+(?:is|was))?\s*[:=-]?\s*)\d{7,17}(?![\d,%]|\.\d)/gi;
 
 /** The year a date is in; a two-digit year counts as the most recent one that is not in the future. */
 function yearOf(date: string, now: Date): number | undefined {
@@ -91,6 +96,7 @@ export function removeSensitiveData(input: string, now: Date = new Date()): Clea
     .replace(SSN_LAST_FOUR, (_all, label: string) => `${mark("ssn", SSN_REMOVED)}${label}`)
     .replace(CARD, () => mark("account_number", ACCOUNT_REMOVED))
     .replace(ACCOUNT_LABELLED, (_all, label: string) => `${label}${mark("account_number", ACCOUNT_REMOVED)}`)
+    .replace(ACCOUNT_PLAIN, (_all, label: string) => `${label}${mark("account_number", ACCOUNT_REMOVED)}`)
     .replace(LONG_RUN, () => mark("account_number", ACCOUNT_REMOVED))
     .replace(SSN_FORMATTED, () => mark("ssn", SSN_REMOVED))
     .replace(SSN_BARE, () => mark("ssn", SSN_REMOVED));

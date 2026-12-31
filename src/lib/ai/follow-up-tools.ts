@@ -66,9 +66,12 @@ function str(value: unknown, max: number): string | undefined {
   return trimmed ? trimmed.slice(0, max) : undefined;
 }
 
-/** Notes the model writes are cleaned too, in case it repeats a number from an older message. */
-function cleanNote(text: string | undefined): string | undefined {
-  return text ? scrubSensitive(text) : text;
+/**
+ * Notes the model writes are cleaned too, in case it repeats a number from an older message.
+ * Cleaned before they are cut, so a number sitting on the cut is still recognised.
+ */
+function cleanNote(value: unknown, max: number): string | undefined {
+  return typeof value === "string" ? str(scrubSensitive(value), max) : undefined;
 }
 
 function linkedLead(session: ChatSessionRecord): BorrowerLeadRecord | { error: string } {
@@ -113,15 +116,15 @@ export function executeSavePrequalDetails(call: AiToolCall, session: ChatSession
   const employments = new Set(["w2", "self_employed", "retired", "other"]);
   const request: PrequalRequest = {
     requestedAt: new Date().toISOString(),
-    targetPrice: cleanNote(str(input.targetPrice, 60)),
-    downPayment: cleanNote(str(input.downPayment, 80)),
+    targetPrice: cleanNote(input.targetPrice, 60),
+    downPayment: cleanNote(input.downPayment, 80),
     creditRange: creditRanges.has(input.creditRange as string) ? (input.creditRange as PrequalRequest["creditRange"]) : undefined,
     employment: employments.has(input.employment as string) ? (input.employment as PrequalRequest["employment"]) : undefined,
-    monthlyIncomeRange: cleanNote(str(input.monthlyIncomeRange, 60)),
+    monthlyIncomeRange: cleanNote(input.monthlyIncomeRange, 60),
     docsReady: Array.isArray(input.docsReady)
-      ? input.docsReady.map((doc) => cleanNote(str(doc, 40))).filter((doc): doc is string => Boolean(doc)).slice(0, 8)
+      ? input.docsReady.map((doc) => cleanNote(doc, 40)).filter((doc): doc is string => Boolean(doc)).slice(0, 8)
       : undefined,
-    notes: cleanNote(str(input.notes, 300)),
+    notes: cleanNote(input.notes, 300),
   };
   writeDb((db) => {
     const stored = db.borrowerLeads.find((item) => item.id === lead.id);

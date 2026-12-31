@@ -25,8 +25,8 @@ export interface OptOutIntent {
   channels: ConsentChannel[];
 }
 
-/** "reply" is a text or a phone call to our number; "chat" is Cerebro on a web page. */
-export type OptOutPlace = "reply" | "chat";
+/** "reply" is a text to our number, "call" is a phone call with Cerebro, "chat" is Cerebro on a web page. */
+export type OptOutPlace = "reply" | "call" | "chat";
 
 const PHONE: ConsentChannel[] = ["sms", "call", "ai_voice"];
 const VOICE: ConsentChannel[] = ["call", "ai_voice"];
@@ -41,8 +41,10 @@ const GERUNDS = `${GERUND}(?: (?:or|and) ${GERUND})*`;
 const TARGET = "(?:me|us|here|this (?:number|phone|line|cell)|my (?:phone|number|cell|house|line|wife|husband))";
 /** Nothing else follows, or only words that don't change the meaning. */
 const DONE = "(?= *$| (?:again|anymore|any more|ever|please|thanks|thank you|back|period|or|and|im|i am|ill|i will|its|this|just|only|instead|you|we|at all|text|email)\\b)";
-/** "Don't call me until 5" is about when, not whether. */
+/** "Don't call me until 5" is about when, not whether. In "don't call me, email me tomorrow" the time belongs to the email. */
 const TIMING = /\b(?:until|till|before|after|now|right now|today|tonight|tomorrow|at work|during|while|yet|unless|if|when|on (?:weekends?|sundays?|saturdays?)|this (?:week|morning|afternoon|evening)|so (?:early|late))\b/;
+
+const OTHER_CONTACT = new RegExp(`\\b(?:${VERB}|${GERUND})\\b`);
 
 const STOP_REQUESTS: readonly RegExp[] = [
   new RegExp(`(?<!\\b(?:why|i|you|they|we|he|she|who|if|people|lenders|banks) )\\b(?:do not|dont|never|please no|no more|quit|cease)(?: you)?(?: ever)?(?: please)? (${VERBS})(?: ${TARGET}|${DONE})`),
@@ -57,7 +59,7 @@ const MINE = "(?:me|us|my (?:number|name|info|information|phone|details)|this nu
 const STOP_ALL: readonly RegExp[] = [
   new RegExp(`\\b(?:take|remove|delete|get|drop) ${MINE} (?:off|from|out)(?: of)?(?: *$| (?!${LOAN_THING}\\b))`),
   new RegExp(`\\b(?:remove|delete) ${MINE}(?: *$| (?:please|now|thanks|thank you)\\b)`),
-  /\bunsubscribe\b/,
+  /(?<!\b(?:dont|not|never|didnt) )\bunsubscribe\b/,
   /\b(?:how do i |i want to |id like to |please |i )?(?:opt|opting)(?: me| us)? out(?= *$| (?:please|of (?:this|these|your|all|texts?|calls?|messages?|emails?|getting|receiving|marketing)))/,
   /\bleave (?:me|us) alone\b/,
   /\blose my number\b/,
@@ -141,6 +143,13 @@ function withoutPreferred(channels: ConsentChannel[], words: string, rest: strin
   return kept;
 }
 
+/** Whether the words after a refusal say when, rather than whether, with no other way of contact named first. */
+function aboutTiming(after: string): boolean {
+  const near = after.slice(0, 25);
+  const time = TIMING.exec(near);
+  return time !== null && !OTHER_CONTACT.test(near.slice(0, time.index));
+}
+
 /** Null when the message is not an opt-out. */
 export function classifyOptOut(text: string, place: OptOutPlace = "reply"): OptOutIntent | null {
   const said = normalize(text).slice(0, 1000);
@@ -148,15 +157,26 @@ export function classifyOptOut(text: string, place: OptOutPlace = "reply"): OptO
 
   if (STOP_ALL.some((pattern) => pattern.test(said))) return { kind: "stop", channels: EVERYTHING };
 
+  // Every refusal counts: "Don't call me. Don't email me." is two.
+  const refused: string[] = [];
+  let rest = said;
+  let timed = false;
   for (const pattern of STOP_REQUESTS) {
-    const match = pattern.exec(said);
-    if (!match) continue;
-    const after = said.slice(match.index + match[0].length);
-    if (TIMING.test(after.slice(0, 25))) return place === "reply" ? { kind: "unclear", channels: [] } : null;
-    const rest = `${said.slice(0, match.index)} ${after}`;
-    const channels = withoutPreferred(channelsNamed(match[1]), match[1], rest);
+    for (const match of said.matchAll(new RegExp(pattern.source, "g"))) {
+      if (aboutTiming(said.slice(match.index + match[0].length))) {
+        timed = true;
+        continue;
+      }
+      refused.push(match[1]);
+      rest = rest.replace(match[0], " ");
+    }
+  }
+  if (refused.length > 0) {
+    const words = refused.join(" ");
+    const channels = withoutPreferred(channelsNamed(words), words, rest);
     if (channels.length > 0) return { kind: "stop", channels };
   }
+  if (timed) return place === "chat" ? null : { kind: "unclear", channels: [] };
   const spanish = SPANISH_STOP.find(({ pattern }) => pattern.test(said));
   if (spanish) return { kind: "stop", channels: spanish.channels };
 
@@ -166,7 +186,8 @@ export function classifyOptOut(text: string, place: OptOutPlace = "reply"): OptO
   }
 
   if (WRONG_NUMBER.some((pattern) => pattern.test(said))) return { kind: "wrong_number", channels: PHONE };
-  if (NOT_INTERESTED_WHOLE.test(said)) return { kind: "not_interested", channels: AUTOMATED };
+  // On a call, a bare "no" answers the question Cerebro just asked.
+  if (place === "reply" && NOT_INTERESTED_WHOLE.test(said)) return { kind: "not_interested", channels: AUTOMATED };
   if (NOT_INTERESTED.some((pattern) => pattern.test(said))) {
     // "Not interested right now, maybe in spring" or "...in FHA but what about VA?": a person decides.
     return /\b(?:but|right now|at the moment|yet|maybe|however|not that)\b/.test(said) ? { kind: "unclear", channels: [] } : { kind: "not_interested", channels: AUTOMATED };

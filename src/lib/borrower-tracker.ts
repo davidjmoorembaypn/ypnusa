@@ -19,6 +19,7 @@ import {
 } from "./loan-stage";
 import { emitStageChange } from "./events/app-events";
 import { leadContext } from "./lead-agent/context";
+import { resumeLeadOutreach } from "./outreach-pause";
 import { scrubSensitive } from "./sensitive-data";
 import type { CrmLeadRecord, LoanOfficerRecord } from "./types";
 
@@ -289,7 +290,7 @@ export function updateTrackedBorrower(viewer: TrackerViewer, update: TrackerUpda
       }
     }
     if (update.resumeOutreach === true && lead.outreachPausedAt) {
-      delete lead.outreachPausedAt;
+      resumeLeadOutreach(db, lead);
       crm.notes.push(`Loan officer read the message and resumed follow-ups on ${now.toISOString().slice(0, 10)}.`);
     }
     if (typeof update.note === "string") {

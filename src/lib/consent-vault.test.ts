@@ -96,7 +96,8 @@ describe("consent vault", () => {
     assert.equal(consentIp("203.0.113.7"), "203.0.113.7");
     assert.equal(consentIp("::ffff:203.0.113.7"), "203.0.113.7");
     assert.equal(consentIp("2001:DB8::1"), "2001:db8::1");
-    for (const bad of [undefined, "", "unknown", "999.1.1.1", "<script>", "1.2.3"]) assert.equal(consentIp(bad), undefined);
+    assert.equal(consentIp("2001:db8::192.0.2.1"), "2001:db8::192.0.2.1");
+    for (const bad of [undefined, "", "unknown", "999.1.1.1", "<script>", "1.2.3", ":", "2001:::1", "fe80::1%eth0"]) assert.equal(consentIp(bad), undefined);
   });
 
   it("a capture stores the IP address, the form version and the exact wording", () => {

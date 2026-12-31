@@ -82,6 +82,10 @@ export function mergeStructuredAnswer(
     return { ok: true, answers: { ...answers, [step.fieldPath]: trimmed } as BorrowerAnswers };
   }
 
+  if (step.kind === "select" && step.chips && !step.chips.some((chip) => chip.value === trimmed)) {
+    return { ok: false, error: "Tap one of the choices." };
+  }
+
   /** text + tel share path */
   return { ok: true, answers: { ...answers, [step.fieldPath]: trimmed } as BorrowerAnswers };
 }

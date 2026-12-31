@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { classifyOptOut } from "./opt-out-intent";
+import { classifyOptOut, type OptOutPlace } from "./opt-out-intent";
 
-const kind = (text: string, place?: "reply" | "chat") => classifyOptOut(text, place)?.kind ?? null;
-const channels = (text: string, place?: "reply" | "chat") => classifyOptOut(text, place)?.channels.join(",") ?? "";
+const kind = (text: string, place?: OptOutPlace) => classifyOptOut(text, place)?.kind ?? null;
+const channels = (text: string, place?: OptOutPlace) => classifyOptOut(text, place)?.channels.join(",") ?? "";
 const PHONE = "sms,call,ai_voice";
 const ALL = "sms,call,email,ai_voice";
 
@@ -32,6 +32,23 @@ describe("plain-language opt-outs", () => {
     assert.equal(channels("Don't call, email is fine"), PHONE);
     assert.equal(channels("don't email me"), "email");
     assert.equal(channels("Don't call me, text is better. Email is ok", "chat"), "call,ai_voice");
+  });
+
+  it("counts every refusal in the message, and ties a time to what it is about", () => {
+    assert.equal(channels("Don't call me. Don't email me."), ALL);
+    assert.equal(channels("Don't call me. Don't email me. Text is fine"), "call,email,ai_voice");
+    assert.equal(channels("Don't call me, email me tomorrow"), PHONE);
+    assert.equal(channels("Don't call me, just text me tomorrow"), "call,ai_voice");
+    assert.equal(kind("Don't call me until tomorrow"), "unclear");
+    assert.equal(kind("Don't call me, I'm at work"), "unclear");
+    assert.equal(channels("Don't email me. Don't call me until Monday"), "email");
+    assert.equal(kind("Please don't unsubscribe me"), null);
+  });
+
+  it("on a call, a bare no answers the question and nothing else", () => {
+    for (const text of ["no", "Nope.", "pass", "no thanks"]) assert.equal(kind(text, "call"), null, text);
+    assert.equal(kind("I'm not interested", "call"), "not_interested");
+    assert.equal(channels("stop calling me", "call"), PHONE);
   });
 
   it("reads a wrong number", () => {

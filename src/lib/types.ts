@@ -525,6 +525,8 @@ export interface ChatSessionRecord {
   handledByChangedAt?: string;
   /** Channels the visitor asked not to be contacted on before there was a lead to record it on. */
   optOutChannels?: ConsentChannel[];
+  /** When and from where they said yes to being contacted. Moves to the consent record once there is a lead. */
+  consentGiven?: { at: string; ipAddress?: string };
 }
 
 export type AutopilotPageType = "profile" | "landing_page" | "seo" | "chatbot" | "lead_form";

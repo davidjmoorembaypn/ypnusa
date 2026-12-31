@@ -32,6 +32,7 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
   const { officerSlug } = await import("../officer-profile");
   const { erasePrivacyData, exportPrivacyData } = await import("../privacy-requests");
   const { handleInboundSms } = await import("../sms-inbound");
+  const { processDueFollowUps } = await import("../automation");
   const { answerInboundSms, MAX_REPLIES_PER_DAY, smsBody } = await import("../sms-intake");
   const { isNumberStopped } = await import("../sms-stops");
   const live = await import("../live-chat");
@@ -71,7 +72,7 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
       db.agentOnboarding = [{ ...draftOnboardingRecord(OFFICER, "lo@example.com", now), officerProfile: { fullName: "Lena Officer", nmlsId: "1234567", phone: "5595550199", slug: officerSlug("Lena Officer", OFFICER), updatedAt: now, licenses: [{ state: "CA", type: "mlo" }] } }];
       db.loanOfficers = [{ ...db.loanOfficers[0], id: OFFICER, name: "Lena Officer", email: "lo@example.com", nmlsId: "1234567", licenses: [{ state: "CA", type: "mlo" }], entitlementTier: tier, entitlementStatus: "active" }];
       db.borrowerLeads = [lead("lead_1", OFFICER), lead("lead_other", "acct_other", "+15595550177")];
-      Object.assign(db, { chatSessions: [], voiceCalls: [], consents: [], smsStops: [], processedKeys: [], cerebroActions: [], followUps: [] });
+      Object.assign(db, { chatSessions: [], voiceCalls: [], consents: [], smsStops: [], processedKeys: [], cerebroActions: [], followUps: [], appointments: [] });
     });
   }
   function lead(id: string, assignedLoId: string, phone = BORROWER) {
@@ -333,6 +334,83 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
         db.chatSessions[0].messages = Array.from({ length: MAX_REPLIES_PER_DAY }, (_, index) => ({ id: `m${index}`, role: "assistant" as const, content: "x", createdAt: DAY.toISOString() }));
       });
       assert.deepEqual(await text("Hello"), { action: "saved_for_officer", reason: "daily_limit" });
+    });
+
+    describe("booking a call by text", () => {
+      const firstText = async () => {
+        const texts: string[] = [];
+        const blocked = globalThis.fetch;
+        // Stands in for the texting provider. Nothing leaves the test.
+        globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+          if (!String(url).includes("api.twilio.com")) return blocked(url as string, init);
+          texts.push(new URLSearchParams(String(init?.body)).get("Body") ?? "");
+          return Response.json({ sid: "SM_fake" }, { status: 201 });
+        }) as typeof fetch;
+        try {
+          const job = { id: `fu_${++id}`, borrowerLeadId: "lead_1", plan: "immediate_sms_ack" as const, channel: "sms" as const, recipient: BORROWER, scheduledAt: DAY.toISOString(), status: "pending" as const, bodySummary: "", createdAt: DAY.toISOString() };
+          writeDb((db) => void db.followUps.push(job));
+          const started = Date.now();
+          await processDueFollowUps({ borrowerLeadId: "lead_1", now: DAY });
+          return { texts, ms: Date.now() - started, job: readDb().followUps.find((item) => item.id === job.id)! };
+        } finally {
+          globalThis.fetch = blocked;
+        }
+      };
+
+      it("the first text offers it only while replies are answered", async () => {
+        agreed();
+        const on = await firstText();
+        assert.equal(on.texts.length, 1);
+        assert.match(on.texts[0], /I'm Cerebro, an AI assistant\. Want to book a call with Lena Officer\? Reply here/);
+        assert.match(on.texts[0], /STOP to opt out[^]*NMLS #1234567/);
+        assert.equal(on.job.invitedReply, true);
+        assert.ok(on.ms < 10_000, "out within 10 seconds of the form");
+
+        delete process.env.CEREBRO_SMS_INTAKE_ENABLED;
+        const off = await firstText();
+        assert.doesNotMatch(off.texts[0], /Cerebro|Want to book/);
+        assert.equal(off.job.invitedReply, undefined);
+        process.env.CEREBRO_SMS_INTAKE_ENABLED = "true";
+        writeDb((db) => { db.agentOnboarding = []; });
+        assert.doesNotMatch((await firstText()).texts[0], /Want to book/, "no live page, so no one would answer");
+      });
+
+      it("a yes gets real open times, and a pick lands on the officer's calendar", async () => {
+        agreed();
+        await firstText();
+        let step = 0;
+        let startIso = "";
+        const callTool = (input: object) => ({ text: "", toolCalls: [{ toolName: "schedule_meeting", input }], stopReason: "tool_use" });
+        const say = (words: string) => ({ text: words, toolCalls: [], stopReason: "end_turn" });
+        setAiProviderForTests({
+          name: "scripted",
+          async generate(request: AiGenerateRequest) {
+            asked.push(structuredClone(request));
+            step += 1;
+            if (step === 1) return callTool({});
+            if (step === 2) {
+              startIso = /\d{4}-\d\d-\d\dT[\d:.]+Z/.exec(JSON.stringify(request.messages))![0];
+              return say("I have two times open. Which works?");
+            }
+            return step === 3 ? callTool({ startIso }) : say("You're booked. Lena will call you at this number.");
+          },
+        } as never);
+
+        assert.equal((await text("Yes please", {})).action, "replied");
+        assert.match(asked[0].system, /It began with your own text: "I'm Cerebro, an AI assistant/);
+        assert.equal(readDb().appointments.length, 0, "offering a time books nothing");
+        assert.equal((await text("The first one")).action, "replied");
+        const [booked] = readDb().appointments;
+        assert.deepEqual([booked.borrowerLeadId, booked.loId, booked.start, booked.status], ["lead_1", OFFICER, startIso, "booked"]);
+        assert.match(sent[1].body, /You're booked/);
+        assert.equal(readDb().chatSessions.length, 1);
+        assert.match(readDb().chatSessions[0].messages[0].content, /Want to book a call/);
+
+        // The same time can't be taken twice, and a second booking isn't made by accident.
+        step = 2;
+        await text("Book it again");
+        assert.equal(readDb().appointments.length, 1);
+      });
     });
 
     it("writes links out and cuts at a sentence", () => {

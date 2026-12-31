@@ -268,6 +268,8 @@ export interface ScheduledFollowUpRecord {
   deliveryProvider?: "twilio" | "sendgrid" | "resend" | "webhook" | "demo";
   providerMessageId?: string;
   lastError?: string;
+  /** Our first text offered to book a call by text, so the conversation starts with that offer. */
+  invitedReply?: boolean;
 }
 
 export interface AppointmentRecord {

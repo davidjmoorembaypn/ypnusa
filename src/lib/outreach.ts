@@ -13,6 +13,7 @@ import { escapeHtml, sendEmail } from "./email";
 import { borrowerFacingOfficer } from "./crm";
 import { inContractBody, inContractSubject, inPartnerServiceArea, isInContractPlan, isStatusUpdatePlan, partnerOffersOn, statusUpdateBody, statusUpdateSubject } from "./in-contract-emails";
 import { sendGuardedText, type GuardedResult, type GuardedText, type ProviderResult } from "./cerebro-gate/live";
+import { answersTextsFor, textingAccount } from "./sms-ready";
 import { unsubscribeHeaders, unsubscribeUrl } from "./unsubscribe-link";
 
 export interface OutreachContext {
@@ -64,6 +65,12 @@ export interface OutreachDeliveryResult {
   provider: "twilio" | "sendgrid" | "resend" | "webhook" | "demo";
   messageId?: string;
 }
+
+/**
+ * The first text once Cerebro answers texts: the same sign-up notice, plus who is texting and how
+ * to book. Sent only when a reply really is answered (src/lib/sms-ready.ts).
+ */
+export const bookingTextInvite = (officerName: string) => `I'm Cerebro, an AI assistant. Want to book a call with ${officerName}? Reply here and I'll send open times.`;
 
 const outreachCopy: Record<FollowUpPlan, (firstName: string, officerName: string) => string> = {
   immediate_confirmation_email: (firstName, officerName) =>
@@ -118,7 +125,8 @@ export function composeOutreach(
       body: statusUpdateBody(plan, firstName(context.lead.answers.name), officer.name),
     };
   }
-  const base = outreachCopy[plan](firstName(context.lead.answers.name), officer.name);
+  const standard = outreachCopy[plan](firstName(context.lead.answers.name), officer.name);
+  const base = plan === "immediate_sms_ack" && answersTextsFor(context.officer) ? standard.replace("Msg frequency varies.", `${bookingTextInvite(officer.name)} Msg frequency varies.`) : standard;
   const body = context.personalization ? `${base}${formatPersonalizationLine(context.personalization)}` : base;
 
   return {
@@ -287,14 +295,6 @@ async function deliverWebhook(
   });
   await assertSuccessful(response, "Outreach webhook");
   return { provider: "webhook", messageId: await responseMessageId(response) };
-}
-
-/** The texting account from the server's settings, or null when texting is not set up. */
-function textingAccount(): { accountSid: string; authToken: string; fromNumber: string } | null {
-  const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim();
-  const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
-  const fromNumber = process.env.TWILIO_FROM_NUMBER?.trim();
-  return accountSid && authToken && fromNumber ? { accountSid, authToken, fromNumber } : null;
 }
 
 /** Whether a texting provider is set up on this server. */

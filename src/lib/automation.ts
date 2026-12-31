@@ -6,6 +6,7 @@ import { generateId } from "./id";
 import { inContractEmailsOn, IN_CONTRACT_DELAY_DAYS, IN_CONTRACT_SUMMARY, isInContractPlan, isStatusUpdatePlan, STATUS_UPDATE_SUMMARY, statusUpdateStage } from "./in-contract-emails";
 import { followUpKindForPlan, followUpsAllowed, LOAN_STAGE_LABEL, stageForLead, stageStopReason } from "./loan-stage";
 import { deliverOutreach, OutreachBlockedError, OutreachHeldError, OutreachNotConfiguredError } from "./outreach";
+import { answersTextsFor } from "./sms-ready";
 import { buildZipContext } from "./agents/zipContext";
 import { buildCountyEvents } from "./agents/countyEvents";
 import { scoreLead, type Lead } from "./agents/predictiveAgent";
@@ -407,6 +408,7 @@ export async function processDueFollowUps(options?: {
         events.push(`${job.plan}:${job.channel}:${lateStop.event}`);
         continue;
       }
+      const invitedReply = job.plan === "immediate_sms_ack" && answersTextsFor(officer);
       const delivery = await deliverOutreach(job, { lead, officer, personalization }, clock);
       writeDb((db) => {
         const current = db.followUps.find((item) => item.id === jobId);
@@ -416,6 +418,7 @@ export async function processDueFollowUps(options?: {
         current.deliveryProvider = delivery.provider;
         current.providerMessageId = delivery.messageId;
         current.lastError = undefined;
+        if (invitedReply) current.invitedReply = true;
       });
       processed += 1;
       events.push(`${job.plan}:${job.channel}:${delivery.provider}`);

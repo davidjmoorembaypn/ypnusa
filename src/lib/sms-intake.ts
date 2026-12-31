@@ -11,10 +11,11 @@ import { claimKey } from "./idempotency";
 import { newLeadConversation } from "./lead-conversation";
 import { TEXT_CHAT_SOURCE } from "./live-chat";
 import { publicOfficerPageForUser } from "./officer-profile";
-import { sendTextMessage, textingConfigured } from "./outreach";
+import { bookingTextInvite, sendTextMessage } from "./outreach";
 import { phoneKey } from "./phone-key";
 import { alertOfficerOfLead } from "./push-alerts";
 import { removeSensitiveData } from "./sensitive-data";
+import { smsIntakeEnabled } from "./sms-ready";
 import { isNumberStopped } from "./sms-stops";
 import type { BorrowerLeadRecord, ChatSessionRecord } from "./types";
 
@@ -33,14 +34,12 @@ const CONVERSATION_MS = 14 * 86_400_000;
 export const MAX_REPLIES_PER_DAY = 20;
 const MAX_REPLY_LENGTH = 480;
 
+export { smsIntakeEnabled };
+
 export type SmsIntakeResult =
   | { action: "replied" | "officer_has_it" }
   | { action: "ignored"; reason: "off" | "duplicate" | "empty" | "unknown_number" }
   | { action: "saved_for_officer"; reason: string };
-
-export function smsIntakeEnabled(): boolean {
-  return process.env.CEREBRO_SMS_INTAKE_ENABLED?.trim().toLowerCase() === "true" && textingConfigured();
-}
 
 /** Plain text for a phone: links written out, no markdown, cut at the end of a sentence. */
 export function smsBody(reply: string): string {
@@ -62,6 +61,12 @@ function conversationFor(lead: BorrowerLeadRecord, now: Date): ChatSessionRecord
   return readDb()
     .chatSessions.filter((chat) => chat.funnelSource === TEXT_CHAT_SOURCE && chat.borrowerLeadId === lead.id && chat.officerUserId === lead.assignedLoId && Date.parse(chat.updatedAt) >= since)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+}
+
+/** When our first text, with its offer to book a call, reached this borrower. */
+function invitedToBook(lead: BorrowerLeadRecord, now: Date): string | undefined {
+  const sent = readDb().followUps.find((job) => job.borrowerLeadId === lead.id && job.plan === "immediate_sms_ack" && job.status === "sent" && job.invitedReply)?.sentAt;
+  return sent && now.getTime() - Date.parse(sent) < CONVERSATION_MS ? sent : undefined;
 }
 
 /** The two-letter code for a state as the borrower or the model wrote it; null when it can't be read. */
@@ -105,7 +110,15 @@ export async function answerInboundSms(
   const officer = readDb().loanOfficers.find((item) => item.id === lead.assignedLoId);
   const page = publicOfficerPageForUser(lead.assignedLoId);
 
-  const session = conversationFor(lead, now) ?? newLeadConversation({ lead, officer: { userId: lead.assignedLoId, slug: page?.slug ?? "" }, source: TEXT_CHAT_SOURCE, now });
+  let session = conversationFor(lead, now);
+  // Once Cerebro has written in this conversation the borrower has seen who it is.
+  const first = !session?.messages.some((message) => message.role === "assistant");
+  if (!session) {
+    session = newLeadConversation({ lead, officer: { userId: lead.assignedLoId, slug: page?.slug ?? "" }, source: TEXT_CHAT_SOURCE, now });
+    // They may just be answering "yes" to our first text, so the conversation starts with it.
+    const invite = officer && invitedToBook(lead, now) ? bookingTextInvite(officer.name) : undefined;
+    if (invite) session.messages.push({ id: generateId("msg"), role: "assistant", content: invite, createdAt: invitedToBook(lead, now) as string });
+  }
   const leaveForOfficer = (reason: string): SmsIntakeResult => {
     const at = clock().toISOString();
     session.messages.push({ id: generateId("msg"), role: "user", content: removeSensitiveData(input.body.trim()).text.slice(0, 2_000), createdAt: at });
@@ -126,7 +139,6 @@ export async function answerInboundSms(
     if (session.messages.filter((message) => message.role === "assistant" && message.createdAt > dayAgo).length >= MAX_REPLIES_PER_DAY) return leaveForOfficer("daily_limit");
   }
 
-  const first = !session.messages.some((message) => message.role === "assistant");
   saveChatSession(session);
   const turn = await runAssistantTurn({ mode: "lead_qualification", sessionId: session.id, userMessage: input.body, funnelSource: TEXT_CHAT_SOURCE });
   if (turn.humanMode || !officer) return { action: "officer_has_it" };

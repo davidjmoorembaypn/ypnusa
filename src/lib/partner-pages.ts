@@ -89,5 +89,3 @@ export function partnerAgentForChat(source: string | undefined, officerUserId: s
   const page = publicPartnerPage(source.slice(SOURCE.length));
   return page?.agent.ownerUserId === officerUserId ? page.agent : undefined;
 }
-
-export const PARTNER_PAGE_STARTERS = ["What goes into a monthly payment?", "What do I need to get started?", "How much cash would I need?"] as const;

@@ -214,6 +214,7 @@ function wordingFor({ home, agent, buyer, spanish }: ShareContext): string {
   if (spanish) {
     const datos = [buyer.phone ? "su teléfono" : "", buyer.email ? "su correo electrónico" : ""].filter(Boolean).join(" y ");
     const agente = agent.company ? `${agent.name}, de ${agent.company}` : agent.name;
+    if (!home) return `¿Quiere que ${agente}, agente de bienes raíces en esta página, también tenga sus datos? Si dice que sí, le enviaremos por correo electrónico su nombre, ${datos}, y que usted preguntó por casas en el código postal ${agent.pageZip}. Puede que le contacte sobre casas allí. No compartimos su rango de precio, ingresos, crédito ni nada más de este chat. Usted puede usar el agente y el prestamista que quiera, y decir que no, no cambia nada en sus preguntas sobre el préstamo.`;
     return `¿Quiere que ${agente}, agente de esta casa abierta, también tenga sus datos? Si dice que sí, le enviaremos por correo electrónico su nombre, ${datos}, y que usted preguntó por ${home.address}. Puede que le contacte sobre esta casa. No compartimos su rango de precio, ingresos, crédito ni nada más de este chat. Decir que no, no cambia nada en sus preguntas sobre el préstamo.`;
   }
   const contact = [buyer.phone ? "phone number" : "", buyer.email ? "email" : ""].filter(Boolean).join(" and ");

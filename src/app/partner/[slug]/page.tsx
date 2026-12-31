@@ -8,7 +8,8 @@ import { officerLicenseLines } from "@/lib/compliance/guardrails";
 import { zipPlace } from "@/lib/geo/zip-geo";
 import { officerChatContext } from "@/lib/live-chat";
 import { formatUsPhone, officerPagePath, usPhoneHref } from "@/lib/officer-profile";
-import { PARTNER_PAGE_STARTERS, partnerPagePath, partnerSource, publicPartnerPage } from "@/lib/partner-pages";
+import { partnerPagePath, partnerSource, publicPartnerPage } from "@/lib/partner-pages";
+import { OPEN_HOUSE_STARTERS, OPEN_HOUSE_STARTERS_ES } from "@/lib/open-house";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { estimateZipDemand } from "@/lib/zip-demand";
 import { zipMarket } from "@/lib/zip-market";
@@ -96,7 +97,9 @@ export default async function PartnerPage({ params }: Props) {
               disclosures={chat.disclosures}
               funnelSource={partnerSource(slug)}
               intro={`Buying in ${place}? Ask me anything about getting a home loan there.`}
-              starters={PARTNER_PAGE_STARTERS}
+              introEs={`¿Quiere comprar en ${place}? Pregúnteme lo que quiera sobre cómo obtener un préstamo para una casa allí.`}
+              starters={OPEN_HOUSE_STARTERS}
+              startersEs={OPEN_HOUSE_STARTERS_ES}
             />
           </div>
         ) : null}

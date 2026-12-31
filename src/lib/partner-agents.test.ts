@@ -197,6 +197,9 @@ describe("open house agents", async () => {
       assert.match(offer.wording, /Pat Lee of Valley Realty, the real estate agent on this page/);
       assert.match(offer.wording, /homes in ZIP code 93618/);
       assert.match(offer.wording, /any agent and any lender you like/);
+      const enEspanol = agents.agentShareOffer({ ...chat, language: "es" })!.wording;
+      assert.match(enEspanol, /casas en el código postal 93618/);
+      assert.match(enEspanol, /el agente y el prestamista que quiera/);
       assert.equal(await agents.shareWithAgent(chat, offer.wording, new Date(), send), true);
       assert.match(mail[0].html, /Sam Buyer[\s\S]*Homes in ZIP code 93618/);
       assert.doesNotMatch(mail[0].html, /380k|620|FHA|400,?000|100 Example/);

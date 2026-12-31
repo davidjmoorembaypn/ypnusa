@@ -1,16 +1,41 @@
 import { condado } from "@/content/borrower-zip-pages-es";
 import { PROPERTY_TAX_CONTEXT, type ZipLocalIntel } from "@/content/zip-local-intel";
+import { formatUsPhone, type PublicOfficerPage } from "@/lib/officer-profile";
+import { zipMarket } from "@/lib/zip-market";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+
+function marketFaq(zip: string, city: string): Array<{ q: string; a: string }> {
+  const market = zipMarket(zip);
+  if (!market?.medianHomeValue) return [];
+  const { medianHomeValue, homeValueTopCoded, medianHouseholdIncome, incomeTopCoded, ownerSharePct } = market;
+  const more = (yes: boolean) => (yes ? " o más" : "");
+  const income = medianHouseholdIncome ? ` El ingreso mediano por hogar es ${usd(medianHouseholdIncome)}${more(incomeTopCoded)}.` : "";
+  const owners = ownerSharePct === null ? "" : ` Alrededor del ${ownerSharePct}% de los hogares son dueños de su casa.`;
+  return [
+    {
+      q: `¿Cuánto vale una casa típica en ${city} ${zip}?`,
+      a: `El valor mediano de las casas habitadas por sus dueños en el código postal ${zip} es ${usd(medianHomeValue)}${more(homeValueTopCoded)}.${income}${owners} Son cifras medianas de la Encuesta sobre la Comunidad Estadounidense de la Oficina del Censo (2019-2023), no precios de venta actuales.`,
+    },
+  ];
+}
+
+function officerFaq(zip: string, place: string, { profile, nmlsCheckedAt }: PublicOfficerPage): { q: string; a: string } {
+  const { fullName, nmlsId, company, phone } = profile;
+  return {
+    q: `¿Quién es el oficial de préstamos hipotecarios para ${place} ${zip}?`,
+    a: `${fullName}${nmlsCheckedAt ? ` (NMLS #${nmlsId})` : ""}${company ? `, de ${company},` : ""} es quien atiende el código postal ${zip} en YPN USA. Llame al ${formatUsPhone(phone)}, o conteste unas preguntas en esta página y su solicitud le llega directamente a ${fullName}. Otros oficiales de préstamos y prestamistas fuera de YPN USA también pueden atender esta zona.`,
+  };
+}
 
 /**
  * The shared borrower questions of zip-local-intel.ts in Spanish, from the same numbers. The English
  * list also has one for loan officers about holding a ZIP code, and one that repeats the page's own
  * "who can help me"; both are left out here.
  */
-export function zipIntelFaqsEs(intel: ZipLocalIntel): Array<{ q: string; a: string }> {
-  const { zip, city, demand, limits } = intel;
-  const faqs: Array<{ q: string; a: string }> = [];
+export function zipIntelFaqsEs(intel: ZipLocalIntel, owner: PublicOfficerPage | null = null): Array<{ q: string; a: string }> {
+  const { zip, city, state, demand, limits } = intel;
+  const faqs: Array<{ q: string; a: string }> = owner ? [officerFaq(zip, `${city}, ${state}`, owner)] : [];
   if (intel.county) {
     const county = condado(intel.county);
     faqs.push(
@@ -33,6 +58,7 @@ export function zipIntelFaqsEs(intel: ZipLocalIntel): Array<{ q: string; a: stri
       a: `Los límites de préstamo conforme y FHA se fijan cada año por condado, y algunos condados tienen límites más altos que la base nacional. Busque el condado de ${zip} en la página de límites conformes de FHFA y en la de límites FHA de HUD, o pídale a un oficial de préstamos con licencia que confirme el límite de su propiedad.`,
     });
   }
+  faqs.push(...marketFaq(zip, city));
   if (demand.basis !== "none") {
     faqs.push({
       q: `¿Cuántos hogares compran o se mudan al código postal ${zip} en 60 días típicos?`,

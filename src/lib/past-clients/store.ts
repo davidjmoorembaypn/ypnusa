@@ -8,6 +8,7 @@ import { phoneKey } from "../phone-key";
 import { isNumberStopped } from "../sms-stops";
 import type { DbShape, PastClientRecord } from "../types";
 import { pastClientDraft, type PastClientDraft } from "./drafts";
+import { estimateHomeValue, priceIndexesFor, type HomeValueEstimate, type PriceIndexes } from "./home-values";
 import { clientKey, identity, MAX_PAST_CLIENTS, parsePastClients, type PastClientImport } from "./import";
 import { refusalKeys } from "./refusals";
 import { flagLabel, flagWeight, pastClientFlags, type MarketAverage } from "./rules";
@@ -28,6 +29,11 @@ export async function currentAverage(now: Date = new Date()): Promise<MarketAver
   const trend = await housingMarketTrend({ seriesId: "MORTGAGE30US" });
   if (!("latest" in trend) || !trend.latest) return null;
   return now.getTime() - Date.parse(trend.latest.date) <= AVERAGE_MAX_AGE_DAYS * DAY ? { ratePct: trend.latest.value, date: trend.latest.date } : null;
+}
+
+/** Area home prices for this account's clients. Empty when none can be read: the page then goes by the file alone. */
+export async function pricesFor(userId: string): Promise<PriceIndexes> {
+  return priceIndexesFor(readDb().pastClients.filter((client) => client.ownerUserId === userId && !client.refusalKeys && !client.doNotContactAt));
 }
 
 export type TextPermission = "ok" | "no_phone" | "no_consent" | "stopped" | "later";
@@ -51,6 +57,8 @@ export interface PastClientView {
   loanAmountUsd?: number;
   ratePct?: number;
   reasons: string[];
+  /** What the home may be worth today, from area prices. For the officer only. */
+  homeValue?: HomeValueEstimate;
   /** Marked "I reached out" in the last 90 days. */
   contactedRecently: boolean;
   doNotContact: boolean;
@@ -102,7 +110,7 @@ export function officerFor(userId: string): ComplianceOfficer | null {
   return { name: profile.fullName, nmlsId: profile.nmlsId, company: profile.company, companyNmlsId: profile.companyNmlsId, licenses: profile.licenses, equalHousing: profile.equalHousing };
 }
 
-export function pastClientList(viewer: TrackerViewer, average: MarketAverage | null, now: Date = new Date()): PastClientList {
+export function pastClientList(viewer: TrackerViewer, average: MarketAverage | null, now: Date = new Date(), prices: PriceIndexes = new Map()): PastClientList {
   const db = readDb();
   const ids = trackerOfficerIds(viewer);
   const leads = db.borrowerLeads.filter((lead) => ids.has(lead.assignedLoId));
@@ -115,7 +123,8 @@ export function pastClientList(viewer: TrackerViewer, average: MarketAverage | n
   const refusedEmails = new Set(marked.flatMap((client) => client.email ?? []));
 
   const rows = own.map((client) => {
-    const flags = pastClientFlags(client, average);
+    const homeValue = estimateHomeValue(client, client.zipCode ? prices.get(client.zipCode) : undefined, now);
+    const flags = pastClientFlags(client, average, homeValue);
     const doNotContact = Boolean(client.doNotContactAt || (client.phone && refusedPhones.has(client.phone)) || (client.email && refusedEmails.has(client.email)));
     const texting = doNotContact ? "stopped" : textPermission(db, leads, client, now);
     const refused = client.email ? emailRefused(db, leads, client.email) : false;
@@ -129,6 +138,7 @@ export function pastClientList(viewer: TrackerViewer, average: MarketAverage | n
       loanAmountUsd: client.loanAmountUsd,
       ratePct: client.ratePct,
       reasons: flags.map(flagLabel),
+      ...(homeValue ? { homeValue } : {}),
       contactedRecently: Boolean(client.contactedAt && now.getTime() - Date.parse(client.contactedAt) < CONTACTED_DAYS * DAY),
       doNotContact: doNotContact || refused,
       emailOk: Boolean(client.email) && !doNotContact && !refused,

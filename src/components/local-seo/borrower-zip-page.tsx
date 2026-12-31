@@ -8,6 +8,7 @@ import { borrowerProgramSections, type BorrowerZipPageData } from "@/content/bor
 import { borrowerProgramSectionsEs, condado, SPANISH_ZIPS } from "@/content/borrower-zip-pages-es";
 import { zipIntelFaqsEs } from "@/content/zip-local-intel-es";
 import { borrowerIntakeHref } from "@/lib/borrower-intake-href";
+import { ZipOfficerJsonLd } from "@/components/local-seo/zip-officer-section";
 import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
 import type { HelpArea } from "@/content/down-payment-help";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
@@ -23,6 +24,7 @@ import { formatUsPhone, officerPagePath, usPhoneHref, type PublicOfficerPage } f
 import { ORGANIZATION_ID } from "@/lib/seo";
 import type { LoanProgram } from "@/lib/types";
 import { spanishZipUrl, zipCanonicalUrl } from "@/lib/zip-index";
+import { officerServiceId } from "@/lib/seo/officer-page-json-ld";
 
 const EXT = "font-semibold text-violet-700 underline underline-offset-2 hover:text-violet-900";
 
@@ -60,7 +62,7 @@ export function BorrowerZipPage({
   const canonical = lang === "es" ? spanishZipUrl(zip) : zipCanonicalUrl(zip);
   const englishPrograms = borrowerProgramSections(page);
   const programs = lang === "es" ? borrowerProgramSectionsEs(page, englishPrograms) : englishPrograms;
-  const faqs = [...page.faqs, ...(lang === "es" ? zipIntelFaqsEs(intel) : intel.faqs)];
+  const faqs = [...page.faqs, ...(lang === "es" ? zipIntelFaqsEs(intel, owner) : intel.faqs)];
   const intake = (program?: LoanProgram) => borrowerIntakeHref(zip, program, undefined, lang);
   const contactPhone = owner ? usPhoneHref(owner.profile.phone) : BUSINESS_TELEPHONE;
   const contactPhoneDisplay = owner ? formatUsPhone(owner.profile.phone) : BUSINESS_PHONE_DISPLAY;
@@ -88,7 +90,7 @@ export function BorrowerZipPage({
           `Borrowers in ${city} ZIP code ${zip} answer a few questions and a licensed loan officer who serves the ZIP code follows up about FHA, VA, conventional, first-time buyer and refinance options.`,
           `En el código postal ${zip} de ${city}, los compradores contestan unas preguntas y un oficial de préstamos con licencia que atiende esa zona les contacta para hablar de préstamos FHA, VA, convencionales, primera casa y refinanciamiento.`,
         ),
-        provider: { "@id": `${canonical}#business` },
+        provider: { "@id": owner ? officerServiceId(owner) : `${canonical}#business` },
         areaServed: {
           "@type": "Place",
           name: `${city}, ${stateCode} ${zip}`,
@@ -114,6 +116,7 @@ export function BorrowerZipPage({
   return (
     <div className="min-h-full bg-white text-slate-900">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      {owner ? <ZipOfficerJsonLd owner={owner} /> : null}
       <SiteHeader />
       <main id="main-content" lang={lang}>
         <section className="relative isolate overflow-hidden bg-[#09081b] text-white">

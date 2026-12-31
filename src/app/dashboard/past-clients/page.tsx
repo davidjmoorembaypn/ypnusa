@@ -6,7 +6,7 @@ import { SessionBar } from "@/components/session-bar";
 import { requireSession } from "@/lib/auth";
 import { formatUsPhone } from "@/lib/officer-profile";
 import { EQUITY_PERCENT, RATE_GAP_POINTS } from "@/lib/past-clients/rules";
-import { currentAverage, officerFor, pastClientList, searchPastClients, TEXT_NOTE, type PastClientView } from "@/lib/past-clients/store";
+import { currentAverage, officerFor, pastClientList, pricesFor, searchPastClients, TEXT_NOTE, type PastClientView } from "@/lib/past-clients/store";
 import { planNameFor, requireFeatureOrError } from "@/lib/plan-features";
 
 export const runtime = "nodejs";
@@ -49,6 +49,12 @@ function ClientCard({ client, locked = false }: { client: PastClientView; locked
         <div className="grid gap-4 border-t border-slate-100 px-5 py-4">
           {client.address ? <p className="text-sm text-slate-700">{client.address}</p> : null}
           {client.phone ? <p className="text-sm text-slate-700">Phone: <a href={`tel:+1${client.phone}`} className="font-semibold text-violet-700 underline">{formatUsPhone(client.phone)}</a></p> : null}
+          {!locked && client.homeValue ? (
+            <p className="text-sm text-slate-700">
+              Home value: about <strong>{money.format(Math.round(client.homeValue.valueUsd / 1000) * 1000)}</strong>, from {client.homeValue.area} home prices through {client.homeValue.through}. An area
+              estimate for you only, not an appraisal. It doesn&rsquo;t know about any second loan.
+            </p>
+          ) : null}
           {draft?.ok ? (
             <>
               <div>
@@ -75,8 +81,8 @@ function ClientCard({ client, locked = false }: { client: PastClientView; locked
 export default async function PastClientsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession("/dashboard/past-clients");
   const locked = requireFeatureOrError(session, "past_clients") !== null;
-  const average = locked ? null : await currentAverage();
-  const list = pastClientList({ userId: session.sub, email: session.email, isAdmin: session.role === "admin" }, average);
+  const [average, prices] = locked ? [null, undefined] : await Promise.all([currentAverage(), pricesFor(session.sub)]);
+  const list = pastClientList({ userId: session.sub, email: session.email, isAdmin: session.role === "admin" }, average, new Date(), prices);
   const { q } = await searchParams;
   const search = (Array.isArray(q) ? q[0] : q)?.trim().slice(0, 80) ?? "";
   const found = searchPastClients(list, search);
@@ -105,7 +111,7 @@ export default async function PastClientsPage({ searchParams }: { searchParams: 
           <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="upload">
             <h2 id="upload" className="text-lg font-semibold">{list.total ? `${list.total} ${list.total === 1 ? "client" : "clients"} on your list` : "Start with your list"}</h2>
             <p className="mb-4 mt-1 text-sm text-slate-700">
-              A CSV file from your loan system or a spreadsheet. We read name, address, ZIP code, loan amount, rate, close date, loan-to-value, email and phone. Every other column is left out. Please don&rsquo;t include Social Security numbers.
+              A CSV file from your loan system or a spreadsheet. We read name, address, ZIP code, loan amount, rate, close date, home value at closing, loan-to-value, email and phone. Every other column is left out. Please don&rsquo;t include Social Security numbers.
             </p>
             <UploadList hasList={list.total > 0} />
           </section>
@@ -138,9 +144,9 @@ export default async function PastClientsPage({ searchParams }: { searchParams: 
             <h2 id="worth" className="text-lg font-semibold">Worth a check-in ({list.worthACheckIn.length})</h2>
             <p className="mt-1 text-sm text-slate-700">
               {average
-                ? `Shown when the rate in your file is at least ${RATE_GAP_POINTS} points above the ${average.ratePct}% U.S. 30-year average for ${day.format(new Date(average.date))} (Freddie Mac survey, from FRED), or when your file shows ${EQUITY_PERCENT}% equity or more. `
-                : `Today's average rate isn't available, so this only shows clients with ${EQUITY_PERCENT}% equity or more in your file. `}
-              This is for you only. It isn&rsquo;t a rate, an offer or a sign that anyone qualifies.
+                ? `Shown when the rate in your file is at least ${RATE_GAP_POINTS} points above the ${average.ratePct}% U.S. 30-year average for ${day.format(new Date(average.date))} (Freddie Mac survey, from FRED), or when they have about ${EQUITY_PERCENT}% equity or more. `
+                : `Today's average rate isn't available, so this only shows clients with about ${EQUITY_PERCENT}% equity or more. `}
+              Add the home&rsquo;s value at closing to your file and equity is kept up to date with area home prices (Federal Housing Finance Agency, from FRED). This is for you only. It isn&rsquo;t a rate, an offer or a sign that anyone qualifies.
             </p>
             {list.worthACheckIn.length ? (
               <ul className="mt-3 grid gap-3">{list.worthACheckIn.slice(0, MAX_SHOWN).map((client) => <ClientCard key={client.id} client={client} />)}</ul>

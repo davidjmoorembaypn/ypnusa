@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { DraftLoanFile } from "@/components/portal/draft-loan-file";
 import { postJson } from "@/lib/client-api";
 import type { TrackedBorrower, TrackerSettings, TrackerView } from "@/lib/borrower-tracker";
 import type { LoanStage } from "@/lib/loan-stage";
@@ -493,14 +494,14 @@ function HandoffDetails({ row, canExport }: { row: TrackedBorrower; canExport: b
           </div>
         ) : null}
         {canExport ? (
-          <div className="flex flex-wrap gap-2">
-            <a href={`${exportUrl}?format=mismo`} download className={download}>
-              Download MISMO 3.4 lead file
-            </a>
-            <a href={`${exportUrl}?format=json`} download className={download}>
-              Download JSON
-            </a>
-          </div>
+          <>
+            <DraftLoanFile leadId={row.leadId} borrowerName={row.name} />
+            <div className="flex flex-wrap gap-2">
+              <a href={`${exportUrl}?format=json`} download className={download}>
+                Download JSON
+              </a>
+            </div>
+          </>
         ) : (
           <p className="text-slate-600">Lead downloads for your CRM or loan software come with a paid plan.</p>
         )}

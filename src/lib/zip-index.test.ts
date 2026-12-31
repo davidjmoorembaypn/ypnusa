@@ -183,11 +183,11 @@ describe("ZIP page indexation gate", async () => {
     assert.deepEqual(nearestIndexableZips("10001", 5, new Set(["10001", "90210"])), []);
   });
 
-  it("gives every flagship ZIP code four local FAQs with the checked county figures", () => {
+  it("gives every flagship ZIP code five local FAQs with the checked county figures", () => {
     const seen = new Set<string>();
     for (const zip of FLAGSHIP) {
       const intel = buildZipLocalIntel(zip, new Date("2026-12-13T12:00:00-08:00"))!;
-      assert.equal(intel.faqs.length, 4, zip);
+      assert.equal(intel.faqs.length, 5, zip);
       assert.ok(intel.county, zip);
       const text = intel.faqs.map((f) => `${f.q} ${f.a}`).join(" ");
       assert.match(text, /2026 conforming/);
@@ -215,7 +215,7 @@ describe("ZIP page indexation gate", async () => {
   it("shows no dollar limits for a ZIP code outside the checked counties, and never quotes a rate", () => {
     const intel = buildZipLocalIntel("90210")!;
     assert.equal(intel.county, null);
-    assert.equal(intel.faqs.length, 4);
+    assert.equal(intel.faqs.length, 5);
     const text = intel.faqs.map((f) => `${f.q} ${f.a}`).join(" ");
     assert.ok(!/\$\d/.test(text), "no dollar figures for an unchecked county");
     for (const zip of [...FLAGSHIP, "90210"]) {

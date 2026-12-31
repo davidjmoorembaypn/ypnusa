@@ -201,6 +201,38 @@ describe("officer profile", async () => {
       assert.equal(profile.publicOfficerPageForUser("acct_lo")?.slug, slug);
     });
 
+    it("puts the officer on every ZIP code page they hold, with the NMLS ID in page data only after the owner checks it", async () => {
+      const { confirmNmlsId, getAccountDetail } = await import("./admin-accounts");
+      const { renderToStaticMarkup } = await import("react-dom/server");
+      const { ZipOfficerSection } = await import("../components/local-seo/zip-officer-section");
+      const { buildZipLocalIntel } = await import("../content/zip-local-intel");
+      seed("active", ["90210"]);
+      const page = () => {
+        const owner = profile.publicOfficerPageForZip("90210");
+        assert.ok(owner);
+        const html = renderToStaticMarkup(ZipOfficerSection({ owner, zip: "90210" }));
+        return { html, data: html.match(/<script[^>]*>(.*?)<\/script>/)?.[1] ?? "", faqs: buildZipLocalIntel("90210", new Date(), owner)?.faqs ?? [] };
+      };
+
+      const before = page();
+      assert.match(before.html, /Lena Officer/);
+      assert.match(before.html, /NMLS #1234567/, "an officer's page always shows the ID with a link to look it up");
+      assert.doesNotMatch(before.data + JSON.stringify(before.faqs), /1234567/);
+      assert.match(before.faqs[0].q, /^Who is the mortgage loan officer for Beverly Hills, CA 90210\?$/);
+      assert.ok(!before.faqs.some((faq) => /can lock|Can a loan officer/.test(faq.q + faq.a)), "a held ZIP code isn't offered");
+
+      assert.equal(confirmNmlsId("acct_lo", "7654321", "owner@example.com").ok, false, "not the ID on the profile");
+      assert.equal(confirmNmlsId("acct_lo", "1234567", "owner@example.com").ok, true);
+      assert.ok(getAccountDetail("acct_lo")?.officer?.checkedAt);
+      assert.match(page().data, /1234567/);
+      assert.match(page().faqs[0].a, /NMLS #1234567/);
+
+      writeDb((db) => {
+        db.agentOnboarding[0].officerProfile!.nmlsId = "9999999";
+      });
+      assert.doesNotMatch(page().data, /9999999|1234567/, "a new ID needs its own check");
+    });
+
     it("is not shown for a cancelled plan, an unpaid trial with no locked ZIP code, or a missing profile", () => {
       seed("cancelled", ["93720"]);
       assert.equal(profile.publicOfficerPageForUser("acct_lo"), null);

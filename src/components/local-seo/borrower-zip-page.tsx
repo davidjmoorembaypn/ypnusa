@@ -6,6 +6,7 @@ import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
 import { BorrowerQuickStart, TrackedPhoneLink } from "@/components/local-seo/borrower-quick-start";
 import { borrowerProgramSections, type BorrowerZipPageData } from "@/content/borrower-zip-pages";
 import { borrowerIntakeHref } from "@/lib/borrower-intake-href";
+import { ZipOfficerJsonLd } from "@/components/local-seo/zip-officer-section";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
@@ -16,6 +17,7 @@ import type { ZipDistance } from "@/lib/geo/zip-geo";
 import { serializeJsonLd } from "@/lib/local-seo";
 import { formatUsPhone, officerPagePath, usPhoneHref, type PublicOfficerPage } from "@/lib/officer-profile";
 import { ORGANIZATION_ID } from "@/lib/seo";
+import { officerServiceId } from "@/lib/seo/officer-page-json-ld";
 import { zipCanonicalUrl } from "@/lib/zip-index";
 
 const EXT = "font-semibold text-violet-700 underline underline-offset-2 hover:text-violet-900";
@@ -69,7 +71,7 @@ export function BorrowerZipPage({
         name: `Mortgage loan officer matching in ${city}, ${stateCode} ${zip}`,
         serviceType: "Connecting home buyers and homeowners with a licensed mortgage loan officer",
         description: `Borrowers in ${city} ZIP code ${zip} answer a few questions and a licensed loan officer who serves the ZIP code follows up about FHA, VA, conventional, first-time buyer and refinance options.`,
-        provider: { "@id": `${canonical}#business` },
+        provider: { "@id": owner ? officerServiceId(owner) : `${canonical}#business` },
         areaServed: {
           "@type": "Place",
           name: `${city}, ${stateCode} ${zip}`,
@@ -95,6 +97,7 @@ export function BorrowerZipPage({
   return (
     <div className="min-h-full bg-white text-slate-900">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      {owner ? <ZipOfficerJsonLd owner={owner} /> : null}
       <SiteHeader />
       <main id="main-content">
         <section className="relative isolate overflow-hidden bg-[#09081b] text-white">

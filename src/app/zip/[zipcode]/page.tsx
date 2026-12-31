@@ -95,7 +95,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ZipMortgagePage({ params }: Props) {
   const { zipcode } = await params;
-  const intel = /^\d{5}$/.test(zipcode) ? buildZipLocalIntel(zipcode) : null;
+  const owner = /^\d{5}$/.test(zipcode) ? publicOfficerPageForZip(zipcode) : null;
+  const intel = /^\d{5}$/.test(zipcode) ? buildZipLocalIntel(zipcode, new Date(), owner) : null;
   // Not five digits, or not a real ZIP code in the bundled data: a 404, never a made-up page.
   if (!intel) notFound();
 
@@ -106,12 +107,12 @@ export default async function ZipMortgagePage({ params }: Props) {
   const scenario = paidLedgerClaimedZips().has(zipcode) ? null : zipPaymentScenario(zipcode);
   const borrower = borrowerZipPage(zipcode);
   if (borrower) {
-    return <BorrowerZipPage page={borrower} intel={intel} neighbors={neighbors} owner={publicOfficerPageForZip(zipcode)} scenario={scenario} />;
+    return <BorrowerZipPage page={borrower} intel={intel} neighbors={neighbors} owner={owner} scenario={scenario} />;
   }
   const profile = getLocalSeoProfile("zip", zipcode);
   if (profile) {
-    return <LocationPage profile={profile} business={getPublicBusinessProfile()} zipIntel={indexable ? { intel, neighbors } : undefined} scenario={scenario} />;
+    return <LocationPage profile={profile} business={getPublicBusinessProfile()} zipIntel={indexable ? { intel, neighbors } : undefined} scenario={scenario} owner={owner} />;
   }
   const sameCityZip = indexable ? undefined : flagshipZip(zipcode)?.sameCityAs;
-  return <ZipMarketPage intel={intel} indexable={indexable} neighbors={neighbors} sameCityZip={sameCityZip} scenario={scenario} />;
+  return <ZipMarketPage intel={intel} indexable={indexable} neighbors={neighbors} sameCityZip={sameCityZip} scenario={scenario} owner={owner} />;
 }

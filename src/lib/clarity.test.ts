@@ -18,7 +18,7 @@ describe("clarity", () => {
   });
 
   it("never records app, admin, embed or borrower pages", () => {
-    for (const path of ["/dashboard", "/dashboard/leads", "/admin", "/account", "/billing", "/login", "/onboarding", "/portal/x", "/embed/cerebro", "/lo/jane-doe", "/api/health", "/analytics"]) {
+    for (const path of ["/dashboard", "/dashboard/leads", "/admin", "/account", "/billing", "/login", "/onboarding", "/portal/x", "/embed/cerebro", "/lo/jane-doe", "/open-house/100-example-st", "/api/health", "/analytics"]) {
       assert.equal(shouldRecordWithClarity(path), false, path);
     }
     assert.equal(shouldRecordWithClarity(null), false);

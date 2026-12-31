@@ -138,7 +138,7 @@ export function shouldTrackWithGoogleAds(pathname: string | null | undefined): b
  * sign-in link opens. Never on borrower pages or embeds, whose visitors are not our customers.
  */
 export function shouldKeepAdClick(pathname: string | null | undefined): boolean {
-  return Boolean(pathname) && !/^\/(?:lo|embed)(?:\/|$)/.test(pathname!);
+  return Boolean(pathname) && !/^\/(?:lo|open-house|embed)(?:\/|$)/.test(pathname!);
 }
 
 /** Keeps the newest ad click for 90 days: a first-party cookie, with localStorage as the fallback. */

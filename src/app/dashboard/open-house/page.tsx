@@ -92,8 +92,8 @@ export default async function OpenHousePage({ searchParams }: { searchParams: Pr
                       <p className="break-words font-semibold">{home.address}</p>
                       <p className="text-sm text-slate-600">{home.when ?? "No date added"}{figuresCurrent(home) ? "" : " · Payment example is hidden. Update your numbers to show it."}</p>
                       <div className="mt-3 flex flex-wrap items-center gap-4 text-sm font-semibold text-violet-700">
-                        <Link href={`/dashboard/open-house?flyer=${home.id}`} className="underline">Page and flyer</Link>
-                        <Link href={`/dashboard/open-house?edit=${home.id}`} className="underline">Update</Link>
+                        <Link href={`/dashboard/open-house?flyer=${home.id}`} className="inline-flex min-h-11 items-center underline">Page and flyer</Link>
+                        <Link href={`/dashboard/open-house?edit=${home.id}`} className="inline-flex min-h-11 items-center underline">Update</Link>
                         <RemoveOpenHouse id={home.id} />
                       </div>
                     </li>

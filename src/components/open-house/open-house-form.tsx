@@ -81,7 +81,7 @@ export function RemoveOpenHouse({ id }: { id: string }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
-  const link = "min-h-11 text-sm font-semibold underline";
+  const link = "inline-flex min-h-11 items-center text-sm font-semibold underline";
   async function remove() {
     const response = await fetch("/api/open-house", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
     if (response?.ok) router.refresh();

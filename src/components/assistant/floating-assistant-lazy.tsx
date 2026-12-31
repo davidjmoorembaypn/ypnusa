@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { OPEN_ASSISTANT_EVENT } from "./open-assistant-button";
+import type { Lang } from "@/lib/lang";
 import type { SiteAssistantAudience } from "@/lib/site-assistant";
 
 const FloatingAssistantWidget = dynamic(
@@ -19,7 +20,8 @@ const FloatingAssistantWidget = dynamic(
 export function FloatingAssistantLazy({
   audience = "loan_officer",
   funnelSource = "homepage_floating_widget",
-}: { audience?: SiteAssistantAudience; funnelSource?: string } = {}) {
+  pageLang,
+}: { audience?: SiteAssistantAudience; funnelSource?: string; pageLang?: Lang } = {}) {
   const [mounted, setMounted] = useState(false);
   const [openedEarly, setOpenedEarly] = useState(false);
 
@@ -47,5 +49,5 @@ export function FloatingAssistantLazy({
     };
   }, [mounted]);
 
-  return mounted ? <FloatingAssistantWidget startInChat={openedEarly} audience={audience} funnelSource={funnelSource} /> : null;
+  return mounted ? <FloatingAssistantWidget startInChat={openedEarly} audience={audience} funnelSource={funnelSource} pageLang={pageLang} /> : null;
 }

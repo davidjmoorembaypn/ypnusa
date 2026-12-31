@@ -22,6 +22,11 @@ describe("where the floating Cerebro appears", () => {
     }
   });
 
+  it("greets in Spanish on the Spanish pages", () => {
+    assert.deepEqual(siteAssistantFor("/es/zip/93291"), { audience: "borrower", funnelSource: "site_widget_es", pageLang: "es" });
+    assert.equal(siteAssistantFor("/zip/93291")?.pageLang, undefined);
+  });
+
   it("does not hide pages that merely start with the same letters", () => {
     assert.equal(siteAssistantFor("/loan-officers")?.audience, "loan_officer");
     assert.equal(siteAssistantFor("/toolsets")?.audience, "loan_officer");

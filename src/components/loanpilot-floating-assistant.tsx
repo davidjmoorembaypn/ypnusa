@@ -11,6 +11,9 @@ import { formatDateTime } from "@/lib/format";
 import { funnelSourceLabel } from "@/lib/funnel-label";
 import { marketingUrl } from "@/lib/site";
 import { track } from "@/lib/track";
+import { intakeText } from "@/lib/intake-es";
+import { savedLang, type Lang } from "@/lib/lang";
+import { LanguageToggle } from "@/components/language-toggle";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 type Bubble = { id: string; role: "assistant" | "user" | "system"; body: string };
@@ -49,8 +52,8 @@ function resolveAnonId(): string {
   }
 }
 
-function slotPretty(iso: string) {
-  return formatDateTime(iso, { weekday: "short" }, undefined);
+function slotPretty(iso: string, lang: Lang) {
+  return formatDateTime(iso, { weekday: "short" }, lang === "es" ? "es-US" : undefined);
 }
 
 type IntakeBrand = "loanpilot" | "ypn";
@@ -66,6 +69,8 @@ export function MortgageIntakeChat(props: {
   officerSlug?: string;
   /** ?program= from a loan program page: the lane a new session starts on (default FHA). A resumed session keeps its own. */
   initialProgram?: LoanProgram;
+  /** ?lang= from a page in that language. Without it, the visitor's last choice on this device, then English. */
+  lang?: Lang;
 }) {
   const brand = props.brand ?? "loanpilot";
   const variant = props.variant ?? "fab";
@@ -92,6 +97,11 @@ export function MortgageIntakeChat(props: {
   const sessionIdRef = useRef<string | null>(null);
   /** Ticks read the lane from a ref so a resumed session never posts a stale program. */
   const loanProgramRef = useRef<LoanProgram>(props.initialProgram ?? "FHA");
+
+  const [lang, setLang] = useState<Lang>(props.lang ?? "en");
+  const langRef = useRef<Lang>(props.lang ?? "en");
+  /** Every line on screen goes through here; Spanish lives in src/lib/intake-es.ts. */
+  const t = (text: string) => intakeText(text, lang);
 
   const hasHydratedFsRef = useRef(false);
   const embedBootedRef = useRef(false);
@@ -123,11 +133,16 @@ export function MortgageIntakeChat(props: {
   useEffect(() => {
     if (hasHydratedFsRef.current) return;
     hasHydratedFsRef.current = true;
+    const chosen = props.lang ? undefined : savedLang();
+    if (chosen === "es") {
+      langRef.current = chosen;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time post-mount hydration from localStorage; the initial render must match SSR output.
+      setLang(chosen);
+    }
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored) {
         sessionIdRef.current = stored;
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time post-mount hydration from localStorage; the initial render must stay null to match SSR output.
         setSessionIdState(stored);
 
         const storedLane = coerceLoanProgram(window.localStorage.getItem(LANE_STORAGE_KEY));
@@ -140,7 +155,7 @@ export function MortgageIntakeChat(props: {
       /** noop */
     }
     setAnonIdState(resolveAnonId());
-  }, [STORAGE_KEY, LANE_STORAGE_KEY]);
+  }, [STORAGE_KEY, LANE_STORAGE_KEY, props.lang]);
 
   /** Pre-lead funnel stage: fires once the borrower actually sees the intake surface. */
   useEffect(() => {
@@ -222,13 +237,13 @@ export function MortgageIntakeChat(props: {
     } catch (error) {
       console.error("[loanpilot-assistant] Could not load consultation slots.", error);
       setSlots([]);
-      pushSys("Consultation times are unavailable right now — try again in a moment.");
+      pushSys(t("Consultation times are unavailable right now — try again in a moment."));
     }
   }
 
   async function applySnapshot(snapshot: IntakeTickResponse, opts?: { silent?: boolean }) {
     if (!opts?.silent) {
-      setLastError(snapshot.ok ? null : snapshot.error ?? "The intake tick could not complete.");
+      setLastError(snapshot.ok ? null : snapshot.error ?? t("The intake tick could not complete."));
     }
     rememberSession(snapshot.sessionId, snapshot.loanProgram);
 
@@ -290,6 +305,7 @@ export function MortgageIntakeChat(props: {
         sessionId,
         loanProgram: opts?.programOverride ?? loanProgramRef.current,
         funnelSource: funnel,
+        language: langRef.current,
         // Only a new session reads page context; the server re-validates both values.
         prefill: !sessionId && (prefillZip || officerSlug) ? { zip: prefillZip, officerSlug } : undefined,
         incoming: payload,
@@ -304,10 +320,10 @@ export function MortgageIntakeChat(props: {
     } catch (error) {
       const message =
         brand === "ypn"
-          ? "Connection glitch — retry when you’re back online."
-          : "We couldn't reach the server. Please check your connection and try again.";
+          ? t("Connection glitch — retry when you’re back online.")
+          : t("We couldn't reach the server. Please check your connection and try again.");
       if (!opts?.silent) {
-        setLastError(error instanceof Error && error.message ? `${message} ${error.message}` : message);
+        setLastError(error instanceof Error && error.message && lang === "en" ? `${message} ${error.message}` : message);
         pushSys(message);
       }
       return null;
@@ -374,6 +390,16 @@ export function MortgageIntakeChat(props: {
     void postTick();
   }
 
+  /** Asks the current question again in the other language; answers already given are kept. */
+  function handleLang(next: Lang) {
+    if (next === lang || busy) return;
+    langRef.current = next;
+    setLang(next);
+    setLastError(null);
+    if (!msgs.some((bubble) => bubble.role === "user")) setMsgs([]);
+    if (phase === "collecting") void postTick();
+  }
+
   /** Switching lanes before the first answer restarts intake on the new program. */
   function handleLoanProgram(next: LoanProgram) {
     if (next === loanProgram || laneLocked || busy) return;
@@ -406,11 +432,11 @@ export function MortgageIntakeChat(props: {
     const email = contactDraft.email.trim();
 
     if (!name || !phone || !email) {
-      setContactGroupError("Fill in name, phone, and email to continue.");
+      setContactGroupError(t("Fill in name, phone, and email to continue."));
       return;
     }
     if (!contactConsent) {
-      setContactGroupError("Please confirm you agree to be contacted.");
+      setContactGroupError(t("Please confirm you agree to be contacted."));
       return;
     }
 
@@ -420,21 +446,21 @@ export function MortgageIntakeChat(props: {
 
     const nameRes = await postTick({ field: "name", rawValue: name }, { silent: true });
     if (!nameRes?.ok) {
-      setContactGroupError(nameRes?.error ?? "Couldn't save your name — try again.");
+      setContactGroupError(nameRes?.error ?? t("Couldn't save your name — try again."));
       setContactGroupBusy(false);
       return;
     }
 
     const phoneRes = await postTick({ field: "phone", rawValue: phone }, { silent: true });
     if (!phoneRes?.ok) {
-      setContactGroupError(phoneRes?.error ?? "Couldn't save your phone — check the format.");
+      setContactGroupError(phoneRes?.error ?? t("Couldn't save your phone — check the format."));
       setContactGroupBusy(false);
       return;
     }
 
     const emailRes = await postTick({ field: "email", rawValue: email }, { silent: true });
     if (!emailRes?.ok) {
-      setContactGroupError(emailRes?.error ?? "Couldn't save your email — check the format.");
+      setContactGroupError(emailRes?.error ?? t("Couldn't save your email — check the format."));
       setContactGroupBusy(false);
       return;
     }
@@ -446,7 +472,7 @@ export function MortgageIntakeChat(props: {
 
   async function handleBook(startIso: string, loId: string) {
     if (!crm?.borrowerLeadId || !crm?.assignedOfficer?.id) {
-      pushSys("Please finish the questions above before booking a call.");
+      pushSys(t("Please finish the questions above before booking a call."));
       return;
     }
 
@@ -464,31 +490,45 @@ export function MortgageIntakeChat(props: {
       });
 
       if (!body?.ok) {
-        pushSys("That time was just taken or is no longer open. Please pick another time.");
+        pushSys(t("That time was just taken or is no longer open. Please pick another time."));
         return;
       }
 
       const appt: BookedAppointment | null = body.appointment ?? null;
       if (appt?.start && appt.end) {
+        const officer = crm.assignedOfficer.name;
+        const spanish = lang === "es";
         const event = {
-          title: `Mortgage call with ${crm.assignedOfficer.name}`,
+          title: spanish ? `Llamada sobre hipoteca con ${officer}` : `Mortgage call with ${officer}`,
           startIso: appt.start,
           endIso: appt.end,
-          details: appt.callPhone ? `${crm.assignedOfficer.name} will call you at ${appt.callPhone}.` : appt.meetingUrl ? `Join: ${appt.meetingUrl}` : undefined,
-          location: appt.callPhone ? `Phone call to ${appt.callPhone}` : appt.meetingUrl,
+          details: appt.callPhone
+            ? spanish
+              ? `${officer} le llamará al ${appt.callPhone}.`
+              : `${officer} will call you at ${appt.callPhone}.`
+            : appt.meetingUrl
+              ? `${spanish ? "Entrar" : "Join"}: ${appt.meetingUrl}`
+              : undefined,
+          location: appt.callPhone ? (spanish ? `Llamada al ${appt.callPhone}` : `Phone call to ${appt.callPhone}`) : appt.meetingUrl,
         };
         appt.googleUrl = googleCalendarUrl(event);
         appt.outlookUrl = outlookCalendarUrl(event);
       }
       setBooked(appt);
+      const when = body.appointment?.start ? slotPretty(body.appointment.start, lang) : null;
+      const name = crm.assignedOfficer.name;
       pushAssistant(
-        body.appointment?.start
-          ? `You're booked for ${slotPretty(body.appointment.start)}. ${crm.assignedOfficer.name} will call you then, and a confirmation is on its way.`
-          : `You're booked. ${crm.assignedOfficer.name} will reach out, and a confirmation is on its way.`,
+        lang === "es"
+          ? when
+            ? `Su cita es el ${when}. ${name} le llamará a esa hora. Le enviaremos una confirmación por correo electrónico (en inglés).`
+            : `Su cita está programada. ${name} le contactará. Le enviaremos una confirmación por correo electrónico (en inglés).`
+          : when
+            ? `You're booked for ${when}. ${name} will call you then, and a confirmation is on its way.`
+            : `You're booked. ${name} will reach out, and a confirmation is on its way.`,
       );
     } catch (error) {
       console.error("[loanpilot-assistant] Booking request failed.", error);
-      pushSys("We couldn't book that time just now. Please try again in a moment.");
+      pushSys(t("We couldn't book that time just now. Please try again in a moment."));
     } finally {
       setBusy(false);
     }
@@ -545,23 +585,18 @@ export function MortgageIntakeChat(props: {
 
   const brandMark = brand === "ypn" ? "YPN" : "LP";
   const brandLine = brand === "ypn" ? "YPN AI" : "LoanPilot AI";
-  const titleLine = brand === "ypn" ? "Borrower intake" : "Mortgage intake assistant";
+  const titleLine = brand === "ypn" ? t("Borrower intake") : t("Mortgage intake assistant");
   const progressNote =
     phase === "crm_synced"
       ? brand === "ypn"
-        ? "All set — your loan officer will follow up"
-        : "Your loan officer will follow up"
-      : brand === "ypn"
-        ? "Quick conversational intake"
-        : "Quick conversational intake";
+        ? t("All set — your loan officer will follow up")
+        : t("Your loan officer will follow up")
+      : t("Quick conversational intake");
 
-  const closedFooter =
-    brand === "ypn"
-      ? "Thanks! Your loan officer will follow up by phone or email."
-      : "Thanks! Your loan officer will follow up by phone or email.";
+  const closedFooter = t("Thanks! Your loan officer will follow up by phone or email.");
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} lang={lang} className="relative">
       {variant === "fab" && !surfaceOpen ? (
         <button
           type="button"
@@ -605,6 +640,8 @@ export function MortgageIntakeChat(props: {
                 loanProgram={loanProgram}
                 laneLocked={laneLocked}
                 onLoanProgram={handleLoanProgram}
+                lang={lang}
+                onLang={handleLang}
                 onClose={() => setOpen(false)}
                 onReset={handleReset}
                 onRetry={() => void postTick()}
@@ -656,6 +693,8 @@ export function MortgageIntakeChat(props: {
               loanProgram={loanProgram}
               laneLocked={laneLocked}
               onLoanProgram={handleLoanProgram}
+              lang={lang}
+              onLang={handleLang}
               onClose={() => setOpen(false)}
               onReset={handleReset}
               onRetry={() => void postTick()}
@@ -710,6 +749,8 @@ function InnerChrome(props: {
   loanProgram: LoanProgram;
   laneLocked: boolean;
   onLoanProgram: (p: LoanProgram) => void;
+  lang: Lang;
+  onLang: (lang: Lang) => void;
   onClose: () => void;
   onReset: () => void;
   onRetry: () => void;
@@ -757,6 +798,8 @@ function InnerChrome(props: {
     loanProgram,
     laneLocked,
     onLoanProgram,
+    lang,
+    onLang,
     onClose,
     onReset,
     onRetry,
@@ -787,6 +830,8 @@ function InnerChrome(props: {
     contactGroupBusy,
     submitContactGroup,
   } = props;
+  const t = (text: string) => intakeText(text, lang);
+  const place = funnelSourceLabel(funnel, lang);
 
   return (
     <>
@@ -800,17 +845,18 @@ function InnerChrome(props: {
             <p className={labelTone}>{brandLine}</p>
             <h2 className="text-xl font-semibold text-slate-950">{titleLine}</h2>
             {/* The funnel source is an internal tag: show a place name when it has one, otherwise nothing. */}
-            {funnelSourceLabel(funnel) ? <p className="text-sm text-slate-600">{funnelSourceLabel(funnel)}</p> : null}
+            {place ? <p className="text-sm text-slate-600">{place}</p> : null}
           </div>
 
-          <div className="flex flex-col gap-2 text-xs text-slate-500">
+          <div className="flex flex-col items-end gap-2 text-xs text-slate-500">
+            <LanguageToggle lang={lang} onChange={onLang} disabled={busy} />
             {variant === "fab" ? (
               <button
                 type="button"
                 className="rounded-full px-3 py-1 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
                 onClick={onClose}
               >
-                Close
+                {t("Close")}
               </button>
             ) : null}
             <button
@@ -819,14 +865,14 @@ function InnerChrome(props: {
               onClick={onReset}
               disabled={busy}
             >
-              Reset
+              {t("Reset")}
             </button>
           </div>
         </div>
 
         <div className="mt-4 space-y-1">
           <div className={`flex items-center justify-between ${labelTone}`}>
-            <span>Progress</span>
+            <span>{t("Progress")}</span>
             <span>
               {counts.done}/{counts.total} · {pct}%
             </span>
@@ -841,7 +887,7 @@ function InnerChrome(props: {
         </div>
 
         <label className={`mt-4 block ${labelTone}`}>
-          Loan type
+          {t("Loan type")}
           <select
             className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-inner disabled:opacity-55"
             value={loanProgram}
@@ -855,15 +901,15 @@ function InnerChrome(props: {
             ))}
           </select>
         </label>
-        <p className="mt-2 text-xs text-slate-500">You can change this until you start answering.</p>
+        <p className="mt-2 text-xs text-slate-500">{t("You can change this until you start answering.")}</p>
       </header>
 
       <div ref={scrollerRef} className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
-        {msgs.length === 0 && !lastError && (busy || !step) ? <IntakeOpening greeting={greetingForProgram(loanProgram)} /> : null}
+        {msgs.length === 0 && !lastError && (busy || !step) ? <IntakeOpening greeting={t(greetingForProgram(loanProgram))} note={t("Getting your first question…")} /> : null}
 
         {lastError ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            <p className="font-semibold">The intake assistant paused.</p>
+            <p className="font-semibold">{t("The intake assistant paused.")}</p>
             <p className="mt-1 text-amber-900/80">{lastError}</p>
             <button
               type="button"
@@ -871,7 +917,7 @@ function InnerChrome(props: {
               onClick={onRetry}
               disabled={busy}
             >
-              {busy ? "Retrying…" : "Retry intake"}
+              {busy ? t("Retrying…") : t("Retry intake")}
             </button>
           </div>
         ) : null}
@@ -895,7 +941,7 @@ function InnerChrome(props: {
       <footer className="space-y-3 border-t border-slate-100 px-5 py-4">
         {phase === "crm_synced" ? (
           <div className="space-y-2">
-            <p className={labelTone}>Book a call</p>
+            <p className={labelTone}>{t("Book a call")}</p>
             <div className="flex flex-wrap gap-2">
               {(slots ?? []).map((slot) => (
                 <button
@@ -905,22 +951,24 @@ function InnerChrome(props: {
                   onClick={() => void handleBook(slot.start, slot.loId)}
                   className={`min-h-[48px] rounded-full border bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-xs transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 ${chipSlot}`}
                 >
-                  {slotPretty(slot.start)}
+                  {slotPretty(slot.start, lang)}
                 </button>
               ))}
             </div>
             {booked ? (
               <div className="space-y-1 text-xs text-emerald-700">
-                <p>Your call is booked. Check your email for the confirmation.</p>
-                {booked.callPhone ? <p>We&rsquo;ll call you at {booked.callPhone}. No app or link needed.</p> : null}
+                <p>{t("Your call is booked. Check your email for the confirmation.")}</p>
+                {booked.callPhone ? (
+                  <p>{lang === "es" ? `Le llamaremos al ${booked.callPhone}. No necesita ninguna aplicación ni enlace.` : `We’ll call you at ${booked.callPhone}. No app or link needed.`}</p>
+                ) : null}
                 {booked.googleUrl ? (
                   <p className="flex flex-wrap gap-x-3">
                     <a className="font-semibold underline underline-offset-2" href={booked.googleUrl} target="_blank" rel="noreferrer">
-                      Add to Google Calendar
+                      {t("Add to Google Calendar")}
                     </a>
                     {booked.outlookUrl ? (
                       <a className="font-semibold underline underline-offset-2" href={booked.outlookUrl} target="_blank" rel="noreferrer">
-                        Add to Outlook
+                        {t("Add to Outlook")}
                       </a>
                     ) : null}
                   </p>
@@ -932,7 +980,7 @@ function InnerChrome(props: {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    {booked.meetingUrl ? "Open meeting link" : "Continue in calendar"}
+                    {booked.meetingUrl ? t("Open meeting link") : t("Continue in calendar")}
                   </a>
                 ) : null}
               </div>
@@ -965,9 +1013,9 @@ function InnerChrome(props: {
                 onChange={(evt) => setContactDraft((d) => ({ ...d, name: evt.target.value }))}
                 type="text"
                 autoComplete="name"
-                aria-label="Full name"
+                aria-label={t("Full name")}
                 className={`min-h-[48px] rounded-2xl border bg-white/90 px-3 py-2 text-sm ${ringFocus}`}
-                placeholder="Full name"
+                placeholder={t("Full name")}
               />
               <input
                 disabled={busyFlag || contactGroupBusy}
@@ -975,7 +1023,7 @@ function InnerChrome(props: {
                 onChange={(evt) => setContactDraft((d) => ({ ...d, phone: evt.target.value }))}
                 type="tel"
                 autoComplete="tel"
-                aria-label="Phone"
+                aria-label={t("Phone")}
                 className={`min-h-[48px] rounded-2xl border bg-white/90 px-3 py-2 text-sm ${ringFocus}`}
                 placeholder="(555) 123-9876"
               />
@@ -991,9 +1039,9 @@ function InnerChrome(props: {
                 }}
                 type="email"
                 autoComplete="email"
-                aria-label="Email"
+                aria-label={t("Email")}
                 className={`min-h-[48px] rounded-2xl border bg-white/90 px-3 py-2 text-sm ${ringFocus}`}
-                placeholder="name@example.com"
+                placeholder={t("name@example.com")}
               />
             </div>
             <label className="flex items-start gap-2 text-xs leading-4 text-slate-600">
@@ -1005,8 +1053,9 @@ function InnerChrome(props: {
                 required
                 className="mt-0.5 accent-violet-600"
               />
-              YPN USA and an assigned loan officer may contact me by email or phone about this
-              request. Texts are asked about separately on the next step.
+              {t(
+                "YPN USA and an assigned loan officer may contact me by email or phone about this request. Texts are asked about separately on the next step.",
+              )}
             </label>
             {contactGroupError ? (
               <p className="text-xs font-medium text-amber-700">{contactGroupError}</p>
@@ -1017,7 +1066,7 @@ function InnerChrome(props: {
               onClick={() => void submitContactGroup()}
               className={`min-h-[48px] w-full rounded-2xl px-4 py-2 text-sm font-semibold transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-35 ${sendGradient}`}
             >
-              {contactGroupBusy ? "Sending…" : "Continue"}
+              {contactGroupBusy ? t("Sending…") : t("Continue")}
             </button>
           </div>
         ) : null}
@@ -1039,9 +1088,9 @@ function InnerChrome(props: {
               inputMode={step?.kind === "number" ? "decimal" : step?.kind === "zip" ? "numeric" : undefined}
               autoComplete={step?.kind === "zip" ? "postal-code" : undefined}
               maxLength={step?.kind === "zip" ? 10 : undefined}
-              aria-label={step?.prompt ?? "Your answer"}
+              aria-label={step?.prompt ?? t("Your answer")}
               className={`min-h-[48px] flex-1 rounded-2xl border bg-white/90 px-3 py-2 text-sm ${ringFocus}`}
-              placeholder={step?.placeholder ?? "Answer the intake assistant"}
+              placeholder={step?.placeholder ?? t("Answer the intake assistant")}
             />
             <button
               type="button"
@@ -1049,7 +1098,7 @@ function InnerChrome(props: {
               onClick={() => step && submitAnswer(step, draft)}
               className={`min-h-[48px] rounded-2xl px-4 py-2 text-sm font-semibold transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-35 ${sendGradient}`}
             >
-              {busyFlag ? "Sending…" : "Send"}
+              {busyFlag ? t("Sending…") : t("Send")}
             </button>
           </div>
         ) : null}
@@ -1058,10 +1107,10 @@ function InnerChrome(props: {
           <p className="text-xs text-slate-500">{closedFooter}</p>
         ) : null}
         <p className="text-xs leading-4 text-slate-500">
-          Chats are answered by AI and saved so we can respond. Please don&rsquo;t share sensitive
-          personal or financial details.{" "}
+          {t("Chats are answered by AI and saved so we can respond. Please don’t share sensitive personal or financial details.")}{" "}
+          {lang === "es" ? "Algunos correos y documentos del préstamo pueden llegar en inglés. " : ""}
           <a href={marketingUrl("/privacy-policy")} target="_blank" rel="noopener noreferrer" className="underline">
-            Privacy Policy
+            {t("Privacy Policy")}
           </a>
         </p>
       </footer>
@@ -1074,7 +1123,7 @@ function InnerChrome(props: {
  * same words the first reply opens with), so a borrower reads something useful straight away
  * instead of grey placeholder bars.
  */
-function IntakeOpening({ greeting }: { greeting: string }) {
+function IntakeOpening({ greeting, note }: { greeting: string; note: string }) {
   return (
     <div className="space-y-3">
       <article className="max-w-[90%] self-start rounded-2xl rounded-bl-[6px] bg-white px-4 py-3 text-sm leading-relaxed text-slate-900 shadow-sm ring-1 ring-slate-200/80">
@@ -1082,7 +1131,7 @@ function IntakeOpening({ greeting }: { greeting: string }) {
       </article>
       <p role="status" className="flex items-center gap-2 px-1 text-xs text-slate-500">
         <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-slate-400 motion-reduce:animate-none" />
-        Getting your first question…
+        {note}
       </p>
     </div>
   );
@@ -1092,7 +1141,7 @@ export function LoanPilotFloatingIntake(props: { funnelSource?: string }) {
   return <MortgageIntakeChat brand="loanpilot" variant="fab" funnelSource={props.funnelSource} />;
 }
 
-export function YpnEmbedIntake(props: { funnelSource?: string; prefillZip?: string; officerSlug?: string; initialProgram?: LoanProgram }) {
+export function YpnEmbedIntake(props: { funnelSource?: string; prefillZip?: string; officerSlug?: string; initialProgram?: LoanProgram; lang?: Lang }) {
   return (
     <MortgageIntakeChat
       brand="ypn"
@@ -1101,6 +1150,7 @@ export function YpnEmbedIntake(props: { funnelSource?: string; prefillZip?: stri
       prefillZip={props.prefillZip}
       officerSlug={props.officerSlug}
       initialProgram={props.initialProgram}
+      lang={props.lang}
     />
   );
 }

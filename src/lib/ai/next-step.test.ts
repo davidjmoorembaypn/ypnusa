@@ -229,7 +229,7 @@ test("a reply is left alone when it already asks, in hardship, on handoff, or fo
   assert.equal(ensureNextStep("Done.", { session: session({ mode: "mlo_dashboard", fields: { leadType: "buyer" } }), ...base }), "Done.");
 });
 
-test("the consent question is never tacked onto an answer, and Spanish chats are left alone", () => {
+test("the consent question is never tacked onto an answer, and an English question is never added to a Spanish one", () => {
   const ready = session({ audience: "borrower", fields: { leadType: "buyer", zip: "93277", name: "Test", email: "a@example.com" } });
   assert.equal(ensureNextStep("Done.", { session: ready, nextQuestion: CONSENT, neverAppend: NEVER }), "Done.");
   const spanish = session({ audience: "borrower", fields: { leadType: "refinance" }, said: [LIVE_SPANISH] });

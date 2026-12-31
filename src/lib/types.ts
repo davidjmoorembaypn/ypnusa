@@ -45,6 +45,8 @@ export interface BorrowerAnswers {
   email?: string;
   phone?: string;
   contactConsent?: boolean;
+  /** They used Cerebro or the form in Spanish. Shown to the loan officer; never scored or used to route. */
+  preferredLanguage?: "es";
   /** 5-digit ZIP code of the property. Asked early in the intake; routes the lead (src/lib/crm.ts routeLead). */
   zip?: string;
   /** e.g. 620-679, prefer numeric midpoint for scoring when possible */
@@ -314,6 +316,8 @@ export interface IntakeSessionRecord {
   prefillZip?: string;
   /** Officer page slug passed as ?lo= (from /lo/[slug]); a live officer it names receives the lead. */
   officerSlug?: string;
+  /** Set when they use the form in Spanish. Missing means English. */
+  language?: "es";
   /**
    * How and when the borrower agreed to be contacted, with the exact wording shown. Copied into
    * the consent ledger when the lead is created (src/lib/consent.ts).
@@ -527,6 +531,8 @@ export interface ChatSessionRecord {
   optOutChannels?: ConsentChannel[];
   /** When and from where they said yes to being contacted. Moves to the consent record once there is a lead. */
   consentGiven?: { at: string; ipAddress?: string };
+  /** The language they picked for this chat. Never used to score or route them. */
+  language?: "en" | "es";
 }
 
 export type AutopilotPageType = "profile" | "landing_page" | "seo" | "chatbot" | "lead_form";

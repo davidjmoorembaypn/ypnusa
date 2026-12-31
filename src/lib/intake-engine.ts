@@ -7,6 +7,8 @@ import { listAvailableSlots } from "./calendar";
 import type { AssistantStep, BorrowerFinalizeClientSnapshot, IntakeTickRequest, IntakeTickResponse } from "./intake-contracts";
 import type { BorrowerAnswers, IntakeSessionRecord, LoanProgram } from "./types";
 import { coerceLoanProgram } from "./programs";
+import { CONSENT_CHANNELS_ES } from "./i18n-consent-es";
+import { intakeText } from "./intake-es";
 
 const FALLBACK_PROGRAM: LoanProgram = "FHA";
 
@@ -77,7 +79,31 @@ function isSyncedSnapshot(snapshot: FinalOutcome): snapshot is BorrowerFinalizeS
   return "borrowerLeadId" in snapshot;
 }
 
+/** The form's one entry point: runs the step, then puts every line the borrower sees in their language. */
 export async function intakeTick(payload: IntakeTickRequest, from: { ipAddress?: string } = {}): Promise<IntakeTickResponse> {
+  const response = await runTick(payload, from);
+  if (payload.language !== "es") return response;
+  const es = (text: string) => intakeText(text, "es");
+  const step = response.activeStep;
+  return {
+    ...response,
+    ...(response.error ? { error: es(response.error) } : {}),
+    assistantMessage: es(response.assistantMessage),
+    ...(step
+      ? {
+          activeStep: {
+            ...step,
+            prompt: es(step.prompt),
+            ...(step.placeholder ? { placeholder: es(step.placeholder) } : {}),
+            ...(step.hint ? { hint: es(step.hint) } : {}),
+            ...(step.chips ? { chips: step.chips.map((chip) => ({ ...chip, label: es(chip.label) })) } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
+async function runTick(payload: IntakeTickRequest, from: { ipAddress?: string }): Promise<IntakeTickResponse> {
   const emptyProgress = { pct: 0, completed: 0, totalApplicable: 0 };
 
   const program = coerceLoanProgram(payload.loanProgram);
@@ -143,6 +169,9 @@ export async function intakeTick(payload: IntakeTickRequest, from: { ipAddress?:
       payload: { program, funnel: session.funnelSource },
     });
   }
+
+  if (payload.language === "es") session.language = "es";
+  else if (payload.language === "en") delete session.language;
 
   if (session.status === "crm_synced") {
     if (payload.incoming) {
@@ -215,10 +244,11 @@ export async function intakeTick(payload: IntakeTickRequest, from: { ipAddress?:
     };
     if (awaiting.fieldPath === "contactConsent") {
       // Keep the exact question they answered and when, for the consent ledger. The question
-      // names text and email, so those are the channels a "yes" covers.
+      // names text and email, so those are the channels a "yes" covers. The Spanish question asks
+      // about email and calls, never texts.
       session.consentCapture =
         merged.answers.contactConsent === true
-          ? { source: "intake_form", textShown: awaiting.prompt, at: new Date().toISOString(), channels: ["email", "sms"], ...(from.ipAddress ? { ipAddress: from.ipAddress } : {}) }
+          ? { source: "intake_form", textShown: intakeText(awaiting.prompt, session.language), at: new Date().toISOString(), channels: session.language === "es" ? [...CONSENT_CHANNELS_ES] : ["email", "sms"], ...(from.ipAddress ? { ipAddress: from.ipAddress } : {}) }
           : undefined;
     }
     persistSession(session);

@@ -35,8 +35,9 @@ export default async function PrequalLettersPage({ searchParams }: { searchParam
   const ready = Boolean(officer?.nmlsId?.trim());
   const letters = officer ? issuedLetters(officer) : [];
   const borrowers = officer && ready && !locked ? letterCandidates(officer) : [];
-  const letter = letters.find((item) => item.id === one(params.letter));
-  const chosen = letter ? undefined : borrowers.find((item) => item.leadId === one(params.lead));
+  // Looked up by id, not in the lists above: those hold only the newest.
+  const letter = officer && one(params.letter) ? issuedLetters(officer, one(params.letter))[0] : undefined;
+  const chosen = !letter && officer && ready && !locked && one(params.lead) ? letterCandidates(officer, one(params.lead))[0] : undefined;
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">

@@ -14,16 +14,17 @@ export function LetterForm({ leadId, program, maxLength }: { leadId: string; pro
   const router = useRouter();
   const [terms, setTerms] = useState<Terms | null>(null);
   const [text, setText] = useState("");
+  const [draftedAt, setDraftedAt] = useState("");
   const [reviewed, setReviewed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function call(body: Record<string, unknown>): Promise<{ text?: string; id?: string } | null> {
+  async function call(body: Record<string, unknown>): Promise<{ text?: string; id?: string; draftedAt?: string } | null> {
     setBusy(true);
     setError("");
     try {
       const response = await fetch("/api/prequal-letters", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leadId, ...body }) });
-      const data = (await response.json().catch(() => null)) as { text?: string; id?: string; error?: string } | null;
+      const data = (await response.json().catch(() => null)) as { text?: string; id?: string; draftedAt?: string; error?: string } | null;
       if (response.ok && data) return data;
       setError(data?.error || "That didn't save. Please try again.");
     } catch {
@@ -46,12 +47,13 @@ export function LetterForm({ leadId, program, maxLength }: { leadId: string; pro
     if (!data?.text) return;
     setTerms(next);
     setText(data.text);
+    setDraftedAt(data.draftedAt ?? "");
     setReviewed(false);
     setBusy(false);
   }
 
   async function issue() {
-    const data = await call({ step: "issue", terms, text, reviewed });
+    const data = await call({ step: "issue", terms, text, reviewed, draftedAt });
     if (!data?.id) return;
     router.push(`/dashboard/prequal-letters?letter=${encodeURIComponent(data.id)}`);
     router.refresh();

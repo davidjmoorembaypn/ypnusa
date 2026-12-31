@@ -32,22 +32,30 @@ export function parseLetterTerms(raw: unknown): { ok: true; terms: LetterTerms }
   return { ok: true, terms: { amount, program, validDays, ...(city ? { city } : {}) } };
 }
 
-const longDate = (date: Date) => date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+const longDate = (date: Date, timeZone: string) => date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone });
+
+/** So many calendar days after the date it is there now: adding hours slips a day when the clocks change. */
+function daysLater(now: Date, days: number, timeZone: string): string {
+  const [year, month, day] = now.toLocaleDateString("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).split("-").map(Number);
+  return longDate(new Date(Date.UTC(year, month - 1, day + days)), "UTC");
+}
 
 export function composePrequalLetter(input: {
   borrower: string;
   officer: Pick<LoanOfficerRecord, "name" | "company" | "nmlsId" | "phone" | "email">;
   terms: LetterTerms;
   now: Date;
+  /** The officer's own time zone, so a letter written in the evening isn't dated tomorrow. */
+  timeZone: string;
   /** Shown in place of a missing NMLS ID, for the officer to fill in. */
   nmlsPlaceholder?: string;
 }): { text: string; mustKeep: string[] } {
   const { borrower, officer, terms, now } = input;
   const price = `$${terms.amount.toLocaleString("en-US")}`;
-  const until = `Valid through: ${longDate(new Date(now.getTime() + terms.validDays * 86_400_000))}`;
+  const until = `Valid through: ${daysLater(now, terms.validDays, input.timeZone)}`;
   const nmls = `NMLS #${officer.nmlsId || input.nmlsPlaceholder || ""}`;
   const text = [
-    longDate(now),
+    longDate(now, input.timeZone),
     "",
     "Prequalification Letter",
     "",

@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * POST { step: "draft" | "issue", leadId, terms, text?, reviewed? }: the signed-in loan officer's
+ * POST { step: "draft" | "issue", leadId, terms, text?, reviewed?, draftedAt? }: the signed-in loan officer's
  * prequalification letter for one of their own borrowers. Drafting saves nothing. Issuing records
  * the officer's final wording. Neither sends anything to the borrower.
  */
@@ -23,14 +23,14 @@ export async function POST(request: Request) {
   if (!officer) return jsonError("Finish your loan officer profile first.", 409, "NO_PROFILE");
   const body = await parseJsonBodyLimited(request, 20_000);
   if (!body.ok || !isRecord(body.data) || typeof body.data.leadId !== "string") return jsonError("Check the form and try again.", 400, "INVALID");
-  const { step, leadId, terms, text, reviewed } = body.data;
+  const { step, leadId, terms, text, reviewed, draftedAt } = body.data;
   try {
     if (step === "draft") {
       const draft = draftLetter(officer, leadId, terms);
-      return draft.ok ? jsonOk({ text: draft.text }) : jsonError(draft.problems.join(" "), draft.status, "NOT_DRAFTED");
+      return draft.ok ? jsonOk({ text: draft.text, draftedAt: draft.draftedAt }) : jsonError(draft.problems.join(" "), draft.status, "NOT_DRAFTED");
     }
     if (step === "issue") {
-      const issued = issueLetter({ officer, leadId, terms, text, reviewed });
+      const issued = issueLetter({ officer, leadId, terms, text, reviewed, draftedAt });
       return issued.ok ? jsonOk({ id: issued.id }) : jsonError(issued.problems.join(" "), issued.status, "NOT_ISSUED");
     }
     return jsonError("Check the form and try again.", 400, "INVALID");

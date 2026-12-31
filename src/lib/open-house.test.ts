@@ -84,6 +84,7 @@ describe("open house kit", () => {
     assert.match(prompt, /propertyTaxPerYearUsdEstimate":4400/);
     assert.match(openHouseIntro(home), /listed at \$400,000, with property tax of about \$4,400 a year \(an estimate\)/);
     assert.doesNotMatch(openHouseIntro(home), /month|%/);
+    assert.match(openHouseIntro(home, "es"), /a la venta por \$400,000, con un impuesto a la propiedad de alrededor de \$4,400 al año \(un estimado\)/);
     assert.doesNotMatch(prompt, /6\.5|6\.75|2275|2,275/);
     assert.match(prompt, /Never state, repeat, calculate or compare a rate/);
   });

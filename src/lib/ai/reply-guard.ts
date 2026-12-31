@@ -24,9 +24,13 @@
  * return, so the rate figure, credit decision and other-lender rules are not applied there. The
  * lock, legal or tax advice and text-sent rules apply everywhere.
  *
+ * The same rules in Spanish are in reply-guard-es.ts, and every reply is checked against both.
+ *
  * These are pattern checks, not legal advice, and they err on the side of blocking.
  */
 import type { AssistantMode } from "@/lib/types";
+import { readsSpanish } from "@/lib/lang";
+import { BORROWER_SAFE_REPLY_ES, breaksSpanishRule } from "./reply-guard-es";
 
 export type ReplyRule = "rate_quote" | "rate_lock" | "credit_decision" | "legal_tax_advice" | "other_lender" | "unapproved_sms" | "sensitive_request";
 
@@ -144,6 +148,7 @@ export function replyViolations(text: string, rules: readonly ReplyRule[] = REPL
   const parts = sentences(text);
   return REPLY_RULES.filter((rule) => {
     if (!rules.includes(rule)) return false;
+    if (breaksSpanishRule(rule, text)) return true;
     if (rule === "legal_tax_advice") {
       // Judged a sentence at a time, so "talk to a CPA" clears only the sentence it is in.
       return parts.some((part) => !PROFESSIONAL_REFERRAL.test(part) && PATTERNS[rule].some((pattern) => pattern.test(part)));
@@ -190,7 +195,7 @@ function withoutCreditDecisionSentences(text: string, rules: readonly ReplyRule[
  * the reply is the fixed safe message for this chat, except that a borrower-facing answer whose only
  * problem is credit-decision wording keeps its other sentences (see withoutCreditDecisionSentences).
  */
-export function guardAssistantReply(text: string, mode: AssistantMode): GuardedReply {
+export function guardAssistantReply(text: string, mode: AssistantMode, spanish?: boolean): GuardedReply {
   const rules = rulesForMode(mode);
   const blocked = replyViolations(text, rules);
   if (blocked.length === 0) return { reply: text, blocked };
@@ -198,5 +203,6 @@ export function guardAssistantReply(text: string, mode: AssistantMode): GuardedR
     const trimmed = withoutCreditDecisionSentences(text, rules);
     if (trimmed) return { reply: trimmed, blocked };
   }
-  return { reply: mode === "mlo_dashboard" ? OFFICER_SAFE_REPLY : BORROWER_SAFE_REPLY, blocked };
+  if (mode === "mlo_dashboard") return { reply: OFFICER_SAFE_REPLY, blocked };
+  return { reply: spanish ?? readsSpanish(text) ? BORROWER_SAFE_REPLY_ES : BORROWER_SAFE_REPLY, blocked };
 }

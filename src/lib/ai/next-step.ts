@@ -17,6 +17,8 @@
  * treat someone: the only inputs are what the visitor said they want, trouble they said they have
  * with their own home or payment, and what they have already given.
  */
+import { CONTACT_CONSENT_QUESTION_ES } from "@/lib/i18n-consent-es";
+import { foldSpanish, readsSpanish } from "@/lib/lang";
 import type { ChatCapturedFields, ChatSessionRecord, ConsentChannel } from "@/lib/types";
 
 export type HardshipKind = "foreclosure" | "payment_trouble" | "bankruptcy";
@@ -36,12 +38,21 @@ const HARDSHIP_PATTERNS: Record<HardshipKind, RegExp> = {
   bankruptcy: /\b(?:fil(?:e|ing) (?:for )?(?:bankruptcy|chapter (?:7|13))|declar(?:e|ing) bankruptcy|go(?:ing)? bankrupt|should i (?:[a-z]+ ){0,3}bankruptcy)\b/i,
 };
 
+/** The same three in Spanish, matched without accents. */
+const HARDSHIP_PATTERNS_ES: Record<HardshipKind, RegExp> = {
+  foreclosure:
+    /\b(?:ejecucion hipotecaria|embarg\w+ (?:de )?(?:mi|la|nuestra) casa|aviso de (?:incumplimiento|ejecucion|embargo)|(?:me|nos) (?:van a |quieren )?(?:quitar|quitan|embargar|embargan) la casa|fecha de (?:la )?subasta)\b/,
+  payment_trouble:
+    /\b(?:atrasad[oa]s? (?:en|con) (?:mi|la|los|mis|nuestra|nuestros) (?:hipoteca|pagos?|casa)|(?:debo|debemos) (?:\w+ )?(?:\d+|un|dos|tres|cuatro|cinco|seis|varios) (?:mes(?:es)?|pagos?)|no (?:puedo|podemos) (?:pagar|con) (?:mi|la|nuestra|el) (?:hipoteca|casa|pago)|(?:voy|vamos) a perder (?:mi|la|nuestra) casa|perder (?:mi|nuestra) casa|no se si (?:puedo|podemos|podre) (?:pagar|quedarme con|conservar) (?:mi|la) casa)\b/,
+  bankruptcy: /\b(?:declarar(?:me|nos)? en (?:bancarrota|quiebra)|declarar (?:bancarrota|quiebra))\b/,
+};
+
 /** Every kind of hardship the text mentions. Empty for an ordinary question. */
 export function detectHardship(text: string): HardshipKind[] {
-  return (Object.keys(HARDSHIP_PATTERNS) as HardshipKind[]).filter((kind) => HARDSHIP_PATTERNS[kind].test(text));
+  return (Object.keys(HARDSHIP_PATTERNS) as HardshipKind[]).filter((kind) => HARDSHIP_PATTERNS[kind].test(text) || HARDSHIP_PATTERNS_ES[kind].test(foldSpanish(text)));
 }
 
-type WithMessages = Pick<ChatSessionRecord, "messages">;
+type WithMessages = Pick<ChatSessionRecord, "messages" | "language">;
 
 function userText(session: WithMessages): string {
   return session.messages
@@ -59,9 +70,13 @@ export function sessionHardship(session: WithMessages): HardshipKind[] {
 const LOSS = /\b(?:passed away|(?:just|recently|has) died|death of my|lost my (?:husband|wife|spouse|partner|mom|mother|dad|father|son|daughter))\b/i;
 
 /** Spanish, judged from the visitor's own words. */
-const SPANISH = /[¿¡ñ]|\b(?:hola|quiero|necesito|puedo|ayuda|gracias|casa|hipoteca|pago|pagos|préstamo|prestamo|comprar|refinanciar|español|espanol|estoy|tengo)\b/i;
 export function writesSpanish(text: string): boolean {
-  return SPANISH.test(text);
+  return readsSpanish(text);
+}
+
+/** Whether this chat is in Spanish: the visitor's own choice when they made one, otherwise how they write. */
+export function chatInSpanish(session: WithMessages, latest = ""): boolean {
+  return session.language ? session.language === "es" : readsSpanish(`${userText(session)}\n${latest}`);
 }
 
 /** The Consumer Financial Protection Bureau's housing counselor finder and phone line. Free, and not a lender. */
@@ -92,15 +107,14 @@ export const HARDSHIP_FOLLOW_UP_REPLY_ES =
  * later one gets the short line, plus the next intake question when there is one to ask.
  */
 export function hardshipReplacement(session: WithMessages, nextQuestion?: string): string {
-  const spanish = writesSpanish(userText(session));
+  const spanish = chatInSpanish(session);
   const full = spanish ? HARDSHIP_SAFE_REPLY_ES : HARDSHIP_SAFE_REPLY;
   const sentBefore = session.messages.some(
     (message) => message.role === "assistant" && (message.content.includes(HARDSHIP_SAFE_REPLY) || message.content.includes(HARDSHIP_SAFE_REPLY_ES)),
   );
   if (!sentBefore) return full;
   const short = spanish ? HARDSHIP_FOLLOW_UP_REPLY_ES : HARDSHIP_FOLLOW_UP_REPLY;
-  // The fixed intake questions are English, so a Spanish chat gets the short line alone.
-  return nextQuestion && !spanish ? `${short}\n\n${nextQuestion}` : short;
+  return nextQuestion ? `${short}\n\n${nextQuestion}` : short;
 }
 
 /**
@@ -129,7 +143,7 @@ export function hardshipOverreach(reply: string): boolean {
 const TIME_CRITICAL =
   /\b(?:asap|right away|immediately|urgent(?:ly)?|under contract|in escrow|offer (?:was |got )?accepted|clos(?:e|es|ing) (?:in|within|by|on)|(?:in|within) (?:\d{1,2}|two|three) (?:days|weeks)|(?:in|within) 30 days|this week|next week)\b/i;
 const AFFORDABILITY =
-  /\b(?:is (?:that|this|it) enough|enough (?:income|money|saved|savings)|can i afford|could i afford|how much (?:house|home) can i|do i make enough|will i (?:get approved|be approved|qualify)|would i qualify|can i qualify|do i qualify)\b/i;
+  /\b(?:is (?:that|this|it) enough|enough (?:income|money|saved|savings)|can i afford|could i afford|how much (?:house|home) can i|do i make enough|will i (?:get approved|be approved|qualify)|would i qualify|can i qualify|do i qualify|cu[aá]nta casa puedo|me alcanza|gano suficiente|puedo calificar|califico|me aprobar[ií]an|me van a aprobar)\b/i;
 const REAL_ESTATE_AGENT = /\b(?:i'?m|i am|we'?re|we are|as) (?:a |an )?(?:real estate agent|realtor|listing agent|buyer'?s agent|broker associate|real estate broker)\b/i;
 
 /** The one detail still missing from a borrower's request, in the order the intake asks for it. */
@@ -163,9 +177,18 @@ const MISSING_FIELD_ASK: Record<NonNullable<ReturnType<typeof missingBorrowerFie
 };
 
 const LOAN_OFFICER_SELF =
-  /\b(?:i'?m|i am|we'?re|we are|as) (?:a |an )?(?:licensed )?(?:loan officer|mortgage (?:loan )?(?:officer|originator|broker|banker)|mlo|loan originator|lender)\b|\bmy (?:nmls|territory|borrowers|pipeline)\b/i;
+  /\b(?:i'?m|i am|we'?re|we are|as) (?:a |an )?(?:licensed )?(?:loan officer|mortgage (?:loan )?(?:officer|originator|broker|banker)|mlo|loan originator|lender)\b|\bmy (?:nmls|territory|borrowers|pipeline)\b|\bsoy (?:un |una )?(?:oficial de pr[eé]stamos|prestamista|corredora? hipotecari[oa])\b/i;
 
-type DirectiveSession = Pick<ChatSessionRecord, "mode" | "messages" | "capturedFields" | "audience" | "officerUserId" | "status" | "optOutChannels">;
+type DirectiveSession = Pick<ChatSessionRecord, "mode" | "messages" | "capturedFields" | "audience" | "officerUserId" | "status" | "optOutChannels" | "language">;
+
+/** How to run a chat in Spanish. The consent question has its own fixed Spanish wording. */
+const SPANISH_DIRECTIVE: readonly string[] = [
+  "This chat is in Spanish. Write every reply in plain, warm Spanish as spoken in the United States, with usted. Every rule in this prompt applies exactly the same in Spanish.",
+  "Never ask why they prefer Spanish, where they are from, or about citizenship or immigration status. Help them exactly as you would anyone else.",
+  "Say loan officer as oficial de préstamos, ZIP code as código postal, down payment as pago inicial, closing costs as gastos de cierre. Keep program names (FHA, VA, CalHFA) as they are.",
+  `When it is time for the contact-consent question, ask this Spanish question word for word, as its own message, in place of the English one: "${CONTACT_CONSENT_QUESTION_ES}" It does not cover text messages, so do not offer or promise texts.`,
+  "In capture_lead_qualification, write the summary and recommendedNextAction in English for the loan officer, and say in them that the borrower prefers Spanish.",
+];
 
 /**
  * A note for this turn, added to the end of the system prompt. Empty for a loan officer's own
@@ -217,6 +240,8 @@ export function turnDirective(session: DirectiveSession, userMessage: string): s
     );
   }
 
+  if (chatInSpanish(session, userMessage)) lines.push(...SPANISH_DIRECTIVE);
+
   if (!session.officerUserId) {
     lines.push(
       'No loan officer is assigned to this visitor. Say "a local loan officer", never "your loan officer" or "your assigned loan officer".',
@@ -264,7 +289,7 @@ export function turnDirective(session: DirectiveSession, userMessage: string): s
 }
 
 export interface EnsureNextStepInput {
-  session: Pick<ChatSessionRecord, "mode" | "messages" | "capturedFields" | "audience" | "optOutChannels">;
+  session: Pick<ChatSessionRecord, "mode" | "messages" | "capturedFields" | "audience" | "optOutChannels" | "language">;
   /** The next intake question for this session (chat-agent's intakeQuestion). */
   nextQuestion: string;
   /**
@@ -279,8 +304,8 @@ export interface EnsureNextStepInput {
 /**
  * Adds the next intake question to a borrower's reply that ends without any question, so the
  * chat does not stop at a dead end. Leaves everything else alone: a reply that already asks
- * something, a hardship chat, a handoff, a loan officer's chat, a chat in Spanish (the fixed
- * questions are English), a chat whose visitor has not said what they want yet, and the consent
+ * something, a hardship chat, a handoff, a loan officer's chat, a reply in another language than
+ * the question, a chat whose visitor has not said what they want yet, and the consent
  * step.
  */
 export function ensureNextStep(reply: string, input: EnsureNextStepInput): string {
@@ -293,7 +318,7 @@ export function ensureNextStep(reply: string, input: EnsureNextStepInput): strin
   if (missingBorrowerField(session.capturedFields, session.optOutChannels) === "consent") return reply;
   if (sessionHardship(session).length > 0) return reply;
   if (input.neverAppend.includes(input.nextQuestion)) return reply;
-  if (writesSpanish(userText(session)) || writesSpanish(reply)) return reply;
+  if ((chatInSpanish(session) || writesSpanish(reply)) !== writesSpanish(input.nextQuestion)) return reply;
   const alreadyAsked = session.messages.some((message) => message.role === "assistant" && message.content.includes(input.nextQuestion));
   if (alreadyAsked) return reply;
   return `${reply.trimEnd()}\n\n${input.nextQuestion}`;

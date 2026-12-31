@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { marketingUrl } from "@/lib/site";
+import type { Lang } from "@/lib/lang";
 import type { AssistantMode, ChatCapturedFields } from "@/lib/types";
 import { CitationTrajectoryDrawer } from "@/components/cerebro/citation-trajectory-drawer";
 import { FeedbackAndQuotaBar } from "@/components/cerebro/feedback-and-quota-bar";
@@ -136,9 +137,12 @@ export function AssistantChat(props: {
   listingStep?: { site: string; label?: string };
   /** Shown in the empty chat instead of "Say hello to start the conversation." */
   emptyText?: string;
+  /** The language the visitor picked on a public chat. Unset, Cerebro answers in whatever language they write in. */
+  language?: Lang;
 }) {
   const { mode, funnelSource } = props;
   const light = props.tone === "light";
+  const say = (en: string, es: string) => (props.language === "es" ? es : en);
   const title = props.title ?? "Assistant";
   const placeholder = props.placeholder ?? "Type a message…";
   const starterPrompts = props.starterPrompts ?? (mode === "mlo_dashboard" ? DEFAULT_MLO_STARTERS : []);
@@ -265,6 +269,7 @@ export function AssistantChat(props: {
           message,
           sessionId: sessionIdRef.current ?? undefined,
           funnelSource,
+          language: props.language,
           listingStep: props.listingStep,
         }),
       });
@@ -296,13 +301,13 @@ export function AssistantChat(props: {
           "system",
           longWait && body && !body.ok && body.error
             ? body.error
-            : "You're sending messages a little fast — give it a few seconds, then tap Retry.",
+            : say("You're sending messages a little fast — give it a few seconds, then tap Retry.", "Está enviando mensajes muy rápido. Espere unos segundos y toque Reintentar."),
         );
         setLastFailed(message);
         return;
       }
       if (!res.ok || !body || !body.ok) {
-        pushBubble("system", RETRY_NOTICE);
+        pushBubble("system", say(RETRY_NOTICE, "Cerebro no pudo contestar. Toque Reintentar para mandar su mensaje otra vez."));
         setLastFailed(message);
         return;
       }
@@ -325,7 +330,7 @@ export function AssistantChat(props: {
         setAutopilot(body.autopilot);
       }
     } catch {
-      pushBubble("system", "Couldn't reach Cerebro — check your connection, then tap Retry.");
+      pushBubble("system", say("Couldn't reach Cerebro — check your connection, then tap Retry.", "No pudimos conectar con Cerebro. Revise su conexión y toque Reintentar."));
       setLastFailed(message);
     } finally {
       setBusy(false);
@@ -381,7 +386,7 @@ export function AssistantChat(props: {
             disabled={busy}
             className={`ml-auto min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold underline underline-offset-4 disabled:opacity-50 ${light ? "text-slate-700 hover:text-slate-900" : "text-white/70 hover:text-white"}`}
           >
-            New chat
+            {say("New chat", "Chat nuevo")}
           </button>
         ) : null}
         {status ? (
@@ -393,7 +398,7 @@ export function AssistantChat(props: {
 
       {providerConfigured === false ? (
         <p className={`mt-2 text-xs leading-5 ${light ? "text-amber-900" : "text-amber-200/70"}`}>
-          Cerebro is offline for a moment. Your messages are saved — please try again shortly.
+          {say("Cerebro is offline for a moment. Your messages are saved — please try again shortly.", "Cerebro no está disponible en este momento. Sus mensajes quedan guardados. Intente de nuevo en un rato.")}
         </p>
       ) : null}
 
@@ -405,7 +410,7 @@ export function AssistantChat(props: {
           >
             {msgs.length === 0 ? (
               <p className={`m-auto max-w-xs text-center text-sm ${light ? "text-slate-700" : "text-white/60"}`}>
-                {props.emptyText ?? "Say hello to start the conversation."}
+                {props.emptyText ?? say("Say hello to start the conversation.", "Escriba hola para empezar.")}
               </p>
             ) : null}
 
@@ -467,12 +472,12 @@ export function AssistantChat(props: {
               onClick={() => sendMessage(lastFailed, { retry: true })}
               className={`self-start rounded-full border px-4 py-2 text-xs font-semibold transition ${light ? "border-amber-400 bg-amber-50 text-amber-950 hover:bg-amber-100" : "border-amber-300/40 bg-amber-400/10 text-amber-100 hover:bg-amber-400/20"}`}
             >
-              Retry
+              {say("Retry", "Reintentar")}
             </button>
           ) : null}
 
           {starterPrompts.length > 0 && msgs.length === 0 && !authRequired ? (
-            <div role="group" aria-label={props.starterHeading ?? "Suggested first messages"} className="flex flex-wrap gap-2">
+            <div role="group" aria-label={props.starterHeading ?? say("Suggested first messages", "Primeras preguntas")} className="flex flex-wrap gap-2">
               {props.starterHeading ? (
                 <p className={`w-full text-sm font-semibold ${light ? "text-slate-900" : "text-white"}`}>{props.starterHeading}</p>
               ) : null}
@@ -492,7 +497,7 @@ export function AssistantChat(props: {
 
           <form onSubmit={submit} className="flex gap-2">
             <label htmlFor={inputId} className="sr-only">
-              Message
+              {say("Message", "Mensaje")}
             </label>
             <input
               id={inputId}
@@ -508,21 +513,23 @@ export function AssistantChat(props: {
               disabled={busy || authRequired || !draft.trim()}
               className={`h-11 shrink-0 rounded-full px-5 text-sm font-semibold text-white transition disabled:cursor-not-allowed ${light ? "bg-violet-700 hover:bg-violet-800 disabled:bg-slate-500" : "bg-gradient-to-r from-violet-500 to-violet-700 shadow-lg shadow-violet-950/30 hover:brightness-110 disabled:opacity-40"}`}
             >
-              {busy ? "Sending…" : "Send"}
+              {busy ? say("Sending…", "Enviando…") : say("Send", "Enviar")}
             </button>
           </form>
 
           {mode !== "mlo_dashboard" ? (
             <p className={`text-xs leading-4 ${light ? "text-slate-700" : "text-white/60"}`}>
-              Chats are answered by AI and saved so we can respond. Please don&rsquo;t share sensitive
-              personal or financial details.{" "}
+              {say(
+                "Chats are answered by AI and saved so we can respond. Please don’t share sensitive personal or financial details.",
+                "Una inteligencia artificial contesta estos chats y los guardamos para poder responderle. No comparta datos personales o financieros delicados. Algunos correos y documentos del préstamo pueden llegar en inglés.",
+              )}{" "}
               <a
                 href={marketingUrl("/privacy-policy")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`underline ${light ? "hover:text-slate-900" : "hover:text-white/70"}`}
               >
-                Privacy Policy
+                {say("Privacy Policy", "Política de privacidad (en inglés)")}
               </a>
             </p>
           ) : null}

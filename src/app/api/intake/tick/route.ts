@@ -3,6 +3,7 @@ import type { IntakeTickRequest } from "@/lib/intake-contracts";
 import { intakeTick } from "@/lib/intake-engine";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { isRecord, logApiError, parseJsonBody } from "@/lib/http";
+import { parseLang } from "@/lib/lang";
 import { shortIdFromSlug } from "@/lib/officer-profile";
 import type { BorrowerAnswers } from "@/lib/types";
 import { optionalText } from "@/lib/validation";
@@ -72,6 +73,7 @@ function validateTickBody(data: unknown):
     loanProgram,
     sessionId: optionalText(data.sessionId, 160),
     funnelSource: optionalText(data.funnelSource, 160),
+    language: parseLang(data.language),
   };
 
   // Page context (?zip= / ?lo=). Malformed values are dropped, never stored.

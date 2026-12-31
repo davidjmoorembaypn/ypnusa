@@ -47,7 +47,7 @@ export default function CheckZipPage() {
           />
           <p className="mt-10 max-w-2xl border-t border-slate-200 pt-6 text-xs leading-6 text-slate-600">
             YPN Inc. &middot; <FounderDisclosure />. Demand figures are estimates, not a
-            guarantee of leads or loans. Not a commitment to lend.
+            guarantee of leads or loans. Marketing technology only — not a commitment to lend.
           </p>
         </section>
       </main>

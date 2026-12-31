@@ -34,6 +34,7 @@ const TOOLS: readonly Tool[] = [
   { href: "/dashboard/past-clients", title: "Past clients", description: "Upload your closed loans and see who is worth a call." },
   { href: "/dashboard/consent-vault", title: "Consent records", description: "Who agreed to be contacted, when, and the wording they saw." },
   { href: "/dashboard/partners", title: "Agent partners", description: "Free market and payment pages that list a real estate agent beside you." },
+  { href: "/dashboard/prequal-letters", title: "Prequalification letters", description: "See what a borrower told Cerebro, set the amount and issue your letter." },
   { href: "/dashboard/open-house", title: "Open house kit", description: "A page for the home with your payment example, plus a flyer to print." },
   { href: "/dashboard/flyer", title: "Open house flyer", description: "A flyer with your details and a code buyers can scan." },
   { href: "/onboarding", title: "Cerebro settings", description: "Your details, and whether Cerebro asks you before it emails borrowers." },

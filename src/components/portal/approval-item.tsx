@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 
 export interface ApprovalItemProps {
@@ -18,6 +19,8 @@ export interface ApprovalItemProps {
   body: string;
   /** True when approving makes Cerebro email it; false when the officer sends it themselves. */
   cerebroSends: boolean;
+  /** On a request for a prequalification letter: where the officer writes it. */
+  letterHref?: string;
   maxLength: number;
   maxSubjectLength: number;
 }
@@ -95,6 +98,11 @@ export function ApprovalItem(props: ApprovalItemProps) {
       {props.needsYou ? <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-950">{props.needsYou}</p> : null}
       {props.pickReason ? <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">Why Cerebro picked them: {props.pickReason}</p> : null}
       {props.preferredWindow ? <p className="mt-2 text-sm text-slate-700">Best time to reach them: {props.preferredWindow}</p> : null}
+      {props.letterHref ? (
+        <Link href={props.letterHref} className="mt-3 inline-flex min-h-11 items-center font-semibold text-violet-700 underline hover:text-violet-900">
+          Write the letter
+        </Link>
+      ) : null}
       {props.subject !== undefined ? (
         <>
           <label htmlFor={subjectId} className="mt-3 block text-sm font-semibold text-slate-800">

@@ -741,6 +741,11 @@ export interface AccountRecord {
   suspendedAt?: string;
   /** The owner's note on why, shown only on the admin pages. */
   suspendedReason?: string;
+  /**
+   * The site owner looked this NMLS ID up on NMLS Consumer Access and it is this person's. Holds the ID
+   * and name that were checked, so changing either one on the profile undoes it (see nmlsCheckedAt).
+   */
+  nmlsCheck?: { nmlsId: string; fullName: string; at: string };
 }
 
 /**
@@ -752,7 +757,7 @@ export interface AdminAuditRecord {
   id: string;
   at: string;
   actorEmail: string;
-  action: "rename" | "suspend" | "reactivate" | "send_sign_in_link";
+  action: "rename" | "suspend" | "reactivate" | "send_sign_in_link" | "check_nmls_id";
   accountId: string;
   accountEmail: string;
   detail?: string;
@@ -862,7 +867,7 @@ export interface CerebroQueuedActionRecord {
   preferredWindow?: string;
   subject?: string;
   body: string;
-  source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change" | "follow_up_day";
+  source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change" | "follow_up_day" | "letter_desk";
   /** On a past-client check-in: which one ("6mo", "1yr"...), so each is drafted once. */
   checkInMilestone?: string;
   /** On a lead pick (lead_pick_draft): why Cerebro picked this borrower, shown above the draft. */
@@ -1287,6 +1292,8 @@ export interface PastClientRecord {
   closeDate?: string;
   /** Loan-to-value estimate in percent, as the officer's file stated it. */
   ltvPct?: number;
+  /** What the home was worth when the loan closed: its price or appraised value, as the officer's file stated it. */
+  homeValueUsd?: number;
   contactedAt?: string;
   /** The client asked not to be contacted. Kept when the list is replaced or removed. */
   doNotContactAt?: string;

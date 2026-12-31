@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { ZipLoanDemandCard, ZipSearchTrafficCard, toLoanDemandView, toSearchTrafficView, type ZipLoanDemandView, type ZipSearchTrafficView } from "@/components/zip-loan-demand";
 import { ZipMarketSnapshot, toZipMarketView, type ZipMarketView } from "@/components/zip-market-snapshot";
 import { trackZipCodeChecked } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
@@ -38,6 +39,8 @@ type CheckState =
       signupUrl?: string | null;
       demandTotal?: number | null;
       market?: ZipMarketView | null;
+      loanDemand?: ZipLoanDemandView | null;
+      searchTraffic?: ZipSearchTrafficView | null;
       source?: string | null;
     }
   | { status: "error"; message: string };
@@ -165,6 +168,8 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
         signupUrl?: string | null;
         demand?: { total?: number; buyers?: number } | null;
         market?: unknown;
+        loanDemand?: unknown;
+        searchTraffic?: unknown;
         source?: string | null;
       };
       if (!data.valid) {
@@ -182,6 +187,8 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
         signupUrl: data.signupUrl,
         demandTotal: data.demand?.total ?? null,
         market: toZipMarketView(data.market),
+        loanDemand: toLoanDemandView(data.loanDemand),
+        searchTraffic: toSearchTrafficView(data.searchTraffic),
         source: data.source,
       });
       // Never propagate an unavailable ZIP into the pricing CTAs — a visitor could
@@ -419,6 +426,8 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
             ) : null}
 
             <ZipMarketSnapshot market={check.market ?? null} demandTotal={check.demandTotal} className="mt-3" />
+            <ZipLoanDemandCard demand={check.loanDemand ?? null} className="mt-3" />
+            <ZipSearchTrafficCard zip={check.zip} traffic={check.searchTraffic ?? null} className="mt-3" />
             {claimedCountLine(check.totalClaimed) ? (
               <p className="mt-2 text-xs uppercase tracking-[0.2em] text-slate-600">
                 {claimedCountLine(check.totalClaimed)}

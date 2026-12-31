@@ -216,7 +216,8 @@ describe("ZIP page indexation gate", async () => {
     const intel = buildZipLocalIntel("90210")!;
     assert.equal(intel.county, null);
     assert.equal(intel.faqs.length, 5);
-    const text = intel.faqs.map((f) => `${f.q} ${f.a}`).join(" ");
+    // Census medians are published for each ZIP code, so that one answer may hold dollar figures.
+    const text = intel.faqs.filter((f) => !f.a.includes("Census Bureau ACS")).map((f) => `${f.q} ${f.a}`).join(" ");
     assert.ok(!/\$\d/.test(text), "no dollar figures for an unchecked county");
     for (const zip of [...FLAGSHIP, "90210"]) {
       const all = buildZipLocalIntel(zip)!.faqs.map((f) => f.a).join(" ");

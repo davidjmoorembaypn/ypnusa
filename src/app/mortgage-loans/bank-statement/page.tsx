@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ProgramPage } from "@/components/program-page";
+import { BANK_STATEMENT_CALC_PATH } from "@/content/niche-calculators";
 import { marketingMetadata } from "@/lib/seo";
 import {
   BANK_STATEMENT_CONTENT,
@@ -26,6 +27,7 @@ export default function BankStatementLoanPage() {
       path={BANK_STATEMENT_PATH}
       program="BANK_STATEMENT"
       related={[
+        { label: "Bank statement income calculator (free)", href: BANK_STATEMENT_CALC_PATH },
         { label: "Self-employed and investor mortgages in the Central Valley", href: SELF_EMPLOYED_HUB_PATH },
         { label: "DSCR loans for rental property", href: DSCR_PATH },
       ]}

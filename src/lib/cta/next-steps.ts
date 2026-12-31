@@ -39,7 +39,7 @@ export const ZIP_STEP: NextStep = {
 export const BORROWER_INTAKE_PATH = "/embed/intake";
 
 /** Homeowner pages (audience silo B): borrower pages that end at the intake, never at pricing. */
-export const HOMEOWNER_PATH = /^\/(markets\/city|zip|mortgage-loans|self-employed-mortgage|calculators|mortgage-payment-calculator|tools\/equity|mortgage-broker)(\/|$)/;
+export const HOMEOWNER_PATH = /^\/(markets\/city|zip|mortgage-loans|self-employed-mortgage|calculators|mortgage-payment-calculator|tools\/(?:equity|bank-statement-income-calculator|short-term-rental-calculator)|mortgage-broker)(\/|$)/;
 
 export function isHomeownerPath(path: string): boolean {
   return HOMEOWNER_PATH.test(path);

@@ -16,6 +16,7 @@ This is the code side of TCPA, CAN-SPAM and mortgage advertising rules. It is no
 | Cerebro follow-ups, nudges and rate alerts | Queued by Cerebro; sent on their own in "live" mode, or after the officer approves | Email | `src/lib/cerebro-dispatch.ts` | Consent ledger and opt-out, advertising check, NMLS and license-state check, unsubscribe link, postal address, not after a booking |
 | Appointment confirmation, reminder, cancellation | When a call is booked, the day before, when cancelled | Email | `src/lib/appointments.ts` | Opt-out, officer NMLS line. Transactional: about a meeting the borrower asked for |
 | Voice assistant | When a borrower phones in | Voice (inbound only) | `src/app/api/voice/*` | Twilio signature. The app places no outbound calls |
+| Cerebro's answer to a text (switched off) | When a lead texts an ordinary message | Text | `src/lib/sms-intake.ts` | Text consent, STOP list, quiet and state hours, all checked again right before sending; NMLS and license-state check; 20 a day at most |
 | Replies to HELP | When a borrower texts HELP | Text | `src/lib/sms-inbound.ts` | Twilio signature |
 
 ### To loan officers and the business

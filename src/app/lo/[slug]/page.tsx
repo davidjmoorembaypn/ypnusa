@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { officerLicenseLines } from "@/lib/compliance/guardrails";
+import { OfficerGoogleReviews } from "@/components/local-seo/officer-google-reviews";
 import { OfficerPageChat } from "@/components/assistant/officer-page-chat";
 import { officerChatContext } from "@/lib/live-chat";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -169,6 +170,8 @@ export default async function LoanOfficerPage({ params }: Props) {
             The request takes a few quick questions and goes straight to {fullName}.
           </p>
         </section>
+
+        <OfficerGoogleReviews officer={page} className="mt-6" />
 
         {chatOfficer ? (
           <div className="mt-6">

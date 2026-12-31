@@ -8,6 +8,7 @@ import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snap
 import { ZipOfficerSection } from "@/components/local-seo/zip-officer-section";
 import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
 import type { HelpArea } from "@/content/down-payment-help";
+import { OfficerGoogleReviews } from "@/components/local-seo/officer-google-reviews";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
@@ -92,6 +93,7 @@ export function ZipMarketPage({
         </section>
 
         {owner ? <ZipOfficerSection owner={owner} zip={zip} /> : null}
+        <OfficerGoogleReviews officer={owner} />
 
         <ZipTerritoryBanner zip={zip} city={city} state={state} />
 

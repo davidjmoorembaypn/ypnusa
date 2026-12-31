@@ -1,6 +1,7 @@
 import { normalizeEmail } from "@/lib/accounts";
 import { StoreNotDurableError, readDb, writeDb, writeDbDurably } from "@/lib/db";
 import { generateId } from "@/lib/id";
+import { nmlsCheckedAt } from "@/lib/officer-profile";
 import { PRICING_TIERS, type PricingTierId } from "@/lib/pricing";
 import { isLiveSubscription } from "@/lib/subscription-live";
 import type { AccountRecord, AdminAuditRecord, DbShape } from "@/lib/types";
@@ -46,6 +47,8 @@ export interface AccountSubscriptionView {
 
 export interface AccountDetail {
   account: AccountRow & { suspendedAt: string | null; suspendedReason: string | null; source: AccountRecord["source"] };
+  /** Their loan officer profile, or null before they fill it in. checkedAt: when the owner confirmed the NMLS ID. */
+  officer: { fullName: string; nmlsId: string; checkedAt: string | null } | null;
   subscriptions: AccountSubscriptionView[];
   leads: { total: number; last30Days: number };
   audit: AdminAuditRecord[];
@@ -94,6 +97,12 @@ export function listAccounts(search = "", db: DbShape = readDb(), now = Date.now
     );
 }
 
+function officerFor(db: DbShape, account: AccountRecord): AccountDetail["officer"] {
+  const profile = db.agentOnboarding.find((record) => record.userId === account.id)?.officerProfile;
+  if (!profile?.nmlsId || !profile.fullName) return null;
+  return { fullName: profile.fullName, nmlsId: profile.nmlsId, checkedAt: nmlsCheckedAt(account.nmlsCheck, profile) ?? null };
+}
+
 export function getAccountDetail(id: string, db: DbShape = readDb(), now = Date.now()): AccountDetail | null {
   const account = db.accounts.find((item) => item.id === id);
   if (!account) return null;
@@ -105,6 +114,7 @@ export function getAccountDetail(id: string, db: DbShape = readDb(), now = Date.
       suspendedReason: account.suspendedReason ?? null,
       source: account.source,
     },
+    officer: officerFor(db, account),
     subscriptions: subscriptionsFor(db, account.email)
       .sort((a, b) => (Date.parse(b.startedAt) || 0) - (Date.parse(a.startedAt) || 0))
       .map((subscription) => ({
@@ -202,6 +212,29 @@ export function renameAccount(id: string, rawName: string, actorEmail: string, n
     },
     () => `"${before || "(none)"}" to "${name || "(none)"}"`,
     "Name saved.",
+    now,
+  );
+}
+
+/**
+ * The owner looked the loan officer up on NMLS Consumer Access and the name and ID match. Until then the
+ * officer's page data for search engines and AI assistants leaves the ID out. `nmlsId` is the one the owner
+ * saw on the page, so an ID changed in the meantime is never marked as checked.
+ */
+export function confirmNmlsId(id: string, nmlsId: string, actorEmail: string, now = new Date()): AdminAccountResult {
+  const profile = readDb().agentOnboarding.find((record) => record.userId === id)?.officerProfile;
+  if (!profile?.nmlsId || !profile.fullName) return { ok: false, message: "This account has no NMLS ID on its profile yet." };
+  if (profile.nmlsId !== nmlsId) return { ok: false, message: "The NMLS ID on this profile just changed. Look up the new one first." };
+  return changeAccount(
+    id,
+    actorEmail,
+    "check_nmls_id",
+    (account) => {
+      account.nmlsCheck = { nmlsId: profile.nmlsId, fullName: profile.fullName, at: now.toISOString() };
+      return null;
+    },
+    () => `NMLS ID ${profile.nmlsId}, ${profile.fullName}`,
+    "Saved. Their pages now give this NMLS ID to search engines and AI assistants.",
     now,
   );
 }

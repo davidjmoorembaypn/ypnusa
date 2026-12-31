@@ -4,7 +4,7 @@ import path from "node:path";
 import { claimedZipsForEmail } from "@/lib/accounts";
 import { officerPhotoDir, readDb } from "@/lib/db";
 import type { OfficerLicense } from "@/lib/compliance/rules";
-import type { AgentOnboardingRecord, OfficerPhotoRecord, OfficerProfileRecord, ZipPageSettings } from "@/lib/types";
+import type { AccountRecord, AgentOnboardingRecord, OfficerPhotoRecord, OfficerProfileRecord, ZipPageSettings } from "@/lib/types";
 
 /**
  * Loan officer profile: who the officer is (name, NMLS ID, phone, company, headshot) and
@@ -293,6 +293,16 @@ export interface PublicOfficerPage {
   settings?: ZipPageSettings;
   /** ZIP codes locked to this officer by a live paid subscription, oldest first. */
   zips: string[];
+  /** When the site owner matched this name and NMLS ID on NMLS Consumer Access. Missing until then. */
+  nmlsCheckedAt?: string;
+}
+
+/** The date of the owner's check, only while the profile still shows the name and NMLS ID that were checked. */
+export function nmlsCheckedAt(
+  check: AccountRecord["nmlsCheck"],
+  profile: Pick<OfficerProfileRecord, "fullName" | "nmlsId"> | undefined,
+): string | undefined {
+  return check && profile && check.nmlsId === profile.nmlsId && check.fullName === profile.fullName ? check.at : undefined;
 }
 
 function accountEmailFor(record: AgentOnboardingRecord): string {
@@ -309,6 +319,7 @@ export function publicOfficerPageFor(record: AgentOnboardingRecord | null | unde
   if (!record || !profile?.fullName || !profile.nmlsId || !profile.phone) return null;
   const zips = claimedZipsForEmail(accountEmailFor(record));
   if (zips.length === 0) return null;
+  const checkedAt = nmlsCheckedAt(readDb().accounts.find((account) => account.id === record.userId)?.nmlsCheck, profile);
   return {
     userId: record.userId,
     slug: officerSlug(profile.fullName, record.userId),
@@ -316,6 +327,7 @@ export function publicOfficerPageFor(record: AgentOnboardingRecord | null | unde
     ...(record.officerPhoto ? { photo: record.officerPhoto } : {}),
     ...(record.zipPage ? { settings: record.zipPage } : {}),
     zips,
+    ...(checkedAt ? { nmlsCheckedAt: checkedAt } : {}),
   };
 }
 

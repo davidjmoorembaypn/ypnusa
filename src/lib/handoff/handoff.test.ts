@@ -15,6 +15,7 @@ import { phoneKey } from "../phone-key";
 import { handoffCard } from "./handoff-card";
 import { intakeState } from "./intake-state";
 import { exportLead } from "./lead-export";
+import { parseDraftLoan } from "./draft-loan";
 import { mismoLeadXml } from "./mismo";
 
 const NOW = new Date("2026-12-29T20:00:00.000Z");
@@ -89,6 +90,30 @@ describe("MISMO 3.4 lead export", () => {
   it("holds no tax ID, birth date, demographic, veteran or loan amount field", () => {
     const xml = mismoLeadXml(lead({ ...FULL, veteranStatus: "yes", targetLoanAmountUsd: 500000 }), card(lead(FULL)), NO_CONSENT, NOW);
     assert.doesNotMatch(xml, /Taxpayer|BirthDate|Gender|Race|Ethnicity|Marital|Veteran|BaseLoanAmount|NoteAmount|NoteRate/i);
+  });
+
+  it("becomes a draft loan file with what the loan officer types", () => {
+    const parsed = parseDraftLoan({ firstName: " Pat ", lastName: "O'Neil", street: "12 Elm St", city: "Fresno", homeValueUsd: "$425,000", loanAmountUsd: "382500" });
+    assert.ok(parsed.ok);
+    const xml = (purpose: "purchase" | "refinance") =>
+      mismoLeadXml(lead({ ...FULL, loanPurpose: purpose, propertyType: "single_family" }), card(lead(FULL)), NO_CONSENT, NOW, parsed.draft);
+    assertWellFormed(xml("purchase"));
+    for (const expected of [
+      'MISMOReferenceModelIdentifier="3.4.032420160128"', "<AddressLineText>12 Elm St</AddressLineText><CityName>Fresno</CityName>", "<FinancedUnitCount>1</FinancedUnitCount>",
+      "<PropertyValuationAmount>425000.00</PropertyValuationAmount>", "<SalesContractAmount>425000.00</SalesContractAmount>", "<BaseLoanAmount>382500.00</BaseLoanAmount>",
+      "<FirstName>Pat</FirstName><FullName>Pat O&apos;Neil</FullName><LastName>O&apos;Neil</LastName>",
+    ]) assert.ok(xml("purchase").includes(expected), expected);
+    assert.doesNotMatch(xml("refinance"), /SalesContractAmount/, "a refinance has no contract price");
+    assert.doesNotMatch(xml("purchase"), /Taxpayer|BirthDate|Income|NoteRate/i);
+  });
+
+  it("asks again when a dollar box isn't dollars or a name is missing", () => {
+    const names = { firstName: "Pat", lastName: "Lee" };
+    for (const [bad, field] of [[{ lastName: "Lee" }, "firstName"], [{ firstName: "Pat", lastName: "<>" }, "lastName"], [{ ...names, homeValueUsd: "lots" }, "homeValueUsd"], [{ ...names, loanAmountUsd: "-5" }, "loanAmountUsd"]] as const) {
+      const parsed = parseDraftLoan(bad);
+      assert.equal(parsed.ok ? "" : parsed.field, field);
+    }
+    assert.deepEqual(parseDraftLoan({ ...names, homeValueUsd: "", street: "  " }), { ok: true, draft: names });
   });
 
   it("leaves out what the borrower didn't say", () => {

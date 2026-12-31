@@ -4,7 +4,10 @@ import { openSnapshot, sealSnapshot } from "@/lib/crypto/pii-snapshot";
 import { maskPersonalData } from "@/lib/log-redact";
 import type { Stats } from "fs";
 import path from "path";
+import { emptyConsentChain } from "./consent-vault";
+import { scrubSensitive } from "./sensitive-data";
 import type {
+  ConsentChainState,
   MloDripEnrollmentRecord,
   AdminAuditRecord,
   AccountRecord,
@@ -259,6 +262,7 @@ const emptyDb = (): DbShape => ({
   siteOptimizer: {},
   mloDrip: { enrollments: [] },
   consents: [],
+  consentChain: emptyConsentChain(),
   smsOptIns: [],
   smsStops: [],
   processedKeys: [],
@@ -284,6 +288,10 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 
 function arrayOrEmpty<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
+}
+
+function isConsentChain(value: unknown): value is ConsentChainState {
+  return isPlainRecord(value) && typeof value.seq === "number" && typeof value.hash === "string" && Array.isArray(value.erased);
 }
 
 /** Fill in any missing collections so older or partial snapshots stay forward-compatible. */
@@ -343,6 +351,7 @@ function normalize(snapshot: unknown): DbShape {
       })),
     },
     consents: arrayOrEmpty<ConsentRecord>(parsed.consents),
+    consentChain: isConsentChain(parsed.consentChain) ? parsed.consentChain : emptyConsentChain(),
     smsOptIns: arrayOrEmpty<SmsOptInRecord>(parsed.smsOptIns),
     smsStops: arrayOrEmpty<SmsStopRecord>(parsed.smsStops),
     processedKeys: arrayOrEmpty<ProcessedKeyRecord>(parsed.processedKeys),
@@ -855,7 +864,7 @@ export function appendCrmNote(borrowerLeadId: string, note: string): boolean {
   writeDb((db) => {
     const crm = db.crmLeads.find((item) => item.borrowerLeadId === borrowerLeadId);
     if (!crm) return;
-    crm.notes.push(note);
+    crm.notes.push(scrubSensitive(note));
     found = true;
   });
   return found;

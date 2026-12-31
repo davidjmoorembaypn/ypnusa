@@ -450,6 +450,22 @@ export const CAPTURE_LEAD_QUALIFICATION_TOOL: AiToolDefinition = {
         enum: ["lt_30", "1_3_months", "3_6_months", "6_plus_months", "unsure"],
         description: "How soon they want to move: under 30 days, 1 to 3 months, 3 to 6 months, later, or not sure.",
       },
+      purpose: {
+        type: "string",
+        enum: ["purchase", "refinance", "cash_out_refinance", "heloc"],
+        description: "What the loan is for, once they say it.",
+      },
+      occupancy: {
+        type: "string",
+        enum: ["primary_residence", "second_home", "investment"],
+        description: "How they plan to use the property, once they say it. Never guess it.",
+      },
+      propertyType: { type: "string", enum: ["single_family", "condo", "townhouse", "multi_family", "manufactured"] },
+      creditTier: {
+        type: "string",
+        enum: ["740-850", "670-739", "620-669", "580-619", "unknown"],
+        description: "The credit range they told you themselves. 'unknown' when they'd rather not say. Never estimate it.",
+      },
       summary: { type: "string", description: "One-paragraph summary of the conversation so far." },
       recommendedNextAction: {
         type: "string",

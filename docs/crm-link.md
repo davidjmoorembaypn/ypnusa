@@ -17,12 +17,13 @@ When a lead is routed to the officer, YPN USA sends one `POST` to the officer's 
     "name": "...", "email": "...", "phone": "...", "contactConsent": true,
     "zip": "93277", "loanProgram": "FHA", "purchaseOrRefinance": "purchase",
     "timeline": "...", "creditBand": "...", "propertyType": "...", "firstTimeBuyer": true,
+    "occupancy": "primary_residence", "loanPurpose": "purchase", "priceRange": "...",
     "leadScore": 72, "leadScoreBand": "hot", "funnelSource": "..."
   }
 }
 ```
 
-- Check `contactConsent` before calling or texting the borrower.
+- Check `contactConsent` before calling or texting the borrower. It is `false` once they have opted out of texts or calls.
 - `eventId` is the same on every retry. Drop events you've already seen.
 - A failed send is retried after 30 seconds, 2 minutes and 10 minutes (a 4xx other than 408/429 is not retried). Redirects are not followed.
 - **Signature:** header `X-YPN-Signature: t=<unix seconds>,v1=<hex>`, where hex is HMAC-SHA256 of `<t>.<raw body>` keyed with the signing secret shown when the officer connected. Reject old timestamps (for example over 5 minutes).

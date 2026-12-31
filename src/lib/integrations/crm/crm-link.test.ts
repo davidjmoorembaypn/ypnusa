@@ -424,6 +424,10 @@ describe("CRM link (upgrade 2)", async () => {
       const row = readDb().crmLeads.find((item) => item.id === "crm_lead_a")!;
       assert.equal(row.status, "Application");
       assert.deepEqual(row.notes, ["From your CRM ▸ Sent the 1003"]);
+      inbound.applyCrmUpdate(connectionId, inboundToken, { leadId: "lead_a", note: `${"x".repeat(485)} 04/12/1985 is my birthday` });
+      const long = readDb().crmLeads.find((item) => item.id === "crm_lead_a")!.notes.pop()!;
+      assert.doesNotMatch(long, /1985/);
+      assert.ok(long.length <= 520);
       assert.ok(readDb().crmConnections[0].lastInboundAt);
     });
 

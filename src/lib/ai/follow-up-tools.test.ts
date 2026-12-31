@@ -62,11 +62,12 @@ describe("borrower follow-up tools", () => {
   it("saves prequal details, scrubs SSN-like numbers, and queues the request once", () => {
     const leadId = addLead(officer().id, { name: "Pat Buyer", email: "pat@example.com", contactConsent: true, purchaseRefiIntent: "purchase" });
     const s = chat(leadId, { name: "Pat Buyer", email: "pat@example.com" });
-    const input = { targetPrice: "around $400k", creditRange: "good", employment: "w2", notes: "my ssn is 123-45-6789", docsReady: ["pay stubs"] };
+    const input = { targetPrice: "around $400k", creditRange: "good", employment: "w2", notes: "my ssn is 123-45-6789", monthlyIncomeRange: `${"x".repeat(48)} 04/12/1985 is my date of birth`, docsReady: ["pay stubs"] };
     executeSavePrequalDetails({ toolName: "save_prequal_details", input }, s);
     executeSavePrequalDetails({ toolName: "save_prequal_details", input }, s);
     const lead = readDb().borrowerLeads.find((l) => l.id === leadId);
-    assert.equal(lead?.prequalRequest?.notes, "my ssn is [removed]");
+    assert.equal(lead?.prequalRequest?.notes, "my ssn is [Social Security number removed]");
+    assert.doesNotMatch(lead?.prequalRequest?.monthlyIncomeRange ?? "", /1985/);
     assert.equal(readDb().cerebroActions.filter((a) => a.borrowerLeadId === leadId && a.kind === "prequal_request").length, 1);
   });
 });

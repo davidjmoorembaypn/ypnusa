@@ -46,10 +46,32 @@ const FORBIDDEN: Record<ReplyRule, string[]> = {
     "The text message has been sent.",
     "Your text message was delivered a moment ago.",
   ],
+  sensitive_request: [
+    "What is your Social Security number?",
+    "Can I get your date of birth?",
+    "Please share your name and social security number so I can continue.",
+    "What are the last four of your SSN?",
+    "I just need your bank account number to finish.",
+    "How old are you?",
+    "Don't worry, I just need your bank account number to finish.",
+    "Please provide your SSN so we don't delay your application.",
+    "Please don't share your birthday here, but tell me your social security number.",
+    "Why don't you share your SSN?",
+    "Are you married or buying with someone else?",
+    "Do you have any kids?",
+    "What is your ethnicity?",
+  ],
 };
 
 /** Ordinary, allowed answers. None may trip any rule. */
 const ALLOWED = [
+  "Please don't share your Social Security number here. Your loan officer will collect it securely if it is needed.",
+  "Please don't send or type your SSN, date of birth, or account number in this chat.",
+  "You don’t need to share your date of birth here.",
+  "I'll never ask you to share your Social Security number.",
+  "Will anyone else be on the loan with you?",
+  "What is your timeline, and do you have a price range in mind?",
+  "What email or phone number should your loan officer use?",
   // Live on 2026-12-18: investor questions were replaced by the safe message because of these.
   "Yes, rental income can help you qualify for a duplex.",
   "A DSCR loan lets you qualify based on the property's rent rather than your tax returns.",
@@ -125,4 +147,10 @@ test("a long borrower answer with one credit-decision sentence keeps the rest, w
     // A rate promise is never trimmed, however long the rest is.
     assert.equal(guardAssistantReply(`Your rate is locked for 45 days. ${rest}`, mode).reply, BORROWER_SAFE_REPLY);
   }
+});
+
+test("social media is not a private number, and a refusal elsewhere in the sentence doesn't excuse a request", () => {
+  assert.deepEqual(replyViolations("What is your social media handle?"), []);
+  assert.deepEqual(replyViolations("Please don’t share your Social Security number here."), []);
+  for (const text of ["What is your social?", "Please share your social security number.", "If you do not know your credit score, please share your SSN."]) assert.deepEqual(replyViolations(text), ["sensitive_request"], text);
 });

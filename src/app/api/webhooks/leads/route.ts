@@ -118,6 +118,8 @@ export async function POST(request: Request) {
             // ahead must never date a grant after a STOP or unsubscribe recorded on ours.
             at: partnerConsentTime(consentCapturedAt, new Date()),
             channels: ["email", "sms"] as ConsentChannel[],
+            // The borrower's address as the partner recorded it. The partner's own is never used in its place.
+            ipAddress: optionalText(parsed.data.consentIpAddress, 45),
           },
         }
       : {}),

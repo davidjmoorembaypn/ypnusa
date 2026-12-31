@@ -10,7 +10,7 @@ export const metadata: Metadata = marketingMetadata({
   path: "/privacy-policy",
 });
 
-const LAST_UPDATED = "December 28, 2026";
+const LAST_UPDATED = "December 29, 2026";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -54,6 +54,10 @@ export default function PrivacyPolicyPage() {
           Contact and qualification details submitted through the AI intake assistant, the equity
           snapshot tool, demo requests, or a phone call routed through the platform &mdash; for
           example, name, phone number, email, property address, and general financing goals.
+        </li>
+        <li>
+          When you agree to be contacted, a record of that agreement: the wording you were shown,
+          the date and time, and the IP address you used.
         </li>
         <li>Content of chat messages exchanged with the AI assistant.</li>
         <li>

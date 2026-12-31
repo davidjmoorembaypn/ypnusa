@@ -1,10 +1,13 @@
 import crypto from "node:crypto";
 import dnsCallback from "node:dns";
 import https from "node:https";
+import { latestConsent } from "@/lib/consent";
 import { readDb, writeDb } from "@/lib/db";
+import { intakeState } from "@/lib/handoff/intake-state";
 import { generateId } from "@/lib/id";
 import { OUTBOUND_TIMEOUT_MS } from "@/lib/outbound";
 import { scoreLead } from "@/lib/scoring/lead-score";
+import { isNumberStopped } from "@/lib/sms-stops";
 import type { CrmConnectionRecord, CrmDeliveryRecord } from "@/lib/types";
 import { checkOutboundUrlResolves, isPrivateAddress } from "./url-safety";
 
@@ -171,6 +174,11 @@ export interface CrmLeadEvent {
     timeline?: string;
     creditBand?: string;
     propertyType?: string;
+    occupancy?: string;
+    /** Purchase, refinance, cash-out refinance or HELOC, when the borrower said. */
+    loanPurpose?: string;
+    /** In the borrower's own words, or the amount they typed. */
+    priceRange?: string;
     firstTimeBuyer?: boolean;
     leadScore?: number;
     leadScoreBand?: string;
@@ -209,6 +217,9 @@ export function buildCrmEvent(delivery: CrmDeliveryRecord): CrmLeadEvent | null 
   const crm = db.crmLeads.find((item) => item.borrowerLeadId === lead.id);
   const answers = lead.answers;
   const score = scoreLead({ lead });
+  const intake = intakeState(answers);
+  // The CRM checks this before calling or texting, so a later "no" to either one turns it off.
+  const refused = (["sms", "call"] as const).some((channel) => latestConsent(db, lead.id, channel)?.granted === false) || isNumberStopped(db, answers.phone);
   return {
     ...base,
     lead: {
@@ -219,13 +230,16 @@ export function buildCrmEvent(delivery: CrmDeliveryRecord): CrmLeadEvent | null 
       name: answers.name,
       email: answers.email,
       phone: answers.phone,
-      contactConsent: answers.contactConsent === true,
+      contactConsent: answers.contactConsent === true && !refused,
       zip: answers.zip,
       loanProgram: answers.loanProgram,
       purchaseOrRefinance: answers.purchaseRefiIntent,
       timeline: answers.timeline,
       creditBand: answers.estimatedCreditBand,
       propertyType: answers.propertyType,
+      occupancy: intake.occupancy,
+      loanPurpose: intake.purpose,
+      priceRange: intake.priceRange,
       firstTimeBuyer: answers.firstTimeBuyer,
       leadScore: score.score,
       leadScoreBand: score.band,

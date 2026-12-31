@@ -107,6 +107,7 @@ describe("borrower messaging compliance", async () => {
       const replies: Partial<Record<keyof BorrowerAnswers, string>> = {
         purchaseRefiIntent: "refinance",
         zip: "93720",
+        occupancy: "primary_residence",
         targetLoanAmountUsd: "500000",
         estimatedCreditBand: "670-739",
         timeline: "1_3_months",
@@ -403,7 +404,7 @@ describe("borrower messaging compliance", async () => {
       handleInboundSms({ from: "+15595554000", body: "STOP", messageSid: "SM_a" });
       assert.deepEqual(handleInboundSms({ from: "+15595554000", body: "start", messageSid: "SM_b" }), { action: "opted_in", leads: 1 });
       const noon = new Date("2026-11-20T20:00:00Z");
-      assert.equal(canContact({ db: readDb(), borrowerLeadId: lead.id, channel: "sms", legacyConsent: true, now: noon }).allowed, true);
+      assert.equal(canContact({ db: readDb(), borrowerLeadId: lead.id, channel: "sms", legacyConsent: true, zip: "93722", now: noon }).allowed, true);
       assert.equal(canContact({ db: readDb(), borrowerLeadId: lead.id, channel: "email", legacyConsent: true, now: noon }).allowed, false);
       assert.equal(canContact({ db: readDb(), borrowerLeadId: lead.id, channel: "call", legacyConsent: true, now: noon }).allowed, false);
 

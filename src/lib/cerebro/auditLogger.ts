@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { redact } from "@/lib/log-redact";
+import { scrubSensitive } from "@/lib/sensitive-data";
 import { appendJsonl, readJsonl, updateJsonl } from "@/lib/storage/atomicJson";
 import { auditLogPath } from "./paths";
 import type { CerebroTier, HitlStatus } from "./types";
@@ -26,13 +27,14 @@ export interface AuditEntry {
 const PREVIEW_LENGTH = 120;
 
 export function promptHash(prompt: string): string {
-  return createHash("sha256").update(prompt).digest("hex");
+  return createHash("sha256").update(scrubSensitive(prompt)).digest("hex");
 }
 
 /** Emails, phone numbers and keys are masked before the first characters are kept. */
 export function promptPreview(prompt: string): string {
   // redact() masks labelled secrets; also mask bare key-shaped strings someone might paste.
-  const flat = redact(prompt)
+  // First, so a number inside a password can't split it and leave the rest showing.
+  const flat = scrubSensitive(redact(prompt))
     .replace(/\b(sk|pk|rk|whsec|xox[abp])[-_][A-Za-z0-9_-]{12,}/g, "[key removed]")
     .replace(/\b[A-Za-z0-9_-]{40,}\b/g, "[long token removed]")
     .replace(/\s+/g, " ")

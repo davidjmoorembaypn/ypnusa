@@ -1,5 +1,6 @@
+import { eraseDetail, markErased } from "./consent-vault";
 import { readDb, writeDbDurably } from "./db";
-import type { DbShape } from "./types";
+import type { ConsentRecord, DbShape } from "./types";
 
 /**
  * Borrower privacy requests: find everything the site holds about one person, hand over a copy,
@@ -211,10 +212,11 @@ export function erasePrivacyData(input: PrivacyLookup): PrivacyEraseResult {
           keep.push(record);
         } else if (name === "consents" && record.granted === false) {
           // Keep the opt-out, without the wording shown (which can quote the person).
-          delete record.textShown;
+          eraseDetail(record as unknown as ConsentRecord);
           keep.push(record);
           keptOptOuts += 1;
         } else {
+          if (name === "consents") markErased(db, record as unknown as ConsentRecord);
           removed[name] += 1;
         }
       }

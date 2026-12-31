@@ -41,6 +41,12 @@ const intentChips: FlowChip[] = [
   { label: "Not sure yet", value: "unsure" },
 ];
 
+const occupancyChips: FlowChip[] = [
+  { label: "Live there", value: "primary_residence" },
+  { label: "Second home", value: "second_home" },
+  { label: "Rent it out", value: "investment" },
+];
+
 const timelineChips: FlowChip[] = [
   { label: "< 30 days", value: "lt_30" },
   { label: "1-3 months", value: "1_3_months" },
@@ -70,6 +76,14 @@ const baseFlow: FlowStepDescriptor[] = [
     kind: "zip",
     placeholder: "e.g. 93720",
     hint: "This connects you with a loan officer who serves that ZIP code.",
+  },
+  {
+    id: "occupancy",
+    prompt: "How will you use the property?",
+    fieldPath: "occupancy",
+    kind: "select",
+    chips: occupancyChips,
+    placeholder: "Choose one",
   },
   {
     id: "target_amount",

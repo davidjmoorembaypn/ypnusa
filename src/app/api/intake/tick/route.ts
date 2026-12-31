@@ -22,6 +22,7 @@ const BORROWER_FIELDS = new Set<string>([
   "employment",
   "veteranStatus",
   "propertyType",
+  "occupancy",
   "purchaseRefiIntent",
   "timeline",
   "estimatedDownPaymentUsd",
@@ -129,7 +130,7 @@ export async function POST(request: Request) {
       return intakeFailure(validated.error, 400, validated.code);
     }
 
-    const envelope = await intakeTick(validated.body);
+    const envelope = await intakeTick(validated.body, { ipAddress: clientKey(request) });
     return NextResponse.json(envelope);
   } catch (error) {
     logApiError("/api/intake/tick", error);

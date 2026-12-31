@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import os from "node:os";
-import { canContact } from "@/lib/consent";
+import { canContact, hasConsent } from "@/lib/consent";
 import { readDb } from "@/lib/db";
 import { createPgClient, databaseSettings, type SqlClient } from "@/lib/persistence/sql-client";
 import { isNumberStopped } from "@/lib/sms-stops";
@@ -189,8 +189,8 @@ function identities(officer: LoanOfficerRecord): GateInput["tenant"] {
 }
 
 export function gateInputFor(text: GuardedText, settings: Pick<GateSettings, "campaignApproved">, isStopped: () => Promise<boolean>, now: Date): GateInput {
-  const contact = canContact({ db: readDb(), borrowerLeadId: text.lead.id, channel: "sms", legacyConsent: text.lead.answers.contactConsent === true, now });
-  const consent = contact.allowed || contact.reason === "quiet_hours" ? "granted" : contact.reason === "opted_out" ? "opted_out" : "none";
+  const contact = canContact({ db: readDb(), borrowerLeadId: text.lead.id, channel: "sms", legacyConsent: text.lead.answers.contactConsent === true, zip: text.lead.answers.zip, now });
+  const consent = hasConsent(contact) ? "granted" : !contact.allowed && contact.reason === "opted_out" ? "opted_out" : "none";
   return {
     eventId: text.eventId, tenantId: text.officer.id, channel: "sms", body: text.body, to: text.to, approvedByPerson: Boolean(text.approvedAt), tenant: identities(text.officer),
     sms: { isSuppressed: isStopped, consent, campaignApproved: settings.campaignApproved, ...whereabouts(text.lead.answers.zip) },

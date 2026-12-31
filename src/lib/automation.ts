@@ -1,3 +1,4 @@
+import { PAUSED_AT_SEND } from "./outreach-pause";
 import { appendAnalytics, persistFollowUpsBatch, readDb, writeDb } from "./db";
 import { canContact } from "./consent";
 import { automationDailyLimitFor, resolveOfficerEntitlement } from "./entitlements";
@@ -232,9 +233,12 @@ function lateReason(job: ScheduledFollowUpRecord, followUps: ScheduledFollowUpRe
   return newerDue ? "Skipped: a newer check-in is due too, so only that one is sent." : null;
 }
 
-/** How long after a lead arrives its instant acknowledgment may still go out during quiet hours. */
-const IMMEDIATE_REPLY_WINDOW_MS = 10 * 60_000;
-
+/** Why a job was cancelled, for the officer's follow-up list. */
+function cancelReason(reason: "opted_out" | "no_consent" | "location_unknown"): string {
+  if (reason === "opted_out") return "Cancelled: borrower opted out.";
+  if (reason === "location_unknown") return "Cancelled: no ZIP code on file, so the borrower's local time isn't known.";
+  return "Cancelled: no contact consent.";
+}
 
 /**
  * The last check before a claimed follow-up goes out, on a fresh read of the store:
@@ -258,15 +262,14 @@ function sendTimeStop(jobId: string, now: Date): { message: string; event: strin
     borrowerLeadId: job.borrowerLeadId,
     channel: job.channel,
     legacyConsent: lead?.answers.contactConsent === true,
+    zip: lead?.answers.zip,
     now,
   });
   if (job.channel === "sms" && isNumberStopped(db, job.recipient)) return { message: "Cancelled: the number replied STOP.", event: "opted_out" };
   if (!decision.allowed && decision.reason !== "quiet_hours") {
-    return {
-      message: decision.reason === "opted_out" ? "Cancelled: borrower opted out." : "Cancelled: no contact consent.",
-      event: decision.reason,
-    };
+    return { message: cancelReason(decision.reason), event: decision.reason };
   }
+  if (lead?.outreachPausedAt) return { message: PAUSED_AT_SEND, event: "outreach_paused" };
   // The loan stage the officer set (src/lib/loan-stage.ts): drip emails stop once an application
   // is in, and nothing goes out on its own to a Closed or Lost lead.
   const stage = stageForLead(db.crmLeads, job.borrowerLeadId);
@@ -344,19 +347,16 @@ export async function processDueFollowUps(options?: {
     }
 
     // Consent ledger and quiet hours (src/lib/consent.ts): an opt-out cancels the job,
-    // a text due overnight waits for the borrower's morning.
+    // a text due overnight waits for the borrower's morning, the instant reply included.
     const decision = canContact({
       db: snapshot,
       borrowerLeadId: lead.id,
       channel: job.channel,
       legacyConsent: lead.answers.contactConsent === true,
+      zip: lead.answers.zip,
       now: clock,
     });
-    // Exception: the instant "we got your request" reply to a borrower who submitted
-    // a minute ago is an answer they just asked for, not an unprompted overnight text.
-    const isFreshImmediateReply =
-      job.plan.startsWith("immediate_") && clock.getTime() - new Date(job.createdAt).getTime() < IMMEDIATE_REPLY_WINDOW_MS;
-    if (!decision.allowed && !(decision.reason === "quiet_hours" && isFreshImmediateReply)) {
+    if (!decision.allowed) {
       writeDb((db) => {
         const current = db.followUps.find((item) => item.id === jobId);
         if (!current) return;
@@ -364,11 +364,10 @@ export async function processDueFollowUps(options?: {
           current.status = "pending";
           current.attemptCount = Math.max(0, (current.attemptCount ?? 1) - 1);
           current.scheduledAt = decision.retryAt;
-          current.lastError = "Deferred: outside 8am-9pm for texts and calls.";
+          current.lastError = "Deferred: outside the hours texts are allowed where the borrower lives.";
         } else {
           current.status = "cancelled";
-          current.lastError =
-            decision.reason === "opted_out" ? "Cancelled: borrower opted out." : "Cancelled: no contact consent.";
+          current.lastError = cancelReason(decision.reason);
         }
       });
       events.push(`${job.plan}:${job.channel}:${decision.reason}`);

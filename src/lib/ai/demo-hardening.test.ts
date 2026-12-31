@@ -49,7 +49,7 @@ describe("public Cerebro demo hardening", () => {
     const response = await post(JSON.stringify({ messages: [{ role: "user", content: "I'm Pat, pat.buyer@example.com, (559) 555-0142, SSN 123-45-6789, account 4111111111111111. Can I buy in Visalia?" }] }));
     assert.equal(response.status, 200);
     const sent = seen[0].messages[0].content as string;
-    assert.equal(sent, "I'm Pat, [email removed], [phone removed], SSN [number removed], account [number removed]. Can I buy in Visalia?");
+    assert.equal(sent, "I'm Pat, [email removed], [phone removed], SSN [Social Security number removed], account [account number removed]. Can I buy in Visalia?");
     assert.equal(maskPersonalDetails("Call +1 559.555.0142 or 5595550142"), "Call [phone removed] or [phone removed]");
     assert.equal(maskPersonalDetails("A $450,000 home in 93291 by June 2027"), "A $450,000 home in 93291 by June 2027");
   });

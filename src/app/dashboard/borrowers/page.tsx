@@ -4,6 +4,7 @@ import { BorrowerTracker } from "@/components/portal/borrower-tracker";
 import { SessionBar } from "@/components/session-bar";
 import { requireSession } from "@/lib/auth";
 import { trackerViewFor } from "@/lib/borrower-tracker";
+import { requireFeatureOrError } from "@/lib/plan-features";
 import { LOAN_STAGE_HINT, LOAN_STAGE_LABEL, LOAN_STAGES } from "@/lib/loan-stage";
 
 export const runtime = "nodejs";
@@ -38,7 +39,7 @@ export default async function BorrowersPage() {
           </p>
         </header>
 
-        <BorrowerTracker initial={view} stages={stages} />
+        <BorrowerTracker initial={view} stages={stages} canExport={requireFeatureOrError(session, "calendar_and_crm") === null} />
       </div>
     </main>
   );

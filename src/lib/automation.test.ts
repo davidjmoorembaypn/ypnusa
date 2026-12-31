@@ -299,6 +299,7 @@ describe("automation.ts consent gate", async () => {
 
   it("holds an overnight text until the morning", async () => {
     const lead = buildLead();
+    lead.answers.zip = "93722";
     appendBorrowerLead(lead);
     const followUp = buildFollowUp(lead.id, {
       plan: "day_30_check_in",
@@ -318,5 +319,43 @@ describe("automation.ts consent gate", async () => {
     const job = readDb().followUps.find((entry) => entry.id === followUp.id);
     assert.equal(job?.status, "pending");
     assert.ok(job && new Date(job.scheduledAt).getTime() > TEN_PM_PACIFIC.getTime());
+  });
+
+  it("holds even the instant reply to a lead that came in at night", async () => {
+    const lead = buildLead();
+    lead.answers.zip = "93722";
+    appendBorrowerLead(lead);
+    const followUp = buildFollowUp(lead.id, {
+      plan: "immediate_sms_ack",
+      channel: "sms",
+      recipient: lead.answers.phone,
+      scheduledAt: "2026-11-17T05:59:00Z",
+      createdAt: "2026-11-17T05:59:00Z",
+    });
+    persistFollowUpsBatch([followUp]);
+    writeDb((db) => {
+      db.consents.push({ id: "c_sms_night", borrowerLeadId: lead.id, channel: "sms", granted: true, source: "intake_form", at: "2026-10-01T00:00:00Z" });
+    });
+
+    const summary = await processDueFollowUps({ borrowerLeadId: lead.id, now: TEN_PM_PACIFIC });
+
+    assert.equal(summary.processed, 0);
+    const job = readDb().followUps.find((entry) => entry.id === followUp.id);
+    assert.equal(job?.status, "pending");
+    assert.equal(job?.scheduledAt, "2026-11-17T16:00:00.000Z");
+  });
+
+  it("does not text a borrower whose ZIP code is not on file", async () => {
+    const lead = buildLead();
+    appendBorrowerLead(lead);
+    const followUp = buildFollowUp(lead.id, { plan: "immediate_sms_ack", channel: "sms", recipient: lead.answers.phone, scheduledAt: "2026-11-16T19:59:00Z" });
+    persistFollowUpsBatch([followUp]);
+    writeDb((db) => {
+      db.consents.push({ id: "c_sms_nowhere", borrowerLeadId: lead.id, channel: "sms", granted: true, source: "intake_form", at: "2026-10-01T00:00:00Z" });
+    });
+    await processDueFollowUps({ borrowerLeadId: lead.id, now: NOON_PACIFIC });
+    const job = readDb().followUps.find((entry) => entry.id === followUp.id);
+    assert.equal(job?.status, "cancelled");
+    assert.match(job?.lastError ?? "", /ZIP code/);
   });
 });

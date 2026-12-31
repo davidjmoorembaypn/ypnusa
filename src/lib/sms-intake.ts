@@ -1,3 +1,4 @@
+import { US_STATES } from "@/content/us-states";
 import { runAssistantTurn } from "./ai/chat-agent";
 import { complianceOfficerOf } from "./ai/follow-up-tools";
 import { cerebroPaused } from "./cerebro/configLoader";
@@ -59,17 +60,30 @@ export function smsBody(reply: string): string {
 function conversationFor(lead: BorrowerLeadRecord, now: Date): ChatSessionRecord | undefined {
   const since = now.getTime() - CONVERSATION_MS;
   return readDb()
-    .chatSessions.filter((chat) => chat.funnelSource === TEXT_CHAT_SOURCE && chat.borrowerLeadId === lead.id && Date.parse(chat.updatedAt) >= since)
+    .chatSessions.filter((chat) => chat.funnelSource === TEXT_CHAT_SOURCE && chat.borrowerLeadId === lead.id && chat.officerUserId === lead.assignedLoId && Date.parse(chat.updatedAt) >= since)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
 }
 
-/** Why Cerebro may not text this borrower back right now, or null when it may. */
-function whyNot(lead: BorrowerLeadRecord, now: Date): string | null {
+/** The two-letter code for a state as the borrower or the model wrote it; null when it can't be read. */
+function stateCode(written: string): string | null {
+  const text = written.trim();
+  if (/^[a-z]{2}$/i.test(text)) return text.toUpperCase();
+  return US_STATES.find((state) => state.name.toLowerCase() === text.toLowerCase())?.code ?? null;
+}
+
+/**
+ * Why Cerebro may not text this borrower back right now, or null when it may. A ZIP code given in
+ * the conversation counts as well as the one on the lead: it has to be texting hours in both.
+ */
+function whyNot(lead: BorrowerLeadRecord, now: Date, givenZip?: string): string | null {
   const db = readDb();
   if (isNumberStopped(db, lead.answers.phone)) return "stopped";
   if (db.borrowerLeads.find((item) => item.id === lead.id)?.outreachPausedAt) return "paused";
-  const contact = canContact({ db, borrowerLeadId: lead.id, channel: "sms", zip: lead.answers.zip, now });
-  return contact.allowed ? null : contact.reason;
+  for (const zip of new Set([lead.answers.zip, givenZip ?? lead.answers.zip])) {
+    const contact = canContact({ db, borrowerLeadId: lead.id, channel: "sms", zip, now });
+    if (!contact.allowed) return contact.reason;
+  }
+  return null;
 }
 
 export async function answerInboundSms(
@@ -106,7 +120,7 @@ export async function answerInboundSms(
     if (new Set(leads.map((item) => item.assignedLoId)).size > 1) return leaveForOfficer("several_officers");
     if (!officer || !page || !isPaidEntitlement(resolveOfficerEntitlement(officer))) return leaveForOfficer("no_active_officer");
     if (cerebroPaused()) return leaveForOfficer("cerebro_paused");
-    const blocked = whyNot(lead, now);
+    const blocked = whyNot(lead, now, session.capturedFields.zip);
     if (blocked) return leaveForOfficer(blocked);
     const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
     if (session.messages.filter((message) => message.role === "assistant" && message.createdAt > dayAgo).length >= MAX_REPLIES_PER_DAY) return leaveForOfficer("daily_limit");
@@ -121,27 +135,37 @@ export async function answerInboundSms(
     // The transcript must not show an answer the borrower never got.
     writeDb((db) => {
       const stored = db.chatSessions.find((chat) => chat.id === session.id);
-      const last = stored?.messages.at(-1);
-      if (stored && last?.role === "assistant" && last.author !== "officer") stored.messages.pop();
+      // By id: another text's answer may have been saved, and delivered, since this one.
+      if (stored) stored.messages = stored.messages.filter((message) => message.id !== turn.replyMessageId);
     });
-    alertOfficerOfLead({ loId: lead.assignedLoId, borrowerLeadId: lead.id, firstAlert: false });
+    const loId = readDb().borrowerLeads.find((item) => item.id === lead.id)?.assignedLoId ?? lead.assignedLoId;
+    alertOfficerOfLead({ loId, borrowerLeadId: lead.id, firstAlert: false });
     return { action: "saved_for_officer", reason };
   };
   if (!turn.providerConfigured || !turn.reply) return failed("no_answer");
+
+  // A new ZIP code or state in this message can move the lead to another loan officer, or put the
+  // property where this one isn't licensed. Judge by what is saved now, not by what we started with.
+  const current = readDb().borrowerLeads.find((item) => item.id === lead.id);
+  if (!current || phoneKey(current.answers.phone) !== key) return failed("lead_changed");
+  if (current.assignedLoId !== lead.assignedLoId) return failed("other_officer");
+  const { zip: givenZip, state: givenState } = turn.capturedFields;
+  const licensedIn = (state: string | null | undefined) => Boolean(state && officer.licenses?.some((license) => license.state.toUpperCase() === state));
+  if (givenState?.trim() && !licensedIn(stateCode(givenState))) return failed("license");
 
   const draft = smsBody(turn.reply);
   const guarded = applyComplianceGuardrails({
     text: first ? `Cerebro, AI assistant for ${officer.name}: ${draft} Reply STOP to opt out.` : draft,
     channel: "sms",
     officer: complianceOfficerOf(officer),
-    zip: lead.answers.zip,
+    zip: givenZip ?? current.answers.zip,
   });
   // Nobody reads this before it goes, so it needs a known state the officer is licensed in.
-  if (guarded.blocked || !guarded.state || !officer.licenses?.some((license) => license.state.toUpperCase() === guarded.state)) return failed("license");
+  if (guarded.blocked || !licensedIn(guarded.state)) return failed("license");
   // The model took a while: ask again right before sending.
-  const blocked = whyNot(lead, clock());
+  const blocked = whyNot(current, clock(), givenZip);
   if (blocked) return failed(blocked);
-  const sent = await send({ eventId: `sms_intake:${input.messageSid}`, officer, lead, to: lead.answers.phone as string, body: guarded.text }, clock());
+  const sent = await send({ eventId: `sms_intake:${input.messageSid}`, officer, lead: current, to: current.answers.phone as string, body: guarded.text }, clock());
   if (sent.status !== "sent") return failed(sent.status);
   if (turn.handoffRequested) alertOfficerOfLead({ loId: lead.assignedLoId, borrowerLeadId: lead.id, firstAlert: false });
   return { action: "replied" };

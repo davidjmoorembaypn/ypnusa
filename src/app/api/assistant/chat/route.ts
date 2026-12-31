@@ -185,7 +185,8 @@ export async function POST(request: Request) {
 
     // Lead scores, summaries and lead ids are for the loan officer, never a visitor's browser.
     // The dashboard (and an admin previewing the borrower chat) still get them.
-    const { summary, leadScore, recommendedAction, borrowerLeadId, crmLeadId, ...publicResult } = result;
+    const { summary, leadScore, recommendedAction, borrowerLeadId, crmLeadId, replyMessageId, ...publicResult } = result;
+    void replyMessageId; // Only for channels that deliver the reply themselves.
 
     // Governed extras for the dashboard: an audit entry for this turn (so it can be rated) and the
     // day's remaining messages. A logging failure never fails the chat.

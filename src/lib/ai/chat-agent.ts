@@ -697,6 +697,8 @@ export interface AssistantTurnInput {
 export interface AssistantTurnResult {
   sessionId: string;
   reply: string;
+  /** The saved message that holds `reply`, so a channel that fails to deliver it can take back that one. */
+  replyMessageId?: string;
   capturedFields: ChatCapturedFields;
   summary?: string;
   leadScore?: number;
@@ -1462,6 +1464,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       borrowerLeadId: session.borrowerLeadId,
       crmLeadId: session.crmLeadId,
       providerConfigured: false,
+      replyMessageId: session.messages.at(-1)?.id,
     };
   }
 
@@ -1579,6 +1582,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
     borrowerLeadId: session.borrowerLeadId,
     crmLeadId: session.crmLeadId,
     providerConfigured: true,
+    replyMessageId: session.messages.at(-1)?.id,
     ...(handoffPhone ? { handoffRequested: true, handoffPhone } : {}),
   };
 }

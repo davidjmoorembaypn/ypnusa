@@ -122,6 +122,14 @@ export function findPrivacyMatch(db: DbShape, input: PrivacyLookup): PrivacyMatc
       if (chat.borrowerLeadId) leadIds.add(chat.borrowerLeadId);
     }
   }
+  // A caller who never became a lead is known only by the number they rang from: their call leads to the transcript.
+  const voiceCalls = db.voiceCalls.filter((call) => lookup.phoneKey && privacyPhoneKey(call.phone) === lookup.phoneKey);
+  for (const call of voiceCalls) {
+    const chat = db.chatSessions.find((item) => item.id === call.sessionId && item.audience !== "officer");
+    if (chat) chatIds.add(chat.id);
+    if (call.borrowerLeadId) leadIds.add(call.borrowerLeadId);
+    if (chat?.borrowerLeadId) leadIds.add(chat.borrowerLeadId);
+  }
   // A second pass picks up sessions and chats that only carry the lead id.
   for (const lead of db.borrowerLeads) if (leadIds.has(lead.id) && lead.sessionId) sessionIds.add(lead.sessionId);
   for (const session of db.sessions) if (session.borrowerLeadId && leadIds.has(session.borrowerLeadId)) sessionIds.add(session.id);
@@ -152,7 +160,7 @@ export function findPrivacyMatch(db: DbShape, input: PrivacyLookup): PrivacyMatc
     .map((evaluation) => evaluation.id);
   ids.pastClients = db.pastClients.filter((client) => matches(client.email, client.phone)).map((client) => client.id);
   ids.voiceCalls = db.voiceCalls
-    .filter((call) => (lookup.phoneKey && privacyPhoneKey(call.phone) === lookup.phoneKey) || (call.borrowerLeadId && leadIds.has(call.borrowerLeadId)) || (call.sessionId && chatIds.has(call.sessionId)))
+    .filter((call) => voiceCalls.includes(call) || (call.borrowerLeadId && leadIds.has(call.borrowerLeadId)) || (call.sessionId && chatIds.has(call.sessionId)))
     .map((call) => call.id);
   ids.analyticsEvents = db.analyticsEvents
     .filter((event) => {

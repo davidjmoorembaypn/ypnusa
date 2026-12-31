@@ -30,7 +30,7 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
   const { draftOnboardingRecord } = await import("../agent-onboarding");
   const { readDb, writeDb } = await import("../db");
   const { officerSlug } = await import("../officer-profile");
-  const { exportPrivacyData } = await import("../privacy-requests");
+  const { erasePrivacyData, exportPrivacyData } = await import("../privacy-requests");
   const { handleInboundSms } = await import("../sms-inbound");
   const { answerInboundSms, MAX_REPLIES_PER_DAY, smsBody } = await import("../sms-intake");
   const { isNumberStopped } = await import("../sms-stops");
@@ -128,7 +128,13 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
       assert.match(view.disclosure, /AI assistant/);
       assert.equal(view.transcript[0].from, "borrower");
       assert.deepEqual(callsFor("acct_other"), [], "another officer sees none of it");
-      assert.equal(exportPrivacyData({ phone: "(559) 555-0123" }).records.voiceCalls?.length, 1);
+      // The caller's number is only on the call, and still finds the words they said.
+      writeDb((db) => { db.borrowerLeads = []; delete db.chatSessions[0].capturedFields.phone; });
+      const copy = exportPrivacyData({ phone: "(559) 555-0123" }).records;
+      assert.equal(copy.voiceCalls?.length, 1);
+      assert.equal(copy.chatSessions?.length, 1);
+      erasePrivacyData({ phone: "(559) 555-0123" });
+      assert.equal(readDb().chatSessions.length + readDb().voiceCalls.length, 0);
     });
 
     it("anything but a yes goes to the officer, not the AI", async () => {
@@ -273,6 +279,32 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
       assert.deepEqual(await text("Hello"), { action: "saved_for_officer", reason: "stopped" });
       assert.equal(sent.length, 0);
       assert.equal(readDb().chatSessions[0].messages.some((message) => message.role === "assistant"), false, "no answer is shown that never went out");
+    });
+
+    it("holds the answer when this message moves the property or the lead", async () => {
+      agreed();
+      const learns = (input: Record<string, string>) => {
+        let calls = 0;
+        setAiProviderForTests({ name: "learns", generate: async () => (calls++ ? { text: "Great, tell me more.", toolCalls: [], stopReason: "end_turn" } : { text: "", toolCalls: [{ toolName: "capture_lead_qualification", input }], stopReason: "tool_use" }) } as never);
+      };
+      learns({ state: "Texas" });
+      assert.deepEqual(await text("It's in Texas"), { action: "saved_for_officer", reason: "license" });
+      writeDb((db) => { db.chatSessions = []; });
+      learns({ zip: "75201" });
+      assert.deepEqual(await text("It's in 75201"), { action: "saved_for_officer", reason: "other_officer" });
+      assert.notEqual(readDb().borrowerLeads[0].assignedLoId, OFFICER);
+      assert.equal(sent.length, 0);
+    });
+
+    it("taking back an unsent answer leaves another text's delivered answer alone", async () => {
+      agreed();
+      const failing = (async () => {
+        writeDb((db) => { db.chatSessions[0].messages.push({ id: "delivered", role: "assistant", content: "Delivered.", createdAt: DAY.toISOString() }); });
+        return { status: "failed" };
+      }) as never;
+      const result = await answerInboundSms({ from: BORROWER, body: "Hi", messageSid: "SM_race" }, { now: () => DAY, send: failing });
+      assert.equal(result.action, "saved_for_officer");
+      assert.deepEqual(readDb().chatSessions[0].messages.filter((message) => message.role === "assistant").map((message) => message.id), ["delivered"]);
     });
 
     it("says nothing to an unknown number or when two officers share the borrower", async () => {

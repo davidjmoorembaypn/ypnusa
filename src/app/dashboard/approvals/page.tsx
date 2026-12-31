@@ -109,6 +109,7 @@ export default async function DashboardApprovalsPage() {
                       subject={item.subject}
                       body={item.body}
                       cerebroSends={item.cerebroSends}
+                      letterHref={item.kind === "prequal_request" ? `/dashboard/prequal-letters?lead=${encodeURIComponent(item.borrowerLeadId)}` : undefined}
                       maxLength={MAX_EDITED_BODY}
                       maxSubjectLength={MAX_EDITED_SUBJECT}
                     />

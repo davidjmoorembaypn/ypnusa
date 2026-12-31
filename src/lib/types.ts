@@ -880,7 +880,7 @@ export interface CerebroQueuedActionRecord {
   preferredWindow?: string;
   subject?: string;
   body: string;
-  source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change" | "follow_up_day";
+  source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change" | "follow_up_day" | "letter_desk";
   /** On a past-client check-in: which one ("6mo", "1yr"...), so each is drafted once. */
   checkInMilestone?: string;
   /** On a lead pick (lead_pick_draft): why Cerebro picked this borrower, shown above the draft. */

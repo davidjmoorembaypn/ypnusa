@@ -1346,6 +1346,11 @@ export interface PartnerAgentRecord {
   /** When each "do you want these?" email went out. */
   invites: string[];
   confirmedAt?: string;
+  /** Their own yes to being named on a shared page. A yes to open house emails doesn't cover it. */
+  pageAgreedAt?: string;
+  /** Their shared market and payment page (src/lib/partner-pages.ts): its address, and the ZIP code it is about. */
+  pageSlug?: string;
+  pageZip?: string;
   stoppedAt?: string;
 }
 
@@ -1354,7 +1359,9 @@ export interface AgentShareRecord {
   id: string;
   borrowerLeadId: string;
   partnerAgentId: string;
-  openHouseId: string;
+  /** What the buyer asked about: one open house, or the homes in one ZIP code on a shared page. */
+  openHouseId?: string;
+  pageZip?: string;
   at: string;
   /** Encrypted at rest. */
   textShown: string;

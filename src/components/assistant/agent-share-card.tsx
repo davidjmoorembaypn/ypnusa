@@ -18,7 +18,7 @@ export function AgentShareCard({ offer, sessionId, storageKey, lang = "en" }: { 
   const [state, setState] = useState<"ask" | "busy" | "shared" | "declined" | "failed">("ask");
   // The offer goes away once it has been used, so the name is kept for the thank-you line.
   const [sharedWith, setSharedWith] = useState("");
-  if (state === "shared") return <p role="status" className="mt-3 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">{say(`Done. ${sharedWith} has your contact details for this home.`, `Listo. ${sharedWith} ya tiene sus datos de contacto para esta casa.`)}</p>;
+  if (state === "shared") return <p role="status" className="mt-3 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">{say(`Done. ${sharedWith} has your contact details.`, `Listo. ${sharedWith} ya tiene sus datos de contacto.`)}</p>;
   if (state === "declined") return <p role="status" className="mt-3 text-sm text-slate-600">{say("OK, nothing was shared with the agent.", "De acuerdo, no se compartió nada con el agente.")}</p>;
   if (!offer) return null;
 

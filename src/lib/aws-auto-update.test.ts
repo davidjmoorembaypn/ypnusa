@@ -71,6 +71,7 @@ if [ -n "$out" ]; then cp "$f" "$out"; else cat "$f"; fi
     YPNUSA_AU_PAUSE_FILE: path.join(root, "etc", "auto-update.paused"),
     YPNUSA_AU_LOCK: path.join(root, "lock", "au.lock"),
     YPNUSA_AU_BIN: bin,
+    YPNUSA_AU_LOADER: path.join(root, "sbin", "ypnusa-load-secrets"),
     YPNUSA_AU_MAX_ATTEMPTS: "2",
   };
   return { root, base, fixtures, curlLog, installLog, bin, env };
@@ -426,4 +427,35 @@ test("leaves every release alone while an install holds the deploy lock", (t) =>
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /an install is running; leaving old releases alone/);
   assert.deepEqual(releasesOf(e), ["1111111", "aaaaaaa", "bbbbbbb", "ccccccc"]);
+});
+
+const loaderUrl = (sha: string) => `${RAW}/${REPO}/app-build-${sha}/aws/ops/ypnusa-load-secrets.sh`;
+
+test("each run loads saved settings with the loader from the live release's tag, fetched once", (t) => {
+  const e = setup("2222222");
+  t.after(() => rmSync(e.root, { recursive: true, force: true }));
+  latestRelease(e, "app-build-2222222");
+  serve(e, loaderUrl("2222222"), `#!/bin/bash\necho ran >> "${e.root}/loads"\necho "A: unchanged"\necho "B: updated"\n`);
+
+  const r = run(e);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /B: updated/);
+  assert.doesNotMatch(r.stdout, /unchanged/);
+  assert.equal(run(e).status, 0);
+  assert.equal(readFileSync(path.join(e.root, "loads"), "utf8"), "ran\nran\n");
+  assert.equal(urls(e).split(loaderUrl("2222222")).length - 1, 1);
+});
+
+test("a failing settings loader never stops a release from installing", (t) => {
+  const e = setup("1111111");
+  t.after(() => rmSync(e.root, { recursive: true, force: true }));
+  latestRelease(e, "app-build-2222222");
+  compare(e, "1111111", "2222222", "ahead");
+  installer(e, "app-build-2222222", "ok");
+  serve(e, loaderUrl("1111111"), "#!/bin/bash\nexit 1\n");
+
+  const r = run(e);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /reported a problem/);
+  assert.equal(liveOf(e), "2222222");
 });

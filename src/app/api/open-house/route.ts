@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBodyLimited } from "@/lib/http";
 import { openHousePath, openHousesFor, parseOpenHouse, removeOpenHouse, saveOpenHouse } from "@/lib/open-house";
+import { cleanAgentEmail, inviteAgent, savePartnerAgent, type InviteOutcome } from "@/lib/partner-agents";
 import { requireFeatureOrError } from "@/lib/plan-features";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -30,11 +31,20 @@ export async function POST(request: Request) {
   if (!body.ok || !isRecord(body.data)) return jsonError("Check the form and try again.", 400, "INVALID");
   const parsed = parseOpenHouse(body.data);
   if (!parsed.ok) return jsonError(parsed.error, 400, "INVALID");
+  const { partnerName, partnerCompany, partnerLicense } = parsed.input;
+  const typedEmail = typeof body.data.partnerEmail === "string" ? body.data.partnerEmail.trim() : "";
+  const email = cleanAgentEmail(typedEmail);
+  if (typedEmail && !email) return jsonError("Check the agent's email address.", 400, "INVALID");
+  if (email && !partnerName) return jsonError("Add the agent's name to go with their email.", 400, "INVALID");
   try {
-    const saved = saveOpenHouse(session.sub, parsed.input, typeof body.data.id === "string" ? body.data.id : undefined);
+    const agent = email && partnerName ? savePartnerAgent(session.sub, { email, name: partnerName, company: partnerCompany, license: partnerLicense }) : null;
+    const saved = saveOpenHouse(session.sub, { ...parsed.input, ...(agent ? { partnerAgentId: agent.id } : {}) }, typeof body.data.id === "string" ? body.data.id : undefined);
     if (!saved.ok) return saved.reason === "full" ? jsonError("Your list is full. Remove an old open house first.", 409, "FULL") : jsonError("That open house isn't on your list.", 404, "NOT_FOUND");
     revalidatePath(openHousePath(saved.home));
-    return jsonOk({ id: saved.home.id });
+    let invite: InviteOutcome | undefined;
+    // The home is saved either way: a failed email is shown on the next screen, never as a failed save.
+    if (agent) invite = await inviteAgent(agent.id, saved.home).catch((cause) => { logApiError("/api/open-house invite", cause); return "failed" as const; });
+    return jsonOk({ id: saved.home.id, ...(invite ? { invite } : {}) });
   } catch (cause) {
     logApiError("/api/open-house POST", cause);
     return jsonError(NOT_SAVED, 503, "NOT_SAVED");

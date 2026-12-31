@@ -7,7 +7,7 @@ import { after, describe, it } from "node:test";
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ypn-open-house-"));
 process.env.LOANPILOT_DATA_DIR = dataDir;
 
-import { figuresCurrent, openHouseChatPrompt, openHouseForChat, openHousesFor, openHouseSource, parseOpenHouse, paymentExample, publicOpenHouse, removeOpenHouse, saveOpenHouse } from "./open-house";
+import { figuresCurrent, openHouseChatPrompt, openHouseForChat, openHouseIntro, openHousesFor, openHouseSource, parseOpenHouse, paymentExample, publicOpenHouse, removeOpenHouse, saveOpenHouse } from "./open-house";
 
 const form = { address: "100 Example St, Dinuba", when: "Sunday 1:00 to 4:00", priceUsd: "$400,000", downPaymentPct: "10", ratePct: "6.5", aprPct: "6.75", termYears: "30", taxYearlyUsd: "4400", insuranceYearlyUsd: "1400", hoaMonthlyUsd: "", miMonthlyUsd: "" };
 const parsed = (extra: Record<string, unknown> = {}) => {
@@ -80,6 +80,10 @@ describe("open house kit", () => {
     assert.equal(openHouseForChat("lo-chat-x", "officer_1"), null);
     const prompt = openHouseChatPrompt(home, "Jane");
     assert.match(prompt, /200 Other St/);
+    assert.match(prompt, /400000/);
+    assert.match(prompt, /propertyTaxPerYearUsdEstimate":4400/);
+    assert.match(openHouseIntro(home), /listed at \$400,000, with property tax of about \$4,400 a year \(an estimate\)/);
+    assert.doesNotMatch(openHouseIntro(home), /month|%/);
     assert.doesNotMatch(prompt, /6\.5|6\.75|2275|2,275/);
     assert.match(prompt, /Never state, repeat, calculate or compare a rate/);
   });

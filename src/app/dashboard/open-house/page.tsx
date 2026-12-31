@@ -9,6 +9,8 @@ import { requireSession } from "@/lib/auth";
 import { readAgentOnboarding } from "@/lib/db";
 import { buildFlyer } from "@/lib/flyer";
 import { publicOfficerPageForUser } from "@/lib/officer-profile";
+import { partnerAgent } from "@/lib/partner-agents";
+import type { PartnerAgentRecord } from "@/lib/types";
 import { FIGURES_DAYS, figuresCurrent, openHousePath, openHousesFor, openHouseUrl } from "@/lib/open-house";
 import { planNameFor, requireFeatureOrError } from "@/lib/plan-features";
 
@@ -23,6 +25,15 @@ export const metadata: Metadata = {
 const button = "inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800";
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
+function agentNote(agent: PartnerAgentRecord | undefined): string {
+  if (!agent) return "Their details are not sent to the agent. To change that, add the agent's email to this open house.";
+  if (agent.status === "confirmed") return `${agent.name} said yes to hearing about visitors. Cerebro asks each buyer first, and sends only their name, phone and email.`;
+  if (agent.status === "stopped") return `${agent.name} asked not to get these emails, so buyer details stay with you.`;
+  return agent.invites.length > 0
+    ? `We emailed ${agent.name} to ask if they want to know who came by. Until they say yes, buyer details stay with you.`
+    : `The email to ${agent.name} didn't go out. Press Change something and save to try again. Until they say yes, buyer details stay with you.`;
+}
+
 /** One home in, a page and a printable flyer out. */
 export default async function OpenHousePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession("/dashboard/open-house");
@@ -34,6 +45,7 @@ export default async function OpenHousePage({ searchParams }: { searchParams: Pr
   const homes = openHousesFor(session.sub);
   const editing = homes.find((home) => home.id === one(params.edit));
   const chosen = homes.find((home) => home.id === one(params.flyer));
+  const chosenAgent = partnerAgent(chosen?.partnerAgentId);
   const flyer = page && chosen
     ? buildFlyer(page, { address: [chosen.address, chosen.when].filter(Boolean).join(" · "), partnerName: chosen.partnerName, partnerCompany: chosen.partnerCompany, partnerLicense: chosen.partnerLicense }, undefined, openHouseUrl(chosen))
     : null;
@@ -105,7 +117,8 @@ export default async function OpenHousePage({ searchParams }: { searchParams: Pr
             <ul className="mt-6 list-disc space-y-1 pl-5 text-sm leading-6 text-slate-700">
               <li>Scan the code with your own phone before you print a stack.</li>
               <li>The payment example comes off the page after {FIGURES_DAYS} days, so an old rate never stays up. Save the form again to put it back.</li>
-              <li>Buyers who ask to hear from you are your leads. Their details are not sent to the agent.</li>
+              <li>Buyers who ask to hear from you are your leads, and you get an email about each one.</li>
+              <li>{agentNote(chosenAgent)}</li>
               <li>{COMARKETING_COMPLIANCE_NOTE}</li>
             </ul>
           </section>
@@ -114,7 +127,7 @@ export default async function OpenHousePage({ searchParams }: { searchParams: Pr
             {!editing ? homeList(true) : null}
             <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="form">
               <h2 id="form" className="mb-4 text-lg font-semibold">{editing ? `Update ${editing.address}` : homes.length ? "Add another" : "Tell us about the home"}</h2>
-              <OpenHouseForm key={editing?.id ?? "new"} home={editing} />
+              <OpenHouseForm key={editing?.id ?? "new"} home={editing} partnerEmail={partnerAgent(editing?.partnerAgentId)?.email} />
             </section>
           </>
         )}

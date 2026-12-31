@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { marketingUrl } from "@/lib/site";
+import { AgentShareCard, type AgentShare } from "./agent-share-card";
 import { RichText } from "./rich-text";
 
 /**
@@ -57,6 +58,8 @@ export function OfficerPageChat(props: {
   funnelSource?: string;
   /** Shown before the first message. */
   intro?: string;
+  /** Questions to tap before the first message. */
+  starters?: readonly string[];
 }) {
   const { officerSlug, officerFirstName, disclosures } = props;
   const funnelSource = props.funnelSource ?? `lo-chat-${officerSlug}`.slice(0, 64);
@@ -71,6 +74,7 @@ export function OfficerPageChat(props: {
   const liveName = handlerName ?? officerFirstName;
   const [failed, setFailed] = useState<string | null>(null);
   const [hasSession, setHasSession] = useState(false);
+  const [agentShare, setAgentShare] = useState<AgentShare | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   // A poll must not replace the bubbles while a message is on its way.
   const busyRef = useRef(false);
@@ -84,10 +88,11 @@ export function OfficerPageChat(props: {
     try {
       const res = await fetch(`/api/assistant/chat?${params.toString()}`);
       if (!res.ok) return;
-      const body = (await res.json()) as { ok?: boolean; messages?: HistoryMessage[]; handledBy?: string; handlerName?: string };
+      const body = (await res.json()) as { ok?: boolean; messages?: HistoryMessage[]; handledBy?: string; handlerName?: string; agentShare?: AgentShare | null };
       if (!body.ok || !Array.isArray(body.messages) || busyRef.current) return;
       const restored = toBubbles(body.messages);
       if (restored.length > 0) setMsgs(restored);
+      setAgentShare(body.agentShare ?? null);
       setHumanMode(body.handledBy === "officer");
       if (typeof body.handlerName === "string" && body.handlerName) setHandlerName(body.handlerName);
     } catch {
@@ -141,7 +146,7 @@ export function OfficerPageChat(props: {
         }),
       });
       const body = res.headers.get("content-type")?.includes("application/json")
-        ? ((await res.json()) as { ok?: boolean; sessionId?: string; reply?: string; humanMode?: boolean; handlerName?: string })
+        ? ((await res.json()) as { ok?: boolean; sessionId?: string; reply?: string; humanMode?: boolean; handlerName?: string; agentShare?: AgentShare | null })
         : null;
       if (!res.ok || !body?.ok || !body.sessionId) {
         setFailed(message);
@@ -158,6 +163,7 @@ export function OfficerPageChat(props: {
       } catch {
         // Private browsing: the chat just won't resume after a reload.
       }
+      setAgentShare(body.agentShare ?? null);
       setHumanMode(body.humanMode === true);
       if (typeof body.handlerName === "string" && body.handlerName) setHandlerName(body.handlerName);
       if (body.reply?.trim()) {
@@ -230,6 +236,18 @@ export function OfficerPageChat(props: {
           </article>
         ) : null}
       </div>
+
+      {msgs.length === 0 && props.starters?.length ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {props.starters.map((question) => (
+            <button key={question} type="button" disabled={busy} onClick={() => void send(question)} className="min-h-11 rounded-full border border-violet-200 bg-violet-50 px-4 text-left text-sm font-semibold text-violet-900 hover:bg-violet-100">
+              {question}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <AgentShareCard offer={agentShare} sessionId={() => sessionIdRef.current} storageKey={`${storageKey}_agent`} />
 
       {failed && !busy ? (
         <button

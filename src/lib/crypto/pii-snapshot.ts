@@ -26,6 +26,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   pastClients: ["borrowerName", "propertyAddress", "email", "phone"],
   partnerAgents: ["email"],
   agentShares: ["textShown"],
+  neighborhoodWatches: ["email", "homeValueUsd", "textShown"],
 };
 
 export interface SnapshotPiiReport {

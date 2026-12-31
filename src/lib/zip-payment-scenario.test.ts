@@ -32,13 +32,18 @@ describe("payment estimate on a ZIP code page", () => {
 
   it("keeps every term of the example, and what the average is not, beside the payment", () => {
     const text = readFileSync("src/components/local-seo/zip-payment-estimate.tsx", "utf8").replace(/\s+/g, " ");
-    for (const part of ["national average interest rate", "That average is not an APR", "monthly payments of principal and interest", "no lender or loan officer is offering these terms", "<CalculatorDisclaimer />"]) {
+    for (const part of ["national average interest rate", "That average is not an APR", "monthly payments of principal and interest", "no lender or loan officer is offering these terms", "<CalculatorDisclaimer lang={lang} />", "el promedio nacional de la tasa de interés", "Ese promedio no es una tasa de porcentaje anual (APR)", "pagos mensuales iguales de capital e intereses", "ningún prestamista ni oficial de préstamos ofrece estas condiciones"]) {
       assert.ok(text.includes(part), part);
     }
     assert.doesNotMatch(text, /your rate is|you qualify|today&rsquo;s rate|locked/i);
   });
 
   it("stays off a ZIP code page held by a loan officer", () => {
-    assert.match(readFileSync("src/app/zip/[zipcode]/page.tsx", "utf8"), /paidLedgerClaimedZips\(\)\.has\(zipcode\) \? null : zipPaymentScenario\(zipcode\)/);
+    // The rule itself is tested in zip-page-settings.test.ts: off unless that officer turned it on.
+    for (const page of ["src/app/zip/[zipcode]/page.tsx", "src/app/es/zip/[zipcode]/page.tsx"]) {
+      const source = readFileSync(page, "utf8");
+      assert.match(source, /publicZipPaymentScenario\(zipcode\)/);
+      assert.doesNotMatch(source, /\bzipPaymentScenario\(/);
+    }
   });
 });

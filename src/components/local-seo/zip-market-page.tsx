@@ -8,6 +8,8 @@ import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snap
 import { ZipOfficerSection } from "@/components/local-seo/zip-officer-section";
 import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
 import type { HelpArea } from "@/content/down-payment-help";
+import { OfficerGoogleReviews } from "@/components/local-seo/officer-google-reviews";
+import { WatchNeighborhood } from "@/components/local-seo/watch-neighborhood";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
@@ -36,6 +38,7 @@ export function ZipMarketPage({
   scenario,
   owner,
   helpArea,
+  watchZip,
 }: {
   intel: ZipLocalIntel;
   indexable: boolean;
@@ -46,6 +49,7 @@ export function ZipMarketPage({
   /** The loan officer who holds this ZIP code, or null when nobody does. */
   owner: PublicOfficerPage | null;
   helpArea: HelpArea | null;
+  watchZip: string | null;
 }) {
   const { zip, city, state } = intel;
   const place = city && state ? `${city}, ${state}` : `ZIP code ${zip}`;
@@ -92,6 +96,7 @@ export function ZipMarketPage({
         </section>
 
         {owner ? <ZipOfficerSection owner={owner} zip={zip} /> : null}
+        <OfficerGoogleReviews officer={owner} />
 
         <ZipTerritoryBanner zip={zip} city={city} state={state} />
 
@@ -110,6 +115,8 @@ export function ZipMarketPage({
         {scenario ? <ZipPaymentEstimate scenario={scenario} /> : null}
 
         {helpArea ? <DownPaymentQuiz area={helpArea} /> : null}
+
+        {watchZip ? <WatchNeighborhood zip={watchZip} /> : null}
 
         {indexable || intel.county ? (
           // County facts are checked for the flagship counties, so a visitor on a same-city page that

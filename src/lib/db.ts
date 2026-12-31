@@ -19,6 +19,7 @@ import type {
   OpenHouseRecord,
   PartnerAgentRecord,
   AgentShareRecord,
+  NeighborhoodWatchRecord,
   PastClientRecord,
   CerebroQueuedActionRecord,
   LeadAgentRunRecord,
@@ -284,6 +285,7 @@ const emptyDb = (): DbShape => ({
   openHouses: [],
   partnerAgents: [],
   agentShares: [],
+  neighborhoodWatches: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -385,6 +387,7 @@ function normalize(snapshot: unknown): DbShape {
     openHouses: arrayOrEmpty<OpenHouseRecord>(parsed.openHouses),
     partnerAgents: arrayOrEmpty<PartnerAgentRecord>(parsed.partnerAgents),
     agentShares: arrayOrEmpty<AgentShareRecord>(parsed.agentShares),
+    neighborhoodWatches: arrayOrEmpty<NeighborhoodWatchRecord>(parsed.neighborhoodWatches),
     officerProgress: arrayOrEmpty<OfficerProgressRecord>(parsed.officerProgress)
       .filter((record) => typeof record?.userId === "string")
       .map((record) => ({
@@ -1058,11 +1061,13 @@ export function readAgentOnboarding(userId: string): AgentOnboardingRecord | nul
 export function saveAgentOnboarding(record: AgentOnboardingRecord): void {
   writeDb((db) => {
     const idx = db.agentOnboarding.findIndex((item) => item.userId === record.userId);
-    const { officerPhoto: _ignored, ...rest } = record;
+    const { officerPhoto: _ignored, zipPage: _settings, ...rest } = record;
     void _ignored;
+    void _settings;
     if (idx >= 0) {
       const storedPhoto = db.agentOnboarding[idx].officerPhoto;
-      db.agentOnboarding[idx] = { ...rest, ...(storedPhoto ? { officerPhoto: storedPhoto } : {}) };
+      const storedSettings = db.agentOnboarding[idx].zipPage;
+      db.agentOnboarding[idx] = { ...rest, ...(storedPhoto ? { officerPhoto: storedPhoto } : {}), ...(storedSettings ? { zipPage: storedSettings } : {}) };
     } else db.agentOnboarding.push(rest);
   });
 }

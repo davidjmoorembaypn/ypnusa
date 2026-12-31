@@ -1,4 +1,5 @@
 import { BORROWER_ZIP_PAGES } from "@/content/borrower-zip-pages";
+import { SPANISH_ZIPS } from "@/content/borrower-zip-pages-es";
 import { FLAGSHIP_ZIPS, flagshipZip } from "@/content/zip-flagship";
 import { nearestZips, zipPlace, type ZipDistance } from "@/lib/geo/zip-geo";
 import { LOCAL_SEO_PROFILES, LOCAL_SEO_PUBLIC_ORIGIN } from "@/lib/local-seo";
@@ -55,6 +56,17 @@ export const ZIP_PUBLIC_ORIGIN = LOCAL_SEO_PUBLIC_ORIGIN;
 /** Self-referencing canonical: no query string, no UTM tags. */
 export function zipCanonicalUrl(zip: string, origin: string = ZIP_PUBLIC_ORIGIN): string {
   return `${origin}/zip/${zip}`;
+}
+
+/** The Spanish page's own address. The two versions name each other with hreflang. */
+export function spanishZipUrl(zip: string, origin: string = ZIP_PUBLIC_ORIGIN): string {
+  return `${origin}/es/zip/${zip}`;
+}
+
+/** hreflang for a ZIP code that has both versions, the same on both pages. Undefined when only English exists. */
+export function zipLanguages(zip: string): Record<string, string> | undefined {
+  if (!SPANISH_ZIPS.includes(zip)) return undefined;
+  return { "en-US": zipCanonicalUrl(zip), "es-US": spanishZipUrl(zip), "x-default": zipCanonicalUrl(zip) };
 }
 
 const NEIGHBOR_RADIUS_MILES = 60;

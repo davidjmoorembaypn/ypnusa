@@ -7,6 +7,7 @@ import { runCerebroWeeklyMarketing } from "@/lib/cerebro-weekly-run";
 import { runPastClientCheckIns } from "@/lib/past-client-checkins";
 import { runPastClientEmails } from "@/lib/past-clients/auto-emails";
 import { recordDueSnapshotsSafely } from "@/lib/lead-agent/snapshot";
+import { runDueNeighborhoodAlerts } from "@/lib/neighborhood-alerts";
 import { runDueMonthlyWebsiteChecks } from "@/lib/website-seo/monthly";
 import { fetchPageSpeed } from "@/lib/website-seo/run";
 import { logApiError } from "@/lib/http";
@@ -59,5 +60,11 @@ export async function runScheduledAutomation() {
     logApiError("/api/automation/process website-seo-monthly", error);
     return 0;
   });
-  return { ...summary, crmDeliveries: crm, mloDrip, officerRecaps, valueSummaries, weeklyRun, pastClientCheckIns, pastClientEmails, leadSnapshots, websiteSeoMonthly };
+  // "Watch my neighborhood": at most one email per run, 8 AM to 6 PM Pacific, only to people who
+  // confirmed. Off unless NEIGHBORHOOD_ALERTS=on (src/lib/neighborhood-alerts.ts).
+  const neighborhoodAlerts = await runDueNeighborhoodAlerts().catch((error) => {
+    logApiError("/api/automation/process neighborhood-alerts", error);
+    return 0;
+  });
+  return { ...summary, crmDeliveries: crm, mloDrip, officerRecaps, valueSummaries, weeklyRun, pastClientCheckIns, pastClientEmails, leadSnapshots, websiteSeoMonthly, neighborhoodAlerts };
 }

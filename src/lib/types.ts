@@ -1287,6 +1287,8 @@ export interface PastClientRecord {
   closeDate?: string;
   /** Loan-to-value estimate in percent, as the officer's file stated it. */
   ltvPct?: number;
+  /** What the home was worth when the loan closed: its price or appraised value, as the officer's file stated it. */
+  homeValueUsd?: number;
   contactedAt?: string;
   /** The client asked not to be contacted. Kept when the list is replaced or removed. */
   doNotContactAt?: string;

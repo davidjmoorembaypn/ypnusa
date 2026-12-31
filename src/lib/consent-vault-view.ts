@@ -73,6 +73,8 @@ export interface VaultView {
   intact: boolean;
   /** Records of this officer that no longer match their fingerprint. */
   changed: number;
+  /** Records of this officer that couldn't be checked, because their text can't be read here. */
+  unreadable: number;
   /** Fingerprint of the newest entry in the ledger, to keep with an export. */
   headHash: string;
   checkedAt: string;
@@ -141,6 +143,7 @@ export function vaultViewFor(viewer: TrackerViewer, filter: VaultFilter = {}, no
     total: own.length,
     intact: check.intact,
     changed: own.filter((record) => vaultEntryStatus(record) === "changed").length,
+    unreadable: own.filter((record) => vaultEntryStatus(record) === "unreadable").length,
     headHash: check.headHash,
     checkedAt: now.toISOString(),
   };

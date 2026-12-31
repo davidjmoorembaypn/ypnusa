@@ -1,6 +1,8 @@
+import { latestConsent } from "./consent";
 import { eraseDetail, markErased } from "./consent-vault";
 import { readDb, writeDbDurably } from "./db";
-import type { ConsentRecord, DbShape } from "./types";
+import { erasedRefusal } from "./past-clients/refusals";
+import type { ConsentRecord, DbShape, PastClientRecord } from "./types";
 
 /**
  * Borrower privacy requests: find everything the site holds about one person, hand over a copy,
@@ -13,7 +15,8 @@ import type { ConsentRecord, DbShape } from "./types";
  *
  * Kept on purpose after an erase: the consent ledger's opt-out entries for the erased leads.
  * They hold no name, email or phone (only an internal lead id, a channel and a time), and they
- * are the record that the person asked not to be contacted.
+ * are the record that the person asked not to be contacted. A refusal on a loan officer's
+ * past-client list is kept as a keyed hash of the email and phone (past-clients/refusals.ts).
  */
 
 export interface PrivacyLookup {
@@ -204,6 +207,7 @@ export function erasePrivacyData(input: PrivacyLookup): PrivacyEraseResult {
 
   writeDbDurably((db) => {
     const match = findPrivacyMatch(db, input);
+    const unsubscribed = match.leadIds.some((id) => latestConsent(db, id, "email")?.granted === false);
     for (const name of PRIVACY_COLLECTIONS) {
       const doomed = new Set(match.ids[name]);
       if (doomed.size === 0) continue;
@@ -216,6 +220,11 @@ export function erasePrivacyData(input: PrivacyLookup): PrivacyEraseResult {
           // Keep the opt-out, without the wording shown (which can quote the person).
           eraseDetail(record as unknown as ConsentRecord);
           keep.push(record);
+          keptOptOuts += 1;
+        } else if (name === "pastClients" && (unsubscribed || (record as unknown as PastClientRecord).doNotContactAt)) {
+          // Only a keyed hash stays, so a new upload by the same loan officer doesn't undo the refusal.
+          keep.push(erasedRefusal(record as unknown as PastClientRecord));
+          removed[name] += 1;
           keptOptOuts += 1;
         } else {
           if (name === "consents") markErased(db, record as unknown as ConsentRecord);

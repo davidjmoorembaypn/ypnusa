@@ -6,7 +6,7 @@ import { SessionBar } from "@/components/session-bar";
 import { requireSession } from "@/lib/auth";
 import { formatUsPhone } from "@/lib/officer-profile";
 import { EQUITY_PERCENT, RATE_GAP_POINTS } from "@/lib/past-clients/rules";
-import { currentAverage, officerFor, pastClientList, type PastClientView, type TextPermission } from "@/lib/past-clients/store";
+import { currentAverage, officerFor, pastClientList, searchPastClients, TEXT_NOTE, type PastClientView } from "@/lib/past-clients/store";
 import { planNameFor, requireFeatureOrError } from "@/lib/plan-features";
 
 export const runtime = "nodejs";
@@ -22,14 +22,6 @@ const MAX_SHOWN = 50;
 const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
-const TEXT_NOTE: Record<TextPermission, string> = {
-  ok: "",
-  no_phone: "No phone number in your file, so there's no text option.",
-  no_consent: "Texting is off for this client: we have no record that they agreed to get texts from you.",
-  stopped: "Texting is off for this client: they asked not to be texted.",
-  later: "It's outside texting hours where this client lives. The text option comes back in the morning.",
-};
-
 function facts(client: PastClientView): string {
   return [
     client.closeDate ? `Closed ${day.format(new Date(client.closeDate))}` : "",
@@ -38,8 +30,8 @@ function facts(client: PastClientView): string {
   ].filter(Boolean).join(" · ");
 }
 
-function ClientCard({ client }: { client: PastClientView }) {
-  const draft = client.draft;
+function ClientCard({ client, locked = false }: { client: PastClientView; locked?: boolean }) {
+  const draft = locked ? undefined : client.draft;
   const emailHref = client.emailOk && draft?.ok ? `mailto:${encodeURIComponent(client.email!)}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}` : undefined;
   const textHref = client.textPermission === "ok" && draft?.ok ? `sms:+1${client.phone}?&body=${encodeURIComponent(draft.text)}` : undefined;
   return (
@@ -51,7 +43,7 @@ function ClientCard({ client }: { client: PastClientView }) {
             <span className="block text-sm text-slate-600">{facts(client) || client.address}</span>
           </span>
           <span className="flex flex-wrap gap-2">
-            {client.reasons.map((reason) => <span key={reason} className="rounded-full bg-violet-100 px-3 py-1 text-sm font-medium text-violet-900">{reason}</span>)}
+            {(locked ? [] : client.reasons).map((reason) => <span key={reason} className="rounded-full bg-violet-100 px-3 py-1 text-sm font-medium text-violet-900">{reason}</span>)}
           </span>
         </summary>
         <div className="grid gap-4 border-t border-slate-100 px-5 py-4">
@@ -63,7 +55,7 @@ function ClientCard({ client }: { client: PastClientView }) {
                 <p className="text-sm font-semibold">A message you can send</p>
                 <p className="mt-2 whitespace-pre-line rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-800">{draft.body}</p>
               </div>
-              <MessageButtons emailHref={emailHref} textHref={textHref} copy={draft.body} />
+              <MessageButtons id={client.id} emailHref={emailHref} textHref={textHref} copy={draft.body} />
               <p className="text-sm text-slate-600">
                 {client.email ? "" : "No email address in your file. "}
                 {TEXT_NOTE[client.textPermission]}
@@ -72,7 +64,7 @@ function ClientCard({ client }: { client: PastClientView }) {
           ) : draft ? (
             <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950">No message for this client: {draft.problem}</p>
           ) : null}
-          <MarkButtons id={client.id} contacted={Boolean(client.contactedAt)} />
+          <MarkButtons id={client.id} contacted={client.contactedRecently} canMark={!locked} />
         </div>
       </details>
     </li>
@@ -80,11 +72,14 @@ function ClientCard({ client }: { client: PastClientView }) {
 }
 
 /** A loan officer's own closed loans, with the ones worth a check-in first. Nothing here sends on its own. */
-export default async function PastClientsPage() {
+export default async function PastClientsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession("/dashboard/past-clients");
   const locked = requireFeatureOrError(session, "past_clients") !== null;
   const average = locked ? null : await currentAverage();
   const list = pastClientList({ userId: session.sub, email: session.email, isAdmin: session.role === "admin" }, average);
+  const { q } = await searchParams;
+  const search = (Array.isArray(q) ? q[0] : q)?.trim().slice(0, 80) ?? "";
+  const found = searchPastClients(list, search);
   const hasProfile = officerFor(session.sub) !== null;
 
   return (
@@ -121,6 +116,20 @@ export default async function PastClientsPage() {
             <h2 className="font-semibold text-amber-950">Add your name and NMLS ID to get messages</h2>
             <p className="mt-1 text-sm text-amber-900">Every mortgage message has to show them.</p>
             <Link href="/onboarding?step=profile" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800">Complete my profile</Link>
+          </section>
+        ) : null}
+
+        {list.total > 0 ? (
+          <section aria-labelledby="find" className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 id="find" className="text-lg font-semibold">Find a client</h2>
+            <p className="mt-1 text-sm text-slate-700">Did someone ask not to be contacted? Find them here and mark it.</p>
+            <form method="get" action="/dashboard/past-clients" className="mt-3 flex flex-wrap gap-3">
+              <input name="q" type="search" defaultValue={search} maxLength={80} autoComplete="off" aria-label="Name, address, email or phone" placeholder="Name, address, email or phone" className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 px-3" />
+              <button type="submit" className="inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800">Search</button>
+            </form>
+            {found.length ? <ul className="mt-3 grid gap-3">{found.slice(0, MAX_SHOWN).map((client) => <ClientCard key={client.id} client={client} locked={locked} />)}</ul> : null}
+            {search && !found.length ? <p className="mt-3 text-sm text-slate-700">No one on your list matches, or they are already marked &ldquo;do not contact&rdquo;.</p> : null}
+            {found.length > MAX_SHOWN ? <p className="mt-3 text-sm text-slate-600">Showing the first {MAX_SHOWN} of {found.length}. Type more of the name to narrow it down.</p> : null}
           </section>
         ) : null}
 

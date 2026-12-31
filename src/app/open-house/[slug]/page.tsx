@@ -6,7 +6,7 @@ import { officerLicenseLines } from "@/lib/compliance/guardrails";
 import { flyerPartnerLine } from "@/lib/flyer";
 import { officerChatContext } from "@/lib/live-chat";
 import { formatUsPhone, officerPagePath, usPhoneHref } from "@/lib/officer-profile";
-import { figuresCurrent, openHousePath, openHouseSource, paymentExample, publicOpenHouse } from "@/lib/open-house";
+import { figuresCurrent, PUBLIC_PAGE_MAX_AGE_MS, openHousePath, openHouseSource, paymentExample, publicOpenHouse } from "@/lib/open-house";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
 /** Cached for a minute, not force-dynamic, so a missing home is a real 404 (see /lo/[slug]). */
@@ -38,7 +38,8 @@ export default async function PublicOpenHousePage({ params }: Props) {
   if (!found) notFound();
   const { home, officer } = found;
   const { fullName, company, nmlsId, phone, equalHousing } = officer.profile;
-  const example = figuresCurrent(home) ? paymentExample(home) : null;
+  // Judged a little ahead, because this copy of the page can still be shown for a few minutes.
+  const example = figuresCurrent(home, new Date(new Date().getTime() + PUBLIC_PAGE_MAX_AGE_MS)) ? paymentExample(home) : null;
   const chat = officerChatContext(officer.slug);
   const partnerLine = flyerPartnerLine(home);
   const licenseLines = officerLicenseLines({ name: fullName, ...officer.profile });

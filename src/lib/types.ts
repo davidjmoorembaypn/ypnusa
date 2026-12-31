@@ -1284,6 +1284,8 @@ export interface PastClientRecord {
   contactedAt?: string;
   /** The client asked not to be contacted. Kept when the list is replaced or removed. */
   doNotContactAt?: string;
+  /** Set when a privacy request erased this person: keyed hashes of their email and phone, so the refusal still holds. Everything else is gone. */
+  refusalKeys?: string[];
 }
 
 /** One saved open house (/dashboard/open-house). Its public page is /open-house/{slug}. */

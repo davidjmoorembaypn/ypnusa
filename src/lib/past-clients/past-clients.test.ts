@@ -9,12 +9,12 @@ process.env.LOANPILOT_DATA_DIR = dataDir;
 
 import { recordConsent } from "../consent";
 import { readDb, writeDb } from "../db";
-import { findPrivacyMatch } from "../privacy-requests";
+import { erasePrivacyData, findPrivacyMatch } from "../privacy-requests";
 import type { BorrowerLeadRecord } from "../types";
 import { pastClientDraft } from "./drafts";
 import { parsePastClients, readDate, readLtv, readRate } from "./import";
-import { pastClientFlags } from "./rules";
-import { importPastClients, markPastClient, pastClientList, removePastClients } from "./store";
+import { flagWeight, pastClientFlags } from "./rules";
+import { currentTextPermission, importPastClients, markPastClient, pastClientList, removePastClients, searchPastClients } from "./store";
 
 const now = new Date("2026-12-30T20:00:00.000Z");
 const average = { ratePct: 6.2, date: "2026-12-24" };
@@ -43,6 +43,21 @@ describe("reading the file", () => {
     assert.deepEqual(names, ["李明", "王芳", "JOSÉ RUIZ"]);
   });
 
+  it("keeps two people with one name apart when there is no address", () => {
+    const read = (rows: string) => parsePastClients(`name,email,phone\n${rows}`, now).clients.length;
+    assert.equal(read("Alex Lee,a@example.com,\nAlex Lee,b@example.com,\n"), 2);
+    assert.equal(read("Alex Lee,a@example.com,\nAlex Lee,A@example.com,5595550111\n"), 1);
+  });
+
+  it("reads edge values, and is quick with a huge cell", () => {
+    assert.equal(readRate("0.2"), 20);
+    assert.equal(readDate("3/14/99", now), "1999-03-14");
+    const started = performance.now();
+    const huge = parsePastClients(`name,rate,amount,address\nPat Lee,${"1".repeat(200_000)}x,${"1".repeat(200_000)}x,${"1 ".repeat(100_000)}\n`, now);
+    assert.ok(performance.now() - started < 2000);
+    assert.deepEqual(huge.blanked.map((item) => item.column).sort(), ["estimatedRate", "loanAmount"]);
+  });
+
   it("says which rows and cells it could not use", () => {
     const result = parsePastClients(`${header}\n,1 Main St,93618,1,1,1,1,,\nPat Lee,2 Main St,93618,300000,banana,2023-01-05,75,,\n`, now);
     assert.deepEqual(result.skipped, [{ row: 2, reason: "no borrower name" }]);
@@ -55,6 +70,13 @@ describe("who is worth a check-in", () => {
   it("flags at exactly 0.75 points or 20% equity, not below", () => {
     assert.deepEqual(pastClientFlags({ ratePct: 6.95, ltvPct: 80 }, average).map((flag) => flag.kind), ["rate_gap", "equity"]);
     assert.deepEqual(pastClientFlags({ ratePct: 6.94, ltvPct: 80.1 }, average), []);
+    assert.deepEqual(pastClientFlags({ ratePct: 6.949, ltvPct: 80.001 }, average), []);
+  });
+
+  it("puts a bigger rate gap first, whatever the equity", () => {
+    const weight = (ratePct: number, ltvPct: number) => flagWeight(pastClientFlags({ ratePct, ltvPct }, average));
+    assert.ok(weight(7.125, 90) > weight(7, 60));
+    assert.ok(weight(7, 60) > weight(7, 70));
   });
 
   it("makes no rate claim without a verified average", () => {
@@ -140,7 +162,51 @@ describe("the list", () => {
     assert.ok(after.doNotContact.length === 3 && after.doNotContact.every((client) => !client.draft && !client.emailOk && client.textPermission === "stopped"));
   });
 
+  it("can find and mark anyone on the list, and checks texting again on the press", () => {
+    importPastClients("officer_1", `${header}\nQuiet Client,8 D St,10001,300000,5,2023-01-05,95,q@example.com,5595550101\n`, now);
+    const viewer = { userId: "officer_1" };
+    const [found] = searchPastClients(pastClientList(viewer, average, now), "8 d st");
+    assert.equal(found, undefined, "same phone as someone who refused");
+    importPastClients("officer_4", `${header}\nQuiet Client,8 D St,93618,300000,5,2023-01-05,95,q@example.com,559-555-0177\n`, now);
+    writeDb((db) => {
+      db.borrowerLeads.push({ id: "lead_ny", createdAt: now.toISOString(), assignedLoId: "officer_4", crmLeadId: "crm_ny", answers: { loanProgram: "FHA", name: "Q", phone: "5595550177", email: "", zip: "10001" } } as unknown as BorrowerLeadRecord);
+    });
+    recordConsent({ borrowerLeadId: "lead_ny", channel: "sms", granted: true, source: "intake_form", textShown: "Texts are fine." });
+    const list = pastClientList({ userId: "officer_4" }, average, now);
+    assert.equal(list.worthACheckIn.length, 0);
+    const [quiet] = searchPastClients(list, "(559) 555-0177");
+    assert.equal(quiet.name, "Quiet Client");
+    assert.equal(currentTextPermission({ userId: "officer_4" }, quiet.id, now), "ok");
+    assert.equal(currentTextPermission({ userId: "officer_4" }, quiet.id, new Date("2026-12-30T14:00:00.000Z")), "later");
+    assert.equal(currentTextPermission({ userId: "officer_1" }, quiet.id, now), null);
+    markPastClient("officer_4", quiet.id, "do_not_contact", now);
+    assert.equal(currentTextPermission({ userId: "officer_4" }, quiet.id, now), "stopped");
+  });
+
+  it("puts a client back after 90 days", () => {
+    importPastClients("officer_5", `${header}\nLong Ago,1 E St,93618,300000,8,2023-01-05,60,,\n`, now);
+    const id = readDb().pastClients.find((client) => client.ownerUserId === "officer_5")!.id;
+    markPastClient("officer_5", id, "contacted", new Date("2026-09-01T00:00:00.000Z"));
+    assert.equal(pastClientList({ userId: "officer_5" }, average, now).worthACheckIn[0].contactedRecently, false);
+  });
+
+  it("keeps a refusal through a privacy erase, without who it was", () => {
+    const row = `${header}\nErin Gone,1 F St,93618,300000,8,2023-01-05,60,erin@example.com,5595550166\n`;
+    importPastClients("officer_6", row, now);
+    markPastClient("officer_6", readDb().pastClients.find((client) => client.ownerUserId === "officer_6")!.id, "do_not_contact", now);
+    assert.equal(erasePrivacyData({ email: "erin@example.com" }).keptOptOuts, 1);
+    const kept = readDb().pastClients.filter((client) => client.ownerUserId === "officer_6");
+    assert.equal(kept.length, 1);
+    assert.doesNotMatch(JSON.stringify(kept), /erin|5550166|F St/i);
+    assert.equal(findPrivacyMatch(readDb(), { email: "erin@example.com" }).ids.pastClients.length, 0);
+    assert.equal(pastClientList({ userId: "officer_6" }, average, now).total, 0);
+    removePastClients("officer_6");
+    importPastClients("officer_6", row, now);
+    const list = pastClientList({ userId: "officer_6" }, average, now);
+    assert.deepEqual([list.worthACheckIn.length, list.doNotContact.length], [0, 1]);
+  });
+
   it("is included in a privacy request", () => {
-    assert.equal(findPrivacyMatch(readDb(), { phone: "559-555-0101" }).ids.pastClients.length, 2);
+    assert.equal(findPrivacyMatch(readDb(), { phone: "559-555-0101" }).ids.pastClients.length, 3);
   });
 });

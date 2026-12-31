@@ -1,12 +1,12 @@
 import { randomBytes } from "node:crypto";
 import { checkMarketingCompliance } from "@/lib/ai/marketing-compliance";
-import { readDb, writeDbDurably } from "@/lib/db";
+import { readDb, writeDb, writeDbDurably } from "@/lib/db";
 import { cleanFlyerText } from "@/lib/flyer";
 import { monthlyPrincipalAndInterest } from "@/lib/home-calc";
 import { generateId } from "@/lib/id";
 import { publicOfficerPageForUser, type PublicOfficerPage } from "@/lib/officer-profile";
 import { MARKETING_SITE_URL } from "@/lib/site";
-import type { OpenHouseRecord } from "@/lib/types";
+import type { DbShape, OpenHouseRecord } from "@/lib/types";
 
 /**
  * The open house kit: a loan officer saves one home (/dashboard/open-house), gets a page buyers
@@ -104,6 +104,9 @@ export function paymentExample(home: Figures): PaymentExample {
   };
 }
 
+/** A saved copy of the public page can be shown this long after it was made (expireTime in next.config.ts, plus a minute). */
+export const PUBLIC_PAGE_MAX_AGE_MS = 11 * 60_000;
+
 export function figuresCurrent(home: Pick<OpenHouseRecord, "figuresAt">, now: Date = new Date()): boolean {
   return now.getTime() - Date.parse(home.figuresAt) < FIGURES_DAYS * DAY;
 }
@@ -114,17 +117,34 @@ export function openHousesFor(userId: string): OpenHouseRecord[] {
   return readDb().openHouses.filter((home) => home.ownerUserId === userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+/** When the disk write fails, puts that one home back as it was, so a page never shows a change the officer was told didn't save. */
+function durablyOrUndone(touched: () => { id?: string; before?: OpenHouseRecord }, mutator: (db: DbShape) => void): void {
+  try {
+    writeDbDurably(mutator);
+  } catch (error) {
+    const { id, before } = touched();
+    try {
+      if (id) writeDb((db) => { db.openHouses = [...db.openHouses.filter((home) => home.id !== id), ...(before ? [before] : [])]; });
+    } catch {
+      // Best effort: the original error below is what the caller needs.
+    }
+    throw error;
+  }
+}
+
 export type SaveOpenHouse = { ok: true; home: OpenHouseRecord } | { ok: false; reason: "not_found" | "full" };
 
 /** With an id, updates that home and keeps its address on the web, so printed flyers still work. */
 export function saveOpenHouse(userId: string, input: OpenHouseInput, id?: string, now: Date = new Date()): SaveOpenHouse {
   let result: SaveOpenHouse = { ok: false, reason: "not_found" };
-  writeDbDurably((db) => {
+  let before: OpenHouseRecord | undefined;
+  durablyOrUndone(() => ({ id: result.ok ? result.home.id : undefined, before }), (db) => {
     const at = now.toISOString();
     const own = db.openHouses.filter((home) => home.ownerUserId === userId);
     if (id) {
       const existing = own.find((home) => home.id === id);
       if (!existing) return;
+      before = existing;
       const home: OpenHouseRecord = { id: existing.id, slug: existing.slug, ownerUserId: userId, createdAt: existing.createdAt, ...input, updatedAt: at, figuresAt: at };
       db.openHouses[db.openHouses.indexOf(existing)] = home;
       result = { ok: true, home };
@@ -143,13 +163,12 @@ export function saveOpenHouse(userId: string, input: OpenHouseInput, id?: string
 }
 
 export function removeOpenHouse(userId: string, id: string): boolean {
-  let removed = false;
-  writeDbDurably((db) => {
-    const before = db.openHouses.length;
-    db.openHouses = db.openHouses.filter((home) => !(home.id === id && home.ownerUserId === userId));
-    removed = db.openHouses.length < before;
+  let before: OpenHouseRecord | undefined;
+  durablyOrUndone(() => ({ id: before?.id, before }), (db) => {
+    before = db.openHouses.find((home) => home.id === id && home.ownerUserId === userId);
+    db.openHouses = db.openHouses.filter((home) => home !== before);
   });
-  return removed;
+  return before !== undefined;
 }
 
 // ── The public page ──────────────────────────────────────────────────────────

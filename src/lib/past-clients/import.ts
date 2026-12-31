@@ -51,15 +51,18 @@ export interface PastClientImport {
 }
 
 const key = (header: string) => header.toLowerCase().replace(/[^a-z0-9]/g, "");
-const amount = (raw: string) => (/^\$?\s*[\d,]*\.?\d+\s*$/.test(raw) ? Number(raw.replace(/[$,\s]/g, "")) : Number.NaN);
-const percent = (raw: string) => (/^\d*\.?\d+\s*%?$/.test(raw) ? Number(raw.replace(/[%\s]/g, "")) : Number.NaN);
+/** No cell we read is longer than this. Longer ones are left blank, so a huge cell can't slow the server down. */
+const MAX_CELL = 254;
+const plainNumber = (raw: string) => (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) ? Number(raw) : Number.NaN);
+const amount = (raw: string) => plainNumber(raw.trim().replace(/^\$/, "").replaceAll(",", "").trim());
+const percent = (raw: string) => plainNumber(raw.trim().replace(/%$/, "").trim());
 const within = (value: number, min: number, max: number) => (value >= min && value <= max ? value : undefined);
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
 /** "6.875", "6.875%" or a spreadsheet's 0.06875. Anything outside 0.5% to 20% is not a mortgage rate. */
 export function readRate(raw: string): number | undefined {
   const value = percent(raw);
-  return within(round3(value < 0.2 && !raw.includes("%") ? value * 100 : value), 0.5, 20);
+  return within(round3(value <= 0.2 && !raw.includes("%") ? value * 100 : value), 0.5, 20);
 }
 
 /** "72", "72%" or a spreadsheet's 0.72. */
@@ -74,20 +77,22 @@ export function readDate(raw: string, now: Date): string | undefined {
   const us = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})$/.exec(raw);
   if (!iso && !us) return undefined;
   const [year, month, day] = iso ? [Number(iso[1]), Number(iso[2]), Number(iso[3])] : [Number(us![3]), Number(us![1]), Number(us![2])];
-  const full = year < 100 ? 2000 + year : year;
+  // "99" is 1999, not 2099: a loan on this list has already closed.
+  const full = year >= 100 ? year : 2000 + year > now.getUTCFullYear() ? 1900 + year : 2000 + year;
   const date = new Date(Date.UTC(full, month - 1, day));
   if (date.getUTCFullYear() !== full || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return undefined;
   return full >= 1970 && date.getTime() <= now.getTime() ? date.toISOString().slice(0, 10) : undefined;
 }
 
-const text = (raw: string, max: number) => scrubSensitive(raw.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim()).slice(0, max).trim();
+/** Cut before the scrub to keep it quick, with room for a number that starts near the end to be seen whole. */
+const text = (raw: string, max: number) => scrubSensitive(raw.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max + 40)).slice(0, max).trim();
 
 /** Letters and digits of any alphabet, so two names in Chinese or Arabic never look the same. */
-const identity = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+export const identity = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 
-/** The same person and home, so a second upload updates instead of doubling. */
-export function clientKey(client: Pick<PastClientInput, "borrowerName" | "propertyAddress">): string {
-  return `${identity(client.borrowerName)}|${identity(client.propertyAddress ?? "")}`;
+/** The same person and home, so a second upload updates instead of doubling. With no address, the email or phone tells two people with one name apart. */
+export function clientKey(client: Pick<PastClientInput, "borrowerName" | "propertyAddress" | "email" | "phone">): string {
+  return `${identity(client.borrowerName)}|${identity(client.propertyAddress ?? "") || client.email || client.phone || ""}`;
 }
 
 export function parsePastClients(csv: string, now: Date = new Date()): PastClientImport {
@@ -113,7 +118,7 @@ export function parsePastClients(csv: string, now: Date = new Date()): PastClien
     const read = <T>(column: Column, reader: (raw: string) => T | undefined): T | undefined => {
       const raw = cell(column);
       if (!raw) return undefined;
-      const value = reader(raw);
+      const value = raw.length > MAX_CELL ? undefined : reader(raw);
       if (value === undefined) result.blanked.push({ row: line, column });
       return value;
     };

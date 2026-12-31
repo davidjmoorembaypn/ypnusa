@@ -31,27 +31,51 @@ function useAction() {
 }
 
 /** Opens the officer's own email or text app with the draft in it. The officer presses send there. */
-export function MessageButtons({ emailHref, textHref, copy }: { emailHref?: string; textHref?: string; copy: string }) {
+export function MessageButtons({ id, emailHref, textHref, copy }: { id: string; emailHref?: string; textHref?: string; copy: string }) {
   const [note, setNote] = useState("");
+  // This page can stay open for hours, so the hours and any opt-out are checked again on the press.
+  async function openText(href: string) {
+    setNote("Checking…");
+    try {
+      const response = await fetch(`/api/past-clients?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+      const data = (await response.json()) as { allowed?: boolean; note?: string; error?: string };
+      setNote(data.allowed ? "" : data.note || data.error || "We couldn't check that right now. Please try again.");
+      if (data.allowed) window.location.href = href;
+    } catch {
+      setNote("We couldn't check that right now. Please try again.");
+    }
+  }
+  async function copyText() {
+    try {
+      await navigator.clipboard.writeText(copy);
+      setNote("Copied");
+    } catch {
+      // Also where the browser has no clipboard at all.
+      setNote("Select the message above to copy it");
+    }
+  }
   return (
     <div className="flex flex-wrap items-center gap-3">
       {emailHref ? <a href={emailHref} className="inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800">Open in my email</a> : null}
-      {textHref ? <a href={textHref} className={secondary}>Open as a text</a> : null}
-      <button type="button" className={secondary} onClick={() => navigator.clipboard.writeText(copy).then(() => setNote("Copied"), () => setNote("Select the message above to copy it"))}>Copy</button>
+      {textHref ? <button type="button" className={secondary} onClick={() => openText(textHref)}>Open as a text</button> : null}
+      <button type="button" className={secondary} onClick={copyText}>Copy</button>
       <span aria-live="polite" className="text-sm text-slate-600">{note}</span>
     </div>
   );
 }
 
-export function MarkButtons({ id, contacted }: { id: string; contacted: boolean }) {
+/** Without `canMark` (a plan without this tool) only "Asked not to be contacted" is there. That one never depends on a plan. */
+export function MarkButtons({ id, contacted, canMark = true }: { id: string; contacted: boolean; canMark?: boolean }) {
   const { busy, error, run } = useAction();
   const [asking, setAsking] = useState(false);
   return (
     <div>
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={busy} className={secondary} onClick={() => run("PATCH", { id, mark: contacted ? "not_contacted" : "contacted" })}>
-          {contacted ? "Put back on the list" : "I reached out"}
-        </button>
+        {canMark ? (
+          <button type="button" disabled={busy} className={secondary} onClick={() => run("PATCH", { id, mark: contacted ? "not_contacted" : "contacted" })}>
+            {contacted ? "Put back on the list" : "I reached out"}
+          </button>
+        ) : null}
         {asking ? (
           <>
             <button type="button" disabled={busy} className={secondary} onClick={() => run("PATCH", { id, mark: "do_not_contact" })}>Yes, never contact</button>

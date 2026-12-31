@@ -113,11 +113,13 @@ export default async function ConsentVaultPage({ searchParams }: { searchParams:
           </section>
         ) : (
           <>
-            <section className={`rounded-2xl border p-5 ${problem ? "border-rose-200 bg-rose-50" : "border-emerald-200 bg-emerald-50"}`} aria-label="Record check">
-              <h2 className="font-semibold">{problem ? "A record doesn't match its fingerprint" : "Records checked just now: no changes found"}</h2>
+            <section className={`rounded-2xl border p-5 ${problem ? "border-rose-200 bg-rose-50" : view.unreadable ? "border-amber-200 bg-amber-50" : "border-emerald-200 bg-emerald-50"}`} aria-label="Record check">
+              <h2 className="font-semibold">{problem ? "A record doesn't match its fingerprint" : view.unreadable ? `${view.unreadable} ${view.unreadable === 1 ? "record" : "records"} couldn't be checked` : "Records checked just now: no changes found"}</h2>
               <p className="mt-1 text-sm text-slate-700">
                 {problem
                   ? "Something in the saved records was changed, or an entry is missing. Download your records now and contact support before relying on them."
+                  : view.unreadable
+                  ? "The exact wording saved with them can't be read right now, so we can't tell if it changed. The others show no changes. Please contact support."
                   : "Each new record gets a fingerprint linked to the one before it, so a later change shows up here. This makes the records tamper-evident. It is not legal advice or proof of compliance."}
               </p>
             </section>

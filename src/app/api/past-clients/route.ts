@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/auth";
 import { isRecord, jsonError, jsonOk, logApiError, parseJsonBodyLimited } from "@/lib/http";
 import { MAX_IMPORT_BYTES } from "@/lib/past-clients/import";
-import { importPastClients, markPastClient, removePastClients, type PastClientMark } from "@/lib/past-clients/store";
+import { currentTextPermission, importPastClients, markPastClient, removePastClients, TEXT_NOTE, type PastClientMark } from "@/lib/past-clients/store";
 import { requireFeatureOrError } from "@/lib/plan-features";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -19,6 +19,17 @@ async function signedIn(action: string, limit: number) {
   const limited = rateLimit(`past-clients-${action}:${session.sub}`, limit, 60_000);
   if (!limited.ok) return { error: jsonError("Too many tries. Wait a moment and try again.", 429, "RATE_LIMITED", { headers: { "Retry-After": String(limited.retryAfter) } }) };
   return { session };
+}
+
+/** GET ?id=: may this client be texted right now? Asked when the officer presses "Open as a text". */
+export async function GET(request: Request) {
+  const { session, error } = await signedIn("text", 60);
+  if (error) return error;
+  const upgrade = requireFeatureOrError(session, "past_clients");
+  if (upgrade) return upgrade;
+  const permission = currentTextPermission({ userId: session.sub, email: session.email, isAdmin: session.role === "admin" }, new URL(request.url).searchParams.get("id") ?? "");
+  if (!permission) return jsonError("That client isn't on your list.", 404, "NOT_FOUND");
+  return jsonOk({ allowed: permission === "ok", note: TEXT_NOTE[permission] }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 /** POST { csv }: adds or updates clients from a CSV file's text. */

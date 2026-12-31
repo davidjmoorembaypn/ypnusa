@@ -51,6 +51,20 @@ describe("open house kit", () => {
     assert.equal(publicOpenHouse(saved.home.slug), null);
   });
 
+  it("undoes a save or a removal that never reached the disk", () => {
+    const saved = saveOpenHouse("officer_9", parsed());
+    assert.ok(saved.ok);
+    const rename = fs.renameSync;
+    const failing = (work: () => unknown) => {
+      fs.renameSync = () => { throw new Error("disk full"); };
+      try { assert.throws(work, /not written to disk/); } finally { fs.renameSync = rename; }
+    };
+    failing(() => saveOpenHouse("officer_9", parsed({ address: "9 Unsaved St" }), saved.home.id));
+    failing(() => saveOpenHouse("officer_9", parsed({ address: "10 Unsaved St" })));
+    failing(() => removeOpenHouse("officer_9", saved.home.id));
+    assert.deepEqual(openHousesFor("officer_9"), [saved.home]);
+  });
+
   it("takes an old rate off the page", () => {
     const now = new Date("2026-12-30T00:00:00.000Z");
     assert.equal(figuresCurrent({ figuresAt: "2026-12-17T00:00:00.000Z" }, now), true);

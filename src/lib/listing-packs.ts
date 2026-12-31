@@ -21,6 +21,14 @@ export interface PackField {
   label: string;
   value: string;
   note?: string;
+  /** True for a question answered by picking on the site's form (a list, Yes or No), not by pasting. */
+  choose?: boolean;
+}
+
+/** One "I'm stuck" question and Cerebro's ready answer, so the usual problems need no typing or waiting. */
+export interface ListingHelp {
+  question: string;
+  answer: string;
 }
 
 export interface ListingPack {
@@ -33,6 +41,10 @@ export interface ListingPack {
   fields: PackField[];
   /** Only what the business owner must do themselves, one step a line. */
   yourPart: string[];
+  /** True when the site copies another listing, so there is nothing to paste. */
+  imports?: boolean;
+  /** Ready answers to the problems people hit on this site. */
+  help: ListingHelp[];
   /** One line from Cerebro about this site for this officer, when there is something to say. */
   cerebroNote?: string;
   /** True when Cerebro suggests skipping this site for this officer. */
@@ -185,17 +197,77 @@ function locationFields(facts: PackFacts, style: "google" | "plain"): PackField[
   const area = `${address.city}, ${address.state}`;
   if (hideAddress) {
     const fields: PackField[] = [];
-    if (style === "google") fields.push({ label: "Do you want to add a location customers can visit?", value: "No" });
+    if (style === "google") fields.push({ label: "Do you want to add a location customers can visit?", value: "No", choose: true });
     fields.push({ label: "Address (kept private)", value: addressLine(address), note: "Some sites ask for it to verify you. Choose to hide it wherever the form offers." });
     fields.push({ label: "Service area", value: area, note: "Add other cities you serve if you like." });
     return fields;
   }
   const fields: PackField[] = [];
-  if (style === "google") fields.push({ label: "Do you want to add a location customers can visit?", value: "Yes" });
+  if (style === "google") fields.push({ label: "Do you want to add a location customers can visit?", value: "Yes", choose: true });
   fields.push({ label: "Street address", value: address.street });
   if (address.street2) fields.push({ label: "Suite or unit", value: address.street2 });
-  fields.push({ label: "City", value: address.city }, { label: "State", value: address.state }, { label: "ZIP code", value: address.zip });
+  fields.push({ label: "City", value: address.city }, { label: "State", value: address.state, choose: true }, { label: "ZIP code", value: address.zip });
   return fields;
+}
+
+/** The two listings that matter first. The rest are offered as extras, never as a wall of seven. */
+export const MAIN_LISTING_IDS: readonly string[] = ["google", "bing"];
+
+const ALREADY_THERE: ListingHelp = {
+  question: "My business is already there",
+  answer: "Good, that saves time. Pick it and choose to claim it. Don't make a second one: two listings for one business confuse people and the site may remove both.",
+};
+const NO_CODE: ListingHelp = {
+  question: "The code didn't come",
+  answer: "Check your spam folder and that the phone or email on the form is right, then ask the site to send it again. Still nothing? Tap \"I'm waiting for a code\" and come back later. Your place is saved.",
+};
+const WANTS_MONEY: ListingHelp = {
+  question: "It asks me to pay",
+  answer: "You don't need to. Look for a small \"skip\", \"not now\" or \"free\" link and keep going. The free listing is all you need.",
+};
+
+/**
+ * Google's facts come from its Business Profile Help page "Verify your business" (read 2026-12-31):
+ * Google picks the method, most postcards arrive within 14 days, editing the name, address or
+ * category or asking for a new card cancels the first one, and a review takes up to 5 business days.
+ * What the video must show, the 3-day ownership reply and Bing's import steps come from third-party
+ * guides (rectangled.io, daltonluka.com), not from Google or Microsoft: recheck them if they drift.
+ */
+function helpFor(siteId: string, hideAddress: boolean): ListingHelp[] {
+  switch (siteId) {
+    case "google":
+      return [
+        {
+          question: "The code didn't come",
+          answer:
+            "By text or call: use a phone you answer yourself, because an office phone menu can't take the code, then ask Google to send it again. By email: check spam. By postcard: most arrive within 14 days. While you wait, don't change your name, address or category and don't ask for another card, because that cancels the first one. Tap \"I'm waiting for a code\" and your place is saved.",
+        },
+        {
+          question: "It wants a video",
+          answer: `Google chooses this and it can't be switched. Use your phone and record one video, at least 30 seconds, without stopping. Show 1) ${hideAddress ? "a street sign near your home" : "the street sign or the front of your office"}, 2) your business cards or work materials, 3) something that shows it's your business, like a permit or a bill with your business name. Keep bank, tax and ID numbers and other people's faces out of it.`,
+        },
+        {
+          question: "My business is already there",
+          answer:
+            "Pick it instead of making a second one. If Google says someone else manages it, tap Request access. That person gets an email and has 3 days to answer. If they don't, Google may let you claim it.",
+        },
+        { question: "It says it's being reviewed", answer: "That's normal and there is nothing to do. Google's check can take up to 5 business days. Tap \"I'm waiting for a code\" and come back when Google emails you." },
+      ];
+    case "bing":
+      return [
+        {
+          question: "The import didn't work",
+          answer: "Sign in with the same Google account you used for your Google listing, and make sure Google has finished verifying it. If it still fails, open \"See all my answers\" below and paste them into Bing's form instead.",
+        },
+        {
+          question: "It wants to verify me",
+          answer: "Pick phone or email if Bing offers it, because those are quickest. If a postcard is the only choice, it can take about two weeks: tap \"I'm waiting for a code\" and your place is saved.",
+        },
+        ALREADY_THERE,
+      ];
+    default:
+      return siteId === "facebook" ? [ALREADY_THERE, WANTS_MONEY] : [NO_CODE, ALREADY_THERE, WANTS_MONEY];
+  }
 }
 
 /** Cerebro's answers for one site, in the order its sign-up form asks. */
@@ -207,7 +279,7 @@ export function buildListingPack(siteId: string, facts: PackFacts, done: Readonl
   const phone = formatUsPhone(profile.phone);
   const description = fitDescription(profile, GOOGLE_DESCRIPTION_MAX);
   const withWebsite = (fields: PackField[]): PackField[] => (website ? [...fields, { label: "Website", value: website }] : fields);
-  const base = { siteId: site.id, siteName: site.name, url: site.url, done: done.has(site.id) };
+  const base = { siteId: site.id, siteName: site.name, url: site.url, done: done.has(site.id), help: helpFor(site.id, hideAddress) };
 
   switch (site.id) {
     case "google":
@@ -221,7 +293,7 @@ export function buildListingPack(siteId: string, facts: PackFacts, done: Readonl
           { label: "Phone number", value: phone },
           ...withWebsite([]),
           { label: "Business description", value: description, note: `Fits Google's ${GOOGLE_DESCRIPTION_MAX}-character limit.` },
-          { label: "Hours", value: hours },
+          { label: "Hours", value: hours, choose: true },
         ],
         yourPart: [
           "Tap Open Google and sign in with the Google account that should own your listing.",
@@ -234,6 +306,7 @@ export function buildListingPack(siteId: string, facts: PackFacts, done: Readonl
       return {
         ...base,
         minutes: done.has("google") ? 3 : 10,
+        ...(done.has("google") ? { imports: true } : {}),
         fields: [
           { label: "Business name", value: name },
           { label: "Category", value: "Mortgage Brokers" },
@@ -241,12 +314,13 @@ export function buildListingPack(siteId: string, facts: PackFacts, done: Readonl
           { label: "Phone", value: phone },
           ...withWebsite([]),
           { label: "Description", value: description },
-          { label: "Hours", value: hours },
+          { label: "Hours", value: hours, choose: true },
         ],
         yourPart: done.has("google")
           ? [
               "Tap Open Bing and sign in with the same Google account as your Google listing.",
               "Choose Import from Google Business Profile, pick your listing and confirm. Bing copies everything.",
+              "If Bing asks you to verify, choose phone or email and enter the code. It may not ask.",
             ]
           : [
               "Tap Open Bing and sign in with a Microsoft or Google account.",
@@ -267,7 +341,7 @@ export function buildListingPack(siteId: string, facts: PackFacts, done: Readonl
           { label: "Phone", value: phone },
           ...withWebsite([]),
           { label: "About", value: description },
-          { label: "Hours", value: hours },
+          { label: "Hours", value: hours, choose: true },
         ],
         yourPart: [
           "Tap Open Apple and sign in with your Apple Account.",
@@ -290,7 +364,7 @@ export function buildListingPack(siteId: string, facts: PackFacts, done: Readonl
           ...withWebsite([]),
           { label: "Category", value: "Mortgage Brokers" },
           { label: "Description", value: description },
-          { label: "Hours", value: hours },
+          { label: "Hours", value: hours, choose: true },
         ],
         yourPart: [
           "Tap Open Data Axle and search with Cerebro's first answer. Claim your business if it shows, or choose to add it.",
@@ -326,7 +400,7 @@ export function buildListingPack(siteId: string, facts: PackFacts, done: Readonl
           ...withWebsite([]),
           { label: "Categories", value: "Mortgage Brokers", note: "Add \"Mortgage Lenders\" too if it fits." },
           { label: "Specialties", value: description },
-          { label: "Hours", value: hours },
+          { label: "Hours", value: hours, choose: true },
         ],
         yourPart: [
           "Tap Open Yelp, search for your name and claim it, or add your business if it isn't there.",
@@ -345,7 +419,7 @@ export function buildListingPack(siteId: string, facts: PackFacts, done: Readonl
           ...withWebsite([]),
           { label: "Phone", value: phone },
           ...locationFields(facts, "plain"),
-          { label: "Hours", value: hours },
+          { label: "Hours", value: hours, choose: true },
           { label: "About (details)", value: description },
         ],
         yourPart: [
@@ -367,6 +441,17 @@ export function buildListingPacks(facts: PackFacts, doneIds: readonly string[]):
 /** The next site to do: the first one not done, skipping ones Cerebro marked optional for them. */
 export function nextListingPack(packs: readonly ListingPack[]): ListingPack | null {
   return packs.find((pack) => !pack.done && !pack.optional) ?? packs.find((pack) => !pack.done) ?? null;
+}
+
+/** The question on the page right now, for Cerebro: only a real site and one of its own form labels. */
+export function listingStepNote(siteId: unknown, label: unknown, packs: readonly ListingPack[]): string {
+  const pack = packs.find((item) => item.siteId === siteId);
+  if (!pack) return "";
+  const field = pack.fields.find((item) => item.label === label);
+  return [
+    `\nRIGHT NOW the officer is on the Free listings page setting up ${pack.siteName} (site id "${pack.siteId}")${field ? `, at the form's "${field.label}" question; Cerebro's answer for it is ${JSON.stringify(field.value)}` : ""}.`,
+    "They are not technical and are switching between two windows. Answer about this site first, in at most three short sentences with one next action, in everyday words. Don't restart the site from the top or repeat answers the page already shows. Never guess what the site's screen looks like: if you can't tell, ask them to paste the words they see. If the form asks for a Social Security number, date of birth or bank details, tell them never to type it in this chat.",
+  ].join("\n");
 }
 
 /** "Label: value" lines, for one Copy all tap. */

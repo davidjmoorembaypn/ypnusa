@@ -159,4 +159,11 @@ describe("free listings checklist", async () => {
     assert.equal(details[0].value, "Sam Lee");
     assert.equal(details.some((detail) => detail.id === "website"), false, "no borrower page without a locked ZIP code");
   });
+
+  it("remembers a site waiting for its code, and forgets it once that site is done", () => {
+    const waiting = listings.saveLocalListings("acct_wait", { waiting: ["google", "myspace"] });
+    assert.deepEqual(waiting.waiting, ["google"]);
+    assert.deepEqual(listings.saveLocalListings("acct_wait", { hideAddress: true }).waiting, ["google"]);
+    assert.deepEqual(listings.saveLocalListings("acct_wait", { done: ["google"] }).waiting, []);
+  });
 });

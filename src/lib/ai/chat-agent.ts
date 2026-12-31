@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { buildListingPacks, listingStepNote, packFactsForUser } from "@/lib/listing-packs";
+import { readLocalListings } from "@/lib/local-listings";
 import { generateId } from "@/lib/id";
 import { bookAppointment, listSyncedAvailableSlots } from "@/lib/calendar";
 import { cancelPendingFollowUps, readAgentOnboarding, readChatSession, readDb, saveChatSession, writeDb } from "@/lib/db";
@@ -675,6 +677,8 @@ export interface AssistantTurnInput {
   /** public_site only: hashed network address for the Free visitor cap (src/lib/free-tier.ts). Never the raw address. */
   visitorKey?: string;
   userMessage: string;
+  /** Free listings page only: the site and form question on the officer's screen (mlo_dashboard). */
+  listingStep?: { site: string; label?: string };
   /**
    * True while Cerebro's kill switch is on (config/cerebro/cerebro-context.json). The turn takes
    * the offline path: the message is saved and the officer still alerted, but no model is called.
@@ -1267,6 +1271,15 @@ export function trimHistoryForModel(messages: ChatMessageRecord[]): AiMessage[] 
   }));
 }
 
+/** Tells Cerebro which listing form the officer has open, built from their own saved answers. */
+function listingStepFor(input: AssistantTurnInput): string {
+  if (input.mode !== "mlo_dashboard" || !input.userId || !input.listingStep) return "";
+  const record = readLocalListings(input.userId);
+  const facts = packFactsForUser(input.userId, record);
+  if (!facts) return "";
+  return listingStepNote(input.listingStep.site, input.listingStep.label, buildListingPacks(facts, record?.done ?? []));
+}
+
 /**
  * Runs one turn of the assistant conversation: persists the user message,
  * calls the configured AI provider (if any), extracts structured lead
@@ -1369,7 +1382,9 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
   const system =
     (preparation
       ? systemPromptFor(session) + "\nAnswer the visitor's preparation question first. Use this guidance: " + preparation
-      : systemPromptFor(session)) + turnDirective(session, userMessage);
+      : systemPromptFor(session)) +
+    turnDirective(session, userMessage) +
+    listingStepFor(input);
   const history = trimHistoryForModel(session.messages);
   if (input.mode === "mlo_dashboard" || input.mode === "public_site") recordModelUsage(session);
 

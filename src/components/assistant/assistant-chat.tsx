@@ -132,6 +132,10 @@ export function AssistantChat(props: {
   starterHeading?: string;
   /** "light" is the public floating widget's white surface; the dashboard and embed stay dark. */
   tone?: "dark" | "light";
+  /** The listing form the officer has open (free listings page), so Cerebro answers about that step. */
+  listingStep?: { site: string; label?: string };
+  /** Shown in the empty chat instead of "Say hello to start the conversation." */
+  emptyText?: string;
 }) {
   const { mode, funnelSource } = props;
   const light = props.tone === "light";
@@ -261,6 +265,7 @@ export function AssistantChat(props: {
           message,
           sessionId: sessionIdRef.current ?? undefined,
           funnelSource,
+          listingStep: props.listingStep,
         }),
       });
 
@@ -400,7 +405,7 @@ export function AssistantChat(props: {
           >
             {msgs.length === 0 ? (
               <p className={`m-auto max-w-xs text-center text-sm ${light ? "text-slate-700" : "text-white/60"}`}>
-                Say hello to start the conversation.
+                {props.emptyText ?? "Say hello to start the conversation."}
               </p>
             ) : null}
 
@@ -523,7 +528,7 @@ export function AssistantChat(props: {
           ) : null}
 
           {mode === "mlo_dashboard" && autopilot ? (
-            <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-black/20 p-4 text-sm">
+            <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-slate-950 p-4 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet-300">
                   Website Autopilot

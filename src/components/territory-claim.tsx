@@ -329,7 +329,11 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
       <label htmlFor={zipInputId} className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-800">
         Is your ZIP code open? Free, instant, no login
       </label>
-      <div className="mt-3 flex gap-2 sm:gap-3">
+      {/* The row wraps, and the ZIP code box keeps room for a full 5-digit ZIP code: in narrow
+          cards (homepage hero, /pricing) the long button used to squeeze it to about 78px.
+          On one line the box takes nearly all spare width (grow 999 vs 1); once the button
+          wraps to its own line, it fills that line. */}
+      <div className="mt-3 flex flex-wrap gap-2 sm:gap-3">
         <ZipInput
           id={zipInputId}
           inputRef={zipInputRef}
@@ -342,14 +346,14 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
           invalid={check.status === "error"}
           describedBy={zipHintId}
           placeholder="e.g. 93618"
-          className="min-h-[52px] w-full min-w-0 flex-1 rounded-2xl border border-slate-400 bg-white px-4 py-3 text-base font-semibold tracking-wide text-slate-900 placeholder:font-normal placeholder:text-slate-500"
+          className="min-h-[52px] min-w-[8.5rem] flex-[999_1_8.5rem] rounded-2xl border border-slate-400 bg-white px-4 py-3 text-base font-semibold tracking-wide text-slate-900 placeholder:font-normal placeholder:text-slate-500"
         />
         <button
           type="button"
           onClick={() => void runCheck()}
           disabled={checking}
           data-ready={ready ? "true" : "false"}
-          className={`min-h-[52px] shrink-0 whitespace-nowrap rounded-2xl border-2 border-emerald-700 px-4 py-3 text-base font-bold transition duration-200 disabled:cursor-wait disabled:opacity-70 sm:px-6 ${
+          className={`min-h-[52px] shrink-0 grow whitespace-nowrap rounded-2xl border-2 border-emerald-700 px-4 py-3 text-base font-bold transition duration-200 disabled:cursor-wait disabled:opacity-70 sm:px-6 ${
             ready ? "bg-emerald-700 text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-800" : "bg-white text-emerald-800 hover:bg-emerald-50"
           }`}
           aria-busy={checking}

@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { buildListingPacks, listingStepNote, packFactsForUser } from "@/lib/listing-packs";
+import { readLocalListings } from "@/lib/local-listings";
 import { generateId } from "@/lib/id";
 import { bookAppointment, listSyncedAvailableSlots } from "@/lib/calendar";
 import { cancelPendingFollowUps, readAgentOnboarding, readChatSession, readDb, saveChatSession, writeDb } from "@/lib/db";
@@ -682,6 +684,8 @@ export interface AssistantTurnInput {
   userMessage: string;
   /** The visitor's IP address, kept only with a consent they give in this turn (src/lib/consent-vault.ts). */
   ipAddress?: string;
+  /** Free listings page only: the site and form question on the officer's screen (mlo_dashboard). */
+  listingStep?: { site: string; label?: string };
   /**
    * True while Cerebro's kill switch is on (config/cerebro/cerebro-context.json). The turn takes
    * the offline path: the message is saved and the officer still alerted, but no model is called.
@@ -1311,6 +1315,15 @@ export function trimHistoryForModel(messages: ChatMessageRecord[]): AiMessage[] 
   }));
 }
 
+/** Tells Cerebro which listing form the officer has open, built from their own saved answers. */
+function listingStepFor(input: AssistantTurnInput): string {
+  if (input.mode !== "mlo_dashboard" || !input.userId || !input.listingStep) return "";
+  const record = readLocalListings(input.userId);
+  const facts = packFactsForUser(input.userId, record);
+  if (!facts) return "";
+  return listingStepNote(input.listingStep.site, input.listingStep.label, buildListingPacks(facts, record?.done ?? []));
+}
+
 /**
  * Runs one turn of the assistant conversation: persists the user message,
  * calls the configured AI provider (if any), extracts structured lead
@@ -1422,7 +1435,8 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       : systemPromptFor(session)) +
     turnDirective(session, userMessage) +
     (cleaned.removed.length > 0 ? SENSITIVE_REMOVED_DIRECTIVE : "") +
-    (optOut ? optOutDirective(optOut.channels) : "");
+    (optOut ? optOutDirective(optOut.channels) : "") +
+    listingStepFor(input);
   const history = trimHistoryForModel(session.messages);
   if (input.mode === "mlo_dashboard" || input.mode === "public_site") recordModelUsage(session);
 

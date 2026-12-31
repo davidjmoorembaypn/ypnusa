@@ -29,7 +29,7 @@ export async function GET() {
 }
 
 /**
- * Saves the checklist. Body: { address?, hideAddress?, done? }. Each part is optional and
+ * Saves the checklist. Body: { address?, hideAddress?, done?, waiting? }. Each part is optional and
  * only the parts sent are changed. Nothing is sent to any directory.
  */
 export async function POST(request: Request) {
@@ -68,7 +68,11 @@ export async function POST(request: Request) {
       if (!Array.isArray(body.done)) return jsonError("Invalid checklist.", 400, "INVALID_BODY");
       update.done = normalizeDoneIds(body.done);
     }
-    if (!("address" in update) && !("hideAddress" in update) && !("done" in update)) {
+    if ("waiting" in body) {
+      if (!Array.isArray(body.waiting)) return jsonError("Invalid checklist.", 400, "INVALID_BODY");
+      update.waiting = normalizeDoneIds(body.waiting);
+    }
+    if (!Object.keys(update).length) {
       return jsonError("Nothing to save.", 400, "INVALID_BODY");
     }
 

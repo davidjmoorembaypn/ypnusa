@@ -224,7 +224,11 @@ The settings that matter most, by name only:
 `GA_MEASUREMENT_API_SECRET`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and the three secret `CEREBRO_` settings
 (the two peppers and the signing key) can instead be saved in
 AWS Systems Manager Parameter Store (us-east-2) as SecureString parameters named `/ypnusa/<SETTING>`;
-`sudo ypnusa-load-secrets` copies them into `app.env` and restarts the site only when something changed.
+the server checks for changes every 10 minutes (part of `ypnusa-auto-update`), copies them into `app.env` and
+restarts the site only when something changed. If the site is not healthy afterwards, the old settings are put back.
+Saving a value there therefore turns the feature on by itself. `sudo ypnusa-load-secrets` does the same check at once.
+`ypnusa-auto-update pause` also pauses this. `STRIPE_SECRET_KEY`, `GOOGLE_ADS_UPLOAD_PASSWORD` and `ADMIN_EMAILS` work
+the same way; `ADMIN_EMAILS` only adds addresses, so removing one means editing `app.env` and Parameter Store.
 
 Never paste any of these values into GitHub, a chat, an email or a document.
 

@@ -219,8 +219,8 @@ export function buildMloDripEmail(step: MloDripStepId, context: { zip?: string; 
           { p: "Cerebro is the AI assistant on your YPN USA pages. On a paid plan, this is what happens when a borrower writes in:" },
           { list: [
             "It answers their questions at any hour and asks what you would ask first.",
-            "It follows up by email and text with borrowers who agreed to be contacted, so no inquiry goes cold while you're at a signing.",
-            "No texts or calls go out between 9pm and 8am, and all contact stops as soon as someone opts out.",
+            "It follows up by email with borrowers who agreed to be contacted, and drafts texts for you, so no inquiry goes cold while you're at a signing.",
+            "All contact stops as soon as someone opts out.",
             "Every message it sends is checked against mortgage advertising rules first.",
           ] },
           { p: "You see everything it did in one place, so you can spend your day originating and closing." },

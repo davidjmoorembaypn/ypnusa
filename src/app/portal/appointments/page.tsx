@@ -79,9 +79,9 @@ export default async function AppointmentsPage({ searchParams }: Props) {
           ) : googleOAuthConfigured() ? (
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-800">
               <span>Connect it so Cerebro books around your real schedule.</span>
-              <form action="/api/calendar/google/connect" method="get">
-                <button type="submit" className="rounded-full min-h-11 bg-violet-700 px-5 py-2 font-semibold text-white hover:bg-violet-800">Connect Google Calendar</button>
-              </form>
+              {/* A link, not a form: the security header (form-action 'self') blocks a form that ends up at Google. */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- an API route that redirects to Google; <Link> would prefetch it */}
+              <a href="/api/calendar/google/connect" className="inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 py-2 font-semibold text-white hover:bg-violet-800">Connect Google Calendar</a>
             </div>
           ) : (
             <p className="mt-2 text-sm text-slate-600">

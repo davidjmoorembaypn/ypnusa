@@ -207,6 +207,33 @@ export function scheduleBorrowerJourney(
 
 const PAUSED_MESSAGE = "Cancelled: the borrower may have asked us to stop. Read their message first.";
 
+/**
+ * A step this many days past the day it was meant for is dropped, never sent late: after an outage
+ * a borrower must not get "I received your request" or a day-1 note a week afterwards.
+ */
+export const FOLLOW_UP_STALE_AFTER_DAYS = 3;
+
+/** When the step was meant to go out. Not `scheduledAt`, which moves each time a job is held and retried. */
+function meantFor(job: ScheduledFollowUpRecord): number {
+  return Date.parse(job.createdAt) + offsetSinceNow(job.plan);
+}
+
+/** Why a late step must not go out: too old, or a later check-in to the same borrower is due as well. */
+function lateReason(job: ScheduledFollowUpRecord, followUps: ScheduledFollowUpRecord[], now: number): string | null {
+  if (now - meantFor(job) > FOLLOW_UP_STALE_AFTER_DAYS * demoDayMilliseconds()) return "Skipped: too late to send.";
+  if (!/^day_/.test(job.plan)) return null;
+  const newerDue = followUps.some(
+    (other) =>
+      other.id !== job.id &&
+      other.borrowerLeadId === job.borrowerLeadId &&
+      /^day_/.test(other.plan) &&
+      (other.status === "pending" || other.status === "sending") &&
+      meantFor(other) > meantFor(job) &&
+      meantFor(other) <= now,
+  );
+  return newerDue ? "Skipped: a newer check-in is due too, so only that one is sent." : null;
+}
+
 /** Why a job was cancelled, for the officer's follow-up list. */
 function cancelReason(reason: "opted_out" | "no_consent" | "location_unknown"): string {
   if (reason === "opted_out") return "Cancelled: borrower opted out.";
@@ -228,6 +255,8 @@ function sendTimeStop(jobId: string, now: Date): { message: string; event: strin
   const db = readDb();
   const job = db.followUps.find((item) => item.id === jobId);
   if (!job || job.status !== "sending") return { message: "Cancelled before sending.", event: "cancelled_before_send" };
+  const late = lateReason(job, db.followUps, now.getTime());
+  if (late) return { message: late, event: "too_late" };
   const lead = db.borrowerLeads.find((item) => item.id === job.borrowerLeadId);
   const decision = canContact({
     db,

@@ -851,7 +851,7 @@ export const CAN_YPNUS_HELP_WITH_MORTGAGE_MARKETING: BlogPost = {
 <li><strong>An exclusive ZIP code within YPN USA.</strong> Each paid plan includes one ZIP code. Borrower inquiries from YPN USA pages for that ZIP code go only to you. It locks at your first payment, first come, first served. <a href="/check-zip">Check if your ZIP code is open</a>.</li>
 <li><strong>Local pages that borrowers can find.</strong> Paid plans include a local page for your ZIP code. Growth and Exclusive add local city pages for your market on a <a href="/features/branded-mlo-website">portable MLO website</a> tied to you, not your company.</li>
 <li><strong>An AI assistant that answers and qualifies.</strong> <a href="/cerebro">Cerebro</a> answers borrower questions at any hour, asks your first questions (purchase or refinance, timeline, price range, area, contact details, with consent), records the conversation and routes the borrower and a summary to you.</li>
-<li><strong>Follow-up that doesn't wait on you.</strong> On paid plans, Cerebro follows up with borrowers who opted in, by email and text, with calendar booking and CRM mirroring.</li>
+<li><strong>Follow-up that doesn't wait on you.</strong> On paid plans, Cerebro follows up by email with borrowers who opted in and drafts texts for you, with calendar booking and CRM mirroring.</li>
 <li><strong>Marketing drafts.</strong> Cerebro drafts local social posts, Google Business Profile updates and Realtor co-marketing copy for you to review and edit before anything goes out. Two free tools do the same without an account: the <a href="/tools/social-writer">social media marketing writer</a> and the <a href="/tools/gbp-optimizer">Google Business Profile optimizer</a>.</li>
 <li><strong>A growth plan and market data.</strong> Cerebro builds a plan for your ZIP code from what you tell it about your market. Our <a href="/markets">mortgage market pages</a> and the <a href="/markets/metro">top 100 metro mortgage markets</a> show public HMDA loan data, so you can see how many loans are actually made where you work.</li>
 <li><strong>Teams.</strong> Each loan officer on a team gets their own ZIP code, pages and Cerebro follow-up, so they don't compete for the same borrowers. See <a href="/teams">YPN USA for teams</a>.</li>
@@ -880,7 +880,7 @@ export const CAN_YPNUS_HELP_WITH_MORTGAGE_MARKETING: BlogPost = {
 <ul>
 <li><strong>Licensing and advertising.</strong> Your NMLS ID belongs on the pages and marketing that promote you, and your company may need to approve your marketing.</li>
 <li><strong>Rates and credit decisions.</strong> Cerebro never presents a rate as an offer, makes credit decisions or gives legal or tax advice. Every application, rate and approval is yours.</li>
-<li><strong>RESPA and TCPA.</strong> Borrowers are asked for consent before they're contacted by text or email, and texts tell them how to opt out. You remain responsible for RESPA, TCPA and state licensing compliance.</li>
+<li><strong>RESPA and TCPA.</strong> Borrowers are asked for consent before they're contacted, and every message tells them how to opt out. You remain responsible for RESPA, TCPA and state licensing compliance.</li>
 </ul>
 
 <h2>Questions to ask before you subscribe</h2>

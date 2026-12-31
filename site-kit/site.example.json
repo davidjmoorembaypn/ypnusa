@@ -1,0 +1,28 @@
+{
+  "name": "example",
+  "domain": "example.com",
+  "www": true,
+  "repo": "your-github-name/your-site",
+  "awsAccountId": "000000000000",
+  "region": "us-east-2",
+  "instanceType": "t3.small",
+  "healthPath": "/api/health",
+  "smokePaths": ["/"],
+  "dataDirSetting": "DATA_DIR",
+  "stripe": {
+    "mode": "live",
+    "accountId": "",
+    "webhookPath": "/api/webhooks/stripe",
+    "events": [
+      "checkout.session.completed",
+      "invoice.paid",
+      "customer.subscription.updated",
+      "customer.subscription.deleted",
+      "charge.refunded"
+    ]
+  },
+  "email": { "from": "hello@example.com" },
+  "google": { "callbackPath": "/api/calendar/google/callback" },
+  "plainSettings": {},
+  "extraSettings": []
+}

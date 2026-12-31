@@ -53,6 +53,22 @@ export function FloatingAssistantWidget({
   // True while the launcher pill would sit on the hero's ZIP code card (its field, result or
   // checkout buttons). The pill steps aside then, so it can never cover that card on any screen.
   const [overZipCard, setOverZipCard] = useState(false);
+  // True while the page is scrolling and for a moment after; phones hide the launcher meanwhile.
+  const [scrolling, setScrolling] = useState(false);
+
+  useEffect(() => {
+    let timer = 0;
+    const onScroll = () => {
+      setScrolling(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setScrolling(false), 700);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const card = document.getElementById("claim");
@@ -242,8 +258,11 @@ export function FloatingAssistantWidget({
           aria-haspopup="dialog"
           aria-hidden={overZipCard || undefined}
           tabIndex={overZipCard ? -1 : undefined}
-          className={`flex min-h-[44px] items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-lg shadow-slate-900/15 transition hover:bg-slate-50 ${
-            overZipCard ? "pointer-events-none opacity-0" : ""
+          aria-label="Ask Cerebro"
+          // On phones it is a small round button that steps aside while the page scrolls, so it
+          // never sits on top of what the visitor is reading; from sm up it is the labeled pill.
+          className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border border-slate-300 bg-white p-1.5 text-sm font-semibold text-slate-900 shadow-lg shadow-slate-900/15 transition duration-200 hover:bg-slate-50 sm:px-4 sm:py-2 ${
+            overZipCard ? "pointer-events-none opacity-0" : scrolling ? "max-sm:pointer-events-none max-sm:translate-y-2 max-sm:opacity-0" : ""
           }`}
         >
           <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-700 text-white">
@@ -256,7 +275,7 @@ export function FloatingAssistantWidget({
               />
             </svg>
           </span>
-          Ask Cerebro
+          <span className="max-sm:sr-only">Ask Cerebro</span>
         </button>
       ) : null}
     </div>

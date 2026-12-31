@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AssistantChat, CEREBRO_REPLIED_EVENT } from "@/components/assistant/assistant-chat";
+import { ListingGuide } from "./listing-guide";
 import { track } from "@/lib/track";
 import type { ListingPack } from "@/lib/listing-packs";
 import type { AddressField, ListingsAddress } from "@/lib/local-listings";
@@ -10,51 +12,30 @@ const STATES =
     " ",
   );
 
-type SaveBody = { address?: ListingsAddress; hideAddress?: boolean; done?: string[] };
+type SaveBody = { address?: ListingsAddress; hideAddress?: boolean; done?: string[]; waiting?: string[] };
 
-function packText(pack: ListingPack): string {
-  return pack.fields.map((field) => `${field.label}: ${field.value}`).join("\n");
-}
-
-function CopyButton({ value, label, text = "Copy" }: { value: string; label: string; text?: string }) {
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      track("listings_detail_copied", { field: label });
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /** clipboard blocked: the value is still selectable on the page */
-    }
-  }
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      aria-label={`Copy ${label}`}
-      className="shrink-0 rounded-full border border-violet-300 px-3 py-1 text-xs font-semibold text-violet-800 transition hover:bg-violet-50"
-    >
-      {copied ? "Copied" : text}
-    </button>
-  );
-}
+type Listings = { address?: ListingsAddress; hideAddress: boolean; done: string[]; waiting?: string[] };
 
 /**
- * Done-for-you listings: Cerebro has filled in every answer for each free directory. The officer
- * saves their business address once, then for each site follows only the steps a site requires
- * from the business owner (sign in, enter a code) and pastes Cerebro's answers.
+ * Free listings, one small step at a time: the address once, then one site on screen with one
+ * button to press, and Cerebro beside it for anything unexpected. Google and Bing are the job;
+ * the other sites stay folded away until the officer wants them.
  */
 export function ListingsChecklist({
   initialPacks,
   initialAddress,
   initialHideAddress,
   initialDone,
+  initialWaiting,
+  mainIds,
 }: {
   initialPacks: ListingPack[];
   initialAddress?: ListingsAddress;
   initialHideAddress: boolean;
   initialDone: string[];
+  initialWaiting: string[];
+  /** The sites that matter first (MAIN_LISTING_IDS). */
+  mainIds: readonly string[];
 }) {
   const [packs, setPacks] = useState(initialPacks);
   const [address, setAddress] = useState<ListingsAddress>(
@@ -67,6 +48,13 @@ export function ListingsChecklist({
   const [editingAddress, setEditingAddress] = useState(!initialAddress);
   const [hideAddress, setHideAddress] = useState(initialHideAddress);
   const [done, setDone] = useState<string[]>(initialDone);
+  const [waiting, setWaiting] = useState<string[]>(initialWaiting);
+  /** A site the officer picked themselves; otherwise the next one in order. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const [stepLabel, setStepLabel] = useState<string | undefined>(undefined);
+  /** True once a site is open in its own window on the right half of the screen. */
+  const [beside, setBeside] = useState(false);
+  const guideRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ message: string; field?: AddressField } | null>(null);
 
@@ -80,7 +68,7 @@ export function ListingsChecklist({
         body: JSON.stringify(body),
       });
       const data = (await response.json().catch(() => null)) as
-        | { ok: true; listings: { done: string[]; hideAddress: boolean }; packs: ListingPack[] | null }
+        | { ok: true; listings: Listings; packs: ListingPack[] | null }
         | { ok: false; error: string; field?: AddressField }
         | null;
       if (!data || !data.ok) {
@@ -88,6 +76,7 @@ export function ListingsChecklist({
         return false;
       }
       setDone(data.listings.done);
+      setWaiting(data.listings.waiting ?? []);
       setHideAddress(data.listings.hideAddress);
       if (data.packs) setPacks(data.packs);
       return true;
@@ -111,56 +100,70 @@ export function ListingsChecklist({
     }
   }
 
-  async function toggleDone(siteId: string, checked: boolean) {
-    const next = checked ? [...done, siteId] : done.filter((id) => id !== siteId);
-    const previous = done;
-    setDone(next);
-    const ok = await save({ done: next });
-    if (!ok) setDone(previous);
-    else if (checked) track("listings_site_done", { site: siteId });
+  // Cerebro can tick a site done from the chat, so re-read the list after each reply.
+  useEffect(() => {
+    async function refresh() {
+      try {
+        const response = await fetch("/api/local-listings");
+        const data = (await response.json()) as { ok: boolean; listings: Listings | null; packs: ListingPack[] | null };
+        if (!data.ok || !data.listings) return;
+        setDone(data.listings.done);
+        setWaiting(data.listings.waiting ?? []);
+        if (data.packs) setPacks(data.packs);
+      } catch {
+        /** the page still works with what it has */
+      }
+    }
+    window.addEventListener(CEREBRO_REPLIED_EVENT, refresh);
+    return () => window.removeEventListener(CEREBRO_REPLIED_EVENT, refresh);
+  }, []);
+
+  function show(siteId: string | null) {
+    setPicked(siteId);
+    setStepLabel(undefined);
+    requestAnimationFrame(() => guideRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
-  const doneCount = packs.filter((pack) => done.includes(pack.siteId)).length;
-  const percent = Math.round((doneCount / packs.length) * 100);
-  const next =
-    packs.find((pack) => !done.includes(pack.siteId) && !pack.optional) ?? packs.find((pack) => !done.includes(pack.siteId));
-  const minutesLeft = packs.filter((pack) => !done.includes(pack.siteId) && !pack.optional).reduce((sum, pack) => sum + pack.minutes, 0);
+  async function finish(siteId: string) {
+    if (!(await save({ done: [...done, siteId], waiting }))) return;
+    track("listings_site_done", { site: siteId });
+    show(null);
+  }
+
+  async function wait(siteId: string) {
+    if (!(await save({ waiting: [...waiting, siteId] }))) return;
+    track("listings_site_waiting", { site: siteId });
+    show(null);
+  }
+
+  const mainPacks = packs.filter((pack) => mainIds.includes(pack.siteId));
+  const extraPacks = packs.filter((pack) => !mainIds.includes(pack.siteId));
+  const isOpen = (pack: ListingPack) => !done.includes(pack.siteId) && !waiting.includes(pack.siteId);
+  const mainDone = mainPacks.filter((pack) => done.includes(pack.siteId)).length;
+  // Bing copies a finished Google listing, so while Google's code is on its way there is nothing to do.
+  const nextMain = waiting.includes(mainPacks[0]?.siteId) ? undefined : mainPacks.find(isOpen);
+  const current = packs.find((pack) => pack.siteId === picked && !done.includes(pack.siteId)) ?? nextMain;
+  const ready = !editingAddress || Boolean(saved);
+  const waitingPacks = packs.filter((pack) => waiting.includes(pack.siteId) && pack.siteId !== current?.siteId);
+  const nextExtra = extraPacks.find((pack) => isOpen(pack) && !pack.optional);
   const fieldClass = (field: AddressField) =>
     `mt-1 w-full rounded-xl border px-3 py-2 text-sm ${error?.field === field ? "border-rose-400" : "border-slate-300"}`;
 
-  return (
-    <div className="mt-8 space-y-8">
-      <section aria-labelledby="listings-progress" className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="listings-progress" className="text-lg font-semibold">
-            {doneCount} of {packs.length} listings done
-          </h2>
-          <p className="text-3xl font-bold tracking-tight text-violet-700">{percent}%</p>
-        </div>
-        <div
-          className="mt-3 h-3 w-full overflow-hidden rounded-full bg-slate-100"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={packs.length}
-          aria-valuenow={doneCount}
-          aria-label="Free listings done"
-        >
-          <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-emerald-500" style={{ width: `${percent}%` }} />
-        </div>
-        <p className="mt-3 text-sm text-slate-700">
-          {next
-            ? `Cerebro has filled in every answer for all ${packs.length} sites. Next up: ${next.siteName}${minutesLeft ? `, about ${minutesLeft} minutes of your time left in all` : ""}.`
-            : "You're listed everywhere. Cerebro keeps your details the same on every site."}
-        </p>
-      </section>
+  const errorNote = error ? (
+    <p role="alert" className="mt-3 text-sm font-medium text-rose-700">
+      {error.message}
+    </p>
+  ) : null;
 
+  return (
+    <div className="mt-6 space-y-5">
       <section aria-labelledby="listings-address" className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 id="listings-address" className="text-lg font-semibold">
-          1. Your business address
+          {saved ? "Your business address" : "First, where do you work?"}
         </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Use the same address on every site. Directories don&rsquo;t accept a P.O. box.
-        </p>
+        {editingAddress ? (
+          <p className="mt-1 text-sm text-slate-600">You type this once. Cerebro uses it everywhere. No P.O. boxes, please.</p>
+        ) : null}
         {editingAddress ? (
           <form onSubmit={saveAddress} className="mt-4 grid gap-3 sm:grid-cols-6" noValidate>
             <label className="text-sm font-medium sm:col-span-4">
@@ -228,7 +231,7 @@ export function ListingsChecklist({
                 onChange={(e) => setHideAddress(e.target.checked)}
               />
               <span>
-                I work from home. Remind me to hide my street address and show only the area I serve.
+                I work from home. Keep my street address private.
               </span>
             </label>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-6">
@@ -237,7 +240,7 @@ export function ListingsChecklist({
                 disabled={saving}
                 className="rounded-full bg-violet-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:opacity-60"
               >
-                {saving ? "Saving…" : "Save address"}
+                {saving ? "Saving…" : saved ? "Save address" : "Save and start"}
               </button>
               {saved ? (
                 <button
@@ -272,99 +275,114 @@ export function ListingsChecklist({
             </button>
           </div>
         )}
-        {error ? (
-          <p role="alert" className="mt-3 text-sm font-medium text-rose-700">
-            {error.message}
-          </p>
-        ) : null}
+        {editingAddress ? errorNote : null}
       </section>
 
-      <section aria-labelledby="listings-sites" className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
-        <h2 id="listings-sites" className="text-lg font-semibold">
-          2. Your listings, filled in by Cerebro
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          For each site, do only &ldquo;Your part&rdquo;: sign in and enter the code the site sends. Paste Cerebro&rsquo;s
-          answers when the form asks; they include your NMLS ID and Equal Housing wording.
-        </p>
-        <ol className="mt-4 space-y-3">
-          {packs.map((pack, index) => {
-            const isDone = done.includes(pack.siteId);
-            const isNext = next?.siteId === pack.siteId;
-            return (
-              <li
-                key={pack.siteId}
-                className={`rounded-2xl border p-4 ${isDone ? "border-emerald-200 bg-emerald-50" : isNext ? "border-violet-300 bg-violet-50" : "border-slate-200 bg-slate-50"}`}
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <h3 className="text-base font-semibold text-slate-900">
-                      {index + 1}. {pack.siteName}
-                      {isNext ? <span className="ml-2 rounded-full bg-violet-700 px-2 py-0.5 text-xs font-semibold text-white">Next</span> : null}
-                      {pack.optional && !isDone ? <span className="ml-2 text-xs font-medium text-slate-500">(optional for you)</span> : null}
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">About {pack.minutes} minutes of your time</p>
-                    {pack.cerebroNote ? <p className="mt-1 text-sm text-violet-900">Cerebro: {pack.cerebroNote}</p> : null}
-                  </div>
-                  <label className="flex shrink-0 items-center gap-2 text-sm font-medium text-slate-800">
-                    <input
-                      type="checkbox"
-                      checked={isDone}
+      {ready ? (
+        <div ref={guideRef} className="scroll-mt-32 space-y-5" data-beside={beside || undefined}>
+          {waitingPacks.map((pack) => (
+            <section key={pack.siteId} aria-label={`Waiting on ${pack.siteName}`} className="rounded-3xl border border-amber-300 bg-amber-50 p-5 sm:p-6">
+              <h2 className="text-lg font-semibold text-amber-950">Did your {pack.siteName} code come?</h2>
+              <p className="mt-1 text-sm text-amber-950">
+                {pack.siteId === mainIds[0]
+                  ? "Nothing to do until it comes. After that, Bing takes about 3 minutes, because it copies Google."
+                  : "Nothing to do until it comes."}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <a
+                  href={pack.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800"
+                >
+                  Yes, open {pack.siteName.split(" ")[0]} to enter it
+                </a>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => finish(pack.siteId)}
+                  className="min-h-11 rounded-full border border-slate-400 bg-white px-5 text-sm font-semibold text-slate-900 disabled:opacity-60"
+                >
+                  I entered it. All done
+                </button>
+              </div>
+            </section>
+          ))}
+
+          {current ? (
+            <ListingGuide
+              key={`${current.siteId}-${current.imports ? "import" : "form"}`}
+              pack={current}
+              position={mainIds.includes(current.siteId) ? `${mainIds.indexOf(current.siteId) + 1} of ${mainIds.length}` : "Extra"}
+              saving={saving}
+              onDone={() => finish(current.siteId)}
+              onWait={() => wait(current.siteId)}
+              onStep={setStepLabel}
+              onBeside={() => setBeside(true)}
+            />
+          ) : mainDone === mainPacks.length ? (
+            <section className="rounded-3xl border border-emerald-300 bg-emerald-50 p-5 sm:p-6">
+              <h2 className="text-lg font-semibold text-emerald-950">Google and Bing are done. Nice work.</h2>
+              <p className="mt-1 text-sm text-emerald-950">You can stop here. These were the two that matter most.</p>
+              {nextExtra ? (
+                <button
+                  type="button"
+                  onClick={() => show(nextExtra.siteId)}
+                  className="mt-4 min-h-11 rounded-full border border-emerald-700 bg-white px-5 text-sm font-semibold text-emerald-950"
+                >
+                  Do one more: {nextExtra.siteName}, about {nextExtra.minutes} minutes
+                </button>
+              ) : null}
+            </section>
+          ) : null}
+          {editingAddress ? null : errorNote}
+
+          <section id="cerebro-chat" aria-label="Ask Cerebro" className="scroll-mt-32 overflow-hidden rounded-3xl border border-slate-200 bg-white">
+            <AssistantChat
+              mode="mlo_dashboard"
+              tone="light"
+              compactWhenEmpty
+              title="Stuck? Ask Cerebro"
+              emptyText={current ? `I can see you're on ${current.siteName}. Tell me what it says and I'll tell you what to press.` : "Ask me anything about your listings."}
+              placeholder="Type what you see…"
+              starterPrompts={current ? ["What do I press next?", "It's asking something that isn't here"] : ["What should I do next?"]}
+              listingStep={current ? { site: current.siteId, label: stepLabel } : undefined}
+            />
+          </section>
+
+          <details className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-900">
+              All my listings ({packs.filter((pack) => done.includes(pack.siteId)).length} of {packs.length} done)
+            </summary>
+            <p className="mt-2 text-sm text-slate-600">Google and Bing matter most. The rest are extras for a day you have time.</p>
+            <ul className="mt-3 divide-y divide-slate-200">
+              {packs.map((pack) => {
+                const isDone = done.includes(pack.siteId);
+                return (
+                  <li key={pack.siteId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="text-sm text-slate-900">
+                      {isDone ? "✓ " : ""}
+                      {pack.siteName}
+                      <span className="ml-2 text-slate-600">
+                        {isDone ? "done" : waiting.includes(pack.siteId) ? "waiting for a code" : pack.optional ? "you can skip this one" : `about ${pack.minutes} minutes`}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
                       disabled={saving}
-                      onChange={(e) => toggleDone(pack.siteId, e.target.checked)}
-                    />
-                    Done
-                  </label>
-                </div>
-
-                {!isDone ? (
-                  <>
-                    <div className="mt-3">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Your part</p>
-                      <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-slate-800">
-                        {pack.yourPart.map((step) => (
-                          <li key={step}>{step}</li>
-                        ))}
-                      </ol>
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-3">
-                      <a
-                        href={pack.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => track("listings_site_opened", { site: pack.siteId })}
-                        className="rounded-full bg-violet-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-800"
-                      >
-                        Open {pack.siteName.split(" ")[0]}
-                        <span className="sr-only"> (opens in a new tab)</span>
-                      </a>
-                      <CopyButton value={packText(pack)} label={`all answers for ${pack.siteName}`} text="Copy all answers" />
-                    </div>
-                  </>
-                ) : null}
-
-                <details className="mt-3" open={isNext}>
-                  <summary className="cursor-pointer text-sm font-semibold text-violet-800">
-                    Cerebro&rsquo;s answers for {pack.siteName}
-                  </summary>
-                  <dl className="mt-2 divide-y divide-slate-200">
-                    {pack.fields.map((field) => (
-                      <div key={field.label} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0">
-                          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{field.label}</dt>
-                          <dd className="mt-1 whitespace-pre-line break-words text-sm text-slate-900">{field.value}</dd>
-                          {field.note ? <dd className="mt-1 text-xs text-slate-500">{field.note}</dd> : null}
-                        </div>
-                        <CopyButton value={field.value} label={`${pack.siteName} ${field.label}`} />
-                      </div>
-                    ))}
-                  </dl>
-                </details>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+                      onClick={() => (isDone ? void save({ done: done.filter((id) => id !== pack.siteId) }) : show(pack.siteId))}
+                      aria-label={isDone ? `Mark ${pack.siteName} not done` : `Start ${pack.siteName}`}
+                      className="min-h-11 px-2 text-sm font-semibold text-violet-800 underline underline-offset-4 disabled:opacity-60"
+                    >
+                      {isDone ? "Undo" : "Start"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        </div>
+      ) : null}
     </div>
   );
 }

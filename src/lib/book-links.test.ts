@@ -116,7 +116,7 @@ describe("book short links", () => {
   });
 
   it("lands on a section that exists when the destination names one", () => {
-    const sources: Record<string, string> = { "/book": "src/app/book/page.tsx", "/": "src/app/page.tsx" };
+    const sources: Record<string, string> = { "/book": "src/app/book/page.tsx", "/": "src/app/page.tsx", "/features": "src/app/features/page.tsx" };
     for (const target of [bookLinks.hub, ...Object.values(bookLinks.links)]) {
       const [path, hash] = target.split("#");
       if (!hash) continue;

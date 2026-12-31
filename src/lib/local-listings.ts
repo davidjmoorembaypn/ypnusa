@@ -149,7 +149,7 @@ export function readLocalListings(userId: string): LocalListingsRecord | null {
 
 export function saveLocalListings(
   userId: string,
-  update: { address?: ListingsAddress | null; hideAddress?: boolean; done?: string[] },
+  update: { address?: ListingsAddress | null; hideAddress?: boolean; done?: string[]; waiting?: string[] },
   now = new Date().toISOString(),
 ): LocalListingsRecord {
   let saved: LocalListingsRecord | null = null;
@@ -163,8 +163,13 @@ export function saveLocalListings(
     else if (update.address) record.address = update.address;
     if (typeof update.hideAddress === "boolean") record.hideAddress = update.hideAddress;
     if (update.done) record.done = normalizeDoneIds(update.done);
+    if (update.waiting || record.waiting) {
+      // A finished site is never still waiting.
+      const done = new Set(record.done);
+      record.waiting = normalizeDoneIds(update.waiting ?? record.waiting).filter((id) => !done.has(id));
+    }
     record.updatedAt = now;
-    saved = { ...record, done: [...record.done] };
+    saved = { ...record, done: [...record.done], ...(record.waiting ? { waiting: [...record.waiting] } : {}) };
   });
   return saved!;
 }

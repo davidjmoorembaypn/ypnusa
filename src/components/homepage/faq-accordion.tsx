@@ -40,9 +40,18 @@ export function FaqAccordion({ items }: { items: ReadonlyArray<{ q: string; a: s
                 className="flex min-h-[56px] w-full items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left text-base font-semibold text-slate-900"
               >
                 <span>{item.q}</span>
-                <span aria-hidden className={`shrink-0 text-xl leading-none text-violet-800 transition-transform ${expanded ? "rotate-45" : ""}`}>
-                  +
-                </span>
+                {/* An icon, not a "+" character, so the heading's text is just the question. */}
+                <svg
+                  aria-hidden
+                  viewBox="0 0 20 20"
+                  className={`h-5 w-5 shrink-0 text-violet-800 transition-transform ${expanded ? "rotate-45" : ""}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <path d="M10 4v12M4 10h12" />
+                </svg>
               </button>
             </h3>
             <div id={panelId} role="region" aria-labelledby={buttonId} hidden={!expanded} className="px-5 pb-5">

@@ -64,6 +64,8 @@ interface ChatRequestBody {
   funnelSource?: string;
   /** Loan officer page slug, for borrower chats on /lo/[slug]. */
   officerSlug?: string;
+  /** The listing form open on the free listings page, so Cerebro answers about that step. */
+  listingStep?: { site: string; label?: string };
 }
 
 function optionalString(value: unknown, max: number): string | undefined {
@@ -89,6 +91,9 @@ function validateBody(
     return { ok: false, error: "message is required.", code: "MISSING_MESSAGE" };
   }
 
+  const step = mode === "mlo_dashboard" && isRecord(data.listingStep) ? data.listingStep : undefined;
+  const listingSite = step ? optionalString(step.site, 40) : undefined;
+
   return {
     ok: true,
     body: {
@@ -97,6 +102,7 @@ function validateBody(
       sessionId: optionalString(data.sessionId, MAX_SESSION_ID_LENGTH),
       funnelSource: optionalString(data.funnelSource, 160),
       officerSlug: mode === "lead_qualification" ? optionalString(data.officerSlug, 120) : undefined,
+      ...(listingSite ? { listingStep: { site: listingSite, label: optionalString(step?.label, 120) } } : {}),
     },
   };
 }
@@ -120,7 +126,7 @@ export async function POST(request: Request) {
     const validated = validateBody(parsed.data);
     if (!validated.ok) return jsonError(validated.error, 400, validated.code);
 
-    const { mode, message, sessionId, funnelSource, officerSlug } = validated.body;
+    const { mode, message, sessionId, funnelSource, officerSlug, listingStep } = validated.body;
 
     let userId: string | undefined;
     let userEmail: string | undefined;
@@ -169,6 +175,7 @@ export async function POST(request: Request) {
       paidPlan,
       funnelSource,
       officerSlug,
+      listingStep,
       userMessage: message,
       ipAddress: clientKey(request),
       // Kill switch on: public and borrower chats still save the message (and alert the officer)

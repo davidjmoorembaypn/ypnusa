@@ -84,6 +84,8 @@ const CA_TOWN_PAGES_ADDED_ON = new Date("2026-12-17");
 /** Pages added or rewritten for the Nov 2026 SEO plan (home, /cerebro, /teams, /roi, /loan-officers, pillars, /book). */
 const SEO_PLAN_LAST_MODIFIED = new Date("2026-11-08T00:00:00.000Z");
 const ACQUISITION_PAGES_LAST_MODIFIED = new Date("2026-12-04T00:00:00.000Z");
+// The simpler homepage and the pages its sections moved to (/features, /pricing, /cerebro).
+const HOMEPAGE_REDESIGN_LAST_MODIFIED = new Date("2026-12-29T00:00:00.000Z");
 /** Loan Officer Market Report (HMDA county data), first published Nov 2026. */
 const MARKET_REPORT_LAST_MODIFIED = new Date("2026-12-26T00:00:00.000Z");
 const LEGAL_PAGES_LAST_MODIFIED = new Date("2026-09-13T00:00:00.000Z");
@@ -102,12 +104,12 @@ function wpPageEntries(origin: string, sectionPath: string, pages: readonly WpIm
 export default function sitemap(): MetadataRoute.Sitemap {
   const origin = MARKETING_SITE_URL;
   return [
-    { url: `${origin}/`, lastModified: ACQUISITION_PAGES_LAST_MODIFIED, changeFrequency: "weekly", priority: 1 },
-    { url: `${origin}/cerebro`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${origin}/`, lastModified: HOMEPAGE_REDESIGN_LAST_MODIFIED, changeFrequency: "weekly", priority: 1 },
+    { url: `${origin}/cerebro`, lastModified: HOMEPAGE_REDESIGN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/teams`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/roi`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${origin}/features`, lastModified: ACQUISITION_PAGES_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
-    { url: `${origin}/pricing`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${origin}/features`, lastModified: HOMEPAGE_REDESIGN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${origin}/pricing`, lastModified: HOMEPAGE_REDESIGN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     { url: `${origin}/loan-officers`, lastModified: SEO_PLAN_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.9 },
     ...LOAN_OFFICER_MARKETS.map((market) => ({
       url: `${origin}/loan-officers/${market.slug}`,

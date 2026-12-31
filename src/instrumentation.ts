@@ -35,13 +35,13 @@ export async function register() {
   } catch (error) {
     console.error("[site-optimizer] could not start", error);
   }
-  // Cerebro's borrower follow-ups: every 5 minutes, emails what is due under the consent and
-  // compliance checks (see src/lib/cerebro-dispatch.ts). Never blocks startup.
+  // The site's scheduled emails: borrower follow-ups, appointment reminders and the morning
+  // catch-up, every 5 minutes (see src/lib/email-schedule.ts). Never blocks startup.
   try {
-    const { startCerebroDispatchSchedule } = await import("./lib/cerebro-dispatch");
-    startCerebroDispatchSchedule();
+    const { startEmailSchedule } = await import("./lib/email-schedule");
+    startEmailSchedule();
   } catch (error) {
-    console.error("[cerebro-dispatch] could not start", error);
+    console.error("[email-schedule] could not start", error);
   }
   // The send gate's upkeep, only with CEREBRO_GATE_MODE=shadow or enforce (docs/CEREBRO_COMPLIANCE.md):
   // copies consents and STOPs to the database every 5 minutes. Never blocks startup.

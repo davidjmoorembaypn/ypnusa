@@ -33,7 +33,7 @@ const NEW_HIRE: Array<[string, string]> = [
 const GUARDRAILS = [
   "Cerebro never presents rates as offers, makes credit decisions or gives legal or tax advice.",
   "Every borrower conversation is handed to a licensed loan officer, never to another lender.",
-  "Borrowers are asked for consent before being contacted by text or email, and texts tell them how to opt out.",
+  "Borrowers are asked for consent before being contacted, and every message tells them how to opt out.",
   "Each loan officer's NMLS ID belongs on the pages and marketing that promote them.",
 ];
 

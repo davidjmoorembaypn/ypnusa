@@ -83,6 +83,49 @@ export default function PrivacyPolicyPage() {
         Global Privacy Control signal, we do not do any of this.
       </p>
 
+      <h3 id="google-account-data">2.4 Google account and Google Calendar data</h3>
+      <p>
+        <strong>Signing in with Google.</strong> If you choose &ldquo;Continue with Google,&rdquo; we
+        ask Google for your email address and basic profile. We use your email address to sign you
+        in to your account.
+      </p>
+      <p>
+        <strong>Connecting Google Calendar.</strong> A Subscriber can choose to connect a Google
+        Calendar. If you do:
+      </p>
+      <ul>
+        <li>
+          <strong>What we access:</strong> when you are busy or free, and your calendar&rsquo;s time
+          zone. We do not read the titles, guests, or details of your other events.
+        </li>
+        <li>
+          <strong>What we add:</strong> an event for each appointment a Borrower books with you, with
+          a Google Meet link. Google sends the Borrower the invitation. If the appointment is
+          cancelled, we delete that event.
+        </li>
+        <li>
+          <strong>What we store:</strong> an encrypted access key from Google, your time zone, and the
+          details of appointments booked through the platform. We do not store your busy times.
+        </li>
+        <li>
+          <strong>What we share:</strong> only your open appointment times, with Borrowers who want to
+          book and with the AI service provider that writes our assistant&rsquo;s replies.
+        </li>
+      </ul>
+      <p>
+        We do not sell Google Calendar data, use it for advertising, or use it to train AI models. You
+        can disconnect at any time on your appointments page, which deletes the access key we hold. You
+        can also remove our access in your{" "}
+        <a href="https://myaccount.google.com/connections" rel="noopener noreferrer">Google Account settings</a>.
+      </p>
+      <p>
+        Our use of information received from Google APIs follows the{" "}
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer">
+          Google API Services User Data Policy
+        </a>
+        , including its Limited Use requirements.
+      </p>
+
       <h2>3. How we use information</h2>
       <ul>
         <li>To operate the platform: authenticate Subscribers, enforce territory exclusivity, and process billing.</li>

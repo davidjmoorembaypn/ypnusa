@@ -262,11 +262,11 @@ function GoogleConnection({ google }: { google: GoogleLink }) {
           Connect your Google Business Profile and a button appears under each draft to publish it. Nothing is ever published by
           itself: each post and reply goes out only when you read it and press the button. You can disconnect at any time.
         </p>
-        <form action="/api/google-profile/connect" method="get" className="mt-4">
-          <button type="submit" className={quietButton}>
-            Connect Google Business Profile
-          </button>
-        </form>
+        {/* A link, not a form: the security header (form-action 'self') blocks a form that ends up at Google. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- an API route that redirects to Google; <Link> would prefetch it */}
+        <a href="/api/google-profile/connect" className={`mt-4 inline-flex items-center ${quietButton}`}>
+          Connect Google Business Profile
+        </a>
       </Card>
     );
   }

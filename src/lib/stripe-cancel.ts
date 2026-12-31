@@ -1,10 +1,10 @@
 import { logApiError } from "@/lib/http";
 
-export type StripeCancelResult = { cancelled: true } | { cancelled: false; reason: string };
+export type StripeCancelResult = { cancelled: true } | { cancelled: false; reason: string; /** Stripe was busy or out of reach: worth another try. */ retry?: true };
 
 /**
  * Cancels a Stripe subscription right away (no more charges, no proration refund). Used after a
- * full refund of a plan's first payment. Needs STRIPE_SECRET_KEY (a restricted key that can write
+ * full refund of a plan payment. Needs STRIPE_SECRET_KEY (a restricted key that can write
  * subscriptions is enough). Without it, or if Stripe refuses, this reports why instead of throwing,
  * because the plan has already been cancelled and its ZIP code released in this app: the owner
  * must then cancel it in the Stripe Dashboard. A subscription that is already gone counts as done.
@@ -25,9 +25,9 @@ export async function cancelStripeSubscription(
     // Stripe answers 400 "resource_missing" or "already canceled" for a plan that is already gone.
     const body = (await response.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
     if (body?.error?.code === "resource_missing" || /already.*cancel/i.test(body?.error?.message ?? "")) return { cancelled: true };
-    return { cancelled: false, reason: `Stripe answered ${response.status}${body?.error?.code ? ` (${body.error.code})` : ""}.` };
+    return { cancelled: false, reason: `Stripe answered ${response.status}${body?.error?.code ? ` (${body.error.code})` : ""}.`, ...(response.status === 429 || response.status >= 500 ? { retry: true as const } : {}) };
   } catch (error) {
     logApiError("stripe-cancel", error);
-    return { cancelled: false, reason: "Could not reach Stripe." };
+    return { cancelled: false, reason: "Could not reach Stripe.", retry: true };
   }
 }

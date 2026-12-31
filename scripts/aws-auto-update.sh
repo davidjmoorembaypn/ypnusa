@@ -48,6 +48,8 @@ DEPLOY_LOCK="${YPNUSA_AU_DEPLOY_LOCK:-/run/lock/ypnusa-deploy.lock}"
 FAILED_FILE="$STATE_DIR/failed-tags"
 ATTEMPTS_FILE="$STATE_DIR/attempts"
 LAST_FILE="$STATE_DIR/last-result"
+LOADER="${YPNUSA_AU_LOADER:-/usr/local/sbin/ypnusa-load-secrets}"
+LOADER_TAG_FILE="$STATE_DIR/loader-tag"
 TAG_RE='^app-build-[0-9a-f]{7}$'
 
 log() { echo "[auto-update] $*"; }
@@ -143,6 +145,33 @@ refresh_self() {
   log "updater refreshed from the installed release"
 }
 
+# Loads settings saved in Parameter Store (/ypnusa/<NAME>), so nobody has to run a command on
+# the server. The loader comes from the live release's own tag on GitHub, like the installer,
+# and is fetched once per release. A problem here never stops a release from installing.
+load_settings() {
+  local live tag tmp out rc=0
+  live="$(live_commit)"; tag="app-build-$live"
+  [[ "$tag" =~ $TAG_RE ]] || return 0
+  if [ ! -x "$LOADER" ] || [ "$(cat "$LOADER_TAG_FILE" 2>/dev/null || true)" != "$tag" ]; then
+    tmp="$(mktemp)"
+    if curl -fsSL --retry 3 --max-time 60 -o "$tmp" "$RAW/$REPO/$tag/aws/ops/ypnusa-load-secrets.sh" \
+      && [ -s "$tmp" ] && bash -n "$tmp"; then
+      install -m 755 "$tmp" "$LOADER.new" && mv -f "$LOADER.new" "$LOADER"
+      mkdir -p "$STATE_DIR"; echo "$tag" > "$LOADER_TAG_FILE"
+    else
+      log "could not fetch the settings loader for $tag; will try again next run"
+      rm -f "$tmp"
+      return 0
+    fi
+    rm -f "$tmp"
+  fi
+  out="$("$LOADER" 2>&1)" || rc=$?
+  # Names only, and only when something happened: the loader never prints values.
+  printf '%s\n' "$out" | grep -vE ': (unchanged|not in Parameter Store)' | grep . || true
+  [ "$rc" -eq 0 ] || log "the settings loader reported a problem (exit $rc)"
+  return 0
+}
+
 cmd_run() {
   if [ -e "$PAUSE_FILE" ]; then
     log "paused ($PAUSE_FILE exists); nothing checked"
@@ -164,6 +193,7 @@ cmd_run() {
   fi
 
   free_space_if_low
+  load_settings
 
   local latest live attempts out rc
   if ! latest="$(latest_tag)"; then

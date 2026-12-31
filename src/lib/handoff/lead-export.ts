@@ -3,6 +3,7 @@ import { canContact, hasConsent } from "../consent";
 import { readDb } from "../db";
 import { leadContext } from "../lead-agent/context";
 import { isNumberStopped } from "../sms-stops";
+import type { DraftLoan } from "./draft-loan";
 import { handoffCard } from "./handoff-card";
 import { intakeState } from "./intake-state";
 import { mismoLeadXml } from "./mismo";
@@ -17,9 +18,10 @@ export interface LeadExportFile {
 
 /**
  * One lead as a file for the officer's own CRM or loan origination system. Null when the lead
- * isn't theirs, the same answer as for a lead that doesn't exist.
+ * isn't theirs, the same answer as for a lead that doesn't exist. `draft` holds what the officer typed
+ * to make it a draft loan file; it goes into the MISMO file only and is not saved.
  */
-export function exportLead(viewer: TrackerViewer, leadId: string, format: LeadExportFormat, now: Date = new Date()): LeadExportFile | null {
+export function exportLead(viewer: TrackerViewer, leadId: string, format: LeadExportFormat, now: Date = new Date(), draft?: DraftLoan): LeadExportFile | null {
   const db = readDb();
   const lead = db.borrowerLeads.find((item) => item.id === leadId);
   if (!lead || !trackerOfficerIds(viewer).has(lead.assignedLoId)) return null;
@@ -31,7 +33,7 @@ export function exportLead(viewer: TrackerViewer, leadId: string, format: LeadEx
     hasConsent(canContact({ db, borrowerLeadId: lead.id, channel, zip: lead.answers.zip, now }));
   // Only what is on record per channel, never the old single yes/no box. Check it again before each contact: it can change.
   const contactConsent = { email: agreed("email"), text: agreed("sms") && !isNumberStopped(db, lead.answers.phone), call: agreed("call"), automatedCall: agreed("ai_voice") };
-  if (format === "mismo") return { body: mismoLeadXml(lead, card, contactConsent, now), contentType: "application/xml; charset=utf-8", filename: `${filename}-mismo34.xml` };
+  if (format === "mismo") return { body: mismoLeadXml(lead, card, contactConsent, now, draft), contentType: "application/xml; charset=utf-8", filename: `${filename}-mismo34.xml` };
 
   const { missing, ...said } = intakeState(lead.answers);
   const body = {

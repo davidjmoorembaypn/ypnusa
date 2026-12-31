@@ -7,11 +7,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ZipTerritoryBanner } from "@/components/local-seo/zip-territory-banner";
 import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
+import { ZipOfficerSection } from "@/components/local-seo/zip-officer-section";
 import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
 import type { HelpArea } from "@/content/down-payment-help";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
+import type { PublicOfficerPage } from "@/lib/officer-profile";
 import type { ZipDistance } from "@/lib/geo/zip-geo";
 import {
   LOCAL_SEO_PROFILES,
@@ -33,6 +35,8 @@ interface LocationPageProps {
   zipIntel?: { intel: ZipLocalIntel; neighbors: ZipDistance[] };
   /** ZIP code pages only. */
   scenario?: ZipPaymentScenario | null;
+  /** ZIP code pages only: the loan officer who holds the ZIP code. */
+  owner?: PublicOfficerPage | null;
   helpArea?: HelpArea | null;
 }
 
@@ -239,7 +243,7 @@ function ReviewSection({
   );
 }
 
-export async function LocationPage({ profile, business, zipIntel, scenario, helpArea }: LocationPageProps) {
+export async function LocationPage({ profile, business, zipIntel, scenario, helpArea, owner }: LocationPageProps) {
   const reviewFeed = await loadGbpReviews(business);
   const reviewUrl = buildGoogleReviewUrl(business.placeId);
   const canonicalUrl = `${LOCAL_SEO_PUBLIC_ORIGIN}${getLocalSeoPath(profile)}`;
@@ -346,6 +350,8 @@ export async function LocationPage({ profile, business, zipIntel, scenario, help
             </div>
           </div>
         </section>
+
+        {owner ? <ZipOfficerSection owner={owner} zip={profile.slug} /> : null}
 
         {profile.kind === "zip" ? <ZipTerritoryBanner zip={profile.slug} city={profile.city} state={profile.stateCode} /> : null}
 

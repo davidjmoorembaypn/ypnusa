@@ -7,9 +7,9 @@ import { buildZipLocalIntel } from "@/content/zip-local-intel";
 import { publicOfficerPageForZip } from "@/lib/officer-profile";
 import { clampDescription } from "@/lib/seo/meta-description";
 import { pageTitle, socialImageFor } from "@/lib/seo";
-import { paidLedgerClaimedZips } from "@/lib/territory";
 import { ZIP_PUBLIC_ORIGIN, nearestIndexableZips, spanishZipUrl, zipLanguages } from "@/lib/zip-index";
-import { zipPaymentScenario } from "@/lib/zip-payment-scenario";
+import { neighborhoodAlertsOn } from "@/lib/neighborhood-alerts";
+import { publicZipPaymentScenario } from "@/lib/zip-payment-scenario";
 
 type Props = { params: Promise<{ zipcode: string }> };
 
@@ -44,16 +44,15 @@ export default async function SpanishZipPage({ params }: Props) {
   const page = borrowerZipPageEs(zipcode);
   const intel = page ? buildZipLocalIntel(zipcode) : null;
   if (!page || !intel) notFound();
-  // Off on a ZIP code a loan officer holds, for the same reason as on the English page.
-  const scenario = paidLedgerClaimedZips().has(zipcode) ? null : zipPaymentScenario(zipcode);
   return (
     <BorrowerZipPage
       page={page}
       intel={intel}
       neighbors={nearestIndexableZips(zipcode, 5)}
       owner={publicOfficerPageForZip(zipcode)}
-      scenario={scenario}
+      scenario={publicZipPaymentScenario(zipcode)}
       helpArea={downPaymentHelpArea({ zip: zipcode, city: page.city, state: page.stateCode, county: page.county })}
+      watchZip={neighborhoodAlertsOn() ? zipcode : null}
       lang="es"
     />
   );

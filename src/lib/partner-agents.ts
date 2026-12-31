@@ -4,15 +4,17 @@ import { escapeHtml, sendEmail, type SendEmailInput, type SendEmailResult } from
 import { generateId } from "@/lib/id";
 import { publicOfficerPageForUser, type PublicOfficerPage } from "@/lib/officer-profile";
 import { openHouseForChat } from "@/lib/open-house";
+import { partnerAgentForChat } from "@/lib/partner-pages";
 import { signValue, verifySignedValue } from "@/lib/session";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import type { ChatSessionRecord, DbShape, OpenHouseRecord, PartnerAgentRecord } from "@/lib/types";
 
 /**
  * Real estate agents a loan officer works open houses with, and the one thing they can be sent:
- * a buyer's name and contact details, for one home. Three people have to say yes first:
+ * a buyer's name and contact details, for one home or for homes in one ZIP code (their shared page,
+ * src/lib/partner-pages.ts). Three people have to say yes first:
  *
- * 1. the loan officer adds the agent's email to the open house;
+ * 1. the loan officer adds the agent's email to the open house, or invites them on /dashboard/partners;
  * 2. the agent presses "Yes, send me these" on the page their one email links to;
  * 3. the buyer presses a button that names the agent and lists exactly what is shared.
  *
@@ -76,6 +78,11 @@ export function agentPageUrl(id: string): string {
   return `${MARKETING_SITE_URL}/open-house/agent?${new URLSearchParams({ a: id, t: token(id) })}`;
 }
 
+/** The agent's own portal: their yes or no, their shared page and their open houses. Same signed link, no account. */
+export function agentPortalUrl(id: string): string {
+  return `${MARKETING_SITE_URL}/partner/portal?${new URLSearchParams({ a: id, t: token(id) })}`;
+}
+
 /** Where mail apps POST for one-click unsubscribe (RFC 8058). */
 function agentOneClickStopUrl(id: string): string {
   return `${MARKETING_SITE_URL}/api/open-house/agent?${new URLSearchParams({ a: id, t: token(id) })}`;
@@ -86,8 +93,11 @@ export function agentFromLink(id: unknown, given: unknown): PartnerAgentRecord |
   return verifySignedValue(`partner-agent:${id}`, given) ? partnerAgent(id) ?? null : null;
 }
 
-/** Saves the agent's answer to disk before anyone is told it was saved. A stop covers every officer's record of that address. */
-export function answerAsAgent(id: string, answer: "yes" | "stop", now: Date = new Date()): void {
+/**
+ * `page`: they answered in the portal, where a yes also covers being named on the shared page.
+ * Saves the agent's answer to disk before anyone is told it was saved. A stop covers every officer's record of that address.
+ */
+export function answerAsAgent(id: string, answer: "yes" | "stop", now: Date = new Date(), page = false): void {
   const at = now.toISOString();
   writeDbDurably((db) => {
     const agent = db.partnerAgents.find((item) => item.id === id);
@@ -95,6 +105,7 @@ export function answerAsAgent(id: string, answer: "yes" | "stop", now: Date = ne
     if (answer === "yes") {
       agent.status = "confirmed";
       agent.confirmedAt = at;
+      if (page) agent.pageAgreedAt = at;
       delete agent.stoppedAt;
       return;
     }
@@ -102,6 +113,7 @@ export function answerAsAgent(id: string, answer: "yes" | "stop", now: Date = ne
       if (same.email !== agent.email) continue;
       same.status = "stopped";
       same.stoppedAt = at;
+      delete same.pageAgreedAt;
     }
   });
 }
@@ -109,23 +121,28 @@ export function answerAsAgent(id: string, answer: "yes" | "stop", now: Date = ne
 const shell = (body: string, footer: string) =>
   `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#0f172a;max-width:560px">${body}<p style="margin-top:28px;border-top:1px solid #e2e8f0;padding-top:12px;font-size:13px;color:#475569">${footer}</p></div>`;
 
-function footer(agent: PartnerAgentRecord, officer: PublicOfficerPage): string {
+function footer(agent: PartnerAgentRecord, officer: PublicOfficerPage, stopUrl: string = agentPageUrl(agent.id)): string {
   const { fullName, nmlsId, company } = officer.profile;
-  return `${escapeHtml(fullName)}, mortgage loan officer, NMLS #${escapeHtml(nmlsId)}${company ? `, ${escapeHtml(company)}` : ""}. Sent by YPN USA, a marketing technology platform, 247 N L St, Dinuba, CA 93618. YPN USA is not a lender or broker. <a href="${escapeHtml(agentPageUrl(agent.id))}">Stop these emails</a>.`;
+  return `${escapeHtml(fullName)}, mortgage loan officer, NMLS #${escapeHtml(nmlsId)}${company ? `, ${escapeHtml(company)}` : ""}. Sent by YPN USA, a marketing technology platform, 247 N L St, Dinuba, CA 93618. YPN USA is not a lender or broker. <a href="${escapeHtml(stopUrl)}">Stop these emails</a>.`;
 }
 
 const stopHeaders = (id: string) => ({ "List-Unsubscribe": `<${agentOneClickStopUrl(id)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
 
 export type InviteOutcome = "sent" | "already_answered" | "recently_sent" | "limit" | "off" | "failed";
 
-/** The one email that asks an agent whether they want these at all. Repeats are capped, and never within a day. */
-export async function inviteAgent(id: string, home: Pick<OpenHouseRecord, "address">, now: Date = new Date(), send: Send = sendEmail): Promise<InviteOutcome> {
+/**
+ * The one email that asks an agent whether they want these at all: about an open house, or (null) about
+ * a shared market page. Repeats are capped, and never within a day.
+ */
+export async function inviteAgent(id: string, home: Pick<OpenHouseRecord, "address"> | null, now: Date = new Date(), send: Send = sendEmail): Promise<InviteOutcome> {
   if (!agentEmailsOn()) return "off";
   const db = readDb();
   const agent = db.partnerAgents.find((item) => item.id === id);
   const officer = agent ? publicOfficerPageForUser(agent.ownerUserId) : null;
   if (!agent || !officer) return "failed";
-  if (agent.status !== "invited" || agentAskedToStop(db, agent.email)) return "already_answered";
+  const answered = home ? agent.status !== "invited" : agent.status === "stopped" || Boolean(agent.pageAgreedAt);
+  if (answered || agentAskedToStop(db, agent.email)) return "already_answered";
+  if (!home && !agent.pageZip) return "failed";
   const last = agent.invites.at(-1);
   if (last && now.getTime() - Date.parse(last) < DAY) return "recently_sent";
   const today = db.partnerAgents.filter((item) => item.ownerUserId === agent.ownerUserId).flatMap((item) => item.invites).filter((at) => now.getTime() - Date.parse(at) < DAY).length;
@@ -137,11 +154,14 @@ export async function inviteAgent(id: string, home: Pick<OpenHouseRecord, "addre
   const result = await send({
     to: agent.email,
     fromName: `${name} via YPN USA`,
-    subject: `Open house at ${home.address}: want to know who came by?`,
+    subject: home ? `Open house at ${home.address}: want to know who came by?` : `${name} made a local home market page to share with you`,
     headers: stopHeaders(id),
-    html: shell(
+    html: home ? shell(
       `<p>Hi ${escapeHtml(agent.name)},</p><p>${escapeHtml(name)} made a page with financing answers for your open house at <strong>${escapeHtml(home.address)}</strong>. When a visitor agrees to it, we can email you their name, phone number and email, so you know who came by.</p><p>We only do that if you say yes. It's free, and nothing is asked of you in return.</p><p><a href="${escapeHtml(agentPageUrl(id))}" style="display:inline-block;background:#6d28d9;color:#ffffff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Choose yes or no</a></p><p>Not expecting this? You can ignore it.</p>`,
       footer(agent, officer),
+    ) : shell(
+      `<p>Hi ${escapeHtml(agent.name)},</p><p>${escapeHtml(name)} made a page about homes and payments in ZIP code ${escapeHtml(agent.pageZip ?? "")} and would like to list you on it as a local real estate agent. Buyers can read local home values, work out a payment and ask questions there. When a buyer agrees to it, we email you their name, phone number and email.</p><p>Your name goes on it only if you say yes. It's free, and nothing is asked of you in return, referrals included.</p><p><a href="${escapeHtml(agentPortalUrl(id))}" style="display:inline-block;background:#6d28d9;color:#ffffff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:bold">Choose yes or no</a></p><p>Not expecting this? You can ignore it.</p>`,
+      footer(agent, officer, agentPortalUrl(id)),
     ),
   });
   if (result.sent) return "sent";
@@ -161,7 +181,8 @@ export interface AgentShareOffer {
 }
 
 interface ShareContext {
-  home: OpenHouseRecord;
+  /** One open house, or null on a shared page, which is about the homes in the agent's pageZip. */
+  home: OpenHouseRecord | null;
   agent: PartnerAgentRecord;
   officer: PublicOfficerPage;
   leadId: string;
@@ -172,9 +193,9 @@ interface ShareContext {
 function shareContext(session: ChatSessionRecord | null | undefined): ShareContext | null {
   if (!agentEmailsOn() || session?.mode !== "lead_qualification" || !session.officerUserId || !session.borrowerLeadId) return null;
   const home = openHouseForChat(session.funnelSource, session.officerUserId);
-  const agent = partnerAgent(home?.partnerAgentId);
+  const agent = home ? partnerAgent(home.partnerAgentId) : partnerAgentForChat(session.funnelSource, session.officerUserId);
   const officer = publicOfficerPageForUser(session.officerUserId);
-  if (!home || !officer || agent?.status !== "confirmed" || agent.ownerUserId !== session.officerUserId) return null;
+  if (!officer || agent?.status !== "confirmed" || agent.ownerUserId !== session.officerUserId) return null;
   const db = readDb();
   const lead = db.borrowerLeads.find((item) => item.id === session.borrowerLeadId);
   const { name, email, phone } = lead?.answers ?? {};
@@ -189,6 +210,7 @@ function shareContext(session: ChatSessionRecord | null | undefined): ShareConte
 function wordingFor({ home, agent, buyer }: ShareContext): string {
   const contact = [buyer.phone ? "phone number" : "", buyer.email ? "email" : ""].filter(Boolean).join(" and ");
   const who = agent.company ? `${agent.name} of ${agent.company}` : agent.name;
+  if (!home) return `Do you want ${who}, the real estate agent on this page, to have your details too? If you say yes, we email them your name, your ${contact}, and that you asked about homes in ZIP code ${agent.pageZip}. They may contact you about homes there. We don't share your price range, income, credit or anything else from this chat. You can use any agent and any lender you like, and saying no changes nothing about your loan questions.`;
   return `Do you want ${who}, the agent for this open house, to have your details too? If you say yes, we email them your name, your ${contact}, and that you asked about ${home.address}. They may contact you about this home. We don't share your price range, income, credit or anything else from this chat. Saying no changes nothing about your loan questions.`;
 }
 
@@ -206,18 +228,18 @@ export async function shareWithAgent(session: ChatSessionRecord | null | undefin
   const { home, agent, officer, buyer, leadId } = context;
   const id = generateId("share");
   writeDbDurably((db) => {
-    db.agentShares.push({ id, borrowerLeadId: leadId, partnerAgentId: agent.id, openHouseId: home.id, at: now.toISOString(), textShown: wordingShown, textVersion: consentTextVersion(wordingShown) });
+    db.agentShares.push({ id, borrowerLeadId: leadId, partnerAgentId: agent.id, ...(home ? { openHouseId: home.id } : { pageZip: agent.pageZip }), at: now.toISOString(), textShown: wordingShown, textVersion: consentTextVersion(wordingShown) });
   });
-  const rows = [["Name", buyer.name], ["Phone", buyer.phone], ["Email", buyer.email], ["Home", home.address]].filter((row): row is [string, string] => Boolean(row[1]));
+  const rows = [["Name", buyer.name], ["Phone", buyer.phone], ["Email", buyer.email], ["Home", home?.address], ["Asked about", home ? undefined : `Homes in ZIP code ${agent.pageZip}`]].filter((row): row is [string, string] => Boolean(row[1]));
   const result = await send({
     to: agent.email,
     fromName: `${officer.profile.fullName} via YPN USA`,
-    subject: `Open house visitor: ${home.address}`,
+    subject: home ? `Open house visitor: ${home.address}` : `A buyer asked about homes in ${agent.pageZip}`,
     headers: stopHeaders(agent.id),
     ...(buyer.email ? { replyTo: buyer.email } : {}),
     html: shell(
-      `<p>Hi ${escapeHtml(agent.name)},</p><p>Someone who asked about your open house agreed to share their details with you:</p><table cellpadding="6">${rows.map(([label, value]) => `<tr><td><strong>${label}</strong></td><td>${escapeHtml(value)}</td></tr>`).join("")}</table><p>They agreed to be contacted about this home only. Please don't add them to a mailing list.</p>`,
-      footer(agent, officer),
+      `<p>Hi ${escapeHtml(agent.name)},</p><p>${home ? "Someone who asked about your open house" : "A buyer on your shared page"} agreed to share their details with you:</p><table cellpadding="6">${rows.map(([label, value]) => `<tr><td><strong>${label}</strong></td><td>${escapeHtml(value)}</td></tr>`).join("")}</table><p>They agreed to be contacted about ${home ? "this home" : "homes in this ZIP code"} only. Please don't add them to a mailing list.</p>`,
+      footer(agent, officer, home ? undefined : agentPortalUrl(agent.id)),
     ),
   });
   if (!result.sent) writeDb((db) => { db.agentShares = db.agentShares.filter((share) => share.id !== id); });

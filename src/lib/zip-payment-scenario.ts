@@ -21,7 +21,7 @@ export interface ZipPaymentScenario {
   conformingLimit: { year: number; amount: number } | null;
 }
 
-function propertyTax(zip: string, state: string): Pick<ZipPaymentScenario, "taxRatePct" | "taxNote"> {
+export function propertyTax(zip: string, state: string): Pick<ZipPaymentScenario, "taxRatePct" | "taxNote"> {
   // Prop 13 keeps long-time owners' bills low, so what current owners pay would mislead a California buyer.
   if (state === "CA") {
     const taxRatePct = PROPERTY_TAX_CONTEXT.typicalLowPct;

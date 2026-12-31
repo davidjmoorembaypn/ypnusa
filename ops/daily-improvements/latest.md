@@ -3,7 +3,7 @@
 ## Pre-flight checks
 - `git status` on a fresh pull of `main`: clean.
 - `main` HEAD `5411aeb` matched live `build.commit` from `https://ypnus.com/api/health` (`5411aeb`, built 2026-12-31T08:10:09.042Z): no previous run was mid-deploy.
-- AWS SSM `ypnusa-auto-update status` check: attempted via `aws ssm send-command` against the production instance (`i-0def0c42330443a52`, us-east-2). The command was rejected with `AccessDenied` before it ever ran on the host (same SSM access problem logged as open since Dec 29 in `docs/STATUS.md`). Per the run's instructions, a missing/blocked SSM path is not a reason to stop: proceeded on the git/health checks alone. **No `ROLLBACK_FAILED` state could be confirmed or ruled out this way tonight** — only that git and `/api/health` both looked healthy and in sync before this run's change.
+- AWS SSM `ypnusa-auto-update status` check: attempted via `boto3` `ssm.send_command()` against the production instance (`i-0def0c42330443a52`, us-east-2). `SendCommand` itself was accepted, but the resulting command invocation failed with status `AccessDenied` (no stdout/stderr returned) — same open SSM access problem logged since Dec 29 in `docs/STATUS.md`. Per the run's instructions, a blocked SSM path is not a reason to stop: proceeded on the git/health checks alone. **No `ROLLBACK_FAILED` state could be confirmed or ruled out this way tonight** — only that git and `/api/health` both looked healthy and in sync before this run's change.
 
 ## Change made
 One small, allowlisted doc fix, chosen over several other candidates (SEO metadata lengths in `PAGE_SEO`, stray `TODO` comments, generated-data false positives) that were checked and found to be non-issues or out of safe scope.

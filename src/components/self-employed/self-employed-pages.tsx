@@ -19,6 +19,7 @@ import {
   selfEmployedIntakeHref,
   type SelfEmployedCountyAngle,
 } from "@/content/self-employed-loans";
+import { BANK_STATEMENT_CALC_PATH, SHORT_TERM_RENTAL_CALC_PATH } from "@/content/niche-calculators";
 import { LOCAL_SEO_PROFILES, getLocalSeoPath } from "@/lib/local-seo";
 import { faqJsonLd, jsonLdScript } from "@/lib/seo";
 import { MARKETING_SITE_URL, marketingUrl } from "@/lib/site";
@@ -84,6 +85,22 @@ function ProgramCards() {
         </p>
       </Link>
     </div>
+  );
+}
+
+function CalculatorLinks() {
+  return (
+    <p className="mt-4 text-sm leading-6 text-white/70">
+      Run your own numbers:{" "}
+      <Link href={BANK_STATEMENT_CALC_PATH} className="text-violet-300 underline hover:text-violet-200">
+        bank statement income calculator
+      </Link>{" "}
+      or{" "}
+      <Link href={SHORT_TERM_RENTAL_CALC_PATH} className="text-violet-300 underline hover:text-violet-200">
+        short-term rental calculator
+      </Link>
+      .
+    </p>
   );
 }
 
@@ -155,6 +172,7 @@ export function SelfEmployedHubPage() {
 
         <h2 className="mt-10 text-lg font-semibold text-white">Two ways to qualify without tax returns</h2>
         <ProgramCards />
+        <CalculatorLinks />
 
         <h2 className="mt-10 text-lg font-semibold text-white">Who these loans are for</h2>
         <ul className="mt-3 space-y-1.5 text-sm text-white/70">
@@ -232,6 +250,7 @@ export function SelfEmployedCountyPage({ county, angle }: { county: ReportCounty
 
         <h2 className="mt-10 text-lg font-semibold text-white">Bank statement loan or DSCR loan?</h2>
         <ProgramCards />
+        <CalculatorLinks />
 
         <h2 className="mt-10 text-lg font-semibold text-white">{county.name} home lending by the numbers</h2>
         <p className="mt-3 text-sm leading-7 text-white/70">{countyDataSentence(county)}</p>

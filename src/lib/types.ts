@@ -671,6 +671,8 @@ export interface AgentOnboardingRecord {
   confidenceThreshold: number;
   testPassedAt?: string;
   activatedAt?: string;
+  /** Set while automatic check-in emails to past clients are on: since when, and the statement the officer agreed to. */
+  pastClientEmails?: { onSince: string; statement: string };
   /** Loan officer profile (name, NMLS ID, phone, company, headshot). Optional for accounts onboarded before it existed. */
   officerProfile?: OfficerProfileRecord;
   /** Headshot metadata. Set only by the server after a validated upload (POST /api/onboarding/photo). */
@@ -1284,6 +1286,8 @@ export interface PastClientRecord {
   /** What the home was worth when the loan closed: its price or appraised value, as the officer's file stated it. */
   homeValueUsd?: number;
   contactedAt?: string;
+  /** When Cerebro last sent this client a check-in email by itself (src/lib/past-clients/auto-emails.ts). */
+  autoEmailedAt?: string;
   /** The client asked not to be contacted. Kept when the list is replaced or removed. */
   doNotContactAt?: string;
   /** Set when a privacy request erased this person: keyed hashes of their email and phone, so the refusal still holds. Everything else is gone. */

@@ -5,6 +5,7 @@ import { sendDueOfficerRecaps } from "@/lib/officer-recap";
 import { sendDueValueSummaries } from "@/lib/value-summary";
 import { runCerebroWeeklyMarketing } from "@/lib/cerebro-weekly-run";
 import { runPastClientCheckIns } from "@/lib/past-client-checkins";
+import { runPastClientEmails } from "@/lib/past-clients/auto-emails";
 import { recordDueSnapshotsSafely } from "@/lib/lead-agent/snapshot";
 import { runDueMonthlyWebsiteChecks } from "@/lib/website-seo/monthly";
 import { fetchPageSpeed } from "@/lib/website-seo/run";
@@ -38,6 +39,12 @@ export async function runScheduledAutomation() {
   // the officer's approval only. Off unless PAST_CLIENT_CHECKINS_ENABLED=true
   // (src/lib/past-client-checkins.ts).
   const pastClientCheckIns = runPastClientCheckIns();
+  // Check-in emails to the closed loans an officer uploaded, for officers who turned them on at
+  // /dashboard/past-clients. Weekdays in their working hours (src/lib/past-clients/auto-emails.ts).
+  const pastClientEmails = await runPastClientEmails().catch((error) => {
+    logApiError("/api/automation/process past-client-emails", error);
+    return 0;
+  });
   // Day-7 readiness snapshot on each new lead, kept for the learned lead score. It sends and
   // shows nothing and has no setting; a failure is logged and never fails the run
   // (src/lib/lead-agent/snapshot.ts).
@@ -52,5 +59,5 @@ export async function runScheduledAutomation() {
     logApiError("/api/automation/process website-seo-monthly", error);
     return 0;
   });
-  return { ...summary, crmDeliveries: crm, mloDrip, officerRecaps, valueSummaries, weeklyRun, pastClientCheckIns, leadSnapshots, websiteSeoMonthly };
+  return { ...summary, crmDeliveries: crm, mloDrip, officerRecaps, valueSummaries, weeklyRun, pastClientCheckIns, pastClientEmails, leadSnapshots, websiteSeoMonthly };
 }

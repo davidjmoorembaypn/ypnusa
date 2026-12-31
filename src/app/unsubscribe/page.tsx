@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { unsubscribeMloDrip } from "@/lib/mlo-drip";
+import { unsubscribePastClient } from "@/lib/past-clients/auto-emails";
 import { unsubscribeBorrower } from "@/lib/unsubscribe";
 import { unsubscribeMonthlyCheck } from "@/lib/website-seo/monthly";
 
@@ -22,6 +23,11 @@ async function confirm(formData: FormData) {
   // A loan officer leaving the email series (free account or form sign-up), or a borrower leaving Cerebro's messages.
   // "unsubscribed" -> 1, "invalid" -> 0, "not_saved" -> retry (the form is shown again).
   const code = { unsubscribed: "1", invalid: "0", not_saved: "retry" } as const;
+  const pastClient = String(formData.get("p") ?? "");
+  if (pastClient) {
+    const done = code[unsubscribePastClient(pastClient, token)];
+    redirect(done === "retry" ? `/unsubscribe?${new URLSearchParams({ p: pastClient, t: token, retry: "1" })}` : `/unsubscribe?done=p${done}`);
+  }
   const siteCheck = String(formData.get("s") ?? "");
   if (siteCheck) {
     const done = code[unsubscribeMonthlyCheck(siteCheck, token)];
@@ -35,19 +41,33 @@ async function confirm(formData: FormData) {
   redirect(done === "retry" ? `/unsubscribe?${new URLSearchParams({ l: leadId, t: token, retry: "1" })}` : `/unsubscribe?done=${done}`);
 }
 
-type Props = { searchParams: Promise<{ l?: string; m?: string; s?: string; t?: string; done?: string; retry?: string }> };
+type Props = { searchParams: Promise<{ l?: string; m?: string; s?: string; p?: string; t?: string; done?: string; retry?: string }> };
 
 const RETRY_NOTE = "We couldn\u2019t save that just now, so nothing has changed yet. Please press the button again in a minute.";
 
 export default async function UnsubscribePage({ searchParams }: Props) {
-  const { l, m, s, t, done, retry } = await searchParams;
+  const { l, m, s, p, t, done, retry } = await searchParams;
   return (
     <div className="flex min-h-full flex-col bg-[#09081b] text-white">
       <SiteHeader />
       <main id="main-content" className="flex-1">
         <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-5 py-16">
           <h1 className="text-3xl font-semibold">Unsubscribe</h1>
-          {done === "s1" ? (
+          {done === "p1" ? (
+            <p className="text-white/85">You&rsquo;re unsubscribed. You won&rsquo;t get any more of these check-in emails.</p>
+          ) : done === "p0" ? (
+            <p className="text-white/85">That link didn&rsquo;t work. Reply to the email you got and ask to be removed, and the loan officer will take you off.</p>
+          ) : p && t ? (
+            <form action={confirm} className="flex flex-col gap-4">
+              {retry ? <p className="text-amber-300">{RETRY_NOTE}</p> : null}
+              <p className="text-white/85">Stop check-in emails from your loan officer?</p>
+              <input type="hidden" name="p" value={p} />
+              <input type="hidden" name="t" value={t} />
+              <button type="submit" className="self-start rounded-full bg-cyan-500 px-6 py-3 font-semibold text-[#09081b]">
+                Unsubscribe me
+              </button>
+            </form>
+          ) : done === "s1" ? (
             <p className="text-white/85">You&rsquo;re unsubscribed from the monthly website check email. You can turn it back on from the Website SEO check page in your dashboard.</p>
           ) : done === "s0" ? (
             <p className="text-white/85">That link didn&rsquo;t work. Turn the email off on the Website SEO check page in your dashboard, or email support@ypnus.com.</p>

@@ -19,14 +19,15 @@ function firstName(name: string): string {
   return first.length > 1 ? first : "there";
 }
 
-export function pastClientDraft(client: Pick<PastClientRecord, "borrowerName" | "zipCode">, officer: ComplianceOfficer): PastClientDraft {
+export function pastClientDraft(client: Pick<PastClientRecord, "borrowerName" | "zipCode">, officer: ComplianceOfficer, { stopLink = false }: { stopLink?: boolean } = {}): PastClientDraft {
   const hello = `Hi ${firstName(client.borrowerName)},`;
   const email = [
     hello,
     `It's ${officer.name}. I like to check in with past clients now and then.`,
     "Has anything changed since your home loan closed? If you're thinking about a move, a project at home, or just want to go over the loan you have, I'm glad to talk it through. There's no cost and no obligation.",
     "Reply to this email with a good time to talk.",
-    "This is not a commitment to lend. If you'd rather not get emails like this from me, reply \"stop\" and I won't send more.",
+    // An email Cerebro sends has an unsubscribe link under it instead.
+    stopLink ? "This is not a commitment to lend." : "This is not a commitment to lend. If you'd rather not get emails like this from me, reply \"stop\" and I won't send more.",
   ].join("\n\n");
   const sms = `${hello} it's ${officer.name}. Checking in since your home loan closed. Has anything changed, or would you like to go over it? Happy to talk anytime. Reply STOP to opt out.`;
 

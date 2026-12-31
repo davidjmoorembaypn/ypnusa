@@ -181,7 +181,7 @@ export function FloatingAssistantWidget({
               funnelSource={funnelSource}
               title={say("Ask Cerebro", "Pregunte a Cerebro")}
               language={borrower ? picked : undefined}
-              placeholder={borrower ? say("Ask any home-loan question…", "Pregunte sobre préstamos para casa…") : "Ask about your ZIP code, pricing, or how it works…"}
+              placeholder={borrower ? say("Ask any home-loan question…", "Escriba su pregunta…") : "Ask about your ZIP code, pricing, or how it works…"}
               starterPrompts={borrower ? (lang === "es" ? BORROWER_STARTERS_ES : BORROWER_STARTERS) : LOAN_OFFICER_CHALLENGE_STARTERS}
               starterHeading={borrower ? undefined : LOAN_OFFICER_CHALLENGE_QUESTION}
               tone="light"

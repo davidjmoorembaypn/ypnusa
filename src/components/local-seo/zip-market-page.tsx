@@ -93,6 +93,7 @@ export function ZipMarketPage({
         </section>
 
         {owner ? <ZipOfficerSection owner={owner} zip={zip} /> : null}
+        <OfficerGoogleReviews officer={owner} />
 
         <ZipTerritoryBanner zip={zip} city={city} state={state} />
 
@@ -107,8 +108,6 @@ export function ZipMarketPage({
             </p>
           </section>
         ) : null}
-
-        <OfficerGoogleReviews officer={owner} />
 
         {scenario ? <ZipPaymentEstimate scenario={scenario} /> : null}
 

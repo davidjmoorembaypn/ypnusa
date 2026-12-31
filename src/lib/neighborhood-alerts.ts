@@ -45,9 +45,9 @@ const DOWN_PCT = 20;
 
 type Send = (input: SendEmailInput) => Promise<SendEmailResult>;
 
-/** The whole feature: the sign-up box and every email. */
+/** The whole feature: the sign-up box and every email. On unless NEIGHBORHOOD_ALERTS=off (owner, 2026-12-31: "Turn on the emails"). */
 export function neighborhoodAlertsOn(): boolean {
-  return process.env.NEIGHBORHOOD_ALERTS?.trim().toLowerCase() === "on";
+  return process.env.NEIGHBORHOOD_ALERTS?.trim().toLowerCase() !== "off";
 }
 
 export function cleanWatchEmail(value: unknown): string | null {

@@ -4,6 +4,7 @@ import { readDb, writeDb, writeDbDurably } from "@/lib/db";
 import { cleanFlyerText } from "@/lib/flyer";
 import { monthlyPrincipalAndInterest } from "@/lib/home-calc";
 import { generateId } from "@/lib/id";
+import type { Lang } from "@/lib/lang";
 import { publicOfficerPageForUser, type PublicOfficerPage } from "@/lib/officer-profile";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import type { DbShape, OpenHouseRecord } from "@/lib/types";
@@ -205,13 +206,18 @@ export function openHouseForChat(source: string | undefined, officerUserId: stri
 }
 
 /** The first lines in the chat window, before anyone has typed. Facts the officer entered, and no loan figure. */
-export function openHouseIntro(home: OpenHouseRecord): string {
+export function openHouseIntro(home: OpenHouseRecord, lang: Lang = "en"): string {
   const usd = (value: number) => `$${Math.round(value).toLocaleString("en-US")}`;
+  if (lang === "es") {
+    const impuesto = home.taxYearlyUsd > 0 ? `, con un impuesto a la propiedad de alrededor de ${usd(home.taxYearlyUsd)} al año (un estimado)` : "";
+    return `Está viendo ${home.address}, a la venta por ${usd(home.priceUsd)}${impuesto}. ¿Qué le gustaría saber?`;
+  }
   const tax = home.taxYearlyUsd > 0 ? `, with property tax of about ${usd(home.taxYearlyUsd)} a year (an estimate)` : "";
   return `You're looking at ${home.address}, listed at ${usd(home.priceUsd)}${tax}. What would you like to know?`;
 }
 
 export const OPEN_HOUSE_STARTERS = ["What goes into a monthly payment?", "What do I need to get started?", "How much cash would I need?"] as const;
+export const OPEN_HOUSE_STARTERS_ES = ["¿Qué incluye un pago mensual?", "¿Qué necesito para empezar?", "¿Cuánto dinero necesitaría tener?"] as const;
 
 export function openHouseChatPrompt(home: OpenHouseRecord, officerFirstName: string): string {
   const parts = paymentExample(home).lines.map((line) => line.label.replace(" (estimate)", "").toLowerCase()).join(", ");

@@ -1,3 +1,4 @@
+import { chatInSpanish } from "@/lib/ai/next-step";
 import { canContact, consentTextVersion, latestConsent } from "@/lib/consent";
 import { readDb, writeDb, writeDbDurably } from "@/lib/db";
 import { escapeHtml, sendEmail, type SendEmailInput, type SendEmailResult } from "@/lib/email";
@@ -185,6 +186,8 @@ interface ShareContext {
   home: OpenHouseRecord | null;
   agent: PartnerAgentRecord;
   officer: PublicOfficerPage;
+  /** The chat is in Spanish, so the question is too. */
+  spanish: boolean;
   leadId: string;
   buyer: { name: string; email?: string; phone?: string };
 }
@@ -204,10 +207,15 @@ function shareContext(session: ChatSessionRecord | null | undefined): ShareConte
   if (!canContact({ db, borrowerLeadId: lead.id, channel: "email", legacyConsent: lead.answers.contactConsent === true }).allowed) return null;
   if ((["sms", "call"] as const).some((channel) => latestConsent(db, lead.id, channel)?.granted === false)) return null;
   if (db.agentShares.some((share) => share.borrowerLeadId === lead.id && share.partnerAgentId === agent.id)) return null;
-  return { home, agent, officer, leadId: lead.id, buyer: { name, ...(email ? { email } : {}), ...(phone ? { phone } : {}) } };
+  return { home, agent, officer, spanish: chatInSpanish(session), leadId: lead.id, buyer: { name, ...(email ? { email } : {}), ...(phone ? { phone } : {}) } };
 }
 
-function wordingFor({ home, agent, buyer }: ShareContext): string {
+function wordingFor({ home, agent, buyer, spanish }: ShareContext): string {
+  if (spanish) {
+    const datos = [buyer.phone ? "su teléfono" : "", buyer.email ? "su correo electrónico" : ""].filter(Boolean).join(" y ");
+    const agente = agent.company ? `${agent.name}, de ${agent.company}` : agent.name;
+    return `¿Quiere que ${agente}, agente de esta casa abierta, también tenga sus datos? Si dice que sí, le enviaremos por correo electrónico su nombre, ${datos}, y que usted preguntó por ${home.address}. Puede que le contacte sobre esta casa. No compartimos su rango de precio, ingresos, crédito ni nada más de este chat. Decir que no, no cambia nada en sus preguntas sobre el préstamo.`;
+  }
   const contact = [buyer.phone ? "phone number" : "", buyer.email ? "email" : ""].filter(Boolean).join(" and ");
   const who = agent.company ? `${agent.name} of ${agent.company}` : agent.name;
   if (!home) return `Do you want ${who}, the real estate agent on this page, to have your details too? If you say yes, we email them your name, your ${contact}, and that you asked about homes in ZIP code ${agent.pageZip}. They may contact you about homes there. We don't share your price range, income, credit or anything else from this chat. You can use any agent and any lender you like, and saying no changes nothing about your loan questions.`;

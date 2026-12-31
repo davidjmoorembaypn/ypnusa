@@ -7,6 +7,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ZipTerritoryBanner } from "@/components/local-seo/zip-territory-banner";
 import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
+import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
+import type { HelpArea } from "@/content/down-payment-help";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
@@ -31,6 +33,7 @@ interface LocationPageProps {
   zipIntel?: { intel: ZipLocalIntel; neighbors: ZipDistance[] };
   /** ZIP code pages only. */
   scenario?: ZipPaymentScenario | null;
+  helpArea?: HelpArea | null;
 }
 
 function LocalMetrics({ metrics }: Pick<LocalSeoProfile, "metrics">) {
@@ -236,7 +239,7 @@ function ReviewSection({
   );
 }
 
-export async function LocationPage({ profile, business, zipIntel, scenario }: LocationPageProps) {
+export async function LocationPage({ profile, business, zipIntel, scenario, helpArea }: LocationPageProps) {
   const reviewFeed = await loadGbpReviews(business);
   const reviewUrl = buildGoogleReviewUrl(business.placeId);
   const canonicalUrl = `${LOCAL_SEO_PUBLIC_ORIGIN}${getLocalSeoPath(profile)}`;
@@ -347,6 +350,8 @@ export async function LocationPage({ profile, business, zipIntel, scenario }: Lo
         {profile.kind === "zip" ? <ZipTerritoryBanner zip={profile.slug} city={profile.city} state={profile.stateCode} /> : null}
 
         {scenario ? <ZipPaymentEstimate scenario={scenario} /> : null}
+
+        {helpArea ? <DownPaymentQuiz area={helpArea} /> : null}
 
         <section className="mx-auto grid max-w-6xl gap-10 px-6 py-16 lg:grid-cols-[1fr_22rem]">
           <div className="space-y-10">

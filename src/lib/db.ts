@@ -19,6 +19,7 @@ import type {
   OpenHouseRecord,
   PartnerAgentRecord,
   AgentShareRecord,
+  NeighborhoodWatchRecord,
   PastClientRecord,
   CerebroQueuedActionRecord,
   LeadAgentRunRecord,
@@ -284,6 +285,7 @@ const emptyDb = (): DbShape => ({
   openHouses: [],
   partnerAgents: [],
   agentShares: [],
+  neighborhoodWatches: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -385,6 +387,7 @@ function normalize(snapshot: unknown): DbShape {
     openHouses: arrayOrEmpty<OpenHouseRecord>(parsed.openHouses),
     partnerAgents: arrayOrEmpty<PartnerAgentRecord>(parsed.partnerAgents),
     agentShares: arrayOrEmpty<AgentShareRecord>(parsed.agentShares),
+    neighborhoodWatches: arrayOrEmpty<NeighborhoodWatchRecord>(parsed.neighborhoodWatches),
     officerProgress: arrayOrEmpty<OfficerProgressRecord>(parsed.officerProgress)
       .filter((record) => typeof record?.userId === "string")
       .map((record) => ({

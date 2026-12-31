@@ -8,7 +8,7 @@ import { parseZipPageSettings, saveZipPageSettings } from "@/lib/zip-page-settin
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** POST { reviewsUrl?, mapEmbed?, ownProfile?, paymentEstimate? }: the signed-in officer's page settings. The account always comes from the session. */
+/** POST { reviewsUrl?, mapEmbed?, ownProfile?, paymentEstimate?, hideFromAlerts? }: the signed-in officer's page settings. The account always comes from the session. */
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return jsonError("Sign in first.", 401, "UNAUTHENTICATED");

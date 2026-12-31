@@ -5,6 +5,7 @@ import { SessionBar } from "@/components/session-bar";
 import {
   MAX_NAME_LENGTH,
   MAX_REASON_LENGTH,
+  confirmNmlsId,
   getAccountDetail,
   markSignInLinkFailed,
   reactivateAccount,
@@ -17,6 +18,7 @@ import { requireAdminSession } from "@/lib/auth";
 import { StoreNotDurableError, readDb } from "@/lib/db";
 import { formatUsdFromCents } from "@/lib/format";
 import { getSiteOrigin } from "@/lib/request-host";
+import { nmlsLookupUrl } from "@/lib/nmls-lookup";
 import { sendSignInEmail } from "@/lib/sign-in-email";
 
 export const runtime = "nodejs";
@@ -40,6 +42,7 @@ const ACTION_WORDS: Record<string, string> = {
   suspend: "Suspended",
   reactivate: "Reactivated",
   send_sign_in_link: "Sign-in link sent",
+  check_nmls_id: "NMLS ID checked",
 };
 
 function back(id: string, message: string): never {
@@ -78,6 +81,13 @@ async function reactivate(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const session = await requireAdminSession(`/admin/accounts/${encodeURIComponent(id)}`);
   attempt(id, () => reactivateAccount(id, session.email));
+}
+
+async function confirmNmls(formData: FormData) {
+  "use server";
+  const id = String(formData.get("id") ?? "");
+  const session = await requireAdminSession(`/admin/accounts/${encodeURIComponent(id)}`);
+  attempt(id, () => confirmNmlsId(id, String(formData.get("nmlsId") ?? ""), session.email));
 }
 
 async function sendLink(formData: FormData) {
@@ -122,7 +132,7 @@ export default async function AdminAccountPage({
   const { msg } = await searchParams;
   const detail = getAccountDetail(id);
   if (!detail) notFound();
-  const { account, subscriptions, leads, audit } = detail;
+  const { account, officer, subscriptions, leads, audit } = detail;
   const payingLive = subscriptions.some((subscription) => subscription.live && subscription.status === "active");
 
   return (
@@ -178,6 +188,29 @@ export default async function AdminAccountPage({
           </ul>
           <p className="mt-3 text-xs text-slate-500">Refunds, cancelling a plan and card changes happen in Stripe. Its updates show here on their own.</p>
         </section>
+
+        {officer ? (
+          <section className={card}>
+            <h2 className="text-lg font-semibold">NMLS ID</h2>
+            <p className="mt-2 text-sm">
+              {officer.fullName}, NMLS #{officer.nmlsId}
+              {officer.checkedAt ? ` · checked ${when(officer.checkedAt)}` : ""}
+            </p>
+            {officer.checkedAt ? null : (
+              <form action={confirmNmls} className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                <input type="hidden" name="id" value={account.id} />
+                <input type="hidden" name="nmlsId" value={officer.nmlsId} />
+                <a href={nmlsLookupUrl(officer.nmlsId)} target="_blank" rel="noopener noreferrer" className="font-semibold text-cyan-700 underline hover:text-teal-600">
+                  Look it up on NMLS Consumer Access
+                </a>
+                <button type="submit" className="rounded-full bg-slate-900 px-4 py-2 font-semibold text-white">The name matches</button>
+              </form>
+            )}
+            <p className="mt-3 text-xs text-slate-500">
+              Once you confirm it, their pages give the ID to search engines and AI assistants. If they change their name or ID, it needs checking again.
+            </p>
+          </section>
+        ) : null}
 
         <section className={card}>
           <h2 className="text-lg font-semibold">Leads</h2>

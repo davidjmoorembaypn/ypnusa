@@ -428,6 +428,20 @@
    Their designed block is followed by WordPress's shared footer blocks (a "Get Started"
    button row and a related-links list) that the page's own CSS never covered. */
 
+/* A page's own stylesheet sometimes sets a heading's font and color but no size (/contact,
+   /loan-types, /best-ai-mortgage-marketing-2026), and Tailwind's reset then shrinks the heading
+   to body size. Zero specificity: any size the page sets itself still wins. */
+:where(.wp-styled) :where(h1) {
+  font-size: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+  line-height: 1.15;
+}
+
+:where(.wp-styled) :where(h2) {
+  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem);
+  line-height: 1.25;
+}
+
+
 :where(.wp-styled) > :where(.wp-block-buttons) {
   display: flex;
   flex-wrap: wrap;

@@ -158,6 +158,7 @@ describe("MCP endpoint", async () => {
         "find_nearby_open_zips",
         "get_cerebro_overview",
         "get_zip_lock_info",
+        "show_zip_code_checker",
       ]);
       const zip = result.tools.find((t: { name: string }) => t.name === "check_zip_availability");
       assert.equal(zip.inputSchema.required[0], "zip");
@@ -306,7 +307,7 @@ describe("MCP endpoint", async () => {
     it("connects, lists tools and calls them, tolerating the 405 on GET", async () => {
       assert.equal(client.getServerVersion()?.name, "ypn-usa");
       const { tools: list } = await client.listTools();
-      assert.equal(list.length, 6);
+      assert.equal(list.length, 7);
 
       const locked = await client.callTool({ name: "check_zip_availability", arguments: { zip: "93618" } });
       assert.equal((locked.structuredContent as { status: string }).status, "locked");
@@ -340,6 +341,6 @@ describe("MCP endpoint", async () => {
     const res = await post({ jsonrpc: "2.0", id: 9, method: "tools/list" }, { "mcp-protocol-version": "2025-06-18" });
     const names = (await res.json()).result.tools.map((t: { name: string }) => t.name);
     assert.ok(!names.includes("ask_cerebro"));
-    assert.equal(names.length, 5);
+    assert.equal(names.length, 6);
   });
 });

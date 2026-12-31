@@ -13,13 +13,15 @@ import {
   zipLockInfo,
   type CerebroDeps,
 } from "./tools";
+import { registerZipCard } from "./zip-card/server";
 
 export const MCP_SERVER_NAME = "ypn-usa";
 export const MCP_SERVER_VERSION = "1.0.0";
 
 const INSTRUCTIONS = [
   "YPN USA gives each licensed mortgage loan officer one exclusive ZIP code within YPN USA, locked at the first payment on a paid plan.",
-  "Use check_zip_availability (or check_zip_availability_batch) to see whether a ZIP code is open or locked, find_nearby_open_zips when it is locked, and get_zip_lock_info for how locking and plans work.",
+  "When a person asks about a ZIP code or wants to look some up, use show_zip_code_checker: it shows a card they can keep using, or answers in text where cards are not supported.",
+  "Use check_zip_availability (or check_zip_availability_batch) when you only need the data on whether a ZIP code is open or locked, find_nearby_open_zips when it is locked, and get_zip_lock_info for how locking and plans work.",
   "Use get_cerebro_overview to explain what Cerebro does today and ask_cerebro to talk to the public-site Cerebro.",
   "Never tell a user a ZIP code is theirs until the first payment on a paid plan: a free account or a trial does not hold it.",
 ].join(" ");
@@ -117,6 +119,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     },
     async () => result({ ...cerebroOverview() }),
   );
+
+  registerZipCard(server);
 
   if (cerebroChatEnabled()) {
     server.registerTool(

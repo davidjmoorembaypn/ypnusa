@@ -1,6 +1,6 @@
 # YPN USA remote MCP server
 
-`https://ypnus.com/api/mcp` is a remote [Model Context Protocol](https://modelcontextprotocol.io) server (Streamable HTTP, spec 2025-11-25) for loan officers. Code: `src/app/api/mcp/route.ts` (route), `src/lib/mcp/http.ts` (CORS, origin, transport), `src/lib/mcp/server.ts` (tool registration), `src/lib/mcp/tools.ts` (what each tool does).
+`https://ypnus.com/api/mcp` is a remote [Model Context Protocol](https://modelcontextprotocol.io) server (Streamable HTTP, spec 2025-11-25) for loan officers. Code: `src/app/api/mcp/route.ts` (route), `src/lib/mcp/http.ts` (CORS, origin, transport), `src/lib/mcp/server.ts` (tool registration), `src/lib/mcp/tools.ts` (what each tool does), `src/lib/mcp/zip-card/` (the ZIP code card).
 
 ## Connect Claude
 
@@ -16,6 +16,7 @@ Choose transport "Streamable HTTP" and the URL above.
 
 | Tool | What it does | Writes anything? |
 | --- | --- | --- |
+| `show_zip_code_checker` | Opens the ZIP code card (below). In a chat that shows no cards, answers in one sentence | No |
 | `check_zip_availability` | Is a ZIP code open or locked, with city, state and the market estimate | No |
 | `check_zip_availability_batch` | Up to 10 ZIP codes at once, grouped open, locked and invalid | No |
 | `find_nearby_open_zips` | The nearest open ZIP codes (1 to 5) when one is locked | No |
@@ -26,6 +27,17 @@ Choose transport "Streamable HTTP" and the URL above.
 A ZIP code locks only at the first payment on a paid plan. A free account or a trial does not hold it, and exclusivity applies within YPN USA.
 
 Not available here: a loan officer's own dashboard Cerebro (their leads, drafts and settings). That needs a signed-in account, and this endpoint has no per-officer sign-in. Adding it means building OAuth for MCP clients; see "Not built yet".
+
+## The ZIP code card (MCP App)
+
+`show_zip_code_checker` opens a small card inside the conversation, in chat apps that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview). A loan officer types a ZIP code and sees whether it is open or taken, with the nearest open ones when it is taken and buttons to `/pricing` and the free sign-up.
+
+- **Same answer as everywhere else.** Every check, the first and the ones made on the card, runs `checkZip()` against the paid ledger. The card keeps no list and locks nothing. A failed or odd answer reads "We couldn't check that just now", never "open". An answer more than 10 minutes old (a conversation reopened later) is checked again by itself.
+- **No cards, no problem.** A chat app that does not support cards ignores the card and gets the answer as a sentence. The other tools are unchanged.
+- **Locked down.** The card is one self-contained file that loads nothing from the internet. It reaches this server only through the chat app, and opens links only by asking the chat app.
+- **Files:** `card.html`, `card.css`, `card.ts` (the card), `data.ts` (what card and server share), `server.ts` (the tool and the page). After changing the card or `data.ts` run `npm run build:zip-card`, which rebuilds `html.generated.ts`; a test fails if you forget. If the change must not mix with a copy a chat app has stored, raise the number in `ZIP_CARD_URI`.
+- **Packages:** `@modelcontextprotocol/ext-apps` and `@modelcontextprotocol/client` (version 2) only build the card, so they are development packages and are not on the server. The server itself still runs `@modelcontextprotocol/sdk` version 1; the two never meet, because the card talks to the chat app and the chat app talks to the server. Next.js already serves the endpoint, so the `node` and `express` packages from the MCP Apps instructions are not needed.
+- **Turn it off:** remove the `registerZipCard(server)` line in `src/lib/mcp/server.ts`, or revert its pull request.
 
 ## The same tools inside the page (WebMCP)
 

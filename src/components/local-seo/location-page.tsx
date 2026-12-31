@@ -9,6 +9,8 @@ import { ZipTerritoryBanner } from "@/components/local-seo/zip-territory-banner"
 import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
 import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
 import type { HelpArea } from "@/content/down-payment-help";
+import { OfficerGoogleReviews } from "@/components/local-seo/officer-google-reviews";
+import type { PublicOfficerPage } from "@/lib/officer-profile";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
@@ -32,6 +34,7 @@ interface LocationPageProps {
   /** ZIP code pages that pass the indexation gate: local facts, FAQs and indexable neighbor links. */
   zipIntel?: { intel: ZipLocalIntel; neighbors: ZipDistance[] };
   /** ZIP code pages only. */
+  owner?: PublicOfficerPage | null;
   scenario?: ZipPaymentScenario | null;
   helpArea?: HelpArea | null;
 }
@@ -239,7 +242,7 @@ function ReviewSection({
   );
 }
 
-export async function LocationPage({ profile, business, zipIntel, scenario, helpArea }: LocationPageProps) {
+export async function LocationPage({ profile, business, zipIntel, owner, scenario, helpArea }: LocationPageProps) {
   const reviewFeed = await loadGbpReviews(business);
   const reviewUrl = buildGoogleReviewUrl(business.placeId);
   const canonicalUrl = `${LOCAL_SEO_PUBLIC_ORIGIN}${getLocalSeoPath(profile)}`;
@@ -348,6 +351,8 @@ export async function LocationPage({ profile, business, zipIntel, scenario, help
         </section>
 
         {profile.kind === "zip" ? <ZipTerritoryBanner zip={profile.slug} city={profile.city} state={profile.stateCode} /> : null}
+
+        <OfficerGoogleReviews officer={owner ?? null} />
 
         {scenario ? <ZipPaymentEstimate scenario={scenario} /> : null}
 

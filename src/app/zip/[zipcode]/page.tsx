@@ -102,17 +102,18 @@ export default async function ZipMortgagePage({ params }: Props) {
 
   const indexable = isZipIndexable(zipcode);
   const neighbors = indexable ? nearestIndexableZips(zipcode, 5) : [];
+  const owner = publicOfficerPageForZip(zipcode);
   const scenario = publicZipPaymentScenario(zipcode);
   const county = intel.county ?? countiesForZip(zipcode)?.[0]?.county?.name;
   const helpArea = county ? downPaymentHelpArea({ zip: zipcode, city: intel.city, state: intel.state, county }) : null;
   const borrower = borrowerZipPage(zipcode);
   if (borrower) {
-    return <BorrowerZipPage page={borrower} intel={intel} neighbors={neighbors} owner={publicOfficerPageForZip(zipcode)} scenario={scenario} helpArea={helpArea} />;
+    return <BorrowerZipPage page={borrower} intel={intel} neighbors={neighbors} owner={owner} scenario={scenario} helpArea={helpArea} />;
   }
   const profile = getLocalSeoProfile("zip", zipcode);
   if (profile) {
-    return <LocationPage profile={profile} business={getPublicBusinessProfile()} zipIntel={indexable ? { intel, neighbors } : undefined} scenario={scenario} helpArea={helpArea} />;
+    return <LocationPage profile={profile} business={getPublicBusinessProfile()} zipIntel={indexable ? { intel, neighbors } : undefined} owner={owner} scenario={scenario} helpArea={helpArea} />;
   }
   const sameCityZip = indexable ? undefined : flagshipZip(zipcode)?.sameCityAs;
-  return <ZipMarketPage intel={intel} indexable={indexable} neighbors={neighbors} sameCityZip={sameCityZip} scenario={scenario} helpArea={helpArea} />;
+  return <ZipMarketPage intel={intel} indexable={indexable} neighbors={neighbors} sameCityZip={sameCityZip} owner={owner} scenario={scenario} helpArea={helpArea} />;
 }

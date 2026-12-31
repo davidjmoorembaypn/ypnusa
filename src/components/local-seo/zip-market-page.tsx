@@ -7,6 +7,8 @@ import { ZipTerritoryBanner } from "@/components/local-seo/zip-territory-banner"
 import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
 import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
 import type { HelpArea } from "@/content/down-payment-help";
+import { OfficerGoogleReviews } from "@/components/local-seo/officer-google-reviews";
+import type { PublicOfficerPage } from "@/lib/officer-profile";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
@@ -30,6 +32,7 @@ export function ZipMarketPage({
   indexable,
   neighbors,
   sameCityZip,
+  owner,
   scenario,
   helpArea,
 }: {
@@ -38,6 +41,7 @@ export function ZipMarketPage({
   neighbors: ZipDistance[];
   /** For an extra ZIP code in a city whose main ZIP code page is indexed: that ZIP code. */
   sameCityZip?: string;
+  owner: PublicOfficerPage | null;
   scenario: ZipPaymentScenario | null;
   helpArea: HelpArea | null;
 }) {
@@ -97,6 +101,8 @@ export function ZipMarketPage({
             </p>
           </section>
         ) : null}
+
+        <OfficerGoogleReviews officer={owner} />
 
         {scenario ? <ZipPaymentEstimate scenario={scenario} /> : null}
 

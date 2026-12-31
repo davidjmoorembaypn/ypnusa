@@ -20,7 +20,7 @@ function Field({ name, label, home, hint, wide, numeric, optional }: { name: Nam
 }
 
 /** One form for a new home or a saved one. Every loan figure is the officer's own: none is filled in. */
-export function OpenHouseForm({ home }: { home?: OpenHouseRecord }) {
+export function OpenHouseForm({ home, partnerEmail }: { home?: OpenHouseRecord; partnerEmail?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -65,6 +65,11 @@ export function OpenHouseForm({ home }: { home?: OpenHouseRecord }) {
           <Field name="partnerName" label="Agent's name" home={home} optional />
           <Field name="partnerCompany" label="Agent's brokerage" home={home} optional />
           <Field name="partnerLicense" label="Agent's license number" home={home} optional />
+          <label className="text-sm font-medium text-slate-800">
+            Agent&apos;s email<span className="font-normal text-slate-500"> (optional)</span>
+            <input name="partnerEmail" type="email" defaultValue={partnerEmail} maxLength={120} autoComplete="off" className={input} />
+          </label>
+          <p className="text-sm leading-6 text-slate-600 sm:col-span-2">Add their email and we&apos;ll ask them once if they want to know who came by. After they say yes, each buyer who agrees is emailed to them too: name, phone and email only.</p>
         </div>
       </details>
       <div className="sm:col-span-2">

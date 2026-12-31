@@ -24,6 +24,8 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   pushSubscriptions: ["endpoint", "keys"],
   crmConnections: ["outboundUrl", "signingSecret"],
   pastClients: ["borrowerName", "propertyAddress", "email", "phone"],
+  partnerAgents: ["email"],
+  agentShares: ["textShown"],
 };
 
 export interface SnapshotPiiReport {

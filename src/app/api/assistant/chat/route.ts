@@ -13,7 +13,9 @@ import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { emitCerebroPrompt } from "@/lib/events/app-events";
 import { takeDailyBudget } from "@/lib/daily-budget";
 import { readChatSession } from "@/lib/db";
+import { agentShareOffer } from "@/lib/partner-agents";
 import { isRecord, jsonError, logApiError, parseJsonBodyLimited } from "@/lib/http";
+import { parseLang, type Lang } from "@/lib/lang";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { AssistantMode } from "@/lib/types";
 
@@ -64,6 +66,8 @@ interface ChatRequestBody {
   funnelSource?: string;
   /** Loan officer page slug, for borrower chats on /lo/[slug]. */
   officerSlug?: string;
+  /** The language the visitor picked in a borrower-facing chat. */
+  language?: Lang;
   /** The listing form open on the free listings page, so Cerebro answers about that step. */
   listingStep?: { site: string; label?: string };
 }
@@ -102,6 +106,7 @@ function validateBody(
       sessionId: optionalString(data.sessionId, MAX_SESSION_ID_LENGTH),
       funnelSource: optionalString(data.funnelSource, 160),
       officerSlug: mode === "lead_qualification" ? optionalString(data.officerSlug, 120) : undefined,
+      language: mode === "mlo_dashboard" ? undefined : parseLang(data.language),
       ...(listingSite ? { listingStep: { site: listingSite, label: optionalString(step?.label, 120) } } : {}),
     },
   };
@@ -126,7 +131,7 @@ export async function POST(request: Request) {
     const validated = validateBody(parsed.data);
     if (!validated.ok) return jsonError(validated.error, 400, validated.code);
 
-    const { mode, message, sessionId, funnelSource, officerSlug, listingStep } = validated.body;
+    const { mode, message, sessionId, funnelSource, officerSlug, language, listingStep } = validated.body;
 
     let userId: string | undefined;
     let userEmail: string | undefined;
@@ -175,6 +180,7 @@ export async function POST(request: Request) {
       paidPlan,
       funnelSource,
       officerSlug,
+      language,
       listingStep,
       userMessage: message,
       ipAddress: clientKey(request),
@@ -224,6 +230,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       ...publicResult,
+      ...(mode === "lead_qualification" ? { agentShare: agentShareOffer(readChatSession(result.sessionId)) } : {}),
       ...(cerebro ? { cerebro } : {}),
       ...(internalAllowed ? { summary, leadScore, recommendedAction, borrowerLeadId, crmLeadId } : {}),
     });
@@ -263,7 +270,7 @@ export async function GET(request: Request) {
       ok: true,
       messages,
       ...(mode === "lead_qualification" && messages.length > 0
-        ? { handledBy: chatHandledBy(sessionId), handlerName: chatHandlerName(sessionId) }
+        ? { handledBy: chatHandledBy(sessionId), handlerName: chatHandlerName(sessionId), agentShare: agentShareOffer(readChatSession(sessionId)) }
         : {}),
     });
   } catch (error) {

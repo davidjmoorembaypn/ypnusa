@@ -17,6 +17,8 @@ import type {
   OfficerProgressRecord,
   OfficerProspectRecord,
   OpenHouseRecord,
+  PartnerAgentRecord,
+  AgentShareRecord,
   PastClientRecord,
   CerebroQueuedActionRecord,
   LeadAgentRunRecord,
@@ -280,6 +282,8 @@ const emptyDb = (): DbShape => ({
   officerProgress: [],
   pastClients: [],
   openHouses: [],
+  partnerAgents: [],
+  agentShares: [],
 });
 
 function describeFsError(error: unknown): string {
@@ -379,6 +383,8 @@ function normalize(snapshot: unknown): DbShape {
     adminAudit: arrayOrEmpty<AdminAuditRecord>(parsed.adminAudit),
     pastClients: arrayOrEmpty<PastClientRecord>(parsed.pastClients),
     openHouses: arrayOrEmpty<OpenHouseRecord>(parsed.openHouses),
+    partnerAgents: arrayOrEmpty<PartnerAgentRecord>(parsed.partnerAgents),
+    agentShares: arrayOrEmpty<AgentShareRecord>(parsed.agentShares),
     officerProgress: arrayOrEmpty<OfficerProgressRecord>(parsed.officerProgress)
       .filter((record) => typeof record?.userId === "string")
       .map((record) => ({

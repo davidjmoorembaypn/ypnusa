@@ -1,8 +1,9 @@
-# Handoff status (2026-12-30)
+# Handoff status (2026-12-31)
 
 Read this first each session. Update it after every PR or milestone, before the `/compact` reminder.
 
 ## Waiting on the owner
+- 2026-12-31 setup kit for the owner's next site (branch `claude/project-thread-c0by72`, folder `site-kit/`; owner chose "Build the kit now" Dec 31, which covers writing it, not merging or running it). ypnus.com does not use it. One command builds the server, settings, Stripe webhook, sending email and certificate; the server pulls its settings and releases, so it needs no remote commands. Tested with stand-ins only (`src/lib/site-kit.test.ts`): never run against real AWS, Stripe, Resend or a real Apache. Next: a paid rehearsal on a throwaway site, only with the owner's yes. Start at `site-kit/README.md`.
 - 2026-12-28 `CLAUDE.md` update (branch `claude/project-thread-0n9vne`): commands, architecture map, compliance rules and the owner's hard constraints. Text approved by the owner; waits on the yes to merge. Docs only. Gaps found, not fixed: a Social Security number typed into the Cerebro chat stays in the saved transcript; a few visible texts still say "ZIP" without "code".
 - 2026-12-28 Google Ads conversion tracking (branch `feat/google-ads-conversion-tracking`): built and tested, **off** until the three Google Ads ids are filled in. Values leave out sales tax. Dec 29 (owner chose "Finish it, count real payments"): the ad click survives an emailed link opened in another browser and a landing on `/login`; a trial's first payment is offered to Google Ads as a password-protected file, off until `GOOGLE_ADS_UPLOAD_PASSWORD` is set. Privacy Policy wording approved by the owner 2026-12-28 and in the page. Reference and the go-live order: `docs/GOOGLE_ADS.md`. `client_reference_id` on Stripe links can now be `ZIP_gclid_...`; read it only through `parseCheckoutReference()`.
 

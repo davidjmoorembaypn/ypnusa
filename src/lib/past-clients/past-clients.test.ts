@@ -38,6 +38,11 @@ describe("reading the file", () => {
     assert.equal(result.clients[0].phone, "5595550147");
   });
 
+  it("keeps clients apart when their names use another alphabet", () => {
+    const names = parsePastClients("name\n李明\n王芳\nJosé Ruiz\nJOSÉ RUIZ\n", now).clients.map((client) => client.borrowerName);
+    assert.deepEqual(names, ["李明", "王芳", "JOSÉ RUIZ"]);
+  });
+
   it("says which rows and cells it could not use", () => {
     const result = parsePastClients(`${header}\n,1 Main St,93618,1,1,1,1,,\nPat Lee,2 Main St,93618,300000,banana,2023-01-05,75,,\n`, now);
     assert.deepEqual(result.skipped, [{ row: 2, reason: "no borrower name" }]);
@@ -122,6 +127,17 @@ describe("the list", () => {
     const left = readDb().pastClients.filter((client) => client.ownerUserId === "officer_1");
     assert.ok(left.length === 2 && left.every((client) => client.doNotContactAt && client.loanAmountUsd === undefined));
     assert.equal(readDb().pastClients.filter((client) => client.ownerUserId === "officer_2").length, 1);
+  });
+
+  it("leaves the person alone on every loan with the same phone or email", () => {
+    importPastClients("officer_3", `${header}\nSam Two,1 C St,93618,300000,8,2023-01-05,60,sam@example.com,5595550190\nSam Two,2 C St,93618,300000,8,2023-01-05,60,sam@example.com,\nSam Two,3 C St,93618,300000,8,2023-01-05,60,,5595550190\n`, now);
+    const viewer = { userId: "officer_3" };
+    const list = pastClientList(viewer, average, now);
+    assert.equal(list.worthACheckIn.length, 3);
+    markPastClient("officer_3", list.worthACheckIn.find((client) => client.address === "1 C St")!.id, "do_not_contact", now);
+    const after = pastClientList(viewer, average, now);
+    assert.equal(after.worthACheckIn.length, 0);
+    assert.ok(after.doNotContact.length === 3 && after.doNotContact.every((client) => !client.draft && !client.emailOk && client.textPermission === "stopped"));
   });
 
   it("is included in a privacy request", () => {

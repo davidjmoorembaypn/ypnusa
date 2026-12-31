@@ -82,9 +82,12 @@ export function readDate(raw: string, now: Date): string | undefined {
 
 const text = (raw: string, max: number) => scrubSensitive(raw.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim()).slice(0, max).trim();
 
+/** Letters and digits of any alphabet, so two names in Chinese or Arabic never look the same. */
+const identity = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+
 /** The same person and home, so a second upload updates instead of doubling. */
 export function clientKey(client: Pick<PastClientInput, "borrowerName" | "propertyAddress">): string {
-  return `${key(client.borrowerName)}|${key(client.propertyAddress ?? "")}`;
+  return `${identity(client.borrowerName)}|${identity(client.propertyAddress ?? "")}`;
 }
 
 export function parsePastClients(csv: string, now: Date = new Date()): PastClientImport {

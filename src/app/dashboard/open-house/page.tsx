@@ -38,6 +38,31 @@ export default async function OpenHousePage({ searchParams }: { searchParams: Pr
     ? buildFlyer(page, { address: [chosen.address, chosen.when].filter(Boolean).join(" · "), partnerName: chosen.partnerName, partnerCompany: chosen.partnerCompany, partnerLicense: chosen.partnerLicense }, undefined, openHouseUrl(chosen))
     : null;
 
+  // Pages stay up after a move to a lower plan, so taking one down has to work on every plan.
+  const homeList = (canEdit: boolean) =>
+    homes.length > 0 ? (
+      <section aria-labelledby="homes">
+        <h2 id="homes" className="text-lg font-semibold">Your open houses</h2>
+        <ul className="mt-3 grid gap-3">
+          {homes.map((home) => (
+            <li key={home.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+              <p className="break-words font-semibold">{home.address}</p>
+              <p className="text-sm text-slate-600">{home.when ?? "No date added"}{!canEdit || figuresCurrent(home) ? "" : " · Payment example is hidden. Update your numbers to show it."}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-4 text-sm font-semibold text-violet-700">
+                {canEdit ? (
+                  <>
+                    <Link href={`/dashboard/open-house?flyer=${home.id}`} className="inline-flex min-h-11 items-center underline">Page and flyer</Link>
+                    <Link href={`/dashboard/open-house?edit=${home.id}`} className="inline-flex min-h-11 items-center underline">Update</Link>
+                  </>
+                ) : null}
+                <RemoveOpenHouse id={home.id} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
   return (
     <main className="min-h-full bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
       <style>{FLYER_PRINT_CSS}</style>
@@ -52,11 +77,14 @@ export default async function OpenHousePage({ searchParams }: { searchParams: Pr
         </header>
 
         {locked ? (
+          <>
           <section className="rounded-2xl border border-violet-200 bg-violet-50 p-6">
             <h2 className="text-lg font-semibold">Part of the {planNameFor("open_house_kit")} plan and higher</h2>
             <p className="mt-2 text-slate-700">The simple <Link href="/dashboard/flyer" className="font-semibold text-violet-700 underline">open house flyer</Link> is still here for you.</p>
             <Link href="/billing" className={`mt-4 ${button}`}>See plans</Link>
           </section>
+          {homeList(false)}
+          </>
         ) : !page ? (
           <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
             <h2 className="text-lg font-semibold text-amber-950">{hasProfile ? "Your ZIP code needs to be locked first" : "First, add your name, NMLS ID and phone"}</h2>
@@ -83,24 +111,7 @@ export default async function OpenHousePage({ searchParams }: { searchParams: Pr
           </section>
         ) : (
           <>
-            {homes.length > 0 && !editing ? (
-              <section aria-labelledby="homes">
-                <h2 id="homes" className="text-lg font-semibold">Your open houses</h2>
-                <ul className="mt-3 grid gap-3">
-                  {homes.map((home) => (
-                    <li key={home.id} className="rounded-2xl border border-slate-200 bg-white p-5">
-                      <p className="break-words font-semibold">{home.address}</p>
-                      <p className="text-sm text-slate-600">{home.when ?? "No date added"}{figuresCurrent(home) ? "" : " · Payment example is hidden. Update your numbers to show it."}</p>
-                      <div className="mt-3 flex flex-wrap items-center gap-4 text-sm font-semibold text-violet-700">
-                        <Link href={`/dashboard/open-house?flyer=${home.id}`} className="inline-flex min-h-11 items-center underline">Page and flyer</Link>
-                        <Link href={`/dashboard/open-house?edit=${home.id}`} className="inline-flex min-h-11 items-center underline">Update</Link>
-                        <RemoveOpenHouse id={home.id} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+            {!editing ? homeList(true) : null}
             <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="form">
               <h2 id="form" className="mb-4 text-lg font-semibold">{editing ? `Update ${editing.address}` : homes.length ? "Add another" : "Tell us about the home"}</h2>
               <OpenHouseForm key={editing?.id ?? "new"} home={editing} />

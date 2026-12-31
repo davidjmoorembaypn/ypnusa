@@ -91,9 +91,14 @@ export function pastClientList(viewer: TrackerViewer, average: MarketAverage | n
   const officer = officerFor(viewer.userId);
   const own = db.pastClients.filter((client) => client.ownerUserId === viewer.userId);
 
+  // "Do not contact" is about the person: it holds on every row with the same phone or email.
+  const marked = own.filter((client) => client.doNotContactAt);
+  const refusedPhones = new Set(marked.flatMap((client) => client.phone ?? []));
+  const refusedEmails = new Set(marked.flatMap((client) => client.email ?? []));
+
   const rows = own.map((client) => {
     const flags = pastClientFlags(client, average);
-    const doNotContact = Boolean(client.doNotContactAt);
+    const doNotContact = Boolean(client.doNotContactAt || (client.phone && refusedPhones.has(client.phone)) || (client.email && refusedEmails.has(client.email)));
     const texting = doNotContact ? "stopped" : textPermission(db, leads, client, now);
     const refused = client.email ? emailRefused(db, leads, client.email) : false;
     const view: PastClientView = {

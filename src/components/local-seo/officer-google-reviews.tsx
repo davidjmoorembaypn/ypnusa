@@ -4,7 +4,8 @@ import type { PublicOfficerPage } from "@/lib/officer-profile";
 /**
  * A loan officer's own Google reviews: Google's live card (name, star rating, number of reviews) when
  * they added it, and a link to every review. YPN USA never copies, picks or types a rating, so there is
- * nothing here to go out of date. Renders nothing until the officer adds their Google profile.
+ * nothing here to go out of date. The license link opens the regulators' own record; they publish no badge
+ * for other sites to use, so there is a link and no logo. Renders nothing until the officer adds their Google profile.
  */
 export function OfficerGoogleReviews({ officer, lang = "en", className = "mx-auto max-w-6xl px-6 pt-12" }: { officer: Pick<PublicOfficerPage, "profile" | "settings"> | null; lang?: Lang; className?: string }) {
   const { reviewsUrl, mapEmbedUrl } = officer?.settings ?? {};
@@ -35,6 +36,17 @@ export function OfficerGoogleReviews({ officer, lang = "en", className = "mx-aut
               {say("Read the reviews on Google ↗", "Leer las reseñas en Google ↗")}
             </a>
           ) : null}
+          <p className="mt-4 text-sm text-slate-700">
+            NMLS #{officer.profile.nmlsId}{" · "}
+            <a
+              href={`https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/${officer.profile.nmlsId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-violet-700 underline underline-offset-2 hover:text-violet-900"
+            >
+              {say("Check the license on NMLS Consumer Access ↗", "Revisar la licencia en NMLS Consumer Access ↗")}
+            </a>
+          </p>
         </div>
         {mapEmbedUrl ? (
           <iframe

@@ -66,6 +66,7 @@ describe("ZIP code page settings", async () => {
     const both = render({ reviewsUrl: "https://g.page/r/Cabc123", mapEmbedUrl: settings.cleanMapEmbed(EMBED) });
     assert.match(both, /What people say about Lena Example/);
     assert.match(both, /<iframe src="https:\/\/www\.google\.com\/maps\/embed\?pb=/);
+    assert.match(both, /EntityDetails\.aspx\/individual\/1234567"/);
     assert.doesNotMatch(both, /★|\d\.\d (?:stars|out of)/);
     assert.match(render({ reviewsUrl: "https://g.page/r/Cabc123" }, "es"), /Leer las reseñas en Google/);
   });

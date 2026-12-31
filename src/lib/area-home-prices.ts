@@ -1,5 +1,6 @@
 import { downloadText } from "@/lib/background-copy";
 import { zipToState } from "@/lib/compliance/zip-state";
+import { parsePriceIndex } from "@/lib/past-clients/home-values";
 import { countiesForZip, LOAN_LIMIT_STATES } from "@/lib/loan-limits";
 
 /**
@@ -44,16 +45,6 @@ export function priceSeriesForZip(zip: string): PriceSeries[] {
   return found;
 }
 
-export function parsePriceSeries(csv: string): PricePoint[] {
-  const [header, ...lines] = csv.trim().split(/\r?\n/);
-  if (!/^(observation_date|DATE),/.test(header)) throw new Error("Unexpected price data.");
-  return lines.flatMap((line) => {
-    const [date, raw] = line.split(",");
-    const value = raw?.trim() ? Number(raw) : Number.NaN;
-    return /^\d{4}-\d\d-\d\d$/.test(date) && value > 0 ? [{ date, value }] : [];
-  });
-}
-
 /** A quarter comes out about two months after it ends. Past this many days the newest one no longer shows. */
 const MAX_AGE_DAYS = 300;
 const KEEP_MS = 86_400_000;
@@ -75,7 +66,7 @@ export async function areaPrices(zip: string, now: Date = new Date(), read: Read
     try {
       let points = read === fromFred ? cache.get(series.id) : undefined;
       if (!points || points.until < now.getTime()) {
-        points = { until: now.getTime() + KEEP_MS, points: parsePriceSeries(await read(series.id)).slice(-12) };
+        points = { until: now.getTime() + KEEP_MS, points: parsePriceIndex(await read(series.id)).slice(-12) };
         if (read === fromFred) cache.set(series.id, points);
       }
       const latest = points.points.at(-1);

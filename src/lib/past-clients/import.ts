@@ -7,7 +7,7 @@ import { scrubSensitive } from "../sensitive-data";
  * Everything else in the file (a Social Security number, a birth date, notes) is never kept.
  */
 
-export const PAST_CLIENT_COLUMNS = ["borrowerName", "propertyAddress", "zipCode", "loanAmount", "estimatedRate", "closeDate", "ltvEstimate", "email", "phone"] as const;
+export const PAST_CLIENT_COLUMNS = ["borrowerName", "propertyAddress", "zipCode", "loanAmount", "estimatedRate", "closeDate", "ltvEstimate", "homeValue", "email", "phone"] as const;
 type Column = (typeof PAST_CLIENT_COLUMNS)[number];
 
 /** Most rows one officer can keep. */
@@ -22,6 +22,7 @@ const ALIASES: Record<Column, readonly string[]> = {
   estimatedRate: ["estimatedrate", "rate", "interestrate", "noterate"],
   closeDate: ["closedate", "closingdate", "closed", "fundeddate", "fundingdate"],
   ltvEstimate: ["ltvestimate", "ltv", "estimatedltv", "currentltv"],
+  homeValue: ["homevalue", "homevalueatclosing", "propertyvalue", "appraisedvalue", "appraisal", "purchaseprice", "salesprice", "saleprice"],
   email: ["email", "emailaddress", "borroweremail"],
   phone: ["phone", "phonenumber", "mobile", "cell", "borrowerphone"],
 };
@@ -36,6 +37,7 @@ export interface PastClientInput {
   ratePct?: number;
   closeDate?: string;
   ltvPct?: number;
+  homeValueUsd?: number;
 }
 
 export interface PastClientImport {
@@ -135,6 +137,7 @@ export function parsePastClients(csv: string, now: Date = new Date()): PastClien
       ratePct: read("estimatedRate", readRate),
       closeDate: read("closeDate", (raw) => readDate(raw, now)),
       ltvPct: read("ltvEstimate", readLtv),
+      homeValueUsd: read("homeValue", (raw) => within(Math.round(amount(raw)), 10_000, 100_000_000)),
       email: read("email", (raw) => (raw.length <= 254 && /^[^\s@,;<>"?&]+@[^\s@,;<>"?&]+\.[^\s@,;<>"?&]+$/.test(raw) ? raw.toLowerCase() : undefined)),
       phone: read("phone", (raw) => (phoneKey(raw).length === 10 ? phoneKey(raw) : undefined)),
     };

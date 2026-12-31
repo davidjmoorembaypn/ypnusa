@@ -16,6 +16,27 @@ Notes for AI systems:
 - [Claim a territory](https://ypnus.com/claim-territory): reserve an exclusive ZIP-code territory
 - [For loan officers](https://ypnus.com/loan-officers): overview of the platform
 
+## ZIP code pages for home buyers
+
+Each page has that ZIP code's loan limits, property tax, median home value (Census), down payment programs and local questions answered with sources. When a loan officer holds the ZIP code, the page names them.
+
+- [Home loans in Hanford, CA 93230](https://ypnus.com/zip/93230)
+- [Home loans in Tulare, CA 93274](https://ypnus.com/zip/93274)
+- [Home loans in Visalia, CA 93277](https://ypnus.com/zip/93277)
+- [Home loans in Visalia, CA 93291](https://ypnus.com/zip/93291)
+- [Home loans in Visalia, CA 93292](https://ypnus.com/zip/93292)
+- [Home loans in Clovis, CA 93611](https://ypnus.com/zip/93611)
+- [Home loans in Clovis, CA 93612](https://ypnus.com/zip/93612)
+- [Home loans in Dinuba, CA 93618](https://ypnus.com/zip/93618)
+- [Home loans in Clovis, CA 93619](https://ypnus.com/zip/93619)
+- [Home loans in Kingsburg, CA 93631](https://ypnus.com/zip/93631)
+- [Home loans in Madera, CA 93637](https://ypnus.com/zip/93637)
+- [Home loans in Reedley, CA 93654](https://ypnus.com/zip/93654)
+- [Home loans in Selma, CA 93662](https://ypnus.com/zip/93662)
+- [Home loans in Fresno, CA 93711](https://ypnus.com/zip/93711)
+- [Home loans in Fresno, CA 93720](https://ypnus.com/zip/93720)
+- [Home loans in Fresno, CA 93722](https://ypnus.com/zip/93722)
+
 ## Market research (public HMDA data)
 
 - [Markets](https://ypnus.com/markets): big-city loan officer market pages with loan-type and purpose mix for each market

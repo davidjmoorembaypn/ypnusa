@@ -1,6 +1,8 @@
 import { CALHFA_PROGRAMS, PROPERTY_TAX_CONTEXT, flagshipZip, loanLimits, type CentralValleyCounty, type LoanLimits } from "@/content/zip-flagship";
+import { formatUsPhone, type PublicOfficerPage } from "@/lib/officer-profile";
 import { zipPlace } from "@/lib/geo/zip-geo";
 import { estimateZipDemand, type ZipDemand } from "@/lib/zip-demand";
+import { MARKET_LABEL, zipMarket } from "@/lib/zip-market";
 
 /**
  * Local mortgage context for an indexable ZIP code page: loan limits, property tax and down payment
@@ -36,7 +38,30 @@ function activityFaq(zip: string, city: string, demand: ZipDemand): { q: string;
   };
 }
 
-export function buildZipLocalIntel(zip: string, now: Date = new Date()): ZipLocalIntel | null {
+function marketFaq(zip: string, city: string): Array<{ q: string; a: string }> {
+  const market = zipMarket(zip);
+  if (!market?.medianHomeValue) return [];
+  const { medianHomeValue, homeValueTopCoded, medianHouseholdIncome, incomeTopCoded, ownerSharePct } = market;
+  const income = medianHouseholdIncome ? ` The median household income is ${usd(medianHouseholdIncome)}${incomeTopCoded ? " or more" : ""}` : "";
+  const owners = ownerSharePct === null ? "" : income ? `, and about ${ownerSharePct}% of households own their home` : ` About ${ownerSharePct}% of households own their home`;
+  return [
+    {
+      q: `What is a typical home worth in ${city} ${zip}?`,
+      a: `The median value of owner-occupied homes in ZIP code ${zip} is ${usd(medianHomeValue)}${homeValueTopCoded ? " or more" : ""}.${income}${owners}${income || owners ? "." : ""} These are ${MARKET_LABEL}`,
+    },
+  ];
+}
+
+function officerFaq(zip: string, place: string, { profile, nmlsCheckedAt }: PublicOfficerPage): { q: string; a: string } {
+  const { fullName, nmlsId, company, phone } = profile;
+  return {
+    q: `Who is the mortgage loan officer for ${place} ${zip}?`,
+    a: `${fullName}${nmlsCheckedAt ? ` (NMLS #${nmlsId})` : ""}${company ? ` of ${company}` : ""} is the loan officer who serves ZIP code ${zip} on YPN USA. Call ${formatUsPhone(phone)}, or answer a few questions on this page and the request goes straight to ${fullName}. Loan officers and lenders outside YPN USA may also serve this area.`,
+  };
+}
+
+/** `owner` is the loan officer who holds the ZIP code, when one does. */
+export function buildZipLocalIntel(zip: string, now: Date = new Date(), owner: PublicOfficerPage | null = null): ZipLocalIntel | null {
   const LOAN_LIMITS = loanLimits(now);
   const place = zipPlace(zip);
   const demand = estimateZipDemand(zip);
@@ -46,7 +71,7 @@ export function buildZipLocalIntel(zip: string, now: Date = new Date()): ZipLoca
   const state = place.state;
   const county = flagship?.county ?? null;
 
-  const faqs: Array<{ q: string; a: string }> = [];
+  const faqs: Array<{ q: string; a: string }> = owner ? [officerFaq(zip, city && state ? `${city}, ${state}` : "ZIP code", owner)] : [];
   if (county) {
     faqs.push(
       {
@@ -63,22 +88,31 @@ export function buildZipLocalIntel(zip: string, now: Date = new Date()): ZipLoca
       },
     );
   } else {
+    // Not once a loan officer holds the ZIP code: they are named above, and it can't be locked again.
+    if (!owner) {
+      faqs.push(
+        {
+          q: `Who can help me with a mortgage in ${city}, ${state} ${zip}?`,
+          a: `Start the borrower intake on this page and a licensed mortgage loan officer who serves ZIP code ${zip} will follow up. YPN USA is a marketing technology platform for loan officers. It is not a lender and does not make credit decisions, and nothing on this page is a rate quote or a commitment to lend.`,
+        },
+      );
+    }
     faqs.push(
-      {
-        q: `Who can help me with a mortgage in ${city}, ${state} ${zip}?`,
-        a: `Start the borrower intake on this page and a licensed mortgage loan officer who serves ZIP code ${zip} will follow up. YPN USA is a marketing technology platform for loan officers. It is not a lender and does not make credit decisions, and nothing on this page is a rate quote or a commitment to lend.`,
-      },
       {
         q: `What are the loan limits for a home in ZIP code ${zip}?`,
         a: `Conforming and FHA loan limits are set by county each year, and some counties have higher limits than the national baseline. Look up the county for ${zip} on FHFA's conforming loan limit page and HUD's FHA limits lookup, or ask a licensed loan officer to confirm the limit for your property.`,
       },
-      {
-        q: `Can a loan officer get exclusive borrower routing for ZIP code ${zip}?`,
-        a: `Yes. Licensed loan officers can lock ZIP code ${zip} on YPN USA, and each ZIP code goes to one YPN USA loan officer at a time. Checking whether it is open is free and does not reserve it. Exclusivity applies within YPN USA, and no results or lead volume are guaranteed.`,
-      },
     );
+    if (!owner) {
+      faqs.push(
+        {
+          q: `Can a loan officer get exclusive borrower routing for ZIP code ${zip}?`,
+          a: `Yes. Licensed loan officers can lock ZIP code ${zip} on YPN USA, and each ZIP code goes to one YPN USA loan officer at a time. Checking whether it is open is free and does not reserve it. Exclusivity applies within YPN USA, and no results or lead volume are guaranteed.`,
+        },
+      );
+    }
   }
-  faqs.push(activityFaq(zip, city, demand));
+  faqs.push(...marketFaq(zip, city), activityFaq(zip, city, demand));
 
   return { zip, city, state, county, demand, limits: LOAN_LIMITS, faqs };
 }

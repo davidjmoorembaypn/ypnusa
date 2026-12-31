@@ -1,8 +1,10 @@
+import { nmlsLookupUrl } from "@/lib/nmls-lookup";
 import type { OfficerProfileRecord } from "@/lib/types";
 
 /**
  * Page data (JSON-LD) for a loan officer's public page: who they are (Person) and their own
- * practice (FinancialService), both carrying their NMLS ID.
+ * practice (FinancialService). Both carry their NMLS ID once the site owner has matched it on NMLS
+ * Consumer Access (/admin/accounts); officers type it in themselves, so before that it is left out.
  *
  * The FinancialService is always the loan officer's, never YPN USA, which is marketing software
  * and not a lender, broker or bank.
@@ -28,6 +30,8 @@ export interface OfficerJsonLdInput {
   /** The page's own address. */
   url: string;
   imageUrl?: string | null;
+  /** When the site owner matched the NMLS ID on NMLS Consumer Access. */
+  nmlsCheckedAt?: string;
   zips: readonly string[];
   links?: readonly VerifiedLink[];
   reviews?: VerifiedReviews;
@@ -49,10 +53,22 @@ function rating(reviews: VerifiedReviews | undefined): Record<string, unknown> {
   return { aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1 } };
 }
 
-export function officerJsonLd({ profile, url, imageUrl, zips, links, reviews }: OfficerJsonLdInput) {
+export function officerJsonLd({ profile, url, imageUrl, nmlsCheckedAt, zips, links, reviews }: OfficerJsonLdInput) {
   const { fullName, company, nmlsId, phone } = profile;
   const image = imageUrl ? { image: imageUrl } : {};
-  const nmls = { "@type": "PropertyValue", propertyID: "NMLS ID", value: nmlsId };
+  const checked = isDate(nmlsCheckedAt);
+  const nmls = checked ? { identifier: { "@type": "PropertyValue", propertyID: "NMLS ID", value: nmlsId } } : {};
+  const credential = checked
+    ? {
+        hasCredential: {
+          "@type": "EducationalOccupationalCredential",
+          credentialCategory: "license",
+          name: `NMLS ID ${nmlsId}`,
+          url: nmlsLookupUrl(nmlsId),
+          recognizedBy: { "@type": "Organization", name: "Nationwide Multistate Licensing System & Registry", url: "https://www.nmlsconsumeraccess.org/" },
+        },
+      }
+    : {};
   const profiles = sameAs(links);
   return {
     "@context": "https://schema.org",
@@ -65,7 +81,8 @@ export function officerJsonLd({ profile, url, imageUrl, zips, links, reviews }: 
         url,
         telephone: `+1${phone}`,
         ...image,
-        identifier: nmls,
+        ...nmls,
+        ...credential,
         ...(company ? { worksFor: { "@type": "Organization", name: company } } : {}),
         ...(profiles.length > 0 ? { sameAs: profiles } : {}),
       },
@@ -76,7 +93,7 @@ export function officerJsonLd({ profile, url, imageUrl, zips, links, reviews }: 
         url,
         telephone: `+1${phone}`,
         ...image,
-        identifier: nmls,
+        ...nmls,
         employee: { "@id": `${url}#person` },
         areaServed: zips.map((zip) => ({
           "@type": "Place",

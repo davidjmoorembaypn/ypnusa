@@ -38,6 +38,8 @@ export const PRIVACY_COLLECTIONS = [
   "propertyEvaluations",
   "pastClients",
   "voiceCalls",
+  "agentShares",
+  "neighborhoodWatches",
   "analyticsEvents",
   "consents",
 ] as const;
@@ -155,9 +157,11 @@ export function findPrivacyMatch(db: DbShape, input: PrivacyLookup): PrivacyMatc
   ids.appointments = byLead(db.appointments);
   ids.cerebroActions = byLead(db.cerebroActions);
   ids.crmDeliveries = byLead(db.crmDeliveries);
+  ids.agentShares = byLead(db.agentShares);
   ids.propertyEvaluations = db.propertyEvaluations
     .filter((evaluation) => matches(evaluation.email, evaluation.phone))
     .map((evaluation) => evaluation.id);
+  ids.neighborhoodWatches = db.neighborhoodWatches.filter((watch) => matches(watch.email)).map((watch) => watch.id);
   ids.pastClients = db.pastClients.filter((client) => matches(client.email, client.phone)).map((client) => client.id);
   ids.voiceCalls = db.voiceCalls
     .filter((call) => voiceCalls.includes(call) || (call.borrowerLeadId && leadIds.has(call.borrowerLeadId)) || (call.sessionId && chatIds.has(call.sessionId)))

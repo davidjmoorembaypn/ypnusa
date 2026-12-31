@@ -9,13 +9,20 @@ const input = {
 const parts = (extra: object = {}) => officerJsonLd({ ...input, ...extra })["@graph"] as Array<Record<string, unknown>>;
 
 describe("loan officer page data", () => {
-  it("names the officer and their own practice, each with the NMLS ID, and never YPN USA as a lender", () => {
-    const [person, service] = parts();
+  it("names the officer and their own practice, with the NMLS ID once it was checked, and never YPN USA as a lender", () => {
+    const [person, service] = parts({ nmlsCheckedAt: "2026-12-31T18:00:00.000Z" });
     assert.equal(person["@type"], "Person");
     assert.equal(service["@type"], "FinancialService");
     for (const part of [person, service]) assert.deepEqual(part.identifier, { "@type": "PropertyValue", propertyID: "NMLS ID", value: "123456" });
     assert.equal(service.name, "Dana Reyes, Example Lending");
     assert.doesNotMatch(JSON.stringify(parts()), /YPN|MortgageBroker|BankOrCreditUnion/);
+  });
+
+  it("leaves out an NMLS ID nobody has checked", () => {
+    for (const nmlsCheckedAt of [undefined, "", "soon"]) assert.doesNotMatch(JSON.stringify(parts({ nmlsCheckedAt })), /123456|NMLS/);
+    const credential = parts({ nmlsCheckedAt: "2026-12-31T18:00:00.000Z" })[0].hasCredential as Record<string, unknown>;
+    assert.equal(credential["@type"], "EducationalOccupationalCredential");
+    assert.equal(credential.url, "https://www.nmlsconsumeraccess.org/EntityDetails.aspx/individual/123456");
   });
 
   it("links only to profiles somebody confirmed", () => {

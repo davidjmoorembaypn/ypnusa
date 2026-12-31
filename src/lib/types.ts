@@ -45,6 +45,8 @@ export interface BorrowerAnswers {
   email?: string;
   phone?: string;
   contactConsent?: boolean;
+  /** They used Cerebro or the form in Spanish. Shown to the loan officer; never scored or used to route. */
+  preferredLanguage?: "es";
   /** 5-digit ZIP code of the property. Asked early in the intake; routes the lead (src/lib/crm.ts routeLead). */
   zip?: string;
   /** e.g. 620-679, prefer numeric midpoint for scoring when possible */
@@ -314,6 +316,8 @@ export interface IntakeSessionRecord {
   prefillZip?: string;
   /** Officer page slug passed as ?lo= (from /lo/[slug]); a live officer it names receives the lead. */
   officerSlug?: string;
+  /** Set when they use the form in Spanish. Missing means English. */
+  language?: "es";
   /**
    * How and when the borrower agreed to be contacted, with the exact wording shown. Copied into
    * the consent ledger when the lead is created (src/lib/consent.ts).
@@ -527,6 +531,8 @@ export interface ChatSessionRecord {
   optOutChannels?: ConsentChannel[];
   /** When and from where they said yes to being contacted. Moves to the consent record once there is a lead. */
   consentGiven?: { at: string; ipAddress?: string };
+  /** The language they picked for this chat. Never used to score or route them. */
+  language?: "en" | "es";
 }
 
 export type AutopilotPageType = "profile" | "landing_page" | "seo" | "chatbot" | "lead_form";
@@ -650,6 +656,19 @@ export interface OfficerProfileRecord {
   updatedAt: string;
 }
 
+/** What an officer shows on their ZIP code pages (/dashboard/zip-page). See src/lib/zip-page-settings.ts. */
+export interface ZipPageSettings {
+  /** Their own business on Google. */
+  reviewsUrl?: string;
+  /** Google's "Embed a map" address for that business. Google serves the live rating in it. */
+  mapEmbedUrl?: string;
+  /** They asked for the monthly payment estimate on pages that carry their name. Off by default. */
+  paymentEstimate?: true;
+  /** They don't want their name on the monthly "Watch my neighborhood" emails. */
+  hideFromAlerts?: true;
+  updatedAt: string;
+}
+
 /** Per-MLO activation policy for Cerebro's real lead-follow-up agent. */
 export interface AgentOnboardingRecord {
   userId: string;
@@ -671,10 +690,14 @@ export interface AgentOnboardingRecord {
   confidenceThreshold: number;
   testPassedAt?: string;
   activatedAt?: string;
+  /** Set while automatic check-in emails to past clients are on: since when, and the statement the officer agreed to. */
+  pastClientEmails?: { onSince: string; statement: string };
   /** Loan officer profile (name, NMLS ID, phone, company, headshot). Optional for accounts onboarded before it existed. */
   officerProfile?: OfficerProfileRecord;
   /** Headshot metadata. Set only by the server after a validated upload (POST /api/onboarding/photo). */
   officerPhoto?: OfficerPhotoRecord;
+  /** Set only through /api/zip-page. */
+  zipPage?: ZipPageSettings;
   createdAt: string;
   updatedAt: string;
 }
@@ -735,6 +758,11 @@ export interface AccountRecord {
   suspendedAt?: string;
   /** The owner's note on why, shown only on the admin pages. */
   suspendedReason?: string;
+  /**
+   * The site owner looked this NMLS ID up on NMLS Consumer Access and it is this person's. Holds the ID
+   * and name that were checked, so changing either one on the profile undoes it (see nmlsCheckedAt).
+   */
+  nmlsCheck?: { nmlsId: string; fullName: string; at: string };
 }
 
 /**
@@ -746,7 +774,7 @@ export interface AdminAuditRecord {
   id: string;
   at: string;
   actorEmail: string;
-  action: "rename" | "suspend" | "reactivate" | "send_sign_in_link";
+  action: "rename" | "suspend" | "reactivate" | "send_sign_in_link" | "check_nmls_id";
   accountId: string;
   accountEmail: string;
   detail?: string;
@@ -856,7 +884,7 @@ export interface CerebroQueuedActionRecord {
   preferredWindow?: string;
   subject?: string;
   body: string;
-  source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change" | "follow_up_day";
+  source: "public_chat" | "officer_chat" | "follow_up_run" | "stage_change" | "follow_up_day" | "letter_desk";
   /** On a past-client check-in: which one ("6mo", "1yr"...), so each is drafted once. */
   checkInMilestone?: string;
   /** On a lead pick (lead_pick_draft): why Cerebro picked this borrower, shown above the draft. */
@@ -1281,7 +1309,11 @@ export interface PastClientRecord {
   closeDate?: string;
   /** Loan-to-value estimate in percent, as the officer's file stated it. */
   ltvPct?: number;
+  /** What the home was worth when the loan closed: its price or appraised value, as the officer's file stated it. */
+  homeValueUsd?: number;
   contactedAt?: string;
+  /** When Cerebro last sent this client a check-in email by itself (src/lib/past-clients/auto-emails.ts). */
+  autoEmailedAt?: string;
   /** The client asked not to be contacted. Kept when the list is replaced or removed. */
   doNotContactAt?: string;
   /** Set when a privacy request erased this person: keyed hashes of their email and phone, so the refusal still holds. Everything else is gone. */
@@ -1341,6 +1373,66 @@ export interface OpenHouseRecord {
   partnerName?: string;
   partnerCompany?: string;
   partnerLicense?: string;
+  /** The agent's record (src/lib/partner-agents.ts), when the officer added their email. */
+  partnerAgentId?: string;
+}
+
+/** A real estate agent a loan officer runs open houses with. "confirmed" is set only by the agent's own click. */
+export interface PartnerAgentRecord {
+  id: string;
+  ownerUserId: string;
+  createdAt: string;
+  /** Lowercased. Encrypted at rest. */
+  email: string;
+  name: string;
+  company?: string;
+  license?: string;
+  /** "stopped" counts for every loan officer who has this address. */
+  status: "invited" | "confirmed" | "stopped";
+  /** When each "do you want these?" email went out. */
+  invites: string[];
+  confirmedAt?: string;
+  stoppedAt?: string;
+}
+
+/** One buyer who pressed yes to one agent getting their contact details, with the exact words shown. */
+export interface AgentShareRecord {
+  id: string;
+  borrowerLeadId: string;
+  partnerAgentId: string;
+  openHouseId: string;
+  at: string;
+  /** Encrypted at rest. */
+  textShown: string;
+  textVersion: string;
+}
+
+/** Someone who asked for the monthly email about one ZIP code. See src/lib/neighborhood-alerts.ts. */
+export interface NeighborhoodWatchRecord {
+  id: string;
+  /** Encrypted at rest. */
+  email: string;
+  zipCode: string;
+  lang: "en" | "es";
+  /** The home price they typed, if they did. Encrypted at rest. */
+  homeValueUsd?: number;
+  /** "pending" until they press yes in the one email that asks. */
+  status: "pending" | "active" | "stopped";
+  createdAt: string;
+  confirmedAt?: string;
+  stoppedAt?: string;
+  /** When each "please confirm" email went out. */
+  asks: string[];
+  /** The words beside the button, encrypted at rest, and their version. */
+  textShown: string;
+  textVersion: string;
+  /** The price index when they signed up, to move the home price they typed. */
+  basePrice?: { seriesId: string; date: string; value: number };
+  /** The average rate the last email (or the sign-up) used. */
+  lastRate?: { rate30: number; date: string };
+  /** When the next email is due. */
+  nextAt?: string;
+  sent: number;
 }
 
 export interface DbShape {
@@ -1388,4 +1480,7 @@ export interface DbShape {
   pastClients: PastClientRecord[];
   openHouses: OpenHouseRecord[];
   voiceCalls: VoiceCallRecord[];
+  partnerAgents: PartnerAgentRecord[];
+  agentShares: AgentShareRecord[];
+  neighborhoodWatches: NeighborhoodWatchRecord[];
 }

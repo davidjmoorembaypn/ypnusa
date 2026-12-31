@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MarkButtons, MessageButtons, RemoveList } from "@/components/past-clients/client-actions";
+import { AutoEmailSwitch } from "@/components/past-clients/auto-emails";
 import { UploadList } from "@/components/past-clients/upload-list";
 import { SessionBar } from "@/components/session-bar";
 import { requireSession } from "@/lib/auth";
 import { formatUsPhone } from "@/lib/officer-profile";
+import { AUTO_EMAIL_STATEMENT, dueClients, licensedStates, MAX_PER_DAY } from "@/lib/past-clients/auto-emails";
+import { pastClientDraft } from "@/lib/past-clients/drafts";
+import { readAgentOnboarding, readDb } from "@/lib/db";
 import { EQUITY_PERCENT, RATE_GAP_POINTS } from "@/lib/past-clients/rules";
-import { currentAverage, officerFor, pastClientList, searchPastClients, TEXT_NOTE, type PastClientView } from "@/lib/past-clients/store";
+import { currentAverage, officerFor, pastClientList, pricesFor, searchPastClients, TEXT_NOTE, type PastClientView } from "@/lib/past-clients/store";
 import { planNameFor, requireFeatureOrError } from "@/lib/plan-features";
 
 export const runtime = "nodejs";
@@ -49,6 +53,12 @@ function ClientCard({ client, locked = false }: { client: PastClientView; locked
         <div className="grid gap-4 border-t border-slate-100 px-5 py-4">
           {client.address ? <p className="text-sm text-slate-700">{client.address}</p> : null}
           {client.phone ? <p className="text-sm text-slate-700">Phone: <a href={`tel:+1${client.phone}`} className="font-semibold text-violet-700 underline">{formatUsPhone(client.phone)}</a></p> : null}
+          {!locked && client.homeValue ? (
+            <p className="text-sm text-slate-700">
+              Home value: about <strong>{money.format(Math.round(client.homeValue.valueUsd / 1000) * 1000)}</strong>, from {client.homeValue.area} home prices through {client.homeValue.through}. An area
+              estimate for you only, not an appraisal. It doesn&rsquo;t know about any second loan.
+            </p>
+          ) : null}
           {draft?.ok ? (
             <>
               <div>
@@ -71,16 +81,22 @@ function ClientCard({ client, locked = false }: { client: PastClientView; locked
   );
 }
 
-/** A loan officer's own closed loans, with the ones worth a check-in first. Nothing here sends on its own. */
+/** A loan officer's own closed loans, with the ones worth a check-in first. Emails go out by themselves only when the officer turns them on here. */
 export default async function PastClientsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession("/dashboard/past-clients");
   const locked = requireFeatureOrError(session, "past_clients") !== null;
-  const average = locked ? null : await currentAverage();
-  const list = pastClientList({ userId: session.sub, email: session.email, isAdmin: session.role === "admin" }, average);
+  const [average, prices] = locked ? [null, undefined] : await Promise.all([currentAverage(), pricesFor(session.sub)]);
+  const list = pastClientList({ userId: session.sub, email: session.email, isAdmin: session.role === "admin" }, average, new Date(), prices);
   const { q } = await searchParams;
   const search = (Array.isArray(q) ? q[0] : q)?.trim().slice(0, 80) ?? "";
   const found = searchPastClients(list, search);
-  const hasProfile = officerFor(session.sub) !== null;
+  const officer = officerFor(session.sub);
+  const hasProfile = officer !== null;
+  const account = readAgentOnboarding(session.sub);
+  const autoOn = Boolean(account?.pastClientEmails);
+  const states = licensedStates(account);
+  const due = locked || !officer ? 0 : dueClients(readDb(), session.sub, list, states, new Date()).length;
+  const sample = officer ? pastClientDraft({ borrowerName: "Sam", zipCode: undefined }, officer, { stopLink: true }) : null;
 
   return (
     <main className="min-h-full bg-slate-50 px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
@@ -92,7 +108,7 @@ export default async function PastClientsPage({ searchParams }: { searchParams: 
 
         <header>
           <h1 className="text-3xl font-semibold tracking-tight">Past clients</h1>
-          <p className="mt-2 text-slate-700">Upload your closed loans and see who is worth a call. Nothing is sent unless you send it.</p>
+          <p className="mt-2 text-slate-700">Upload your closed loans and see who is worth a call. {autoOn ? "Cerebro sends check-in emails for you." : "Nothing is sent unless you send it."}</p>
         </header>
 
         {locked ? (
@@ -105,7 +121,7 @@ export default async function PastClientsPage({ searchParams }: { searchParams: 
           <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="upload">
             <h2 id="upload" className="text-lg font-semibold">{list.total ? `${list.total} ${list.total === 1 ? "client" : "clients"} on your list` : "Start with your list"}</h2>
             <p className="mb-4 mt-1 text-sm text-slate-700">
-              A CSV file from your loan system or a spreadsheet. We read name, address, ZIP code, loan amount, rate, close date, loan-to-value, email and phone. Every other column is left out. Please don&rsquo;t include Social Security numbers.
+              A CSV file from your loan system or a spreadsheet. We read name, address, ZIP code, loan amount, rate, close date, home value at closing, loan-to-value, email and phone. Every other column is left out. Please don&rsquo;t include Social Security numbers.
             </p>
             <UploadList hasList={list.total > 0} />
           </section>
@@ -116,6 +132,31 @@ export default async function PastClientsPage({ searchParams }: { searchParams: 
             <h2 className="font-semibold text-amber-950">Add your name and NMLS ID to get messages</h2>
             <p className="mt-1 text-sm text-amber-900">Every mortgage message has to show them.</p>
             <Link href="/onboarding?step=profile" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800">Complete my profile</Link>
+          </section>
+        ) : null}
+
+        {!locked && list.total > 0 && officer && sample?.ok ? (
+          <section aria-labelledby="auto" className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 id="auto" className="text-lg font-semibold">Let Cerebro check in for you{autoOn ? ": on" : ""}</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-700">
+              Cerebro emails the clients below who are worth a check-in, in your name, on weekdays between 9 AM and 4 PM. Replies come to {session.email}. Nobody gets more than one every six
+              months, up to {MAX_PER_DAY} go out a day, and every email has an unsubscribe link.
+            </p>
+            {states.size === 0 ? (
+              <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+                Add the states you&rsquo;re licensed in first. Cerebro only emails clients in those states.{" "}
+                <Link href="/onboarding?step=profile" className="font-semibold underline">Add my states</Link>
+              </p>
+            ) : (
+              <>
+                <p className="mt-3 text-sm font-semibold text-slate-900">{due ? `${due} ${due === 1 ? "client is" : "clients are"} ready for one now.` : "No one is due for one right now."}</p>
+                <details className="mt-2 text-sm">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-violet-700 underline">Read the email</summary>
+                  <p className="mt-2 whitespace-pre-line rounded-xl bg-slate-50 p-4 leading-6 text-slate-800">{sample.body}</p>
+                </details>
+                <AutoEmailSwitch on={autoOn} statement={AUTO_EMAIL_STATEMENT} />
+              </>
+            )}
           </section>
         ) : null}
 
@@ -138,9 +179,9 @@ export default async function PastClientsPage({ searchParams }: { searchParams: 
             <h2 id="worth" className="text-lg font-semibold">Worth a check-in ({list.worthACheckIn.length})</h2>
             <p className="mt-1 text-sm text-slate-700">
               {average
-                ? `Shown when the rate in your file is at least ${RATE_GAP_POINTS} points above the ${average.ratePct}% U.S. 30-year average for ${day.format(new Date(average.date))} (Freddie Mac survey, from FRED), or when your file shows ${EQUITY_PERCENT}% equity or more. `
-                : `Today's average rate isn't available, so this only shows clients with ${EQUITY_PERCENT}% equity or more in your file. `}
-              This is for you only. It isn&rsquo;t a rate, an offer or a sign that anyone qualifies.
+                ? `Shown when the rate in your file is at least ${RATE_GAP_POINTS} points above the ${average.ratePct}% U.S. 30-year average for ${day.format(new Date(average.date))} (Freddie Mac survey, from FRED), or when they have about ${EQUITY_PERCENT}% equity or more. `
+                : `Today's average rate isn't available, so this only shows clients with about ${EQUITY_PERCENT}% equity or more. `}
+              Add the home&rsquo;s value at closing to your file and equity is kept up to date with area home prices (Federal Housing Finance Agency, from FRED). This is for you only. It isn&rsquo;t a rate, an offer or a sign that anyone qualifies.
             </p>
             {list.worthACheckIn.length ? (
               <ul className="mt-3 grid gap-3">{list.worthACheckIn.slice(0, MAX_SHOWN).map((client) => <ClientCard key={client.id} client={client} />)}</ul>

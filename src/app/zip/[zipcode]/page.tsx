@@ -6,11 +6,15 @@ import { BorrowerZipPage } from "@/components/local-seo/borrower-zip-page";
 import { BORROWER_ZIP_PAGES, borrowerZipKeywords, borrowerZipPage } from "@/content/borrower-zip-pages";
 import { publicOfficerPageForZip } from "@/lib/officer-profile";
 import { FLAGSHIP_ZIPS, flagshipZip } from "@/content/zip-flagship";
+import { downPaymentHelpArea } from "@/content/down-payment-help";
+import { countiesForZip } from "@/lib/loan-limits";
 import { buildZipLocalIntel } from "@/content/zip-local-intel";
 import { clampDescription, firstSentence } from "@/lib/seo/meta-description";
 import { pageTitle, socialImageFor } from "@/lib/seo";
 import { LOCAL_SEO_PROFILES, getLocalSeoProfile, getPublicBusinessProfile } from "@/lib/local-seo";
-import { ZIP_PUBLIC_ORIGIN, isZipIndexable, nearestIndexableZips, zipCanonicalUrl } from "@/lib/zip-index";
+import { neighborhoodAlertsOn } from "@/lib/neighborhood-alerts";
+import { publicZipPaymentScenario } from "@/lib/zip-payment-scenario";
+import { ZIP_PUBLIC_ORIGIN, isZipIndexable, nearestIndexableZips, zipCanonicalUrl, zipLanguages } from "@/lib/zip-index";
 
 type Props = {
   params: Promise<{ zipcode: string }>;
@@ -52,7 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: pageTitle(title),
       description,
       keywords: borrowerZipKeywords(borrower),
-      alternates: { canonical },
+      alternates: { canonical, languages: zipLanguages(zipcode) },
       openGraph: { type: "website", url: canonical, title, description, siteName: "YPN USA", images: [socialImageFor(ZIP_PUBLIC_ORIGIN)] },
       robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
     };
@@ -93,20 +97,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ZipMortgagePage({ params }: Props) {
   const { zipcode } = await params;
-  const intel = /^\d{5}$/.test(zipcode) ? buildZipLocalIntel(zipcode) : null;
+  const owner = /^\d{5}$/.test(zipcode) ? publicOfficerPageForZip(zipcode) : null;
+  const intel = /^\d{5}$/.test(zipcode) ? buildZipLocalIntel(zipcode, new Date(), owner) : null;
   // Not five digits, or not a real ZIP code in the bundled data: a 404, never a made-up page.
   if (!intel) notFound();
 
   const indexable = isZipIndexable(zipcode);
   const neighbors = indexable ? nearestIndexableZips(zipcode, 5) : [];
+  const watchZip = neighborhoodAlertsOn() ? zipcode : null;
+  const scenario = publicZipPaymentScenario(zipcode);
+  const county = intel.county ?? countiesForZip(zipcode)?.[0]?.county?.name;
+  const helpArea = county ? downPaymentHelpArea({ zip: zipcode, city: intel.city, state: intel.state, county }) : null;
   const borrower = borrowerZipPage(zipcode);
   if (borrower) {
-    return <BorrowerZipPage page={borrower} intel={intel} neighbors={neighbors} owner={publicOfficerPageForZip(zipcode)} />;
+    return <BorrowerZipPage page={borrower} intel={intel} neighbors={neighbors} owner={owner} scenario={scenario} helpArea={helpArea} watchZip={watchZip} />;
   }
   const profile = getLocalSeoProfile("zip", zipcode);
   if (profile) {
-    return <LocationPage profile={profile} business={getPublicBusinessProfile()} zipIntel={indexable ? { intel, neighbors } : undefined} />;
+    return <LocationPage profile={profile} business={getPublicBusinessProfile()} zipIntel={indexable ? { intel, neighbors } : undefined} owner={owner} scenario={scenario} helpArea={helpArea} watchZip={watchZip} />;
   }
   const sameCityZip = indexable ? undefined : flagshipZip(zipcode)?.sameCityAs;
-  return <ZipMarketPage intel={intel} indexable={indexable} neighbors={neighbors} sameCityZip={sameCityZip} />;
+  return <ZipMarketPage intel={intel} indexable={indexable} neighbors={neighbors} sameCityZip={sameCityZip} owner={owner} scenario={scenario} helpArea={helpArea} watchZip={watchZip} />;
 }

@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { officerLicenseLines } from "@/lib/compliance/guardrails";
+import { OfficerGoogleReviews } from "@/components/local-seo/officer-google-reviews";
 import { OfficerPageChat } from "@/components/assistant/officer-page-chat";
 import { officerChatContext } from "@/lib/live-chat";
 import { notFound, permanentRedirect } from "next/navigation";
 import { serializeJsonLd } from "@/lib/local-seo";
-import { officerJsonLd } from "@/lib/seo/officer-json-ld";
+import { officerPageJsonLd } from "@/lib/seo/officer-page-json-ld";
 import {
   findPublicOfficerPage,
   formatUsPhone,
@@ -90,13 +91,12 @@ export default async function LoanOfficerPage({ params }: Props) {
 
   const { fullName, company, nmlsId, phone } = page.profile;
   const licenseLines = officerLicenseLines({ name: fullName, ...page.profile });
-  const url = `${MARKETING_SITE_URL}${officerPagePath(page.slug)}`;
   const photoPath = page.photo ? officerPhotoUrl(page.userId, page.photo) : null;
   const intakeHref = officerIntakeHref(page);
   const zipLabel = page.zips.length === 1 ? "ZIP code" : "ZIP codes";
   const chatOfficer = officerChatContext(page.slug);
 
-  const jsonLd = officerJsonLd({ profile: page.profile, url, imageUrl: photoPath ? `${MARKETING_SITE_URL}${photoPath}` : null, zips: page.zips });
+  const jsonLd = officerPageJsonLd(page);
 
   return (
     <div className="min-h-screen bg-[#f6f2e9] text-[#102239]">
@@ -170,6 +170,8 @@ export default async function LoanOfficerPage({ params }: Props) {
             The request takes a few quick questions and goes straight to {fullName}.
           </p>
         </section>
+
+        <OfficerGoogleReviews officer={page} className="mt-6" />
 
         {chatOfficer ? (
           <div className="mt-6">

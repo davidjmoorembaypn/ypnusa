@@ -1,8 +1,10 @@
 import { borrowerFacingOfficer, houseOfficerRecord, HOUSE_OFFICER_ID, withHouseLicense } from "@/lib/crm";
+import { officerTimeZone } from "@/lib/appointments";
 import { applyComplianceGuardrails, describeBlock, type ComplianceOfficer } from "@/lib/compliance/guardrails";
 import { appendCrmNote, readDb, saveCerebroAction, writeDb } from "@/lib/db";
 import { generateId } from "@/lib/id";
 import { followUpsAllowed, loanStageOf } from "@/lib/loan-stage";
+import { composePrequalLetter, LETTER_PROGRAMS } from "@/lib/prequal-letter-text";
 import type {
   BorrowerLeadRecord,
   CerebroQueuedActionRecord,
@@ -154,7 +156,7 @@ export function executeSavePrequalDetails(call: AiToolCall, session: ChatSession
     kind: "prequal_request",
     status: "awaiting_approval",
     channel: session.capturedFields.email ? "email" : "text",
-    body: `${session.capturedFields.name ?? "The borrower"} asked for a prequal letter. Self-reported: ${summary || "no details yet"}. Review, then ask Cerebro to draft the letter with the amount you approve.`,
+    body: `${session.capturedFields.name ?? "The borrower"} asked for a prequal letter. Self-reported: ${summary || "no details yet"}. Review them yourself, then write the letter under Prequalification letters on your dashboard, or ask Cerebro to draft it with the amount you approve.`,
     source: "public_chat",
   });
   if (!existing) appendCrmNote(lead.id, `Cerebro: prequal letter requested (${summary || "details pending"}).`);
@@ -443,8 +445,7 @@ export function executeDraftRateAlerts(call: AiToolCall, officer: LoanOfficerRec
 export function executeDraftPrequalLetter(call: AiToolCall, officer: LoanOfficerRecord): string {
   const name = str(call.input.borrowerName, 80)?.toLowerCase();
   const amount = typeof call.input.maxPurchasePrice === "number" ? Math.round(call.input.maxPurchasePrice) : NaN;
-  const programs = new Set(["Conventional", "FHA", "VA", "USDA", "Jumbo", "DSCR", "Other"]);
-  const program = programs.has(call.input.loanProgram as string) ? (call.input.loanProgram as string) : undefined;
+  const program = LETTER_PROGRAMS.find((item) => item === call.input.loanProgram);
   if (!name || !Number.isFinite(amount) || amount < 10000 || amount > 10000000 || !program) {
     return JSON.stringify({ error: "Need the borrower's name, the purchase price the officer approved, and the program." });
   }
@@ -456,31 +457,14 @@ export function executeDraftPrequalLetter(call: AiToolCall, officer: LoanOfficer
   const lead = matches[0];
   const validDays = Math.max(15, Math.min(120, typeof call.input.validDays === "number" ? Math.floor(call.input.validDays) : 90));
   const today = new Date();
-  const expires = new Date(today.getTime() + validDays * DAY_MS);
-  const fmt = (date: Date) => date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-  const city = str(call.input.propertyCity, 60);
-  const nmls = officer.nmlsId ? `NMLS #${officer.nmlsId}` : `NMLS #${NMLS_PLACEHOLDER}`;
-  const letter = [
-    fmt(today),
-    "",
-    "Prequalification Letter",
-    "",
-    `Borrower: ${lead.answers.name}`,
-    `Maximum purchase price: $${amount.toLocaleString("en-US")}`,
-    `Loan program: ${program}`,
-    city ? `Property area: ${city}` : null,
-    `Valid through: ${fmt(expires)}`,
-    "",
-    `Based on a preliminary review of information provided by the borrower, ${lead.answers.name} is prequalified for a home purchase up to the amount above under the program listed.`,
-    "",
-    "This letter is not a commitment to lend or a loan approval. Final approval depends on verification of income, assets and credit, an acceptable appraisal and title, and the property meeting program guidelines. Terms may change.",
-    "",
-    `${officer.name}${officer.company ? `, ${officer.company}` : ""}`,
-    [nmls, officer.phone, officer.email].filter(Boolean).join(" | "),
-    "Equal Housing Opportunity",
-  ]
-    .filter((line): line is string => line !== null)
-    .join("\n");
+  const letter = composePrequalLetter({
+    borrower: lead.answers.name ?? "",
+    officer,
+    terms: { amount, program, validDays, city: str(call.input.propertyCity, 60) },
+    now: today,
+    timeZone: officerTimeZone(officer),
+    nmlsPlaceholder: NMLS_PLACEHOLDER,
+  }).text;
   // State disclosures (e.g. California DRE) and the license-state check.
   const checked = withDisclosures(lead, officer, "email", letter);
   if ("blocked" in checked) return JSON.stringify({ error: "not_licensed_in_state", note: checked.blocked });

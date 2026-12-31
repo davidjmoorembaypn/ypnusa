@@ -11,12 +11,14 @@ import { isCityMarketIndexable } from "@/lib/city-market";
 import { METRO_AREAS, METRO_AREA_HUB_PATH, isMetroAreaIndexable, metroAreaPath } from "@/content/metro-areas";
 import { INDEXABLE_STATE_MARKETS, stateMarketPath } from "@/lib/state-markets";
 import { LOAN_LIMITS_CHECKED_ON, LOAN_LIMITS_HUB_PATH, LOAN_LIMIT_STATES, isLoanLimitStateIndexable, loanLimitStatePath } from "@/lib/loan-limits";
+import { BANK_STATEMENT_CALC_PATH, NICHE_CALC_LAST_MODIFIED, SHORT_TERM_RENTAL_CALC_PATH } from "@/content/niche-calculators";
 import { MLO_TOOLS_CHECKED_ON, MLO_TOOLS_PATH } from "@/content/mlo-tools";
 import { BUNDLED_MONITOR, MONITOR_PATH } from "@/lib/central-valley-monitor";
 import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
 import { DENIAL_REPORT_PATH, DENIAL_REPORT_PUBLISHED } from "@/lib/metro-outcomes";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
-import { indexableZips, zipCanonicalUrl } from "@/lib/zip-index";
+import { SPANISH_ZIPS } from "@/content/borrower-zip-pages-es";
+import { indexableZips, spanishZipUrl, zipCanonicalUrl } from "@/lib/zip-index";
 import { COMPARE_PAGES } from "@/content/compare-pages";
 import { TERRITORIES_REVIEWED_ON } from "@/components/territories/json-ld";
 import { territorySitemapPaths } from "@/lib/territories";
@@ -88,6 +90,7 @@ const ACQUISITION_PAGES_LAST_MODIFIED = new Date("2026-12-04T00:00:00.000Z");
 const HOMEPAGE_REDESIGN_LAST_MODIFIED = new Date("2026-12-29T00:00:00.000Z");
 /** Loan Officer Market Report (HMDA county data), first published Nov 2026. */
 const MARKET_REPORT_LAST_MODIFIED = new Date("2026-12-26T00:00:00.000Z");
+const SPANISH_PAGES_LAST_MODIFIED = new Date("2026-12-31T00:00:00.000Z");
 const LEGAL_PAGES_LAST_MODIFIED = new Date("2026-09-13T00:00:00.000Z");
 /** Loan officer text opt-in page, added Nov 23 2026. */
 const SMS_OPT_IN_LAST_MODIFIED = new Date("2026-11-23T00:00:00.000Z");
@@ -165,6 +168,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/embed`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}${MLO_TOOLS_PATH}`, lastModified: new Date(MLO_TOOLS_CHECKED_ON), changeFrequency: "monthly", priority: 0.7 },
     { url: `${origin}/tools/loan-officer-income-calculator`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
+    ...[BANK_STATEMENT_CALC_PATH, SHORT_TERM_RENTAL_CALC_PATH].map((path) => ({
+      url: `${origin}${path}`,
+      lastModified: new Date(`${NICHE_CALC_LAST_MODIFIED}T00:00:00.000Z`),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     { url: `${origin}/tools/equity`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}/tools/gbp-optimizer`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.6 },
     { url: `${origin}/tools/website-seo-check`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.7 },
@@ -207,6 +216,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       // Built by the same function as the page's canonical, so the two can never differ.
       url: zipCanonicalUrl(zip),
       lastModified: SEO_PLAN_LAST_MODIFIED,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
+    // The hand-translated Spanish versions (src/content/borrower-zip-pages-es.ts).
+    ...SPANISH_ZIPS.map((zip) => ({
+      url: spanishZipUrl(zip),
+      lastModified: SPANISH_PAGES_LAST_MODIFIED,
       changeFrequency: "monthly" as const,
       priority: 0.5,
     })),

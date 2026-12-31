@@ -29,10 +29,12 @@ interface Tool {
 const TOOLS: readonly Tool[] = [
   { href: "/portal/live-chats", title: "Live chats", description: "Borrowers talking with Cerebro on your page. Step in any time." },
   { href: "/dashboard/listings", title: "Free listings", description: "Google, Bing, Apple Maps, Yelp and 3 more, with every answer filled in." },
+  { href: "/dashboard/zip-page", title: "Your ZIP code page", description: "Show your Google reviews and a monthly payment estimate to buyers." },
   { href: "/dashboard/google-profile", title: "Google profile kit", description: "Posts, review replies and your description, ready to copy." },
   { href: "/dashboard/website-seo", title: "Website check", description: "Score your own website for local search and get plain fixes." },
   { href: "/dashboard/past-clients", title: "Past clients", description: "Upload your closed loans and see who is worth a call." },
   { href: "/dashboard/consent-vault", title: "Consent records", description: "Who agreed to be contacted, when, and the wording they saw." },
+  { href: "/dashboard/prequal-letters", title: "Prequalification letters", description: "See what a borrower told Cerebro, set the amount and issue your letter." },
   { href: "/dashboard/open-house", title: "Open house kit", description: "A page for the home with your payment example, plus a flyer to print." },
   { href: "/dashboard/flyer", title: "Open house flyer", description: "A flyer with your details and a code buyers can scan." },
   { href: "/onboarding", title: "Cerebro settings", description: "Your details, and whether Cerebro asks you before it emails borrowers." },

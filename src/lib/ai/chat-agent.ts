@@ -79,9 +79,11 @@ import { generateWebsiteAutopilotPlan, runWebsiteAutopilot, type WebsiteAutopilo
 import { alertOfficerOfNewChat } from "@/lib/push-alerts";
 import { queueLeadForOfficer } from "@/lib/integrations/crm/link";
 import { CONTACT_CONSENT_QUESTION } from "@/lib/sms-program";
+import { CONSENT_CHANNELS_ES, CONTACT_CONSENT_QUESTION_ES } from "@/lib/i18n-consent-es";
+import type { Lang } from "@/lib/lang";
 import { scoreLead } from "@/lib/scoring/lead-score";
 import { guardAssistantReply } from "./reply-guard";
-import { contactDetailToAsk, contactRefused, ensureNextStep, hardshipOverreach, hardshipReplacement, missingBorrowerField, sessionHardship, turnDirective } from "./next-step";
+import { contactDetailToAsk, contactRefused, ensureNextStep, hardshipOverreach, chatInSpanish, hardshipReplacement, missingBorrowerField, sessionHardship, turnDirective } from "./next-step";
 import { findOpenNeighbors } from "@/lib/zip-neighbors";
 import { checkToolInput } from "./tool-input";
 import { applyOptOutFromChat } from "@/lib/opt-out";
@@ -678,6 +680,8 @@ export interface AssistantTurnInput {
   /** True when the signed-in user has an active paid plan (or is an admin) — sets the daily message cap. */
   paidPlan?: boolean;
   funnelSource?: string;
+  /** The language the visitor picked. Left out, Cerebro answers in the language they write in. */
+  language?: Lang;
   /** Slug of the loan officer page the borrower is chatting on (lead_qualification only). */
   officerSlug?: string;
   /** public_site only: hashed network address for the Free visitor cap (src/lib/free-tier.ts). Never the raw address. */
@@ -982,6 +986,29 @@ const STUCK_LINE =
 /** The support line as first released. Never sent now, but saved chats can end on it, so it still counts as a backup line. */
 const EARLIER_STUCK_LINE =
   "I'm having trouble answering in this chat right now, and I don't want to keep you going in circles. Your messages are saved. Please email support@ypnus.com and a person will pick it up.";
+const OFFLINE_REPLY =
+  "Cerebro is offline for a moment. Your message has been saved — please try again shortly, or email support@ypnus.com if it's urgent.";
+const BUSY_REPLY = "I'm getting a lot of requests right now — please try again in a moment.";
+const TROUBLE_REPLY =
+  "Sorry, I'm having trouble connecting right now, and your message has been saved. You can book a free consultation at /consultation, or try again in a minute.";
+/** The same fixed lines in Spanish. The consent line is the full Spanish question, which is what the record stores. */
+const FIXED_LINES_ES: Readonly<Record<string, string>> = {
+  [AUDIENCE_QUESTION]: "Con gusto le ayudo. ¿Es usted oficial de préstamos, o quiere comprar, vender o refinanciar una casa?",
+  [OPEN_QUESTION]: "Gracias. ¿En qué le puedo ayudar hoy?",
+  [ZIP_QUESTION]: "¡Gracias! ¿Cuál es el código postal de la casa o de la zona donde busca?",
+  [NAME_QUESTION]: "Entendido. ¿Cómo se llama?",
+  [CONTACT_QUESTION]: "Gracias. ¿Cuál es el mejor correo electrónico o teléfono para contactarle?",
+  [EMAIL_QUESTION]: "Gracias. ¿Cuál es el mejor correo electrónico para contactarle?",
+  [PHONE_QUESTION]: "Gracias. ¿Cuál es el mejor teléfono para contactarle?",
+  [CONSENT_QUESTION]: CONTACT_CONSENT_QUESTION_ES,
+  [ALL_SET_LINE]: "Gracias, eso es todo. Un oficial de préstamos local le contactará. ¿Le puedo ayudar con algo más?",
+  [ASK_AGAIN_LINE]: "Disculpe, no me llegó bien su mensaje. ¿Me lo puede preguntar otra vez, quizás con otras palabras?",
+  [STUCK_LINE]: "Tengo problemas para contestar en este chat y no quiero hacerle dar vueltas. Escriba a support@ypnus.com y una persona le ayudará.",
+  [OFFLINE_REPLY]: "Cerebro no está disponible en este momento. Su mensaje quedó guardado. Intente de nuevo en un rato o escriba a support@ypnus.com si es urgente.",
+  [BUSY_REPLY]: "Estoy recibiendo muchos mensajes en este momento. Intente de nuevo en un momento, por favor.",
+  [TROUBLE_REPLY]: "Disculpe, tengo problemas de conexión y su mensaje quedó guardado. Intente de nuevo en un minuto.",
+  [OUT_OF_TIME_REPLY]: "Eso tardó más de lo esperado. Envíe su mensaje otra vez, o pregúnteme algo más específico.",
+};
 const BACKUP_LINES: ReadonlySet<string> = new Set([
   AUDIENCE_QUESTION,
   OPEN_QUESTION,
@@ -995,7 +1022,13 @@ const BACKUP_LINES: ReadonlySet<string> = new Set([
   ASK_AGAIN_LINE,
   STUCK_LINE,
   EARLIER_STUCK_LINE,
+  ...Object.values(FIXED_LINES_ES),
 ]);
+
+/** One of Cerebro's own fixed lines, in the language of the chat. The model's words never pass through here. */
+function inChatLanguage(session: ChatSessionRecord, line: string): string {
+  return chatInSpanish(session) ? (FIXED_LINES_ES[line] ?? line) : line;
+}
 
 /** The chat's latest Cerebro replies that were, in a row, backup lines rather than the model's own words. */
 export function backupLineStreak(session: ChatSessionRecord): string[] {
@@ -1011,6 +1044,10 @@ export function backupLineStreak(session: ChatSessionRecord): string[] {
 
 /** The next missing piece of a borrower's details, or an offer of help. */
 function intakeQuestion(session: ChatSessionRecord): string {
+  return inChatLanguage(session, nextIntakeQuestion(session));
+}
+
+function nextIntakeQuestion(session: ChatSessionRecord): string {
   const f = session.capturedFields;
   if (!f.leadType) {
     // A chat already known to be a loan officer's is never asked who they are again.
@@ -1038,9 +1075,10 @@ function intakeQuestion(session: ChatSessionRecord): string {
  */
 export function fallbackReply(session: ChatSessionRecord): string {
   const sent = new Set(backupLineStreak(session));
+  const was = (line: string) => sent.has(line) || sent.has(FIXED_LINES_ES[line]);
   const next = CUSTOMER_FACING_MODES.includes(session.mode) ? intakeQuestion(session) : ASK_AGAIN_LINE;
   if (!sent.has(next)) return next;
-  return sent.has(ASK_AGAIN_LINE) || sent.has(STUCK_LINE) || sent.has(EARLIER_STUCK_LINE) ? STUCK_LINE : ASK_AGAIN_LINE;
+  return inChatLanguage(session, was(ASK_AGAIN_LINE) || was(STUCK_LINE) || sent.has(EARLIER_STUCK_LINE) ? STUCK_LINE : ASK_AGAIN_LINE);
 }
 
 function inferLoanProgram(leadType: ChatCapturedFields["leadType"]): LoanProgram {
@@ -1128,7 +1166,11 @@ export function linkQualifiedLead(session: ChatSessionRecord, from: { ipAddress?
   const f = session.capturedFields;
   const answers: BorrowerAnswers = chatAnswers(f);
   // A channel they asked us not to use earlier in this chat is left out of the consent.
-  const channels = (["email", "sms", "call"] as const).filter((channel) => !session.optOutChannels?.includes(channel));
+  // The Spanish question asks about email and calls only, so a yes to it never allows a text.
+  const spanish = chatInSpanish(session);
+  const asked: readonly ConsentChannel[] = spanish ? CONSENT_CHANNELS_ES : ["email", "sms", "call"];
+  const channels = asked.filter((channel) => !session.optOutChannels?.includes(channel));
+  if (spanish) answers.preferredLanguage = "es";
   if (channels.length === 0) answers.contactConsent = false;
   // Scored here as well, so a session linked without a capture call still carries the fixed-points score.
   session.leadScore = chatReadinessScore(session);
@@ -1157,7 +1199,7 @@ export function linkQualifiedLead(session: ChatSessionRecord, from: { ipAddress?
   // transcript is the record of exactly what was asked and answered.
   const result = logCrmActivity(answers, qualification, route.officer.id, session.funnelSource, session.id, {
     source: `chat_assistant:${session.id}`,
-    textShown: CONTACT_CONSENT_QUESTION,
+    textShown: spanish ? CONTACT_CONSENT_QUESTION_ES : CONTACT_CONSENT_QUESTION,
     channels: [...channels],
     refused: session.optOutChannels,
     ...session.consentGiven,
@@ -1282,9 +1324,9 @@ function describeProviderError(error: unknown, mode: AssistantMode): string {
     return "I couldn't finish that just now. Your message is saved — please try again in a minute. If it keeps happening, email support@ypnus.com and we'll sort it out.";
   }
   if (error instanceof Anthropic.RateLimitError) {
-    return "I'm getting a lot of requests right now — please try again in a moment.";
+    return BUSY_REPLY;
   }
-  return "Sorry, I'm having trouble connecting right now, and your message has been saved. You can book a free consultation at /consultation, or try again in a minute.";
+  return TROUBLE_REPLY;
 }
 
 /** Daily cap on model-answered dashboard messages per signed-in user (cost guard). */
@@ -1374,6 +1416,7 @@ function listingStepFor(input: AssistantTurnInput): string {
  */
 export async function runAssistantTurn(input: AssistantTurnInput): Promise<AssistantTurnResult> {
   const session = loadOrCreateSession(input);
+  if (input.language && session.mode !== "mlo_dashboard") session.language = input.language;
   // Before anything is saved, forwarded to the officer or sent to the model. Cleaned first and cut
   // to length second, so a number sitting on the cut is still recognised.
   const cleaned = removeSensitiveData(input.userMessage.trim());
@@ -1448,8 +1491,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
         ? "[chat-agent] Cerebro kill switch is on; returning the offline reply."
         : "[chat-agent] no AI provider configured; returning the offline reply.",
     );
-    const reply =
-      "Cerebro is offline for a moment. Your message has been saved — please try again shortly, or email support@ypnus.com if it's urgent.";
+    const reply = inChatLanguage(session, OFFLINE_REPLY);
     appendMessage(session, "assistant", reply);
     session.updatedAt = nowIso();
     saveChatSession(session);
@@ -1513,9 +1555,11 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
           `history=${history.length} tools=${actionCalls.map((call) => call.toolName).join(",") || "none"}`,
       );
     }
-    reply = preparation && (!text.trim() || text === OUT_OF_TIME_REPLY) ? preparation : text.trim() || fallbackReply(session);
+    // The preparation answer is English, so a Spanish chat gets the next question instead.
+    reply = preparation && !chatInSpanish(session) && (!text.trim() || text === OUT_OF_TIME_REPLY) ? preparation : text.trim() || fallbackReply(session);
+    if (reply === OUT_OF_TIME_REPLY) reply = inChatLanguage(session, reply);
     // The gate on what is said, whatever the model wrote (src/lib/ai/reply-guard.ts).
-    const guarded = guardAssistantReply(reply, session.mode);
+    const guarded = guardAssistantReply(reply, session.mode, chatInSpanish(session));
     if (guarded.blocked.length > 0) {
       console.warn(`[chat-agent] reply blocked mode=${session.mode} rules=${guarded.blocked.join(",")}`);
       reply = guarded.reply;
@@ -1544,13 +1588,13 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       reply = ensureNextStep(reply, {
         session,
         nextQuestion: intakeQuestion(session),
-        neverAppend: [ALL_SET_LINE, CONSENT_QUESTION, OPEN_QUESTION],
+        neverAppend: [ALL_SET_LINE, CONSENT_QUESTION, OPEN_QUESTION].flatMap((line) => [line, FIXED_LINES_ES[line]]),
         handedOff: handoffPhone !== undefined,
       });
     }
   } catch (error) {
     console.error("[chat-agent] provider.generate failed", error);
-    reply = describeProviderError(error, input.mode);
+    reply = inChatLanguage(session, describeProviderError(error, input.mode));
   }
 
   try {

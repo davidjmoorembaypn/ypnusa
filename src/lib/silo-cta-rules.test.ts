@@ -9,6 +9,8 @@ import { BLOG_EXTRA_LINKS } from "@/content/blog-silo-links";
  */
 const HOMEOWNER_SOURCES = [
   "src/components/program-page.tsx",
+  "src/components/niche-calculators/calculator-page.tsx",
+  "src/content/niche-calculators.ts",
   "src/components/life-event-guide-page.tsx",
   "src/components/loan-limits/loan-limits-pages.tsx",
   "src/app/mortgage-loans/loan-limits/page.tsx",

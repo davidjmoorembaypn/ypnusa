@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { OPEN_ASSISTANT_EVENT } from "./open-assistant-button";
 import { FREE_SIGNUP_HREF } from "@/lib/checkout";
+import { LanguageToggle } from "@/components/language-toggle";
+import { savedLang, type Lang } from "@/lib/lang";
 import { track } from "@/lib/track";
 import { LOAN_OFFICER_CHALLENGE_QUESTION, LOAN_OFFICER_CHALLENGE_STARTERS, type SiteAssistantAudience } from "@/lib/site-assistant";
 
@@ -15,6 +17,13 @@ const BORROWER_STARTERS = [
   "How much home can I afford?",
   "What documents do I need for a mortgage?",
   "Can I buy with a low down payment?",
+] as const;
+
+const BORROWER_STARTERS_ES = [
+  "Quiero que un oficial de préstamos local me contacte",
+  "¿Cuánta casa puedo pagar?",
+  "¿Qué documentos necesito para una hipoteca?",
+  "¿Puedo comprar con un pago inicial bajo?",
 ] as const;
 
 // The chat bundle is only needed once the full chat opens, so keep it out of the initial page JS.
@@ -45,8 +54,18 @@ export function FloatingAssistantWidget({
   startInChat = false,
   audience = "loan_officer",
   funnelSource = "homepage_floating_widget",
-}: { startInChat?: boolean; audience?: SiteAssistantAudience; funnelSource?: string } = {}) {
+  pageLang,
+}: { startInChat?: boolean; audience?: SiteAssistantAudience; funnelSource?: string; pageLang?: Lang } = {}) {
   const borrower = audience === "borrower";
+  // Home buyers can switch to Spanish. A Spanish page opens in Spanish; otherwise the last choice on this device.
+  const [picked, setPicked] = useState<Lang | undefined>(pageLang);
+  useEffect(() => {
+    if (!borrower || pageLang) return;
+    const timer = window.setTimeout(() => setPicked((current) => current ?? savedLang()), 0);
+    return () => window.clearTimeout(timer);
+  }, [borrower, pageLang]);
+  const lang: Lang = borrower ? (picked ?? "en") : "en";
+  const say = (en: string, es: string) => (lang === "es" ? es : en);
   const [view, setView] = useState<View>(startInChat ? "chat" : "launcher");
   const router = useRouter();
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -137,7 +156,7 @@ export function FloatingAssistantWidget({
     <button
       type="button"
       onClick={close}
-      aria-label="Close Cerebro"
+      aria-label={say("Close Cerebro", "Cerrar Cerebro")}
       className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
     >
       <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden>
@@ -148,20 +167,22 @@ export function FloatingAssistantWidget({
 
   return (
     // Sits above the sticky ZIP bar when that bar is showing (it publishes its height as a CSS variable).
-    <div className="fixed bottom-[calc(var(--ypn-sticky-zip-bar,0px)+1rem)] right-4 z-40 flex flex-col items-end gap-3 md:bottom-[calc(var(--ypn-sticky-zip-bar,0px)+1.5rem)] md:right-6">
+    <div lang={lang} className="fixed bottom-[calc(var(--ypn-sticky-zip-bar,0px)+1rem)] right-4 z-40 flex flex-col items-end gap-3 md:bottom-[calc(var(--ypn-sticky-zip-bar,0px)+1.5rem)] md:right-6">
       {view === "chat" ? (
         <div className="flex max-h-[calc(100dvh-8rem)] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-3xl border border-slate-300 bg-white shadow-2xl shadow-slate-900/20">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2">
-            <p className="text-sm font-semibold text-slate-900">Cerebro · YPN USA</p>
+            <p className="mr-auto text-sm font-semibold text-slate-900">Cerebro · YPN USA</p>
+            {borrower ? <LanguageToggle lang={lang} onChange={setPicked} className="mr-1 min-h-9" /> : null}
             {closeButton}
           </div>
           <div className="overflow-y-auto">
             <AssistantChat
               mode="public_site"
               funnelSource={funnelSource}
-              title="Ask Cerebro"
-              placeholder={borrower ? "Ask any home-loan question…" : "Ask about your ZIP code, pricing, or how it works…"}
-              starterPrompts={borrower ? BORROWER_STARTERS : LOAN_OFFICER_CHALLENGE_STARTERS}
+              title={say("Ask Cerebro", "Pregunte a Cerebro")}
+              language={borrower ? picked : undefined}
+              placeholder={borrower ? say("Ask any home-loan question…", "Escriba su pregunta…") : "Ask about your ZIP code, pricing, or how it works…"}
+              starterPrompts={borrower ? (lang === "es" ? BORROWER_STARTERS_ES : BORROWER_STARTERS) : LOAN_OFFICER_CHALLENGE_STARTERS}
               starterHeading={borrower ? undefined : LOAN_OFFICER_CHALLENGE_QUESTION}
               tone="light"
             />
@@ -180,7 +201,10 @@ export function FloatingAssistantWidget({
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-800">Cerebro</p>
               <p className="mt-1 text-[15px] font-semibold leading-snug">
                 {borrower
-                  ? "Hi! I answer home-loan questions and can connect you with a licensed local loan officer."
+                  ? say(
+                      "Hi! I answer home-loan questions and can connect you with a licensed local loan officer.",
+                      "¡Hola! Contesto preguntas sobre préstamos para casa y puedo conectarle con un oficial de préstamos local con licencia.",
+                    )
                   : "Hi! I help loan officers get exclusive local leads. What do you want to do?"}
               </p>
             </div>
@@ -196,7 +220,7 @@ export function FloatingAssistantWidget({
                 }}
                 className="rounded-2xl bg-violet-700 px-4 py-2.5 text-left text-sm font-bold text-white transition hover:bg-violet-800"
               >
-                Ask a home-loan question →
+                {say("Ask a home-loan question →", "Hacer una pregunta →")}
               </button>
               <button
                 type="button"
@@ -206,8 +230,9 @@ export function FloatingAssistantWidget({
                 }}
                 className="rounded-2xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-left text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
               >
-                Talk to a local loan officer
+                {say("Talk to a local loan officer", "Hablar con un oficial de préstamos local")}
               </button>
+              <LanguageToggle lang={lang} onChange={setPicked} className="min-h-11 justify-self-start px-4" />
             </div>
           ) : (
           <div className="mt-3 grid gap-2">
@@ -258,7 +283,7 @@ export function FloatingAssistantWidget({
           aria-haspopup="dialog"
           aria-hidden={overZipCard || undefined}
           tabIndex={overZipCard ? -1 : undefined}
-          aria-label="Ask Cerebro"
+          aria-label={say("Ask Cerebro", "Pregunte a Cerebro")}
           // On phones it is a small round button that steps aside while the page scrolls, so it
           // never sits on top of what the visitor is reading; from sm up it is the labeled pill.
           className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border border-slate-300 bg-white p-1.5 text-sm font-semibold text-slate-900 shadow-lg shadow-slate-900/15 transition duration-200 hover:bg-slate-50 sm:px-4 sm:py-2 ${
@@ -275,7 +300,7 @@ export function FloatingAssistantWidget({
               />
             </svg>
           </span>
-          <span className="max-sm:sr-only">Ask Cerebro</span>
+          <span className="max-sm:sr-only">{say("Ask Cerebro", "Pregunte a Cerebro")}</span>
         </button>
       ) : null}
     </div>

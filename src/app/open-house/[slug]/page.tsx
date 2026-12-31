@@ -6,7 +6,7 @@ import { officerLicenseLines } from "@/lib/compliance/guardrails";
 import { flyerPartnerLine } from "@/lib/flyer";
 import { officerChatContext } from "@/lib/live-chat";
 import { formatUsPhone, officerPagePath, usPhoneHref } from "@/lib/officer-profile";
-import { figuresCurrent, OPEN_HOUSE_STARTERS, openHouseIntro, PUBLIC_PAGE_MAX_AGE_MS, openHousePath, openHouseSource, paymentExample, publicOpenHouse } from "@/lib/open-house";
+import { figuresCurrent, OPEN_HOUSE_STARTERS, OPEN_HOUSE_STARTERS_ES, openHouseIntro, PUBLIC_PAGE_MAX_AGE_MS, openHousePath, openHouseSource, paymentExample, publicOpenHouse } from "@/lib/open-house";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
 /** Cached for a minute, not force-dynamic, so a missing home is a real 404 (see /lo/[slug]). */
@@ -98,7 +98,7 @@ export default async function PublicOpenHousePage({ params }: Props) {
 
         {chat ? (
           <div id="ask" className="scroll-mt-4">
-          <OfficerPageChat officerSlug={chat.slug} officerFirstName={chat.firstName} disclosures={chat.disclosures} funnelSource={openHouseSource(home)} intro={openHouseIntro(home)} starters={OPEN_HOUSE_STARTERS} />
+          <OfficerPageChat officerSlug={chat.slug} officerFirstName={chat.firstName} disclosures={chat.disclosures} funnelSource={openHouseSource(home)} intro={openHouseIntro(home)} introEs={openHouseIntro(home, "es")} starters={OPEN_HOUSE_STARTERS} startersEs={OPEN_HOUSE_STARTERS_ES} />
           </div>
         ) : null}
 

@@ -7,6 +7,8 @@
  * everything else is written for loan officers.
  */
 
+import type { Lang } from "@/lib/lang";
+
 export type SiteAssistantAudience = "loan_officer" | "borrower";
 
 const HIDDEN_PREFIXES = [
@@ -29,7 +31,7 @@ const HIDDEN_PREFIXES = [
   "/agents/",
 ];
 
-const BORROWER_PREFIXES = ["/mortgage-loans", "/self-employed-mortgage", "/zip/", "/mortgage-broker", "/tools"];
+const BORROWER_PREFIXES = ["/mortgage-loans", "/self-employed-mortgage", "/zip/", "/mortgage-broker", "/tools", "/es/"];
 
 function startsWithSegment(pathname: string, prefix: string): boolean {
   if (prefix.endsWith("/") || prefix.endsWith("-")) return pathname.startsWith(prefix);
@@ -37,12 +39,12 @@ function startsWithSegment(pathname: string, prefix: string): boolean {
 }
 
 /** null when Cerebro should not float on this page. */
-export function siteAssistantFor(pathname: string | null | undefined): { audience: SiteAssistantAudience; funnelSource: string } | null {
+export function siteAssistantFor(pathname: string | null | undefined): { audience: SiteAssistantAudience; funnelSource: string; pageLang?: Lang } | null {
   const path = (pathname || "/").split(/[?#]/)[0] || "/";
   if (HIDDEN_PREFIXES.some((prefix) => startsWithSegment(path, prefix))) return null;
   const audience: SiteAssistantAudience = BORROWER_PREFIXES.some((prefix) => startsWithSegment(path, prefix)) ? "borrower" : "loan_officer";
   const section = path === "/" ? "home" : path.split("/")[1].replace(/[^a-z0-9-]/gi, "").slice(0, 40) || "home";
-  return { audience, funnelSource: path === "/" ? "homepage_floating_widget" : `site_widget_${section}` };
+  return { audience, funnelSource: path === "/" ? "homepage_floating_widget" : `site_widget_${section}`, ...(section === "es" ? { pageLang: "es" as const } : {}) };
 }
 
 /** The question the public Cerebro opens with for loan officers, above the one-tap answers below. */

@@ -2,6 +2,7 @@ import { YpnEmbedIntake } from "@/components/loanpilot-floating-assistant";
 import { EmbedAttribution } from "@/components/embed/embed-attribution";
 import { FOUNDER_LICENSE } from "@/lib/founder-license";
 import { parseFunnelSourceParam } from "@/lib/local-seo";
+import { parseLang } from "@/lib/lang";
 import { findPublicOfficerPage, shortIdFromSlug } from "@/lib/officer-profile";
 import { coerceLoanProgram } from "@/lib/programs";
 
@@ -32,7 +33,9 @@ export default async function EmbedIntakePage({
   // Borrower CTAs tag their leads: local ZIP code pages pass ?funnelSource= and ?zip=,
   // loan officer pages (/lo/[slug]) also pass ?lo= so the lead routes to that officer, and loan
   // program pages pass ?program= so the form starts on the program the borrower was reading about.
-  const { funnelSource, zip, lo, program } = await searchParams;
+  // Spanish pages pass ?lang=es so the form opens in Spanish.
+  const { funnelSource, zip, lo, program, lang: langParam } = await searchParams;
+  const lang = parseLang(firstParam(langParam));
   const officerSlug = parseOfficerParam(lo);
   // When the borrower came from a live officer page, disclose that officer's NMLS ID.
   const officerPage = officerSlug ? findPublicOfficerPage(officerSlug) : null;
@@ -41,6 +44,7 @@ export default async function EmbedIntakePage({
     : FOUNDER_LICENSE.label;
   return (
     <main
+      lang={lang}
       aria-label="YPN borrower intake embed"
       className="flex min-h-[720px] flex-col items-center overflow-x-hidden bg-[#f6fbff] px-2 py-3 md:min-h-[min(100dvh,900px)] md:px-4 md:py-6"
     >
@@ -50,11 +54,14 @@ export default async function EmbedIntakePage({
           prefillZip={parseZipParam(zip)}
           officerSlug={officerPage ? officerSlug : undefined}
           initialProgram={coerceLoanProgram(firstParam(program))}
+          lang={lang}
         />
       </div>
       <p className="mt-2 max-w-lg text-center text-xs leading-4 text-slate-500">
-        {nmlsLine ? `${nmlsLine} · ` : ""}Equal Housing Opportunity · Marketing technology only — not a commitment to
-        lend.
+        {nmlsLine ? `${nmlsLine} · ` : ""}
+        {lang === "es"
+          ? "Igualdad de oportunidades en la vivienda · Solo tecnología de mercadeo; no es un compromiso de prestar."
+          : "Equal Housing Opportunity · Marketing technology only — not a commitment to lend."}
       </p>
       <EmbedAttribution tone="light" />
     </main>

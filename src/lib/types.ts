@@ -754,6 +754,11 @@ export interface AccountRecord {
   suspendedAt?: string;
   /** The owner's note on why, shown only on the admin pages. */
   suspendedReason?: string;
+  /**
+   * The site owner looked this NMLS ID up on NMLS Consumer Access and it is this person's. Holds the ID
+   * and name that were checked, so changing either one on the profile undoes it (see nmlsCheckedAt).
+   */
+  nmlsCheck?: { nmlsId: string; fullName: string; at: string };
 }
 
 /**
@@ -765,7 +770,7 @@ export interface AdminAuditRecord {
   id: string;
   at: string;
   actorEmail: string;
-  action: "rename" | "suspend" | "reactivate" | "send_sign_in_link";
+  action: "rename" | "suspend" | "reactivate" | "send_sign_in_link" | "check_nmls_id";
   accountId: string;
   accountEmail: string;
   detail?: string;

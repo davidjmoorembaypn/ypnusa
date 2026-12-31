@@ -5,15 +5,17 @@ import { SiteHeader } from "@/components/site-header";
 import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
 import { ZipTerritoryBanner } from "@/components/local-seo/zip-territory-banner";
 import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
+import { ZipOfficerSection } from "@/components/local-seo/zip-officer-section";
 import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
 import type { HelpArea } from "@/content/down-payment-help";
 import { OfficerGoogleReviews } from "@/components/local-seo/officer-google-reviews";
-import type { PublicOfficerPage } from "@/lib/officer-profile";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
 import { FounderDisclosure } from "@/components/founder-disclosure";
 import type { ZipDistance } from "@/lib/geo/zip-geo";
+import type { PublicOfficerPage } from "@/lib/officer-profile";
+import { officerServiceId } from "@/lib/seo/officer-page-json-ld";
 import { localIntakeHref, serializeJsonLd } from "@/lib/local-seo";
 import { zipCanonicalUrl } from "@/lib/zip-index";
 import { zipMarket } from "@/lib/zip-market";
@@ -32,8 +34,8 @@ export function ZipMarketPage({
   indexable,
   neighbors,
   sameCityZip,
-  owner,
   scenario,
+  owner,
   helpArea,
 }: {
   intel: ZipLocalIntel;
@@ -41,8 +43,9 @@ export function ZipMarketPage({
   neighbors: ZipDistance[];
   /** For an extra ZIP code in a city whose main ZIP code page is indexed: that ZIP code. */
   sameCityZip?: string;
-  owner: PublicOfficerPage | null;
   scenario: ZipPaymentScenario | null;
+  /** The loan officer who holds this ZIP code, or null when nobody does. */
+  owner: PublicOfficerPage | null;
   helpArea: HelpArea | null;
 }) {
   const { zip, city, state } = intel;
@@ -59,6 +62,7 @@ export function ZipMarketPage({
     name: `Mortgage help in ${place} ${zip}`,
     about: `${place} mortgage information`,
     inLanguage: "en-US",
+    ...(owner ? { mainEntity: { "@id": officerServiceId(owner) } } : {}),
   };
 
   return (
@@ -87,6 +91,8 @@ export function ZipMarketPage({
             </Link>
           </div>
         </section>
+
+        {owner ? <ZipOfficerSection owner={owner} zip={zip} /> : null}
 
         <ZipTerritoryBanner zip={zip} city={city} state={state} />
 

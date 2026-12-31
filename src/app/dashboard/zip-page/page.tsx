@@ -38,7 +38,7 @@ export default async function ZipPageSettingsPage() {
                   <Link href={`/zip/${zip}`} className={LINK}>{zip}</Link>
                 </span>
               ))}{" "}
-              and on <Link href={officerPagePath(page.slug)} className={LINK}>your own page</Link>. Your own page already shows your NMLS ID and a link to your public license record.
+              and on <Link href={officerPagePath(page.slug)} className={LINK}>your own page</Link>. Both already show your name, NMLS ID and a link to your public license record.
             </p>
           ) : (
             <p className="mt-2 leading-7 text-slate-700">

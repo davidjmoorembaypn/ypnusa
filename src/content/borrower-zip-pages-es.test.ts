@@ -56,12 +56,20 @@ describe("Spanish ZIP code pages", () => {
       const intel = buildZipLocalIntel(zip, new Date("2026-12-31"))!;
       const faqs = zipIntelFaqsEs(intel);
       // Outside the flagship list the English has two extra questions that don't belong on this page.
-      const english = intel.county ? intel.faqs : [intel.faqs[1], intel.faqs[3]];
+      const english = intel.faqs.filter((faq) => !/^(Who can help me|Can a loan officer get)/.test(faq.q));
       assert.equal(faqs.length, english.length);
       faqs.forEach((faq, i) => assert.deepEqual(figures(faq.a), figures(english[i].a), faq.q));
       const area = downPaymentHelpArea({ zip, city: intel.city, state: "CA", county: borrowerZipPage(zip)!.county }, new Date("2026-12-31"))!;
       for (const program of area.programs) assert.deepEqual(figures(program.aboutEs), figures(program.about), program.id);
     }
+  });
+
+  it("name the loan officer who holds the ZIP code, with the NMLS ID only once it was checked", () => {
+    const owner = { userId: "u", slug: "lena", zips: ["93291"], profile: { fullName: "Lena Example", nmlsId: "1234567", phone: "5595550100", slug: "lena", updatedAt: "" } };
+    const answer = (extra: object) => zipIntelFaqsEs(buildZipLocalIntel("93291")!, { ...owner, ...extra })[0].a;
+    assert.match(answer({}), /^Lena Example es quien atiende el código postal 93291/);
+    assert.doesNotMatch(answer({}), /1234567/);
+    assert.match(answer({ nmlsCheckedAt: "2026-12-31" }), /NMLS #1234567/);
   });
 
   it("name each other with hreflang, and only where both exist", () => {

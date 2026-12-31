@@ -1,3 +1,3 @@
-borrowerName,propertyAddress,zipCode,loanAmount,estimatedRate,closeDate,ltvEstimate,email,phone
-Sample Client One,100 Example St,93618,310000,7.625,2023-10-12,82,one@example.com,5595550101
-Sample Client Two,200 Example Ave,93618,245000,3.125,2021-03-04,58,two@example.com,
+borrowerName,propertyAddress,zipCode,loanAmount,estimatedRate,closeDate,homeValue,ltvEstimate,email,phone
+Sample Client One,100 Example St,93618,310000,7.625,2023-10-12,378000,82,one@example.com,5595550101
+Sample Client Two,200 Example Ave,93618,245000,3.125,2021-03-04,322000,,two@example.com,

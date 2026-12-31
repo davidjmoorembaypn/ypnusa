@@ -4,7 +4,9 @@ import { jsonError, logApiError } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
 import { estimateZipDemand } from "@/lib/zip-demand";
+import { loanDemandForZip } from "@/lib/zip-loan-demand";
 import { zipMarket } from "@/lib/zip-market";
+import { publicSearchTrafficForZip } from "@/lib/zip-search-traffic";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,6 +44,10 @@ export async function GET(request: Request) {
         demand: result.valid ? estimateZipDemand(result.zip) : null,
         // Census survey medians for the area (see @/lib/zip-market). null when none was published.
         market: result.valid ? zipMarket(result.zip) : null,
+        // Home loans closed in the county or metro area (see @/lib/zip-loan-demand). null outside the areas on file.
+        loanDemand: result.valid ? loanDemandForZip(result.zip) : null,
+        // Google Search numbers for this ZIP code's page. null unless the owner switched them on.
+        searchTraffic: result.valid ? publicSearchTrafficForZip(result.zip) : null,
       },
       { headers: { "Cache-Control": "no-store" } },
     );

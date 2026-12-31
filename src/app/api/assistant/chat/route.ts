@@ -13,6 +13,7 @@ import { isPaidEntitlement, resolveEntitlement } from "@/lib/entitlements";
 import { emitCerebroPrompt } from "@/lib/events/app-events";
 import { takeDailyBudget } from "@/lib/daily-budget";
 import { readChatSession } from "@/lib/db";
+import { agentShareOffer } from "@/lib/partner-agents";
 import { isRecord, jsonError, logApiError, parseJsonBodyLimited } from "@/lib/http";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import type { AssistantMode } from "@/lib/types";
@@ -224,6 +225,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       ...publicResult,
+      ...(mode === "lead_qualification" ? { agentShare: agentShareOffer(readChatSession(result.sessionId)) } : {}),
       ...(cerebro ? { cerebro } : {}),
       ...(internalAllowed ? { summary, leadScore, recommendedAction, borrowerLeadId, crmLeadId } : {}),
     });
@@ -263,7 +265,7 @@ export async function GET(request: Request) {
       ok: true,
       messages,
       ...(mode === "lead_qualification" && messages.length > 0
-        ? { handledBy: chatHandledBy(sessionId), handlerName: chatHandlerName(sessionId) }
+        ? { handledBy: chatHandledBy(sessionId), handlerName: chatHandlerName(sessionId), agentShare: agentShareOffer(readChatSession(sessionId)) }
         : {}),
     });
   } catch (error) {

@@ -6,6 +6,8 @@ import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
 import { BorrowerQuickStart, TrackedPhoneLink } from "@/components/local-seo/borrower-quick-start";
 import { borrowerProgramSections, type BorrowerZipPageData } from "@/content/borrower-zip-pages";
 import { borrowerIntakeHref } from "@/lib/borrower-intake-href";
+import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
+import type { HelpArea } from "@/content/down-payment-help";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
@@ -35,12 +37,14 @@ export function BorrowerZipPage({
   neighbors,
   owner,
   scenario,
+  helpArea,
 }: {
   page: BorrowerZipPageData;
   intel: ZipLocalIntel;
   neighbors: ZipDistance[];
   owner: PublicOfficerPage | null;
   scenario: ZipPaymentScenario | null;
+  helpArea: HelpArea | null;
 }) {
   const { zip, city, stateCode, county } = page;
   const canonical = zipCanonicalUrl(zip);
@@ -160,6 +164,8 @@ export function BorrowerZipPage({
         </section>
 
         {scenario ? <ZipPaymentEstimate scenario={scenario} /> : null}
+
+        {helpArea ? <DownPaymentQuiz area={helpArea} /> : null}
 
         <section aria-labelledby="programs-heading" className="mx-auto max-w-6xl px-6 py-14">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-700">Loan options</p>

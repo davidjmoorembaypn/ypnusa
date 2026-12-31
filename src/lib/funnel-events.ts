@@ -82,6 +82,7 @@ const NON_LANDING_PREFIXES = [
   "/dashboard",
   "/embed",
   "/lo/",
+  "/open-house/",
   "/login",
   "/logout",
   "/onboarding",

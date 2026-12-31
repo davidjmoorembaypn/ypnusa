@@ -10,7 +10,7 @@ export const metadata: Metadata = marketingMetadata({
   path: "/privacy-policy",
 });
 
-const LAST_UPDATED = "December 29, 2026";
+const LAST_UPDATED = "December 31, 2026";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -46,6 +46,12 @@ export default function PrivacyPolicyPage() {
         <li>Account details: name, business email, phone, NMLS ID, and billing address.</li>
         <li>Billing information, processed directly by our payment processor, Stripe (see Section 5).</li>
         <li>Territory selections, plan tier, and platform configuration and usage data.</li>
+        <li>
+          Past-client lists and open house details a Subscriber chooses to add: for example, a past
+          client&rsquo;s name, contact details, property address and loan details. We use them only
+          to provide the tool to that Subscriber. The Subscriber is responsible for having the right
+          to add them.
+        </li>
       </ul>
       <h3>2.2 Information Visitors and Borrowers provide</h3>
       <ul>

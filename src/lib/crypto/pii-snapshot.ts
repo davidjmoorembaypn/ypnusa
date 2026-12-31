@@ -23,6 +23,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   smsStops: ["phone"],
   pushSubscriptions: ["endpoint", "keys"],
   crmConnections: ["outboundUrl", "signingSecret"],
+  pastClients: ["borrowerName", "propertyAddress", "email", "phone"],
 };
 
 export interface SnapshotPiiReport {

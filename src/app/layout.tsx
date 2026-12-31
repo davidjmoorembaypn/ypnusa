@@ -121,9 +121,11 @@ export default function RootLayout({
                 wait in the page and send once it loads. The ~150 KB library itself loads after the
                 page has finished loading, so it no longer competes with the hero image on a phone.
                 Accepted trade-off: a visitor who leaves before then sends none of the queued events. */}
+            {/* Open house pages have a home's address in the link and title. Analytics stays off there, before
+                the first event, because the Privacy Policy says those details are only used for the tool. */}
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${GTAG_ID}`} strategy="lazyOnload" />
             <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());${GA_IDS.map((id) => `gtag('config','${id}');`).join("")}`}
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());if(location.pathname.startsWith('/open-house/')){${GA_IDS.map((id) => `window['ga-disable-${id}']=true;`).join("")}}${GA_IDS.map((id) => `gtag('config','${id}');`).join("")}`}
             </Script>
           </>
         ) : null}

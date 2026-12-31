@@ -7,6 +7,7 @@ describe("funnelSourceLabel", () => {
     assert.equal(funnelSourceLabel("city-fresno-ca"), "Fresno, CA");
     assert.equal(funnelSourceLabel("city-san-luis-obispo-ca"), "San Luis Obispo, CA");
     assert.equal(funnelSourceLabel("zip-93720"), "ZIP code 93720");
+    assert.equal(funnelSourceLabel("zip-93720-dpa"), "ZIP code 93720, down payment help");
   });
 
   it("shows nothing for sources that are only internal tags", () => {

@@ -6,10 +6,14 @@ import { BorrowerZipPage } from "@/components/local-seo/borrower-zip-page";
 import { BORROWER_ZIP_PAGES, borrowerZipKeywords, borrowerZipPage } from "@/content/borrower-zip-pages";
 import { publicOfficerPageForZip } from "@/lib/officer-profile";
 import { FLAGSHIP_ZIPS, flagshipZip } from "@/content/zip-flagship";
+import { downPaymentHelpArea } from "@/content/down-payment-help";
+import { countiesForZip } from "@/lib/loan-limits";
 import { buildZipLocalIntel } from "@/content/zip-local-intel";
 import { clampDescription, firstSentence } from "@/lib/seo/meta-description";
 import { pageTitle, socialImageFor } from "@/lib/seo";
 import { LOCAL_SEO_PROFILES, getLocalSeoProfile, getPublicBusinessProfile } from "@/lib/local-seo";
+import { paidLedgerClaimedZips } from "@/lib/territory";
+import { zipPaymentScenario } from "@/lib/zip-payment-scenario";
 import { ZIP_PUBLIC_ORIGIN, isZipIndexable, nearestIndexableZips, zipCanonicalUrl } from "@/lib/zip-index";
 
 type Props = {
@@ -99,14 +103,19 @@ export default async function ZipMortgagePage({ params }: Props) {
 
   const indexable = isZipIndexable(zipcode);
   const neighbors = indexable ? nearestIndexableZips(zipcode, 5) : [];
+  // A ZIP code held by a loan officer is that officer's own marketing, and an ad that names a rate has
+  // to name an APR (Regulation Z, 12 CFR 1026.24). So the estimate stays off until the officer asks for it.
+  const scenario = paidLedgerClaimedZips().has(zipcode) ? null : zipPaymentScenario(zipcode);
+  const county = intel.county ?? countiesForZip(zipcode)?.[0]?.county?.name;
+  const helpArea = county ? downPaymentHelpArea({ zip: zipcode, city: intel.city, state: intel.state, county }) : null;
   const borrower = borrowerZipPage(zipcode);
   if (borrower) {
-    return <BorrowerZipPage page={borrower} intel={intel} neighbors={neighbors} owner={publicOfficerPageForZip(zipcode)} />;
+    return <BorrowerZipPage page={borrower} intel={intel} neighbors={neighbors} owner={publicOfficerPageForZip(zipcode)} scenario={scenario} helpArea={helpArea} />;
   }
   const profile = getLocalSeoProfile("zip", zipcode);
   if (profile) {
-    return <LocationPage profile={profile} business={getPublicBusinessProfile()} zipIntel={indexable ? { intel, neighbors } : undefined} />;
+    return <LocationPage profile={profile} business={getPublicBusinessProfile()} zipIntel={indexable ? { intel, neighbors } : undefined} scenario={scenario} helpArea={helpArea} />;
   }
   const sameCityZip = indexable ? undefined : flagshipZip(zipcode)?.sameCityAs;
-  return <ZipMarketPage intel={intel} indexable={indexable} neighbors={neighbors} sameCityZip={sameCityZip} />;
+  return <ZipMarketPage intel={intel} indexable={indexable} neighbors={neighbors} sameCityZip={sameCityZip} scenario={scenario} helpArea={helpArea} />;
 }

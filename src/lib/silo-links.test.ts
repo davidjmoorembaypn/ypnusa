@@ -5,7 +5,7 @@ import { borrowerStep, isHomeownerPath } from "@/lib/cta/next-steps";
 
 describe("audience silos", () => {
   it("sorts pages by who they are written for", () => {
-    for (const p of ["/markets/city/fresno-ca", "/zip/93722", "/mortgage-loans/fha", "/self-employed-mortgage", "/mortgage-payment-calculator", "/tools/equity"])
+    for (const p of ["/markets/city/fresno-ca", "/zip/93722", "/mortgage-loans/fha", "/self-employed-mortgage", "/tools/bank-statement-income-calculator", "/tools/short-term-rental-calculator", "/mortgage-payment-calculator", "/tools/equity"])
       assert.equal(audienceOf(p), "homeowner", p);
     for (const p of ["/markets/california", "/markets/metro/fresno-ca", "/loan-types/fha-loan-leads", "/blog/x", "/pricing", "/check-zip"])
       assert.equal(audienceOf(p), "loan-officer", p);

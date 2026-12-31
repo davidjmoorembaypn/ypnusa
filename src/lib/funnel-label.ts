@@ -5,8 +5,8 @@
  */
 export function funnelSourceLabel(source: string | undefined): string | null {
   if (!source) return null;
-  const zip = /^zip-(\d{5})$/.exec(source);
-  if (zip) return `ZIP code ${zip[1]}`;
+  const zip = /^zip-(\d{5})(-dpa)?$/.exec(source);
+  if (zip) return `ZIP code ${zip[1]}${zip[2] ? ", down payment help" : ""}`;
   const city = /^city-([a-z]+(?:-[a-z]+)*)-([a-z]{2})$/.exec(source);
   if (city) {
     const name = city[1]

@@ -8,6 +8,7 @@ import { publicOfficerPageForZip } from "@/lib/officer-profile";
 import { clampDescription } from "@/lib/seo/meta-description";
 import { pageTitle, socialImageFor } from "@/lib/seo";
 import { ZIP_PUBLIC_ORIGIN, nearestIndexableZips, spanishZipUrl, zipLanguages } from "@/lib/zip-index";
+import { neighborhoodAlertsOn } from "@/lib/neighborhood-alerts";
 import { publicZipPaymentScenario } from "@/lib/zip-payment-scenario";
 
 type Props = { params: Promise<{ zipcode: string }> };
@@ -51,6 +52,7 @@ export default async function SpanishZipPage({ params }: Props) {
       owner={publicOfficerPageForZip(zipcode)}
       scenario={publicZipPaymentScenario(zipcode)}
       helpArea={downPaymentHelpArea({ zip: zipcode, city: page.city, state: page.stateCode, county: page.county })}
+      watchZip={neighborhoodAlertsOn() ? zipcode : null}
       lang="es"
     />
   );

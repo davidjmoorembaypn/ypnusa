@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SessionBar } from "@/components/session-bar";
 import { ZipPageForm } from "@/components/zip-page/zip-page-form";
 import { requireSession } from "@/lib/auth";
+import { neighborhoodAlertsOn, watcherCount } from "@/lib/neighborhood-alerts";
 import { officerPagePath, publicOfficerPageForUser } from "@/lib/officer-profile";
 import { zipPageSettings } from "@/lib/zip-page-settings";
 
@@ -46,7 +47,7 @@ export default async function ZipPageSettingsPage() {
             </p>
           )}
         </header>
-        <ZipPageForm settings={zipPageSettings(session.sub)} />
+        <ZipPageForm settings={zipPageSettings(session.sub)} watchers={neighborhoodAlertsOn() ? (page?.zips ?? []).map((zip) => ({ zip, count: watcherCount(zip) })) : null} />
       </div>
     </main>
   );

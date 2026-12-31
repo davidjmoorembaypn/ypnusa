@@ -664,6 +664,8 @@ export interface ZipPageSettings {
   mapEmbedUrl?: string;
   /** They asked for the monthly payment estimate on pages that carry their name. Off by default. */
   paymentEstimate?: true;
+  /** They don't want their name on the monthly "Watch my neighborhood" emails. */
+  hideFromAlerts?: true;
   updatedAt: string;
 }
 
@@ -1367,6 +1369,34 @@ export interface AgentShareRecord {
   textVersion: string;
 }
 
+/** Someone who asked for the monthly email about one ZIP code. See src/lib/neighborhood-alerts.ts. */
+export interface NeighborhoodWatchRecord {
+  id: string;
+  /** Encrypted at rest. */
+  email: string;
+  zipCode: string;
+  lang: "en" | "es";
+  /** The home price they typed, if they did. Encrypted at rest. */
+  homeValueUsd?: number;
+  /** "pending" until they press yes in the one email that asks. */
+  status: "pending" | "active" | "stopped";
+  createdAt: string;
+  confirmedAt?: string;
+  stoppedAt?: string;
+  /** When each "please confirm" email went out. */
+  asks: string[];
+  /** The words beside the button, encrypted at rest, and their version. */
+  textShown: string;
+  textVersion: string;
+  /** The price index when they signed up, to move the home price they typed. */
+  basePrice?: { seriesId: string; date: string; value: number };
+  /** The average rate the last email (or the sign-up) used. */
+  lastRate?: { rate30: number; date: string };
+  /** When the next email is due. */
+  nextAt?: string;
+  sent: number;
+}
+
 export interface DbShape {
   loanOfficers: LoanOfficerRecord[];
   sessions: IntakeSessionRecord[];
@@ -1413,4 +1443,5 @@ export interface DbShape {
   openHouses: OpenHouseRecord[];
   partnerAgents: PartnerAgentRecord[];
   agentShares: AgentShareRecord[];
+  neighborhoodWatches: NeighborhoodWatchRecord[];
 }

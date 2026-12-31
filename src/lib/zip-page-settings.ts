@@ -76,7 +76,7 @@ export function parseZipPageSettings(input: Record<string, unknown>): ZipPageInp
   if ((reviewsUrl || mapEmbedUrl) && input.ownProfile !== true) {
     return { ok: false, field: "ownProfile", error: "Tick the box to say this is your own Google profile." };
   }
-  return { ok: true, value: { ...(reviewsUrl ? { reviewsUrl } : {}), ...(mapEmbedUrl ? { mapEmbedUrl } : {}), ...(input.paymentEstimate === true ? { paymentEstimate: true as const } : {}) } };
+  return { ok: true, value: { ...(reviewsUrl ? { reviewsUrl } : {}), ...(mapEmbedUrl ? { mapEmbedUrl } : {}), ...(input.paymentEstimate === true ? { paymentEstimate: true as const } : {}), ...(input.hideFromAlerts === true ? { hideFromAlerts: true as const } : {}) } };
 }
 
 export function zipPageSettings(userId: string): ZipPageSettings | undefined {

@@ -33,6 +33,7 @@ const LABELS: Record<PrivacyCollection, string> = {
   propertyEvaluations: "Home value checks",
   pastClients: "Past-client list entries",
   agentShares: "Details shared with an open house agent",
+  neighborhoodWatches: "Monthly neighborhood emails",
   analyticsEvents: "Activity events",
   consents: "Consent records",
 };

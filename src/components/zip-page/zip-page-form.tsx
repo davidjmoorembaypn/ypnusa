@@ -8,7 +8,7 @@ const input = "mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-
 const box = "mt-1 h-5 w-5 shrink-0 accent-violet-700";
 
 /** What a loan officer shows on their ZIP code pages. Empty fields turn that part off. */
-export function ZipPageForm({ settings }: { settings?: ZipPageSettings }) {
+export function ZipPageForm({ settings, watchers }: { settings?: ZipPageSettings; watchers: Array<{ zip: string; count: number }> | null }) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "busy" | "saved">("idle");
   const [error, setError] = useState("");
@@ -22,7 +22,7 @@ export function ZipPageForm({ settings }: { settings?: ZipPageSettings }) {
       const response = await fetch("/api/zip-page", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reviewsUrl: form.get("reviewsUrl"), mapEmbed: form.get("mapEmbed"), ownProfile: form.get("ownProfile") === "on", paymentEstimate: form.get("paymentEstimate") === "on" }),
+        body: JSON.stringify({ reviewsUrl: form.get("reviewsUrl"), mapEmbed: form.get("mapEmbed"), ownProfile: form.get("ownProfile") === "on", paymentEstimate: form.get("paymentEstimate") === "on", hideFromAlerts: watchers ? form.get("nameOnAlerts") !== "on" : settings?.hideFromAlerts }),
       });
       const data = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !data?.ok) throw new Error(data?.error || "That didn't save. Please try again.");
@@ -71,6 +71,21 @@ export function ZipPageForm({ settings }: { settings?: ZipPageSettings }) {
           Ask your company&rsquo;s compliance team first. It shows a payment and an average interest rate, but no APR, and federal ad rules can ask for one on a page with your name.
         </p>
       </fieldset>
+
+      {watchers ? (
+        <fieldset className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <legend className="sr-only">Watch my neighborhood</legend>
+          <h2 className="text-lg font-semibold">Watch my neighborhood</h2>
+          <label className="flex items-start gap-3 text-sm leading-6 text-slate-800">
+            <input type="checkbox" name="nameOnAlerts" defaultChecked={!settings?.hideFromAlerts} className={box} />
+            Put my name, company, NMLS ID and phone on the monthly email about my ZIP code.
+          </label>
+          <p className="text-sm leading-6 text-slate-600">
+            Buyers and homeowners sign up on your ZIP code page. The email shows home prices, and the payment example only if you turned it on above.
+            {watchers.map(({ zip, count }) => ` ${count === 1 ? "1 person watches" : `${count} people watch`} ${zip}.`).join("")}
+          </p>
+        </fieldset>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={state === "busy"} className="min-h-11 rounded-full bg-violet-700 px-6 text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60">

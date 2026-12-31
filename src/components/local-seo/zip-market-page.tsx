@@ -9,6 +9,7 @@ import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
 import type { HelpArea } from "@/content/down-payment-help";
 import { OfficerGoogleReviews } from "@/components/local-seo/officer-google-reviews";
 import type { PublicOfficerPage } from "@/lib/officer-profile";
+import { WatchNeighborhood } from "@/components/local-seo/watch-neighborhood";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
@@ -35,6 +36,7 @@ export function ZipMarketPage({
   owner,
   scenario,
   helpArea,
+  watchZip,
 }: {
   intel: ZipLocalIntel;
   indexable: boolean;
@@ -44,6 +46,7 @@ export function ZipMarketPage({
   owner: PublicOfficerPage | null;
   scenario: ZipPaymentScenario | null;
   helpArea: HelpArea | null;
+  watchZip: string | null;
 }) {
   const { zip, city, state } = intel;
   const place = city && state ? `${city}, ${state}` : `ZIP code ${zip}`;
@@ -107,6 +110,8 @@ export function ZipMarketPage({
         {scenario ? <ZipPaymentEstimate scenario={scenario} /> : null}
 
         {helpArea ? <DownPaymentQuiz area={helpArea} /> : null}
+
+        {watchZip ? <WatchNeighborhood zip={watchZip} /> : null}
 
         {indexable || intel.county ? (
           // County facts are checked for the flagship counties, so a visitor on a same-city page that

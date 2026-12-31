@@ -11,6 +11,7 @@ import { borrowerIntakeHref } from "@/lib/borrower-intake-href";
 import { OfficerGoogleReviews } from "@/components/local-seo/officer-google-reviews";
 import { DownPaymentQuiz } from "@/components/local-seo/down-payment-quiz";
 import type { HelpArea } from "@/content/down-payment-help";
+import { WatchNeighborhood } from "@/components/local-seo/watch-neighborhood";
 import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
 import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
@@ -46,6 +47,7 @@ export function BorrowerZipPage({
   owner,
   scenario,
   helpArea,
+  watchZip,
   lang = "en",
 }: {
   page: BorrowerZipPageData;
@@ -54,6 +56,7 @@ export function BorrowerZipPage({
   owner: PublicOfficerPage | null;
   scenario: ZipPaymentScenario | null;
   helpArea: HelpArea | null;
+  watchZip: string | null;
   lang?: Lang;
 }) {
   const say = (en: string, es: string) => (lang === "es" ? es : en);
@@ -196,6 +199,8 @@ export function BorrowerZipPage({
         {scenario ? <ZipPaymentEstimate scenario={scenario} lang={lang} /> : null}
 
         {helpArea ? <DownPaymentQuiz area={helpArea} lang={lang} /> : null}
+
+        {watchZip ? <WatchNeighborhood zip={watchZip} lang={lang} /> : null}
 
         <section aria-labelledby="programs-heading" className="mx-auto max-w-6xl px-6 py-14">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-700">{say("Loan options", "Opciones de préstamo")}</p>

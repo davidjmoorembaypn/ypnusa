@@ -5,6 +5,8 @@ import { SiteHeader } from "@/components/site-header";
 import { ZipLocalIntelSection } from "@/components/local-seo/zip-local-intel";
 import { ZipTerritoryBanner } from "@/components/local-seo/zip-territory-banner";
 import { ZipMarketSnapshot, toZipMarketView } from "@/components/zip-market-snapshot";
+import { ZipPaymentEstimate } from "@/components/local-seo/zip-payment-estimate";
+import type { ZipPaymentScenario } from "@/lib/zip-payment-scenario";
 import type { ZipLocalIntel } from "@/content/zip-local-intel";
 import { FounderDisclosure } from "@/components/founder-disclosure";
 import type { ZipDistance } from "@/lib/geo/zip-geo";
@@ -26,12 +28,14 @@ export function ZipMarketPage({
   indexable,
   neighbors,
   sameCityZip,
+  scenario,
 }: {
   intel: ZipLocalIntel;
   indexable: boolean;
   neighbors: ZipDistance[];
   /** For an extra ZIP code in a city whose main ZIP code page is indexed: that ZIP code. */
   sameCityZip?: string;
+  scenario: ZipPaymentScenario | null;
 }) {
   const { zip, city, state } = intel;
   const place = city && state ? `${city}, ${state}` : `ZIP code ${zip}`;
@@ -89,6 +93,8 @@ export function ZipMarketPage({
             </p>
           </section>
         ) : null}
+
+        {scenario ? <ZipPaymentEstimate scenario={scenario} /> : null}
 
         {indexable || intel.county ? (
           // County facts are checked for the flagship counties, so a visitor on a same-city page that

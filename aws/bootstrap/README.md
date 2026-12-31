@@ -38,9 +38,10 @@ Log on the box: `/var/log/ypnusa-bootstrap.log` (EC2 Instance Connect).
 | `A app` | Elastic IP | 300 |
 | `A @` | Elastic IP | 300 |
 | `CNAME www` | `ypnus.com` (already set) | 300 |
+| `A store`, `A aipropertyinvest` | Elastic IP (old addresses; they only forward to the ypnus.com home page) | 300 |
 
 Delete any `AAAA` on `@`, `app` or `www`. Leave MX and TXT alone. The `ypnusa-cert-check`
-timer issues both Let's Encrypt certificates within ~5 minutes of DNS resolving to the server;
+timer issues the Let's Encrypt certificates within ~5 minutes of DNS resolving to the server;
 until then HTTPS shows a certificate warning.
 
 Rollback: set `A @` back to the Hostinger WordPress server's address (the `WP_ORIGIN_IP` default in `new-server.sh`; Hostinger, kept running).

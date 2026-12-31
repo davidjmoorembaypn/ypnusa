@@ -188,7 +188,7 @@ TOOLS=/opt/ypnusa/tools
 install -d "$TOOLS/scripts" "$TOOLS/aws/apache" "$TOOLS/aws/ops/systemd"
 fetch() { curl -fsSL --retry 3 -o "$TOOLS/$1" "$REPO_RAW/$1"; }
 fetch scripts/aws-install-release.sh
-for f in install-front-door.sh issue-cert.sh zz-ypnus-com.conf.tmpl; do fetch "aws/apache/$f"; done
+for f in install-front-door.sh issue-cert.sh forward-old-names.sh zz-ypnus-com.conf.tmpl; do fetch "aws/apache/$f"; done
 for f in install-ops.sh ypnusa-backup.sh ypnusa-restore.sh ypnusa-followups.sh ypnusa-load-secrets.sh ypnusa-preflight.sh; do fetch "aws/ops/$f"; done
 for f in ypnusa-backup.service ypnusa-backup.timer ypnusa-followups.service ypnusa-followups.timer; do fetch "aws/ops/systemd/$f"; done
 
@@ -225,6 +225,10 @@ if [ ! -f /etc/letsencrypt/live/app.ypnus.com/fullchain.pem ] && here app.ypnus.
 fi
 if [ ! -f /etc/letsencrypt/live/ypnus.com/fullchain.pem ] && here ypnus.com && here www.ypnus.com && ! recent_fail apex; then
   bash "$TOOLS/aws/apache/issue-cert.sh" "$WP_ORIGIN_IP" && echo "ypnus.com certificate issued" || touch "$STATE/apex.fail"
+fi
+# Old addresses that only forward to the ypnus.com home page.
+if [ ! -f /etc/letsencrypt/live/ypnus-forward/fullchain.pem ] && here store.ypnus.com && here aipropertyinvest.ypnus.com && ! recent_fail forward; then
+  bash "$TOOLS/aws/apache/forward-old-names.sh" && echo "old addresses forward to ypnus.com" || touch "$STATE/forward.fail"
 fi
 EOF
 chmod 755 /usr/local/sbin/ypnusa-cert-check

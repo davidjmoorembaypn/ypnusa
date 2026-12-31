@@ -11,7 +11,8 @@
 //
 //   node scripts/build-zip-market-data.mjs path/to/folder-with-the-four-.dat-files
 //
-// .github/workflows/zip-market-data.yml downloads the files and runs this on a branch.
+// .github/workflows/zip-market-data.yml downloads the first three and runs this on a branch. A file
+// that is not in the folder is downloaded from the address above.
 //
 // Output rows: "zip|medianHomeValue|medianHouseholdIncome|ownerHouseholds|households|medianRealEstateTax".
 // A column is EMPTY, not 0, when the Census published no estimate (it uses negative sentinel
@@ -32,11 +33,16 @@ if (!dir) {
 
 const ZCTA = "860Z200US";
 const FILE_PREFIX = "acsdt5y2023-";
+const BASE_URL = "https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/5YRData";
 
 /** Reads one table: Map<zip, Record<column, number | null>>. null = not published (negative sentinel or blank). */
-function readTable(file, columns) {
+async function readTable(file, columns) {
   const full = path.join(dir, `${FILE_PREFIX}${file}`);
-  if (!fs.existsSync(full)) throw new Error(`Missing ${full}. Download it from the URL at the top of this script.`);
+  if (!fs.existsSync(full)) {
+    const answer = await fetch(`${BASE_URL}/${FILE_PREFIX}${file}`);
+    if (!answer.ok) throw new Error(`Could not download ${file}: ${answer.status}`);
+    fs.writeFileSync(full, Buffer.from(await answer.arrayBuffer()));
+  }
   const lines = fs.readFileSync(full, "utf8").split(/\r?\n/);
   const header = lines[0].split("|");
   const at = columns.map((c) => {
@@ -61,11 +67,11 @@ function readTable(file, columns) {
   return out;
 }
 
-const value = readTable("b25077.dat", ["B25077_E001"]);
-const income = readTable("b19013.dat", ["B19013_E001"]);
-const tenure = readTable("b25003.dat", ["B25003_E001", "B25003_E002"]);
+const value = await readTable("b25077.dat", ["B25077_E001"]);
+const income = await readTable("b19013.dat", ["B19013_E001"]);
+const tenure = await readTable("b25003.dat", ["B25003_E001", "B25003_E002"]);
 
-const tax = readTable("b25103.dat", ["B25103_E001"]);
+const tax = await readTable("b25103.dat", ["B25103_E001"]);
 
 const zips = new Set([...value.keys(), ...income.keys(), ...tenure.keys()]);
 const cell = (n) => (n === null || n === undefined ? "" : String(Math.round(n)));

@@ -33,12 +33,14 @@ describe("Watch my neighborhood", async () => {
 
   beforeEach(() => {
     sent = [];
-    process.env.NEIGHBORHOOD_ALERTS = "on";
+    delete process.env.NEIGHBORHOOD_ALERTS;
     writeDb((db) => { Object.assign(db, { neighborhoodWatches: [], borrowerLeads: [], consents: [], accounts: [], revenueSubscriptions: [], agentOnboarding: [] }); });
   });
 
-  it("is off unless switched on", async () => {
-    delete process.env.NEIGHBORHOOD_ALERTS;
+  it("is on by default, and the word off stops the box and every email", async () => {
+    assert.equal(alerts.neighborhoodAlertsOn(), true);
+    process.env.NEIGHBORHOOD_ALERTS = "off";
+    assert.equal(alerts.neighborhoodAlertsOn(), false);
     assert.equal(await ask("ana@example.com"), "off");
     assert.equal(await alerts.runDueNeighborhoodAlerts(START, send, async () => Q3), 0);
     assert.equal(sent.length, 0);

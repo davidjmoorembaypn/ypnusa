@@ -374,6 +374,7 @@ function packSummary(pack: ListingPack) {
     minutes: pack.minutes,
     answers: pack.fields,
     officerDoesOnly: pack.yourPart,
+    ifStuck: pack.help,
     ...(pack.cerebroNote ? { note: pack.cerebroNote } : {}),
     ...(pack.optional ? { optional: true } : {}),
     done: pack.done,

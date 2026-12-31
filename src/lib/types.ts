@@ -1085,6 +1085,8 @@ export interface LocalListingsRecord {
   hideAddress: boolean;
   /** Ids of the directories marked done (see LISTING_SITES in @/lib/local-listings). */
   done: string[];
+  /** Ids of directories filled in but still waiting for the site's code (a postcard can take two weeks). */
+  waiting?: string[];
   updatedAt: string;
 }
 

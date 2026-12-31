@@ -115,6 +115,16 @@ describe("open house agents", async () => {
     assert.equal(await agents.shareWithAgent(session, offer.wording, new Date(), send), false);
   });
 
+  it("asks in Spanish when the chat is in Spanish, and names the same details", async () => {
+    const { session } = scene();
+    session.language = "es";
+    const offer = agents.agentShareOffer(session);
+    assert.match(offer!.wording, /^¿Quiere que Pat Lee, de Valley Realty/);
+    assert.match(offer!.wording, /su nombre, su teléfono y su correo electrónico, y que usted preguntó por 100 Example St/);
+    assert.equal(await agents.shareWithAgent(session, offer!.wording, new Date(), send), true);
+    assert.equal(readDb().agentShares[0].textShown, offer!.wording);
+  });
+
   it("keeps no record of a share that did not go out", async () => {
     const { session } = scene();
     const { wording } = agents.agentShareOffer(session)!;

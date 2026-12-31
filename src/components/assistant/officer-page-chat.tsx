@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { LanguageToggle } from "@/components/language-toggle";
+import { savedLang, type Lang } from "@/lib/lang";
 import { marketingUrl } from "@/lib/site";
 import { AgentShareCard, type AgentShare } from "./agent-share-card";
 import { RichText } from "./rich-text";
@@ -58,14 +60,22 @@ export function OfficerPageChat(props: {
   funnelSource?: string;
   /** Shown before the first message. */
   intro?: string;
+  introEs?: string;
   /** Questions to tap before the first message. */
   starters?: readonly string[];
+  startersEs?: readonly string[];
 }) {
   const { officerSlug, officerFirstName, disclosures } = props;
   const funnelSource = props.funnelSource ?? `lo-chat-${officerSlug}`.slice(0, 64);
   // Each open house keeps its own chat, so questions about one home never mix with another.
   const storageKey = `ypn_officer_chat_${props.funnelSource ?? officerSlug}`;
   const [msgs, setMsgs] = useState<Bubble[]>([]);
+  // Unset until the visitor picks one: Cerebro then answers in whatever language they write in.
+  const [picked, setPicked] = useState<Lang | undefined>(undefined);
+  const lang: Lang = picked ?? "en";
+  /** Each line in both languages, side by side. */
+  const say = (en: string, es: string) => (lang === "es" ? es : en);
+  const starters = lang === "es" ? (props.startersEs ?? []) : (props.starters ?? []);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [humanMode, setHumanMode] = useState(false);
@@ -106,7 +116,10 @@ export function OfficerPageChat(props: {
     } catch {
       sessionIdRef.current = null;
     }
-    const timer = window.setTimeout(() => setHasSession(Boolean(sessionIdRef.current)), 0);
+    const timer = window.setTimeout(() => {
+      setHasSession(Boolean(sessionIdRef.current));
+      setPicked((current) => current ?? savedLang());
+    }, 0);
     void refresh();
     return () => window.clearTimeout(timer);
   }, [storageKey, refresh]);
@@ -143,6 +156,7 @@ export function OfficerPageChat(props: {
           sessionId: sessionIdRef.current ?? undefined,
           officerSlug,
           funnelSource,
+          language: picked,
         }),
       });
       const body = res.headers.get("content-type")?.includes("application/json")
@@ -152,7 +166,7 @@ export function OfficerPageChat(props: {
         setFailed(message);
         setMsgs((prev) => [
           ...prev,
-          { id: makeId("s"), from: "system", body: "That didn't go through. Tap Retry to send it again." },
+          { id: makeId("s"), from: "system", body: say("That didn't go through. Tap Retry to send it again.", "No se pudo enviar. Toque Reintentar para mandarlo otra vez.") },
         ]);
         return;
       }
@@ -173,7 +187,7 @@ export function OfficerPageChat(props: {
       setFailed(message);
       setMsgs((prev) => [
         ...prev,
-        { id: makeId("s"), from: "system", body: "Couldn't connect. Check your connection, then tap Retry." },
+        { id: makeId("s"), from: "system", body: say("Couldn't connect. Check your connection, then tap Retry.", "No pudimos conectar. Revise su conexión y toque Reintentar.") },
       ]);
     } finally {
       busyRef.current = false;
@@ -188,14 +202,16 @@ export function OfficerPageChat(props: {
 
   return (
     <section
-      aria-label={`Chat with ${officerFirstName}'s assistant`}
+      lang={lang}
+      aria-label={say(`Chat with ${officerFirstName}'s assistant`, `Chat con el asistente de ${officerFirstName}`)}
       className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-slate-900">Questions? Chat with {officerFirstName}&apos;s assistant</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold text-slate-900">{say(`Questions? Chat with ${officerFirstName}'s assistant`, `¿Preguntas? Hable con el asistente de ${officerFirstName}`)}</h2>
+        <LanguageToggle lang={lang} onChange={setPicked} disabled={busy} className="min-h-9" />
         {humanMode ? (
           <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
-            {liveName} is here
+            {say(`${liveName} is here`, `${liveName} está aquí`)}
           </span>
         ) : null}
       </div>
@@ -206,7 +222,10 @@ export function OfficerPageChat(props: {
       >
         {msgs.length === 0 ? (
           <p className="m-auto max-w-xs text-center text-sm text-slate-500">
-            {props.intro ?? "Ask about buying, selling or refinancing. Say hello to start."}
+            {say(
+              props.intro ?? "Ask about buying, selling or refinancing. Say hello to start.",
+              props.introEs ?? "Pregunte sobre comprar, vender o refinanciar. Escriba hola para empezar.",
+            )}
           </p>
         ) : null}
         {msgs.map((bubble) => (
@@ -232,14 +251,14 @@ export function OfficerPageChat(props: {
         ))}
         {busy && !humanMode ? (
           <article className="self-start rounded-2xl bg-white px-4 py-2.5 text-sm text-slate-400 ring-1 ring-slate-200">
-            Typing...
+            {say("Typing...", "Escribiendo...")}
           </article>
         ) : null}
       </div>
 
-      {msgs.length === 0 && props.starters?.length ? (
+      {msgs.length === 0 && starters.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {props.starters.map((question) => (
+          {starters.map((question) => (
             <button key={question} type="button" disabled={busy} onClick={() => void send(question)} className="min-h-11 rounded-full border border-violet-200 bg-violet-50 px-4 text-left text-sm font-semibold text-violet-900 hover:bg-violet-100">
               {question}
             </button>
@@ -247,7 +266,7 @@ export function OfficerPageChat(props: {
         </div>
       ) : null}
 
-      <AgentShareCard offer={agentShare} sessionId={() => sessionIdRef.current} storageKey={`${storageKey}_agent`} />
+      <AgentShareCard offer={agentShare} sessionId={() => sessionIdRef.current} storageKey={`${storageKey}_agent`} lang={lang} />
 
       {failed && !busy ? (
         <button
@@ -255,13 +274,13 @@ export function OfficerPageChat(props: {
           onClick={() => void send(failed)}
           className="mt-3 min-h-11 rounded-full border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900"
         >
-          Retry
+          {say("Retry", "Reintentar")}
         </button>
       ) : null}
 
       <form onSubmit={submit} className="mt-3 flex gap-2">
         <label htmlFor={inputId} className="sr-only">
-          Message
+          {say("Message", "Mensaje")}
         </label>
         <input
           id={inputId}
@@ -269,7 +288,7 @@ export function OfficerPageChat(props: {
           onChange={(event) => setDraft(event.target.value)}
           disabled={busy}
           type="text"
-          placeholder="Type your question..."
+          placeholder={say("Type your question...", "Escriba su pregunta...")}
           className="h-11 min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 text-base text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 disabled:opacity-50"
         />
         <button
@@ -277,18 +296,23 @@ export function OfficerPageChat(props: {
           disabled={busy || !draft.trim()}
           className="h-11 shrink-0 rounded-full bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-600 disabled:opacity-40"
         >
-          Send
+          {say("Send", "Enviar")}
         </button>
       </form>
 
       <p className="mt-3 text-xs leading-4 text-slate-500">
         {humanMode
-          ? `You're chatting with ${liveName}. `
-          : `You're chatting with ${officerFirstName}'s AI assistant, not ${officerFirstName}. `}
-        Chats are saved so {humanMode ? liveName : officerFirstName} can follow up. This isn&apos;t a loan offer or a rate quote. Please
-        don&apos;t share Social Security or account numbers.{" "}
+          ? say(`You're chatting with ${liveName}. `, `Está hablando con ${liveName}. `)
+          : say(
+              `You're chatting with ${officerFirstName}'s AI assistant, not ${officerFirstName}. `,
+              `Está hablando con el asistente de inteligencia artificial de ${officerFirstName}, no con ${officerFirstName}. `,
+            )}
+        {say(
+          `Chats are saved so ${humanMode ? liveName : officerFirstName} can follow up. This isn't a loan offer or a rate quote. Please don't share Social Security or account numbers.`,
+          `Los chats se guardan para que ${humanMode ? liveName : officerFirstName} pueda darle seguimiento. Esto no es una oferta de préstamo ni una cotización de tasa. No comparta números de Seguro Social ni de cuentas. Algunos correos y documentos del préstamo pueden llegar en inglés.`,
+        )}{" "}
         <a href={marketingUrl("/privacy-policy")} target="_blank" rel="noopener noreferrer" className="underline">
-          Privacy Policy
+          {say("Privacy Policy", "Política de privacidad (en inglés)")}
         </a>
       </p>
       {disclosures.length > 0 ? (

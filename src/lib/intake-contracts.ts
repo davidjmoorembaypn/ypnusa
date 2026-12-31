@@ -31,6 +31,8 @@ export interface IntakeTickRequest {
   sessionId?: string;
   loanProgram: LoanProgram | string;
   funnelSource?: string;
+  /** The language the form is shown in. Read on every step, so a visitor can switch halfway. */
+  language?: "en" | "es";
   /**
    * Context from the page that opened the intake (?zip= and ?lo=). Read only when a new
    * session starts; the route handler has already validated the shapes.

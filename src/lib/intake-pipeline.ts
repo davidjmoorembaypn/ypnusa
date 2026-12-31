@@ -144,6 +144,7 @@ export async function finalizeIntakeArtifacts(
     ...session.answers,
     loanProgram: session.loanProgram,
     funnelSource: session.funnelSource,
+    ...(session.language === "es" ? { preferredLanguage: "es" as const } : {}),
   };
 
   if (

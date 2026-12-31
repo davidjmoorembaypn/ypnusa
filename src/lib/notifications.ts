@@ -53,6 +53,7 @@ export async function emailNewLeadAlert(payload: {
     ["Email", payload.answers.email ?? "—"],
     ["Phone", payload.answers.phone ?? "—"],
     ["ZIP code", payload.answers.zip ?? "—"],
+    ...(payload.answers.preferredLanguage === "es" ? ([["Language", "Prefers Spanish"]] as Array<[string, string]>) : []),
     ["Program", payload.loanProgram],
     ["Quality", `${payload.qualification.leadQuality} · ${payload.qualification.urgency} urgency`],
     ["Next step", payload.qualification.recommendedNextStep],

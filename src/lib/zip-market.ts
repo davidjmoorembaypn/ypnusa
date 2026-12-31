@@ -43,6 +43,8 @@ export interface ZipMarketSourceRow {
   medianHouseholdIncome: number | null;
   ownerHouseholds: number | null;
   households: number | null;
+  /** Median yearly property tax owner households paid (table B25103), in dollars. */
+  medianRealEstateTax: number | null;
 }
 
 let cached: Map<string, ZipMarketSourceRow> | null = null;
@@ -53,17 +55,18 @@ const field = (raw: string | undefined): number | null => {
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
 
-/** Exported for tests: parses the generated "zip|value|income|owners|households" rows. */
+/** Exported for tests: parses the generated "zip|value|income|owners|households|tax" rows. */
 export function parseMarketRows(text: string): Map<string, ZipMarketSourceRow> {
   const rows = new Map<string, ZipMarketSourceRow>();
   for (const line of text.split("\n")) {
-    const [zip, value, income, owners, households] = line.split("|");
+    const [zip, value, income, owners, households, tax] = line.split("|");
     if (!zip || !/^\d{5}$/.test(zip)) continue;
     rows.set(zip, {
       medianHomeValue: field(value),
       medianHouseholdIncome: field(income),
       ownerHouseholds: field(owners),
       households: field(households),
+      medianRealEstateTax: field(tax),
     });
   }
   return rows;
@@ -106,4 +109,23 @@ export function marketFromRow(row: ZipMarketSourceRow | undefined): ZipMarket | 
 export function zipMarket(zip: string): ZipMarket | null {
   if (!/^\d{5}$/.test(zip)) return null;
   return marketFromRow(load().get(zip));
+}
+
+/** The Census top-codes median property tax: at or above this means "this much or more". */
+const TAX_TOP_CODE = 10_000;
+
+/**
+ * What owner households in the ZIP code paid in property tax, as a percent of their home's value
+ * (median tax ÷ median value, two decimals). Null when either is missing or top-coded, or when the
+ * result is outside anything a U.S. county charges. Long-time owners often pay less than a new buyer.
+ */
+export function taxRateFromRow(row: ZipMarketSourceRow | undefined): number | null {
+  const { medianHomeValue: value, medianRealEstateTax: tax } = row ?? {};
+  if (!value || !tax || value >= HOME_VALUE_TOP_CODE || tax >= TAX_TOP_CODE) return null;
+  const pct = Math.round((tax / value) * 10_000) / 100;
+  return pct >= 0.1 && pct <= 4 ? pct : null;
+}
+
+export function zipPropertyTaxRatePct(zip: string): number | null {
+  return /^\d{5}$/.test(zip) ? taxRateFromRow(load().get(zip)) : null;
 }

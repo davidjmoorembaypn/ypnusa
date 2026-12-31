@@ -1,7 +1,7 @@
 name: ZIP code market data
 
-# Downloads three U.S. Census Bureau ACS 2019-2023 5-year tables (median home value, median
-# household income, housing tenure) and builds src/lib/geo/zip-market-data.generated.ts with
+# Downloads four U.S. Census Bureau ACS 2019-2023 5-year tables (median home value, median
+# household income, housing tenure, property tax paid) and builds src/lib/geo/zip-market-data.generated.ts with
 # scripts/build-zip-market-data.mjs, then commits it to the same branch. Runs on branches only,
 # never main: the data lands in a pull request first. A commit made with GITHUB_TOKEN does not
 # trigger workflows, so this cannot loop.
@@ -33,7 +33,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/acs
           base=https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/5YRData
-          for t in b25077 b19013 b25003; do
+          for t in b25077 b19013 b25003 b25103; do
             curl -fsSL --retry 4 --retry-delay 10 -o "/tmp/acs/acsdt5y2023-$t.dat" "$base/acsdt5y2023-$t.dat"
             ls -la "/tmp/acs/acsdt5y2023-$t.dat"
           done

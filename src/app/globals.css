@@ -183,3 +183,8 @@ body {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* A claimed ZIP code page carries its loan officer's own chat: one chat per page, so the site's bubble steps aside. */
+:root:has([data-officer-chat]) [data-site-assistant-launcher] {
+  display: none;
+}

@@ -58,6 +58,17 @@ const DEEP_DIVES = [
     ],
   },
   {
+    tag: "Past clients & open houses",
+    title: "More conversations from people you already meet",
+    body: "Your closed loans and your open houses are full of people who already know you. Cerebro shows which past clients are worth a check-in and drafts the message, and it answers buyers who scan your open house flyer. Both are on Growth and Exclusive.",
+    bullets: [
+      "Upload a list of closed loans and see who to call first, and why",
+      "Send each check-in yourself, or switch on automatic emails; neither one quotes a rate",
+      "Print a flyer whose QR code opens a page for that home",
+      "The payment example uses your own figures and comes down after 14 days",
+    ],
+  },
+  {
     tag: "Ownership",
     title: "Your leads follow your career, not your employer",
     body: "Most MLOs lose their pipeline every time they move. With YPN USA, borrowers Cerebro captures for you are recorded under your account and stay yours on every plan, and the portable MLO website on Growth and Exclusive is tied to you, not your brokerage.",
@@ -97,7 +108,7 @@ export default function FeaturesPage() {
               Everything included
             </span>
             <h1 className="mt-6 text-balance text-4xl font-semibold leading-[1.08] lg:text-5xl">
-              An AI assistant that answers, qualifies and follows up for you
+              Your 24/7 AI inside sales agent: answers, qualifies and follows up for you
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-white/85">
               An exclusive ZIP code within YPN USA, local pages built to rank, and Cerebro AI intake and follow-up that

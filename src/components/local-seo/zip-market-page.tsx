@@ -1,3 +1,4 @@
+import { ZipOwnerChat } from "@/components/local-seo/zip-owner-chat";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SiteFooter } from "@/components/site-footer";
@@ -99,6 +100,7 @@ export function ZipMarketPage({
         <OfficerGoogleReviews officer={owner} />
 
         <ZipTerritoryBanner zip={zip} city={city} state={state} />
+        <ZipOwnerChat owner={owner} />
 
         {sameCityZip ? (
           <section className="mx-auto max-w-3xl px-6 pt-12">

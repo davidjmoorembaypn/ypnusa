@@ -64,6 +64,8 @@ export function OfficerPageChat(props: {
   /** Questions to tap before the first message. */
   starters?: readonly string[];
   startersEs?: readonly string[];
+  /** The language of the page around the chat, used until the visitor picks one. */
+  pageLang?: Lang;
 }) {
   const { officerSlug, officerFirstName, disclosures } = props;
   const funnelSource = props.funnelSource ?? `lo-chat-${officerSlug}`.slice(0, 64);
@@ -72,7 +74,7 @@ export function OfficerPageChat(props: {
   const [msgs, setMsgs] = useState<Bubble[]>([]);
   // Unset until the visitor picks one: Cerebro then answers in whatever language they write in.
   const [picked, setPicked] = useState<Lang | undefined>(undefined);
-  const lang: Lang = picked ?? "en";
+  const lang: Lang = picked ?? props.pageLang ?? "en";
   /** Each line in both languages, side by side. */
   const say = (en: string, es: string) => (lang === "es" ? es : en);
   const starters = lang === "es" ? (props.startersEs ?? []) : (props.starters ?? []);
@@ -156,7 +158,7 @@ export function OfficerPageChat(props: {
           sessionId: sessionIdRef.current ?? undefined,
           officerSlug,
           funnelSource,
-          language: picked,
+          language: picked ?? (props.pageLang === "es" ? "es" : undefined),
         }),
       });
       const body = res.headers.get("content-type")?.includes("application/json")

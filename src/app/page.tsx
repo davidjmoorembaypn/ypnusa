@@ -22,7 +22,8 @@ import { FOUNDER_LICENSE } from "@/lib/founder-license";
 import { MONEY_BACK_TERMS } from "@/lib/pricing";
 import { MoneyBackGuarantee } from "@/components/money-back-guarantee";
 import { HomePricing } from "@/components/homepage/home-pricing";
-import { CerebroLiveDemo } from "@/components/homepage/cerebro-live-demo";
+import { CerebroSandbox } from "@/components/homepage/cerebro-sandbox";
+import { sampleOpenHouse, samplePastClients } from "@/lib/sandbox-samples";
 
 export async function generateMetadata(): Promise<Metadata> {
   return marketingMetadata({ ...PAGE_SEO.home, path: "/", absoluteTitle: true });
@@ -73,7 +74,7 @@ const FAQ = [
   },
   {
     q: "What is Cerebro?",
-    a: "Cerebro is YPN USA's AI assistant for mortgage loan officers. On your pages it answers borrower questions 24/7, qualifies them and hands the ready ones to you. Inside your dashboard it builds your growth plan, works your pipeline and drafts your marketing. It assists you as the licensed loan officer and never replaces you.",
+    a: "Cerebro is YPN USA's AI inside sales agent (ISA) for mortgage loan officers. An inside sales agent is the person who answers new inquiries, asks the first questions and passes the ready ones on; Cerebro does that with AI. On your pages it answers borrower questions 24/7, qualifies them and hands the ready ones to you. Inside your dashboard it builds your growth plan, works your pipeline and drafts your marketing. It assists you as the licensed loan officer and never replaces you.",
   },
   {
     q: "How does the exclusive ZIP code territory model work?",
@@ -122,7 +123,7 @@ const HOME_WEBPAGE_JSON_LD = {
   author: { "@type": "Person", "@id": FOUNDER_ID, name: AUTHOR_NAME },
   primaryImageOfPage: { "@type": "ImageObject", url: `${MARKETING_SITE_URL}/assets/hero/hero-poster-v1-1600.webp` },
   /** Bump when the homepage's visible content changes. */
-  dateModified: "2026-12-29",
+  dateModified: "2026-12-31",
   inLanguage: "en-US",
 };
 
@@ -152,11 +153,11 @@ export default function Home() {
         <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-5 pb-14 pt-12 sm:px-8 sm:py-20 lg:min-h-[42rem] lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-x-16 lg:px-14 lg:py-28">
           <div data-cerebro-avoid="" className="max-w-xl [text-shadow:0_1px_2px_rgb(2_6_23/0.6),0_2px_14px_rgb(2_6_23/0.45)]">
             <p className="text-sm font-semibold text-violet-100">For licensed mortgage loan officers</p>
-            <h1 className="mt-3 text-balance text-[2.25rem] font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl lg:leading-[1.04]">
+            <h1 className="mt-3 text-balance text-[2rem] font-semibold leading-[1.1] tracking-tight text-white sm:text-[2.6rem] lg:text-5xl lg:leading-[1.06]">
               {liveHeadline("/") ?? HOMEPAGE_HEADLINE}
             </h1>
             <p className="mt-5 max-w-lg text-lg leading-8 text-white/90">
-              Cerebro, your own AI assistant, answers and qualifies borrowers around the clock. Each ZIP code belongs to one YPN USA loan officer.
+              Cerebro answers borrowers on your pages around the clock, asks what you would ask and hands the ready ones to you. Each ZIP code belongs to one YPN USA loan officer.
             </p>
             <TrackedAnchor
               href={freeSignupHref("home")}
@@ -200,11 +201,11 @@ export default function Home() {
             <p className={EYEBROW}>Cerebro, live</p>
             <h2 className={`mt-3 ${H2}`}>From a borrower&rsquo;s first question to your next call.</h2>
             <p className="mt-5 text-lg leading-8 text-slate-600">
-              Below is a real reply from the demo to a made-up first-time buyer, and the handoff it put in the dashboard. Tap a borrower or type your own question to try it live.
+              Play a borrower and Cerebro answers live. Then see it find past clients worth a call, and turn an open house into conversations. All the people and homes are made up.
             </p>
           </div>
           <div className="mt-12">
-            <CerebroLiveDemo />
+            <CerebroSandbox pastClients={samplePastClients()} openHouse={sampleOpenHouse()} />
           </div>
           <ul className="mx-auto mt-10 flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2" aria-label="What Cerebro never does">
             {NEVER.map((item) => (

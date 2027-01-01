@@ -39,6 +39,18 @@ const TODAY: Array<[string, string]> = [
     "Drafts your marketing",
     "Local social posts, Google Business Profile updates and Realtor co-marketing copy, written for you to review and edit before anything goes out.",
   ],
+  [
+    "Finds past clients worth a call",
+    "Upload your closed loans and it points out the ones worth a check-in, with a message drafted for you to send. You can also switch on automatic check-in emails. On Growth and Exclusive.",
+  ],
+  [
+    "Works your open houses",
+    "A flyer with a QR code opens a page for that home, where Cerebro answers buyers' loan questions. On Growth and Exclusive.",
+  ],
+  [
+    "Keeps consent records",
+    "When and where each borrower agreed to be contacted, and the exact words they saw, ready to search and download. On every paid plan.",
+  ],
 ];
 
 const HANDOFF_STEPS: Array<[string, string]> = [
@@ -65,6 +77,8 @@ const NEVER = [
 ];
 
 const COMING_SOON: Array<[string, string]> = [
+  ["Phone answering with live transfers", "Cerebro answering calls to your own number, saying it is an AI, and putting ready callers through to you. Planned for Exclusive."],
+  ["Answering borrowers by text", "The same first conversation by text message, only with borrowers who agreed to texts. Planned for every paid plan."],
   ["Done-for-you Google profile setup", "Cerebro setting up and filling in your Google Business Profile for you."],
   ["Multi-task agentic mode", "Cerebro working through several tasks in a row on its own, with you approving each result."],
 ];
@@ -72,7 +86,7 @@ const COMING_SOON: Array<[string, string]> = [
 const FAQ = [
   {
     q: "What is Cerebro?",
-    a: "Cerebro is the AI assistant inside YPN USA, built for mortgage loan officers. On your site it answers borrower questions 24/7, qualifies them and hands the ready ones to you. Inside your dashboard it builds your growth plan, works your pipeline and drafts your marketing.",
+    a: "Cerebro is the AI inside sales agent (ISA) in YPN USA, built for mortgage loan officers. On your site it answers borrower questions 24/7, qualifies them and hands the ready ones to you. Inside your dashboard it builds your growth plan, works your pipeline and drafts your marketing.",
   },
   {
     q: "Does Cerebro replace a loan officer?",
@@ -88,7 +102,7 @@ const FAQ = [
   },
   {
     q: "Which features are coming soon?",
-    a: "Done-for-you Google profile setup and a multi-task agentic mode are in development and not available yet. This page lists only what Cerebro does today as live features.",
+    a: "Phone answering with live transfers, answering borrowers by text, done-for-you Google profile setup and a multi-task agentic mode are in development and not available yet. This page lists only what Cerebro does today as live features.",
   },
 ];
 
@@ -106,7 +120,7 @@ export default function CerebroPage() {
             <Breadcrumbs items={homeTrail({ name: "Cerebro", href: "/cerebro" })} />
             <p className="mt-8 text-xs font-semibold uppercase tracking-[0.28em] text-violet-200">AI for loan officers</p>
             <h1 className="mt-3 text-balance text-4xl font-semibold leading-[1.08] lg:text-5xl">
-              Cerebro: your 24/7 AI assistant for the exclusive ZIP code you own
+              Cerebro: your 24/7 AI inside sales agent for the ZIP code you own
             </h1>
             <p className="mt-5 max-w-2xl text-lg text-white/85">
               Stop chasing real estate agents for referrals. Lock one exclusive ZIP code within YPN USA, and Cerebro answers your

@@ -281,6 +281,7 @@ export function FloatingAssistantWidget({
             setView("greeting");
           }}
           aria-haspopup="dialog"
+          data-site-assistant-launcher
           aria-hidden={overZipCard || undefined}
           tabIndex={overZipCard ? -1 : undefined}
           aria-label={say("Ask Cerebro", "Pregunte a Cerebro")}

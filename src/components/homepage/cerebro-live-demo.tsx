@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { trackCerebroDemoStarted } from "@/lib/conversion-events";
 import { track } from "@/lib/track";
+import { whisperText } from "@/lib/voice/whisper";
 
 /** Mirrors DEMO_MAX_TURNS in src/lib/ai/borrower-demo.ts (the server enforces it too). */
 const MAX_TURNS = 10;
@@ -358,6 +359,17 @@ export function CerebroLiveDemo() {
             </p>
           </div>
         </div>
+      </div>
+
+      <div className="mt-5 rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold text-slate-900">Next: the same handoff by phone</h3>
+          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950">Coming soon</span>
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-slate-700">
+          When a caller asks for you, your phone rings and this is what you hear before you pick up the call:{" "}
+          <q className="font-semibold text-slate-900">{whisperText({ leadType: /refinanc/i.test(handoff.goal ?? "") ? "refinance" : "buyer" })}</q>
+        </p>
       </div>
 
       <p className="mt-4 text-center text-xs text-slate-600">

@@ -1,3 +1,4 @@
+import { ZipOwnerChat } from "@/components/local-seo/zip-owner-chat";
 import Link from "next/link";
 import { selfEmployedPathForCountyName } from "@/content/self-employed-loans";
 import { loanOfficerPathFor } from "@/lib/audience-links";
@@ -357,6 +358,7 @@ export async function LocationPage({ profile, business, zipIntel, owner, scenari
         {owner ? <ZipOfficerSection owner={owner} zip={profile.slug} /> : null}
 
         {profile.kind === "zip" ? <ZipTerritoryBanner zip={profile.slug} city={profile.city} state={profile.stateCode} /> : null}
+        <ZipOwnerChat owner={owner ?? null} />
 
         <OfficerGoogleReviews officer={owner ?? null} />
 

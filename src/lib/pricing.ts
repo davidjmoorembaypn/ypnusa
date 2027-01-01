@@ -89,6 +89,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
       "Higher automation run limits",
       "Cerebro emails opted-in borrowers for you",
       "Calendar booking + CRM mirroring",
+      "Consent records vault and lead export",
       "15-day free trial to try the tools (your ZIP code is not held during the trial)",
     ],
     cta: "Start 15-day trial",
@@ -105,11 +106,14 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     price: "$199",
     priceMonthlyCents: 19999,
     cadence: "/mo",
-    tagline: "Everything in Pro, plus your own website",
+    tagline: "Everything in Pro, plus your own website, past clients and open houses",
     bestFor: "loan officers who also want their own website and local city pages",
     features: [
       "1 included exclusive ZIP code",
       "Portable MLO website",
+      "Local city pages for your market",
+      "Past-client list review",
+      "Open house kit with QR flyer",
       "Priority lead delivery",
       "15-day free trial to try the tools (your ZIP code is not held during the trial)",
     ],
@@ -229,6 +233,7 @@ export const PLAN_ENTITLEMENTS: readonly PlanEntitlementRow[] = [
   { label: "Cerebro emails opted-in borrowers for you", free: "—", growth: "✓", pro: "✓", elite: "✓" },
   { label: "Calendar booking + CRM mirroring", free: "—", growth: "✓", pro: "✓", elite: "✓" },
   { label: "Local page for your ZIP code", free: "—", growth: "✓", pro: "✓", elite: "✓" },
+  { label: "Lead export for your CRM or loan software (JSON, MISMO 3.4)", free: "—", growth: "✓", pro: "✓", elite: "✓" },
   { label: "Consent records vault with download", free: "—", growth: "✓", pro: "✓", elite: "✓" },
   { label: "Portable MLO website", free: "—", growth: "—", pro: "✓", elite: "✓" },
   { label: "Local city pages for your market (on your website)", free: "—", growth: "—", pro: "✓", elite: "✓" },
@@ -238,6 +243,9 @@ export const PLAN_ENTITLEMENTS: readonly PlanEntitlementRow[] = [
   { label: "Priority ZIP code add-on access", free: "—", growth: "—", pro: "—", elite: "✓" },
   { label: "Unlimited automation runs", free: "—", growth: "—", pro: "—", elite: "✓" },
   { label: "White-glove onboarding", free: "—", growth: "—", pro: "—", elite: "✓" },
+  // Built but switched off (docs/voice-assistant.md). Change to a check mark only once live.
+  { label: "Cerebro answers borrowers by text", free: "—", growth: "Coming soon", pro: "Coming soon", elite: "Coming soon" },
+  { label: "Cerebro answers your phone line, with live transfers", free: "—", growth: "—", pro: "—", elite: "Coming soon" },
 ];
 
 

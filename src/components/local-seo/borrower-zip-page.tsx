@@ -1,3 +1,4 @@
+import { ZipOwnerChat } from "@/components/local-seo/zip-owner-chat";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SiteFooter } from "@/components/site-footer";
@@ -204,6 +205,7 @@ export function BorrowerZipPage({
         {helpArea ? <DownPaymentQuiz area={helpArea} lang={lang} /> : null}
 
         {watchZip ? <WatchNeighborhood zip={watchZip} lang={lang} /> : null}
+        <ZipOwnerChat owner={owner} lang={lang} />
 
         <section aria-labelledby="programs-heading" className="mx-auto max-w-6xl px-6 py-14">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-700">{say("Loan options", "Opciones de préstamo")}</p>

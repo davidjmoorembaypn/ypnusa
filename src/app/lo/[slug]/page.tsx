@@ -8,6 +8,7 @@ import { officerChatContext } from "@/lib/live-chat";
 import { notFound, permanentRedirect } from "next/navigation";
 import { serializeJsonLd } from "@/lib/local-seo";
 import { officerPageJsonLd } from "@/lib/seo/officer-page-json-ld";
+import { officerFaq } from "@/lib/seo/officer-faq";
 import {
   findPublicOfficerPage,
   formatUsPhone,
@@ -17,7 +18,7 @@ import {
   usPhoneHref,
   type PublicOfficerPage,
 } from "@/lib/officer-profile";
-import { marketingMetadata } from "@/lib/seo";
+import { faqJsonLd, marketingMetadata } from "@/lib/seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
 
 /**
@@ -97,10 +98,12 @@ export default async function LoanOfficerPage({ params }: Props) {
   const chatOfficer = officerChatContext(page.slug);
 
   const jsonLd = officerPageJsonLd(page);
+  const faqs = officerFaq(page);
 
   return (
     <div className="min-h-screen bg-[#f6f2e9] text-[#102239]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd(faqs)) }} />
       <header className="border-b border-[#d8d0c1] bg-[#fbf8f1] px-4 py-3">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
           <Link href="/" className="text-base font-black tracking-[-0.03em] text-[#0b2038]">
@@ -217,6 +220,18 @@ export default async function LoanOfficerPage({ params }: Props) {
               {formatUsPhone(phone)}.
             </li>
           </ol>
+        </section>
+
+        <section aria-labelledby="faq-heading" className="mt-6 rounded-[24px] border border-[#d8d0c1] bg-white p-6 sm:p-8">
+          <h2 id="faq-heading" className="text-lg font-semibold tracking-[-0.02em]">Questions about {fullName}</h2>
+          <dl className="mt-4 space-y-4 text-sm leading-6">
+            {faqs.map((item) => (
+              <div key={item.q}>
+                <dt className="font-bold text-[#102239]">{item.q}</dt>
+                <dd className="mt-1 text-[#536070]">{item.a}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       </main>
 

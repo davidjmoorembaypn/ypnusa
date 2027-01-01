@@ -29,7 +29,9 @@ export const STOP_DIGIT = "9";
 
 export type DisclosureAnswer = "yes" | "no" | "unclear";
 
-const YES = /^(?:(?:um|uh|oh|well|hi|hello)\s+)*(?:yes|yeah|yep|yup|sure|ok|okay|of course|that s (?:ok|okay|fine)|that is (?:ok|okay|fine)|go ahead|i agree|absolutely)\b/;
+const YES_WORDS = "yes|yeah|yep|yup|sure|ok|okay|of course|that s (?:ok|okay|fine|all right|alright)|that is (?:ok|okay|fine|all right|alright)|it s (?:ok|okay|fine)|it is|go ahead|i agree|absolutely|definitely";
+/** The whole answer, start to end: "yes, only if..." or "okay, without saving it" is not a plain yes. */
+const YES = new RegExp(`^(?:(?:um|uh|oh|well|hi|hello) )*(?:${YES_WORDS})(?: (?:${YES_WORDS}|please|thanks|thank you|ma am|sir|with me))*$`);
 const NOT_YES = /\b(?:no|not|don t|do not|never|rather|instead|human|person|but|wait|what|why|who)\b/;
 
 /** Only a plain yes counts as a yes. */

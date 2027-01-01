@@ -26,6 +26,7 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
   const { POST: inbound } = await import("../../app/api/voice/inbound/route");
   const { POST: transfer } = await import("../../app/api/voice/warm-transfer/route");
   const { setAiProviderForTests } = await import("../ai/provider");
+  const { loadContextConfig } = await import("../cerebro/configLoader");
   const { recordConsent } = await import("../consent");
   const { draftOnboardingRecord } = await import("../agent-onboarding");
   const { readDb, writeDb } = await import("../db");
@@ -35,6 +36,7 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
   const { answerInboundSms, MAX_REPLIES_PER_DAY, smsBody } = await import("../sms-intake");
   const { isNumberStopped } = await import("../sms-stops");
   const live = await import("../live-chat");
+  const { MAX_CALLS } = await import("./call-log");
   const { callsFor } = await import("./call-view");
   const { readDisclosureAnswer } = await import("./disclosures");
   const { placeCerebroCall } = await import("./outbound");
@@ -145,6 +147,45 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
       assert.equal(asked.length, 0);
     });
 
+    it("does not start the AI when the yes can't be saved", async () => {
+      const agree = next((await ring()).body);
+      const rename = fs.renameSync;
+      const log = console.error;
+      fs.renameSync = () => { throw new Error("disk full"); };
+      console.error = () => undefined;
+      try {
+        assert.match((await post(agree, { From: BORROWER, SpeechResult: "Yes" })).body, /<Dial/);
+      } finally {
+        fs.renameSync = rename;
+        console.error = log;
+      }
+      assert.equal(readDb().voiceCalls[0].agreed, false);
+    });
+
+    it("doesn't claim a notice was heard when the caller went straight to the officer", async () => {
+      const { killSwitch } = loadContextConfig();
+      killSwitch.enabled = true;
+      try {
+        assert.match((await ring()).body, /<Dial/);
+      } finally {
+        killSwitch.enabled = false;
+      }
+      assert.equal(callsFor(OFFICER)[0].disclosure, "Not played on this call.");
+    });
+
+    it("keeps the number of every call whose words are still saved", async () => {
+      await ring();
+      writeDb((db) => {
+        const [call] = db.voiceCalls;
+        db.chatSessions = [{ id: "chat_old", messages: [] } as never];
+        db.voiceCalls = Array.from({ length: MAX_CALLS }, (_, index) => ({ ...call, id: `c${index}`, sessionId: index === 0 ? "chat_old" : undefined }));
+      });
+      await ring();
+      const ids = readDb().voiceCalls.map((call) => call.id);
+      assert.equal(ids.length, MAX_CALLS);
+      assert.deepEqual([ids.includes("c0"), ids.includes("c1"), ids.includes("c2")], [true, false, true]);
+    });
+
     it("records a request to stop", async () => {
       const { body } = await post(next((await ring()).body), { From: BORROWER, SpeechResult: "Stop calling me" });
       assert.match(body, /recorded your request/);
@@ -171,8 +212,8 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
   });
 
   it("reads only a plain yes as a yes", () => {
-    for (const speech of ["Yes", "yeah sure", "Um, okay", "That's fine"]) assert.equal(readDisclosureAnswer({ speech }), "yes", speech);
-    for (const speech of ["No", "yes but I want a person", "not okay", "who is this", "hello", "", "yesterday"]) assert.notEqual(readDisclosureAnswer({ speech }), "yes", speech);
+    for (const speech of ["Yes", "yeah sure", "Um, okay", "That's fine", "Yes, that's OK, go ahead", "Yes please"]) assert.equal(readDisclosureAnswer({ speech }), "yes", speech);
+    for (const speech of ["No", "yes but I want a person", "not okay", "who is this", "hello", "", "yesterday", "Yes, only if you keep this off the record", "Okay, without saving a transcript", "Sure if it stays private"]) assert.notEqual(readDisclosureAnswer({ speech }), "yes", speech);
   });
 
   it("whispers a first name and a goal, and stays short", () => {
@@ -293,6 +334,25 @@ describe("Cerebro by phone and text, with simulated requests", async () => {
       learns({ zip: "75201" });
       assert.deepEqual(await text("It's in 75201"), { action: "saved_for_officer", reason: "other_officer" });
       assert.notEqual(readDb().borrowerLeads[0].assignedLoId, OFFICER);
+      assert.equal(sent.length, 0);
+    });
+
+    it("introduces itself until a text has really gone out", async () => {
+      agreed();
+      const during = (async () => {
+        // While this one is still going out, a second text is answered.
+        await text("Second");
+        return { status: "failed" };
+      }) as never;
+      await answerInboundSms({ from: BORROWER, body: "First", messageSid: "SM_first" }, { now: () => DAY, send: during });
+      assert.equal(sent.length, 1);
+      assert.match(sent[0].body, /^Cerebro, AI assistant for Lena Officer:[^]*Reply STOP to opt out\.$/);
+    });
+
+    it("checks the officer's licenses again after the model answers", async () => {
+      agreed();
+      setAiProviderForTests({ name: "slow", generate: async () => { writeDb((db) => { db.loanOfficers[0].licenses = [{ state: "TX", type: "mlo" }]; }); return { text: "Great, tell me more.", toolCalls: [], stopReason: "end_turn" }; } } as never);
+      assert.deepEqual(await text("Hello"), { action: "saved_for_officer", reason: "license" });
       assert.equal(sent.length, 0);
     });
 

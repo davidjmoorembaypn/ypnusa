@@ -1,6 +1,6 @@
 import { runAssistantTurn } from "../ai/chat-agent";
 import { cerebroPaused } from "../cerebro/configLoader";
-import { readChatSession } from "../db";
+import { flushDbDurably, readChatSession } from "../db";
 import { AI_CALL_SOURCE } from "../live-chat";
 import { phoneKey } from "../phone-key";
 import type { VoiceCallRecord } from "../types";
@@ -43,9 +43,10 @@ function answer(params: Fields): string {
   const line = voiceEnabled() ? lineForNumber(params.To) : null;
   if (!line) return sayAndHangupTwiml(UNAVAILABLE);
   const disclosure = inboundDisclosure(line.page.profile.fullName);
-  const call = startCall({ officerUserId: line.record.id, direction: "inbound", phone: phoneKey(params.From), callSid: params.CallSid, disclosure });
+  const paused = cerebroPaused();
+  const call = startCall({ officerUserId: line.record.id, direction: "inbound", phone: phoneKey(params.From), callSid: params.CallSid, disclosure, disclosurePlayed: !paused });
   // Cerebro's kill switch: the caller goes straight to the officer.
-  if (cerebroPaused()) return connect(call, line, `Connecting you with ${line.page.profile.fullName}.`);
+  if (paused) return connect(call, line, `Connecting you with ${line.page.profile.fullName}.`);
   return gatherAnswerTwiml(disclosure, step("inbound", "agree", call));
 }
 
@@ -55,7 +56,19 @@ function answered(call: VoiceCallRecord, params: Fields): string {
     updateCall(call.id, { outcome: "voicemail" });
     return HANGUP_TWIML;
   }
+  updateCall(call.id, { disclosurePlayed: true });
   return gatherAnswerTwiml(call.disclosure, step("inbound", "agree", call));
+}
+
+/** No conversation with the AI unless their yes would survive a restart. */
+function yesIsOnDisk(): boolean {
+  try {
+    flushDbDurably();
+    return true;
+  } catch (error) {
+    console.error("[voice] a yes could not be saved, so the AI does not take the call", error);
+    return false;
+  }
 }
 
 async function agree(call: VoiceCallRecord, line: VoiceLine, params: Fields): Promise<string> {
@@ -66,9 +79,11 @@ async function agree(call: VoiceCallRecord, line: VoiceLine, params: Fields): Pr
   const answeredAt = new Date().toISOString();
   if (said === "yes" && !cerebroPaused()) {
     updateCall(call.id, { agreed: true, answeredAt, outcome: "talking" });
-    return gatherSpeechTwiml(OPENING, step("inbound", "talk", call));
+    if (yesIsOnDisk()) return gatherSpeechTwiml(OPENING, step("inbound", "talk", call));
+    updateCall(call.id, { agreed: false });
+  } else {
+    updateCall(call.id, { agreed: said === "yes", answeredAt, outcome: "declined" });
   }
-  updateCall(call.id, { agreed: said === "yes", answeredAt, outcome: "declined" });
   // They called the officer, so they get the officer. When we called them, a no ends it.
   if (call.direction === "outbound") return sayAndHangupTwiml(NOT_THE_TIME);
   return connect(call, line, `No problem. Connecting you with ${line.page.profile.fullName}.`);

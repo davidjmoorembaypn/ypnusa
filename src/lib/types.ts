@@ -1340,6 +1340,8 @@ export interface VoiceCallRecord {
   /** The exact words said before anything else, and their fingerprint. */
   disclosure: string;
   disclosureVersion: string;
+  /** False when the call never got that far: voicemail, no pickup, or put straight through while Cerebro is paused. */
+  disclosurePlayed: boolean;
   /** Their answer to "is that OK?". Missing until they give one. */
   agreed?: boolean;
   answeredAt?: string;

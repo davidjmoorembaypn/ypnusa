@@ -56,6 +56,7 @@ export async function placeCerebroCall(viewer: TrackerViewer, leadId: string, op
     consentId: latestConsent(db, lead.id, "ai_voice")?.id,
     sessionId: session.id,
     disclosure: outboundDisclosure(line.page.profile.fullName),
+    disclosurePlayed: false,
   });
   // The record of the call, and of the day's one try, is on disk before the phone rings.
   flushDbDurably();

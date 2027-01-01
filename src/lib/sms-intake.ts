@@ -7,7 +7,7 @@ import { canContact } from "./consent";
 import { readDb, saveChatSession, writeDb } from "./db";
 import { isPaidEntitlement, resolveOfficerEntitlement } from "./entitlements";
 import { generateId } from "./id";
-import { claimKey } from "./idempotency";
+import { claimKey, isKeyClaimed } from "./idempotency";
 import { newLeadConversation } from "./lead-conversation";
 import { TEXT_CHAT_SOURCE } from "./live-chat";
 import { publicOfficerPageForUser } from "./officer-profile";
@@ -32,6 +32,8 @@ const CONVERSATION_MS = 14 * 86_400_000;
 /** Two machines answering each other must run out. */
 export const MAX_REPLIES_PER_DAY = 20;
 const MAX_REPLY_LENGTH = 480;
+/** Marks a conversation whose first text, with the AI introduction and STOP, was delivered to the phone company. */
+const INTRO_SENT = "sms_intro_sent";
 
 export type SmsIntakeResult =
   | { action: "replied" | "officer_has_it" }
@@ -126,7 +128,6 @@ export async function answerInboundSms(
     if (session.messages.filter((message) => message.role === "assistant" && message.createdAt > dayAgo).length >= MAX_REPLIES_PER_DAY) return leaveForOfficer("daily_limit");
   }
 
-  const first = !session.messages.some((message) => message.role === "assistant");
   saveChatSession(session);
   const turn = await runAssistantTurn({ mode: "lead_qualification", sessionId: session.id, userMessage: input.body, funnelSource: TEXT_CHAT_SOURCE });
   if (turn.humanMode || !officer) return { action: "officer_has_it" };
@@ -150,14 +151,19 @@ export async function answerInboundSms(
   if (!current || phoneKey(current.answers.phone) !== key) return failed("lead_changed");
   if (current.assignedLoId !== lead.assignedLoId) return failed("other_officer");
   const { zip: givenZip, state: givenState } = turn.capturedFields;
-  const licensedIn = (state: string | null | undefined) => Boolean(state && officer.licenses?.some((license) => license.state.toUpperCase() === state));
+  // The officer's licenses and plan may have changed meanwhile too.
+  const sender = readDb().loanOfficers.find((item) => item.id === current.assignedLoId);
+  if (!sender || !isPaidEntitlement(resolveOfficerEntitlement(sender))) return failed("no_active_officer");
+  const licensedIn = (state: string | null | undefined) => Boolean(state && sender.licenses?.some((license) => license.state.toUpperCase() === state));
   if (givenState?.trim() && !licensedIn(stateCode(givenState))) return failed("license");
 
   const draft = smsBody(turn.reply);
+  // Until a text has really gone out, each one says it is an AI and how to stop: a saved answer may never have been sent.
+  const first = !isKeyClaimed(INTRO_SENT, session.id, clock());
   const guarded = applyComplianceGuardrails({
-    text: first ? `Cerebro, AI assistant for ${officer.name}: ${draft} Reply STOP to opt out.` : draft,
+    text: first ? `Cerebro, AI assistant for ${sender.name}: ${draft} Reply STOP to opt out.` : draft,
     channel: "sms",
-    officer: complianceOfficerOf(officer),
+    officer: complianceOfficerOf(sender),
     zip: givenZip ?? current.answers.zip,
   });
   // Nobody reads this before it goes, so it needs a known state the officer is licensed in.
@@ -165,8 +171,9 @@ export async function answerInboundSms(
   // The model took a while: ask again right before sending.
   const blocked = whyNot(current, clock(), givenZip);
   if (blocked) return failed(blocked);
-  const sent = await send({ eventId: `sms_intake:${input.messageSid}`, officer, lead: current, to: current.answers.phone as string, body: guarded.text }, clock());
+  const sent = await send({ eventId: `sms_intake:${input.messageSid}`, officer: sender, lead: current, to: current.answers.phone as string, body: guarded.text }, clock());
   if (sent.status !== "sent") return failed(sent.status);
+  if (first) claimKey(INTRO_SENT, session.id, clock());
   if (turn.handoffRequested) alertOfficerOfLead({ loId: lead.assignedLoId, borrowerLeadId: lead.id, firstAlert: false });
   return { action: "replied" };
 }

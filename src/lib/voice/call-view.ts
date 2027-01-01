@@ -40,7 +40,7 @@ export function callsFor(userId: string): CallView[] {
         at: call.startedAt,
         who: `${chat?.capturedFields.name || call.phone || "Unknown number"}${call.direction === "outbound" ? " (Cerebro called)" : ""}`,
         outcome: OUTCOME[call.outcome],
-        disclosure: call.disclosure,
+        disclosure: call.disclosurePlayed ? call.disclosure : "Not played on this call.",
         answer: call.agreed === undefined ? "None" : call.agreed ? "Yes" : "No, or not a clear yes",
         transcript: chat ? transcriptMessages(chat) : [],
       };

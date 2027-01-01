@@ -52,13 +52,16 @@ describe("sensitive data", () => {
 
   it("does not take a phone number or closing date that sits next to one", () => {
     assert.equal(scrubSensitive("559 555 0142 is my cell, social 123-45-6789"), "559 555 0142 is my cell, social [Social Security number removed]");
-    assert.match(scrubSensitive("closing 3/15/2027, born in 1985"), /^closing 3\/15\/2027, born in \[birth/);
+    const thisYear = new Date().getUTCFullYear();
+    for (const year of [thisYear - 1, thisYear, thisYear + 1]) {
+      assert.ok(scrubSensitive(`closing 3/15/${year}, born in 1985`).startsWith(`closing 3/15/${year}, born in [birth`), String(year));
+    }
   });
 
   it("is safe to run twice", () => {
     const once = scrubSensitive("ssn 123-45-6789, routing 021000021, dob 4/12/1985");
     assert.equal(scrubSensitive(once), once);
-    for (const text of ["My card is 4111 1111 1111 1111, phone 5595550142", "routing 021000021, phone 5595550142", "ssn 123-45-6789, unit 1234", "born 4/12/1985, closing 3/15/2027"]) {
+    for (const text of ["My card is 4111 1111 1111 1111, phone 5595550142", "routing 021000021, phone 5595550142", "ssn 123-45-6789, unit 1234", `born 4/12/1985, closing 3/15/${new Date().getUTCFullYear()}`]) {
       const first = scrubSensitive(text);
       assert.ok(first.endsWith(text.split(", ")[1]), first);
       assert.equal(scrubSensitive(first), first);

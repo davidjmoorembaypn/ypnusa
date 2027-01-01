@@ -16,6 +16,7 @@ import { EXPLAINER_VIDEO, explainerVideoJsonLd } from "@/lib/explainer-video";
 import { FOUNDER_ID, faqJsonLd, jsonLdScript, liveHeadline, marketingMetadata, softwareApplicationJsonLd } from "@/lib/seo";
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { MARKETING_SITE_URL } from "@/lib/site";
+import { CLAIM_PAGE_PATH } from "@/lib/zip-seat";
 import { HOMEPAGE_HEADLINE } from "@/lib/homepage-copy";
 import { AUTHOR_NAME } from "@/lib/author";
 import { FOUNDER_LICENSE } from "@/lib/founder-license";
@@ -55,6 +56,7 @@ const LEARN_MORE: ReadonlyArray<[string, string]> = [
   ["What Cerebro does", "/cerebro"],
   ["Features", "/features"],
   ["Compare plans", "/pricing"],
+  ["Claim your ZIP code: the territory map", CLAIM_PAGE_PATH],
   ["Find your market", "/loan-officers"],
   ["Mortgage lead generation and ZIP code territory", "/topics/exclusive-mortgage-leads"],
   ["Loan officer leads, ranked", "/blog/mortgage-lead-channels-ranked-for-2026"],

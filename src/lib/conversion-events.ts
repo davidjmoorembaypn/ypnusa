@@ -1,9 +1,10 @@
 import { PRICING_TIERS, PUBLIC_MONTHLY_PRICE_CENTS, type PricingTierId } from "@/lib/pricing";
 import { STRIPE_PLANS } from "@/lib/stripe-plans";
 import { track } from "@/lib/track";
+import type { SeatStatus } from "@/lib/zip-seat";
 
 /**
- * The five headline conversion events for Google Analytics. Reference: docs/ANALYTICS_EVENTS.md.
+ * The headline conversion events for Google Analytics. Reference: docs/ANALYTICS_EVENTS.md.
  *
  * They are sent beside the older, finer-grained events (zip_check, begin_checkout, ...) so existing
  * reports keep working. Sending goes through track(): it only adds to the in-page queue that the
@@ -27,6 +28,20 @@ const EXTRA_ZIP_PARAMS = { plan_id: "extra_zip", plan_tier: "Extra ZIP code", pl
 /** A ZIP code check that came back with an answer. */
 export function trackZipCodeChecked(source: string, available: boolean): void {
   track("zip_code_checked", { source, available });
+}
+
+/**
+ * /claim-your-zip-code: what the check said, a press on the claim button, and a saved waitlist
+ * request. Each carries the seat status and nothing about the visitor or the ZIP code.
+ */
+export function trackSeatChecked(source: string, seatStatus: SeatStatus): void {
+  track("zip_seat_checked", { source, seat_status: seatStatus });
+}
+export function trackSeatClaimClicked(source: string, seatStatus: SeatStatus): void {
+  track("zip_seat_claim_clicked", { source, seat_status: seatStatus });
+}
+export function trackSeatWaitlistJoined(source: string, seatStatus: SeatStatus | "not_checked"): void {
+  track("zip_seat_waitlist_joined", { source, seat_status: seatStatus });
 }
 
 /** The first message of a live Cerebro demo conversation. Once per conversation. */

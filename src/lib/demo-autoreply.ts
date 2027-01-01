@@ -7,6 +7,7 @@ import { signValue, verifySignedValue } from "@/lib/session";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
 import type { DemoRequestRecord } from "@/lib/types";
+import { WAITLIST_SOURCE } from "@/lib/zip-seat";
 
 /**
  * The automatic answer to a demo request. Nobody books a call: the requester gets one email,
@@ -24,7 +25,7 @@ import type { DemoRequestRecord } from "@/lib/types";
  */
 
 /** Sources whose submissions are not demo requests. */
-const NOT_DEMO_SOURCES = new Set(["contact_page", "mlo_hub_briefing", "embed_calculator", "lo_income_calculator"]);
+const NOT_DEMO_SOURCES = new Set(["contact_page", "mlo_hub_briefing", "embed_calculator", "lo_income_calculator", WAITLIST_SOURCE]);
 const MAX_ATTEMPTS = 4;
 const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
 

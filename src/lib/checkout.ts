@@ -75,6 +75,19 @@ export function freeSignupHref(entry: SignupEntry, zip?: string, partner?: strin
   return `/login?next=${encodeURIComponent(`/onboarding?${query}`)}`;
 }
 
+/**
+ * The inverse of freeSignupHref's `zip`: reads it back off the `/onboarding` query string
+ * that `/login?next=...` carries, so the sign-up page itself (src/app/login) can remind a
+ * visitor who just checked a ZIP code which one it was, instead of showing a generic
+ * "create your account" screen that loses the thread. Re-validates the format rather than
+ * trusting the URL, since a visitor can edit query strings by hand.
+ */
+export function signupZipFromParams(entry: SignupEntry | "account" | undefined, params: URLSearchParams | null): string | undefined {
+  if (entry !== "zip" || !params) return undefined;
+  const zip = params.get("zip");
+  return zip && /^\d{5}$/.test(zip) ? zip : undefined;
+}
+
 /** Adds the checked ZIP code as `client_reference_id` (see the note above) when one is given. */
 function withZip(link: string, zip?: string): string {
   if (!zip) return link;

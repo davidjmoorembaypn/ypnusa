@@ -8,6 +8,7 @@ import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { googleSignInConfigured } from "@/lib/google-signin";
 import { safeNextPath } from "@/lib/email-login";
 import { parseSignupEntry } from "@/lib/funnel-events";
+import { signupZipFromParams } from "@/lib/checkout";
 import { MARKETING_SITE_URL } from "@/lib/site";
 import { websiteCheckPartnerFromSignup } from "@/lib/website-check-campaign";
 
@@ -43,6 +44,7 @@ export default async function LoginPage({
   const signupParams = isSignup ? new URL(next, MARKETING_SITE_URL).searchParams : null;
   const signupSource = signupParams ? parseSignupEntry(signupParams.get("signup_entry")) ?? "account" : undefined;
   const signupPartner = signupParams ? websiteCheckPartnerFromSignup(signupParams) : undefined;
+  const signupZip = signupZipFromParams(signupSource, signupParams);
 
   // Already signed in (for example coming back from Stripe checkout): go straight on, no second sign-in.
   if (!errorKey && (await getSession())) redirect(next);
@@ -65,6 +67,12 @@ export default async function LoginPage({
           : "Enter your email and we'll send you a sign-in link. If you're new, the same link creates your free account."}{" "}
         You stay signed in on this device for 30 days.
       </p>
+      {isSignup && signupZip && (
+        <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold leading-6 text-emerald-950">
+          ZIP code {signupZip} is open. Create your free account to start your Cerebro growth profile for it — it
+          isn&apos;t reserved for you until your first payment on a paid plan.
+        </p>
+      )}
       {isSignup && (
         <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-800">
           <p className="font-semibold">Free account. No card required.</p>

@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { checkoutUrlForTier, freeSignupHref, hasDirectCheckoutLink, payNowUrlForTier, prepaid5yUrlForTier } from "./checkout";
+import {
+  checkoutUrlForTier,
+  freeSignupHref,
+  hasDirectCheckoutLink,
+  payNowUrlForTier,
+  prepaid5yUrlForTier,
+  signupZipFromParams,
+} from "./checkout";
 
 const ENV_KEY = "NEXT_PUBLIC_STRIPE_PAYMENT_LINK_PRO";
 const saved = process.env[ENV_KEY];
@@ -14,6 +21,30 @@ it("preserves the signup entry and a complete ZIP code through the post-login de
   const nextFor = (href: string) => new URL(href, "https://ypnus.com").searchParams.get("next");
   assert.equal(nextFor(freeSignupHref("zip", "00501")), "/onboarding?signup_entry=zip&zip=00501");
   assert.equal(nextFor(freeSignupHref("home", "93618&bad=1")), "/onboarding?signup_entry=home");
+});
+
+describe("signupZipFromParams", () => {
+  it("reads back the ZIP freeSignupHref carried, only for a zip-entry signup", () => {
+    const href = freeSignupHref("zip", "93618");
+    const next = new URL(href, "https://ypnus.com").searchParams.get("next")!;
+    const params = new URL(next, "https://ypnus.com").searchParams;
+    assert.equal(signupZipFromParams("zip", params), "93618");
+  });
+
+  it("ignores a ZIP code on a non-zip signup entry", () => {
+    const params = new URLSearchParams({ signup_entry: "home", zip: "93618" });
+    assert.equal(signupZipFromParams("home", params), undefined);
+  });
+
+  it("rejects a hand-edited, malformed ZIP code rather than trusting the URL", () => {
+    const params = new URLSearchParams({ signup_entry: "zip", zip: "<script>" });
+    assert.equal(signupZipFromParams("zip", params), undefined);
+  });
+
+  it("returns undefined with no params or no entry", () => {
+    assert.equal(signupZipFromParams(undefined, new URLSearchParams({ zip: "93618" })), undefined);
+    assert.equal(signupZipFromParams("zip", null), undefined);
+  });
 });
 
 describe("checkoutUrlForTier", () => {

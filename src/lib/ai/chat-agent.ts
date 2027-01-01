@@ -96,6 +96,7 @@ import {
   officerChatPrompt,
   officerLicensedFor,
   reconcileWithStored,
+  TEXT_CHAT_SOURCE,
 } from "@/lib/live-chat";
 import { openHouseChatPrompt, openHouseForChat } from "@/lib/open-house";
 
@@ -1395,6 +1396,14 @@ export function trimHistoryForModel(messages: ChatMessageRecord[]): AiMessage[] 
   }));
 }
 
+/** By text, answers are short. History sent to the model opens on the borrower's message, so a first text we sent is told to it here. */
+function textMessageDirective(session: ChatSessionRecord): string {
+  if (session.funnelSource !== TEXT_CHAT_SOURCE) return "";
+  const [opening] = session.messages;
+  const began = opening?.role === "assistant" ? ` It began with your own text: "${opening.content}" If they reply CALL or say yes, look up real open times with schedule_meeting and offer two or three.` : "";
+  return `\n\nThis conversation is by text message. Keep every answer to one or two short sentences.${began}`;
+}
+
 /** Tells Cerebro which listing form the officer has open, built from their own saved answers. */
 function listingStepFor(input: AssistantTurnInput): string {
   if (input.mode !== "mlo_dashboard" || !input.userId || !input.listingStep) return "";
@@ -1516,6 +1525,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<Assis
       ? systemPromptFor(session) + "\nAnswer the visitor's preparation question first. Use this guidance: " + preparation
       : systemPromptFor(session)) +
     turnDirective(session, userMessage) +
+    textMessageDirective(session) +
     (cleaned.removed.length > 0 ? SENSITIVE_REMOVED_DIRECTIVE : "") +
     (optOut && (session.mode !== "public_site" || session.audience !== "officer") ? optOutDirective(optOut.channels) : "") +
     listingStepFor(input);

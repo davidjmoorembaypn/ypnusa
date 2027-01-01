@@ -36,6 +36,8 @@ export interface InboundSmsResult {
   leads: number;
   /** Text to send back, when there is one. */
   reply?: string;
+  /** Twilio read it as signing up again, but it is also an answer to us, like "yes". */
+  alsoMessage?: boolean;
 }
 
 const OPT_OUT_CHANNELS = ["sms", "call", "email", "ai_voice"] as const;
@@ -112,5 +114,5 @@ export function handleInboundSms(input: {
   for (const leadId of leadIds) {
     recordConsent({ borrowerLeadId: leadId, channel: "sms", granted: true, source: "sms_start", textShown: input.body.trim().slice(0, 80) });
   }
-  return { action: "opted_in", leads: leadIds.length };
+  return { action: "opted_in", leads: leadIds.length, ...(START_WORDS.has(word) ? {} : { alsoMessage: true }) };
 }

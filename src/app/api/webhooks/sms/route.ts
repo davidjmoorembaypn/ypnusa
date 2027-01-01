@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       // transaction (off unless CEREBRO_GATE_MODE is on); this never throws and never takes long.
       await copyKeywordToDatabase({ phone: params.From ?? "", keyword: result.action === "opted_out" ? "stop" : "start", messageSid: params.MessageSid });
     }
-    if (result.action === "none" && smsIntakeEnabled()) {
+    if ((result.action === "none" || result.alsoMessage) && smsIntakeEnabled()) {
       // Answered after Twilio has its response: Cerebro can take longer than Twilio waits.
       after(async () => {
         try {

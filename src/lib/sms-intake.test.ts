@@ -124,6 +124,9 @@ describe("booking a call by text, with simulated messages", async () => {
         assert.doesNotMatch(off.texts[0], /Cerebro|To book/);
         assert.equal(off.job.invitedReply, undefined);
         process.env.CEREBRO_SMS_INTAKE_ENABLED = "true";
+        setAiProviderForTests(null);
+        assert.doesNotMatch((await firstText()).texts[0], /To book/, "no AI service set up, so no one would answer");
+        model();
         writeDb((db) => { db.agentOnboarding = []; });
         assert.doesNotMatch((await firstText()).texts[0], /To book/, "no live page, so no one would answer");
       });

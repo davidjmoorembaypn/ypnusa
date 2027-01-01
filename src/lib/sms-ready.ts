@@ -1,3 +1,4 @@
+import { getAiProvider } from "./ai/provider";
 import { cerebroPaused } from "./cerebro/configLoader";
 import { isPaidEntitlement, resolveOfficerEntitlement } from "./entitlements";
 import { publicOfficerPageForUser } from "./officer-profile";
@@ -18,5 +19,5 @@ export function smsIntakeEnabled(): boolean {
 
 /** Whether a borrower of this officer who texts back gets an answer. Never invite a reply when this is false. */
 export function answersTextsFor(officer: Pick<LoanOfficerRecord, "id"> & Parameters<typeof resolveOfficerEntitlement>[0]): boolean {
-  return smsIntakeEnabled() && !cerebroPaused() && Boolean(publicOfficerPageForUser(officer.id)) && isPaidEntitlement(resolveOfficerEntitlement(officer));
+  return smsIntakeEnabled() && getAiProvider() !== null && !cerebroPaused() && Boolean(publicOfficerPageForUser(officer.id)) && isPaidEntitlement(resolveOfficerEntitlement(officer));
 }

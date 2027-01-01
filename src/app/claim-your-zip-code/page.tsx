@@ -32,12 +32,12 @@ export async function generateMetadata(): Promise<Metadata> {
 const STEPS = [
   ["Check your ZIP code.", "See in seconds whether the seat is open, claimed, or not open yet."],
   ["Claim your seat.", "Pick Pro ($99/month), Growth ($199/month) or Exclusive ($299/month). Each paid plan locks one ZIP code at your first payment."],
-  ["Post your pin.", "Share your “I claimed [city]” card so borrowers, Realtors, and other Mortgage Loan Officers can find you on the map."],
+  ["Post your claim.", "Share your “I claimed [city]” card so borrowers, Realtors, and other Mortgage Loan Officers can see the seat is yours."],
 ] as const;
 
 const SEAT_BENEFITS = [
-  "The only paid YPN USA pin and profile shown for that ZIP code",
-  "Your name on the public territory map for that ZIP code",
+  "The only paid YPN USA profile shown for that ZIP code",
+  "Your own public YPN USA page with your name and ZIP code, once you complete your profile",
   "A ready-to-post share card: “I claimed [city] on YPN USA”",
   "Inquiries from your YPN USA profile routed to you, under the features included in your plan",
 ] as const;
@@ -160,8 +160,8 @@ export default function ClaimYourZipCodePage() {
               When a ZIP code turns grey, it is gone
             </h2>
             <p className="mt-5 text-lg leading-8 text-slate-700">
-              Every claim turns a ZIP code grey on the map. When a nearby ZIP code is claimed, the open ones next to it do not stay open
-              long. Checking is free — waiting is the risk.
+              Every claim turns a ZIP code grey on the map. Each one has a single paid seat, so once another Mortgage Loan Officer
+              claims it, you cannot claim it while their plan is active. Checking is free — waiting is the risk.
             </p>
           </section>
 

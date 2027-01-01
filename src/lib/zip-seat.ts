@@ -51,7 +51,7 @@ export const SEAT_COPY: Readonly<Record<SeatStatus, { label: string; message: st
   },
   claimed: {
     label: "Claimed",
-    message: "{zip} is claimed. Join the waitlist and we will tell you if the seat opens.",
+    message: "{zip} is claimed. Join the waitlist to ask for this seat if it opens.",
     button: "Join the Waitlist",
   },
   not_open: {

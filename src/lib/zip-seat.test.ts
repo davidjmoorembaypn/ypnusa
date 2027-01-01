@@ -109,4 +109,10 @@ describe("Claim Your ZIP Code page", async () => {
       assert.doesNotMatch(code, /NMLS|DRE\b/, file);
     }
   });
+
+  it("promises no public map of names, pin, demand or automatic waitlist notice", () => {
+    const page = fs.readFileSync("src/app/claim-your-zip-code/page.tsx", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(page, /\bpin\b|public territory map|find you on the map|stay open/i);
+    assert.doesNotMatch(SEAT_COPY.claimed.message, /tell you|notify|let you know/i);
+  });
 });

@@ -18,6 +18,7 @@ import { METRO_AREA_DATA_FETCHED_ON } from "@/content/metro-areas-data";
 import { DENIAL_REPORT_PATH, DENIAL_REPORT_PUBLISHED } from "@/lib/metro-outcomes";
 import { RATE_SHEET_LINKS_CHECKED_ON } from "@/content/rate-sheet-directory";
 import { SPANISH_ZIPS } from "@/content/borrower-zip-pages-es";
+import { CLAIM_PAGE_PATH } from "@/lib/zip-seat";
 import { indexableZips, spanishZipUrl, zipCanonicalUrl } from "@/lib/zip-index";
 import { COMPARE_PAGES } from "@/content/compare-pages";
 import { TERRITORIES_REVIEWED_ON } from "@/components/territories/json-ld";
@@ -92,6 +93,8 @@ const HOMEPAGE_REDESIGN_LAST_MODIFIED = new Date("2026-12-29T00:00:00.000Z");
 const MARKET_REPORT_LAST_MODIFIED = new Date("2026-12-26T00:00:00.000Z");
 const SPANISH_PAGES_LAST_MODIFIED = new Date("2026-12-31T00:00:00.000Z");
 const LEGAL_PAGES_LAST_MODIFIED = new Date("2026-09-13T00:00:00.000Z");
+/** "Claim Your ZIP Code" territory map page, added Dec 31 2026. */
+const CLAIM_PAGE_LAST_MODIFIED = new Date("2026-12-31T00:00:00.000Z");
 /** Loan officer text opt-in page, added Nov 23 2026. */
 const SMS_OPT_IN_LAST_MODIFIED = new Date("2026-11-23T00:00:00.000Z");
 
@@ -153,6 +156,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${origin}/book/ai-real-estate-advantage`, lastModified: new Date("2026-11-24"), priority: 0.7 },
     { url: `${origin}/book/ai-lead-follow-up`, lastModified: new Date("2026-11-24"), priority: 0.7 },
     { url: `${origin}/claim-territory`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${origin}${CLAIM_PAGE_PATH}`, lastModified: CLAIM_PAGE_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/check-zip`, lastModified: ACQUISITION_PAGES_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/consultation`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origin}/blog`, lastModified: MARKETING_LAST_MODIFIED, changeFrequency: "weekly", priority: 0.7 },

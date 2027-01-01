@@ -48,6 +48,14 @@ export function syncZipToPageUrl(zip: string | null) {
   } catch {
     /** noop: a cross-component convenience, never blocks the check. */
   }
+  rememberOpenZip(zip);
+}
+
+/**
+ * Keeps an AVAILABLE ZIP code for the pricing buttons on other pages, without putting it in this
+ * page's address (so it never reaches Analytics as part of a page URL). Pass null to clear it.
+ */
+export function rememberOpenZip(zip: string | null) {
   try {
     if (zip) sessionStorage.setItem(ZIP_STORAGE_KEY, zip);
     else sessionStorage.removeItem(ZIP_STORAGE_KEY);

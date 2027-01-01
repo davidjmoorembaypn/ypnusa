@@ -8,6 +8,7 @@ import { isValidZip, normalizeZip } from "@/lib/territory";
 import { checkLedgerTerritory } from "@/lib/territory-ledger";
 import type { DemoRequestRecord } from "@/lib/types";
 import { isValidEmail, optionalText } from "@/lib/validation";
+import { WAITLIST_SOURCE } from "@/lib/zip-seat";
 import { escapeHtml, notifyOwnerOfLead } from "@/lib/email";
 import { emailConsentFrom, formFollowupEnabled, isDemoRequestSource, selfServeDemoUrl, sendDemoEmail } from "@/lib/demo-autoreply";
 
@@ -115,6 +116,7 @@ function leadHeading(source: string | undefined): string {
   if (source === "mlo_hub_briefing") return "New MLO briefing sign-up";
   if (source === "embed_calculator") return "New calculator embed sign-up";
   if (source === "lo_income_calculator") return "New income calculator sign-up";
+  if (source === WAITLIST_SOURCE) return "New ZIP code waitlist request";
   return "New demo request";
 }
 
@@ -244,7 +246,7 @@ async function handlePost(request: Request) {
         <p><strong>${escapeHtml(record.name)}</strong>${record.company ? ` (${escapeHtml(record.company)})` : ""}</p>
         <p>Email: ${escapeHtml(record.workEmail)}</p>
         ${record.phone ? `<p>Phone: ${escapeHtml(record.phone)}</p>` : ""}
-        ${record.zip ? `<p>ZIP code: ${escapeHtml(record.zip)} — ${territory?.available ? "available" : territory ? "already claimed" : "not checked"}</p>` : ""}
+        ${record.zip ? `<p>ZIP code: ${escapeHtml(record.zip)} — ${territory?.available ? "available" : territory?.valid ? "already claimed" : territory ? "not in our ZIP code list" : "not checked"}</p>` : ""}
         ${record.role ? `<p>Role: ${escapeHtml(record.role)}</p>` : ""}
         ${record.monthlyLeadVolume ? `<p>Team size: ${escapeHtml(record.monthlyLeadVolume)}</p>` : ""}
         ${record.message ? `<p>Message:</p><p style="white-space:pre-wrap">${escapeHtml(record.message)}</p>` : ""}

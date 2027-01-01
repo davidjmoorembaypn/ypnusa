@@ -29,6 +29,8 @@ const HIDDEN_PREFIXES = [
   "/api",
   "/wp-",
   "/agents/",
+  // The ZIP code check owns this page: nothing may float over it (owner, Dec 31 2026).
+  "/claim-your-zip-code",
 ];
 
 const BORROWER_PREFIXES = ["/mortgage-loans", "/self-employed-mortgage", "/zip/", "/mortgage-broker", "/tools", "/es/"];

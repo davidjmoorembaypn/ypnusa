@@ -32,6 +32,7 @@ lazy-loaded), Microsoft Clarity (`src/components/analytics/clarity-tag.tsx`), fi
 | Homepage | `/` | `src/app/page.tsx`, `src/lib/homepage-copy.ts`, `src/components/homepage/*` |
 | Check ZIP code (hero card, pricing hero, sticky bar) | `/`, `/pricing`, `/claim-territory` | `src/components/territory-claim.tsx`, `src/components/homepage/sticky-zip-bar.tsx`, `src/lib/zip-session.ts`, API `src/app/api/territory/check` |
 | ZIP demand check (60-day activity) | `/check-zip` | `src/app/check-zip/page.tsx`, `src/components/zip-demand-check.tsx` |
+| Claim Your ZIP Code (territory map page) | `/claim-your-zip-code` | `src/app/claim-your-zip-code/page.tsx`, `src/components/claim-zip/*`, `src/lib/zip-seat.ts`; waitlist through `src/app/api/demo-request` |
 | Pricing | `/pricing` | `src/app/pricing/page.tsx`, plans in `src/lib/pricing.ts`, buttons `src/components/pricing-cta.tsx` |
 | Free signup / trial / checkout | Stripe Checkout | `src/lib/checkout.ts` (`FREE_SIGNUP_HREF`, `checkoutUrlForTier`, `payNowUrlForTier`) |
 | After payment | `/billing`, `/onboarding`, `/dashboard` | `src/app/billing`, `src/app/onboarding`, `src/app/dashboard` |

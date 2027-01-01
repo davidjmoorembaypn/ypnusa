@@ -6,6 +6,9 @@ import {
   trackCalculatorEmbedCopied,
   trackCerebroDemoStarted,
   trackPlanLockClicked,
+  trackSeatChecked,
+  trackSeatClaimClicked,
+  trackSeatWaitlistJoined,
   trackTrialStarted,
   trackZipCodeChecked,
 } from "./conversion-events";
@@ -27,10 +30,13 @@ test("each event is sent once, documented, and free of personal details", () => 
     trackTrialStarted("growth", "home");
     trackPlanLockClicked("elite", "home", "prepaid_5y", false);
     trackPlanLockClicked("growth", "upgrade_panel", "extra_zip_yearly", true);
+    trackSeatChecked("claim_your_zip_code", "not_open");
+    trackSeatClaimClicked("claim_your_zip_code", "open");
+    trackSeatWaitlistJoined("claim_your_zip_code", "claimed");
   } finally {
     delete g.window;
   }
-  assert.deepEqual(sent.map(([name]) => name), ["zip_code_checked", "cerebro_demo_started", "calculator_embed_copied", "trial_started", "plan_lock_clicked", "plan_lock_clicked"]);
+  assert.deepEqual(sent.map(([name]) => name), ["zip_code_checked", "cerebro_demo_started", "calculator_embed_copied", "trial_started", "plan_lock_clicked", "plan_lock_clicked", "zip_seat_checked", "zip_seat_claim_clicked", "zip_seat_waitlist_joined"]);
   assert.deepEqual(
     [sent[5][1].plan_tier, sent[5][1].plan_price_monthly],
     ["Extra ZIP code", 79],

@@ -29,6 +29,7 @@ import { faqJsonLd, jsonLdScript, marketingMetadata, softwareApplicationJsonLd }
 import { PAGE_SEO } from "@/lib/seo/page-seo";
 import { homeTrail } from "@/lib/seo/breadcrumbs";
 import { MARKETING_SITE_URL } from "@/lib/site";
+import { CLAIM_PAGE_PATH } from "@/lib/zip-seat";
 import { LeadVendorComparison } from "@/components/lead-vendor-comparison";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -486,6 +487,13 @@ export default function PricingPage() {
             >
               Check ZIP code availability
             </a>
+            <p className="mt-5 text-sm text-slate-700">
+              Want the short version first?{" "}
+              <Link href={CLAIM_PAGE_PATH} className="font-semibold text-violet-700 underline underline-offset-2">
+                See how claiming a ZIP code works
+              </Link>
+              .
+            </p>
           </div>
         </section>
       </main>

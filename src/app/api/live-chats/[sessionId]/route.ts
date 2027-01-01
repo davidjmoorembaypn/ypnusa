@@ -71,6 +71,8 @@ export async function POST(request: Request, { params }: Params) {
           return jsonError("Chat not found.", 404, "NOT_FOUND");
         case "NOT_TAKEN_OVER":
           return jsonError("Take over the chat before replying.", 409, "NOT_TAKEN_OVER");
+        case "NOT_A_WEB_CHAT":
+          return jsonError("This borrower is texting or calling, so a message typed here won't reach them. Call or text them from your own phone.", 409, "NOT_A_WEB_CHAT");
         case "EMPTY_MESSAGE":
           return jsonError("Type a message first.", 400, "EMPTY_MESSAGE");
       }

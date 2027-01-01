@@ -166,7 +166,8 @@ describe("Watch my neighborhood", async () => {
     assert.match(held.html, /Lena &lt;Example&gt;/);
     assert.match(held.html, /NMLS #1234567/);
     assert.match(held.html, /has gone down since last time/);
-    assert.doesNotMatch(held.html, /6\.25|6\.50|a month, |360/);
+    // Links carry random codes, which can hold any digits.
+    assert.doesNotMatch(held.html.replace(/href="[^"]*"/g, ""), /6\.25|6\.50|a month, |360/);
     writeDb((db) => { db.agentOnboarding[0].zipPage = { hideFromAlerts: true, paymentEstimate: true, updatedAt: at }; });
     const hidden = await alerts.watchFacts("93291", START, read);
     assert.equal(hidden.officer, null);

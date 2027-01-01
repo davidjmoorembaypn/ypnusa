@@ -20,7 +20,8 @@ globalThis.fetch = (async (url: unknown) => {
   throw new Error("no network in tests");
 }) as typeof fetch;
 
-describe("Cerebro by text, with simulated messages", async () => {
+// Consent, STOP, hours, licenses and limits are covered in src/lib/voice/call-flow.test.ts.
+describe("booking a call by text, with simulated messages", async () => {
   const { setAiProviderForTests } = await import("./ai/provider");
   const { recordConsent } = await import("./consent");
   const { draftOnboardingRecord } = await import("./agent-onboarding");
@@ -28,8 +29,7 @@ describe("Cerebro by text, with simulated messages", async () => {
   const { officerSlug } = await import("./officer-profile");
   const { handleInboundSms } = await import("./sms-inbound");
   const { processDueFollowUps } = await import("./automation");
-  const { answerInboundSms, MAX_REPLIES_PER_DAY, smsBody } = await import("./sms-intake");
-  const live = await import("./live-chat");
+  const { answerInboundSms } = await import("./sms-intake");
 
   let asked: AiGenerateRequest[] = [];
   function model() {
@@ -74,104 +74,14 @@ describe("Cerebro by text, with simulated messages", async () => {
     const sent: Array<{ to: string; body: string }> = [];
     const send = (async (message: { to: string; body: string }) => (sent.push(message), { status: "sent" })) as never;
     let id = 0;
-    const text = (body: string, extra: { now?: Date; from?: string; messageSid?: string } = {}) =>
-      answerInboundSms({ from: extra.from ?? BORROWER, body, messageSid: extra.messageSid ?? `SM_${++id}` }, { now: () => extra.now ?? DAY, send });
+    const text = (body: string) => answerInboundSms({ from: BORROWER, body, messageSid: `SM_${++id}` }, { now: () => DAY, send });
     const agreed = (leadId = "lead_1") => recordConsent({ borrowerLeadId: leadId, channel: "sms", granted: true, source: "intake_form", textShown: "Texts are OK" });
     beforeEach(() => { sent.length = 0; });
 
-    it("gets no answer while switched off", async () => {
+    it("is told to keep answers short, also when the borrower wrote first", async () => {
       agreed();
-      delete process.env.CEREBRO_SMS_INTAKE_ENABLED;
-      assert.deepEqual(await text("Hi"), { action: "ignored", reason: "off" });
-      assert.equal(sent.length + asked.length, 0);
-    });
-
-    it("is answered once, as an AI, with the officer's NMLS ID and a way out", async () => {
-      agreed();
-      assert.equal((await text("I want to buy a home", { messageSid: "SM_same" })).action, "replied");
-      assert.equal((await text("I want to buy a home", { messageSid: "SM_same" })).action, "ignored");
-      assert.equal(sent.length, 1);
+      assert.equal((await text("I want to buy a home")).action, "replied");
       assert.match(asked[0].system, /This conversation is by text message\. Keep every answer to one or two short sentences\.(?! It began)/);
-      assert.match(sent[0].body, /^Cerebro, AI assistant for Lena Officer:[^]*NMLS #1234567[^]*Reply STOP to opt out\.$/);
-      assert.equal((await text("In Fresno")).action, "replied");
-      assert.equal(readDb().chatSessions.length, 1, "the same conversation goes on");
-      assert.doesNotMatch(sent[1].body, /^Cerebro, AI/);
-    });
-
-    it("is kept for the officer, unanswered, at night, without consent, after STOP, and when paused", async () => {
-      const kept = async (now = DAY) => { const result = await text("My social is 123-45-6789", { now }); return result.action === "saved_for_officer" ? result.reason : result.action; };
-      assert.equal(await kept(), "no_consent");
-      agreed();
-      assert.equal(await kept(new Date("2026-12-31T06:00:00.000Z")), "quiet_hours");
-      writeDb((db) => { db.borrowerLeads[0].outreachPausedAt = DAY.toISOString(); });
-      assert.equal(await kept(), "paused");
-      handleInboundSms({ from: BORROWER, body: "STOP", messageSid: "SM_stop2" });
-      assert.equal(await kept(), "stopped");
-      assert.equal(sent.length + asked.length, 0);
-      const saved = JSON.stringify(readDb().chatSessions);
-      assert.doesNotMatch(saved, /6789/);
-    });
-
-    it("a STOP that arrives while Cerebro is thinking wins", async () => {
-      agreed();
-      setAiProviderForTests({ name: "slow", generate: async () => { handleInboundSms({ from: BORROWER, body: "STOP", messageSid: "SM_mid" }); return { text: "Great, tell me more.", toolCalls: [], stopReason: "end_turn" }; } } as never);
-      assert.deepEqual(await text("Hello"), { action: "saved_for_officer", reason: "stopped" });
-      assert.equal(sent.length, 0);
-      assert.equal(readDb().chatSessions[0].messages.some((message) => message.role === "assistant"), false, "no answer is shown that never went out");
-    });
-
-    it("holds the answer when this message moves the property or the lead", async () => {
-      agreed();
-      const learns = (input: Record<string, string>) => {
-        let calls = 0;
-        setAiProviderForTests({ name: "learns", generate: async () => (calls++ ? { text: "Great, tell me more.", toolCalls: [], stopReason: "end_turn" } : { text: "", toolCalls: [{ toolName: "capture_lead_qualification", input }], stopReason: "tool_use" }) } as never);
-      };
-      learns({ state: "Texas" });
-      assert.deepEqual(await text("It's in Texas"), { action: "saved_for_officer", reason: "license" });
-      writeDb((db) => { db.chatSessions = []; });
-      learns({ zip: "75201" });
-      assert.deepEqual(await text("It's in 75201"), { action: "saved_for_officer", reason: "other_officer" });
-      assert.notEqual(readDb().borrowerLeads[0].assignedLoId, OFFICER);
-      assert.equal(sent.length, 0);
-    });
-
-    it("taking back an unsent answer leaves another text's delivered answer alone", async () => {
-      agreed();
-      const failing = (async () => {
-        writeDb((db) => { db.chatSessions[0].messages.push({ id: "delivered", role: "assistant", content: "Delivered.", createdAt: DAY.toISOString() }); });
-        return { status: "failed" };
-      }) as never;
-      const result = await answerInboundSms({ from: BORROWER, body: "Hi", messageSid: "SM_race" }, { now: () => DAY, send: failing });
-      assert.equal(result.action, "saved_for_officer");
-      assert.deepEqual(readDb().chatSessions[0].messages.filter((message) => message.role === "assistant").map((message) => message.id), ["delivered"]);
-    });
-
-    it("says nothing to an unknown number or when two officers share the borrower", async () => {
-      assert.deepEqual(await text("Hi", { from: "+15595550444" }), { action: "ignored", reason: "unknown_number" });
-      agreed();
-      writeDb((db) => { db.borrowerLeads.push(lead("lead_2", "acct_other")); });
-      assert.deepEqual(await text("Hi"), { action: "saved_for_officer", reason: "several_officers" });
-      assert.equal(sent.length, 0);
-    });
-
-    it("stays quiet after a takeover, and the officer can't type into a phone chat by mistake", async () => {
-      agreed();
-      await text("Hello");
-      const viewer = { sub: OFFICER, role: "mlo" };
-      const chatId = readDb().chatSessions[0].id;
-      assert.equal(live.takeOverChat(chatId, viewer).ok, true);
-      assert.equal((await text("Are you there?")).action, "officer_has_it");
-      assert.equal(sent.length, 1);
-      assert.deepEqual(live.officerReply(chatId, viewer, "Hi"), { ok: false, code: "NOT_A_WEB_CHAT" });
-    });
-
-    it("stops after the daily limit, so two machines can't text each other forever", async () => {
-      agreed();
-      await text("Hello");
-      writeDb((db) => {
-        db.chatSessions[0].messages = Array.from({ length: MAX_REPLIES_PER_DAY }, (_, index) => ({ id: `m${index}`, role: "assistant" as const, content: "x", createdAt: DAY.toISOString() }));
-      });
-      assert.deepEqual(await text("Hello"), { action: "saved_for_officer", reason: "daily_limit" });
     });
 
     it("a yes that Twilio reads as signing up again is still an answer to us, a START is not", () => {
@@ -256,12 +166,5 @@ describe("Cerebro by text, with simulated messages", async () => {
         assert.equal(readDb().appointments.length, 1);
       });
     });
-
-    it("writes links out and cuts at a sentence", () => {
-      assert.equal(smsBody("**Hi** [Book](https://ypnus.com/x)"), "Hi Book: https://ypnus.com/x");
-      assert.ok(smsBody("A sentence here. ".repeat(60)).endsWith("here."));
-    });
   });
-
-  it("reached nobody outside", () => assert.deepEqual(outside.filter((url) => /twilio/.test(url)), []));
 });

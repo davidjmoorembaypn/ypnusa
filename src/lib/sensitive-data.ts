@@ -88,9 +88,9 @@ export function removeSensitiveData(input: string, now: Date = new Date()): Clea
   text = text
     .replace(BIRTH_AFTER_LABEL, (_all, label: string) => `${label}${mark("birth_date", BIRTH_DATE_REMOVED)}`)
     .replace(BIRTH_BEFORE_LABEL, (all, date: string, label: string) => {
-      // "closing 3/15/2027, born in 1985": the first date is not the birthday.
+      // "closing 3/15/2027, born in 1985": a date from last year on is a closing or move date, not the birthday.
       const year = yearOf(date, now);
-      return year !== undefined && year <= now.getUTCFullYear() ? `${mark("birth_date", BIRTH_DATE_REMOVED)}${label}` : all;
+      return year !== undefined && year < now.getUTCFullYear() - 1 ? `${mark("birth_date", BIRTH_DATE_REMOVED)}${label}` : all;
     })
     .replace(SSN_LABELLED, (_all, label: string) => `${label}${mark("ssn", SSN_REMOVED)}`)
     .replace(SSN_LAST_FOUR, (_all, label: string) => `${mark("ssn", SSN_REMOVED)}${label}`)

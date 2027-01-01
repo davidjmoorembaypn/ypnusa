@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { unsubscribeMloDrip } from "@/lib/mlo-drip";
+import { unsubscribePastClient } from "@/lib/past-clients/auto-emails";
 import { unsubscribeBorrower } from "@/lib/unsubscribe";
 import { unsubscribeMonthlyCheck } from "@/lib/website-seo/monthly";
 
@@ -13,11 +14,15 @@ export async function POST(request: Request) {
   const series = url.searchParams.get("m");
   // ?s= is a loan officer leaving the monthly website SEO re-check email.
   const siteCheck = url.searchParams.get("s");
-  const outcome = siteCheck
-    ? unsubscribeMonthlyCheck(siteCheck, token)
-    : series
-      ? unsubscribeMloDrip(series, token)
-      : unsubscribeBorrower(url.searchParams.get("l") ?? "", token, "email_one_click_unsubscribe");
+  // ?p= is a loan officer's past client leaving automatic check-in emails.
+  const pastClient = url.searchParams.get("p");
+  const outcome = pastClient
+    ? unsubscribePastClient(pastClient, token)
+    : siteCheck
+      ? unsubscribeMonthlyCheck(siteCheck, token)
+      : series
+        ? unsubscribeMloDrip(series, token)
+        : unsubscribeBorrower(url.searchParams.get("l") ?? "", token, "email_one_click_unsubscribe");
   // 503 when the opt-out could not be saved, so the mail provider can try again; 400 for a bad link.
   const status = outcome === "unsubscribed" ? 200 : outcome === "not_saved" ? 503 : 400;
   return NextResponse.json(
@@ -30,7 +35,7 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const target = new URL("/unsubscribe", url.origin);
-  for (const key of ["l", "m", "s", "t"]) {
+  for (const key of ["l", "m", "s", "p", "t"]) {
     const value = url.searchParams.get(key);
     if (value) target.searchParams.set(key, value);
   }

@@ -692,6 +692,8 @@ export interface AgentOnboardingRecord {
   confidenceThreshold: number;
   testPassedAt?: string;
   activatedAt?: string;
+  /** Set while automatic check-in emails to past clients are on: since when, and the statement the officer agreed to. */
+  pastClientEmails?: { onSince: string; statement: string };
   /** Loan officer profile (name, NMLS ID, phone, company, headshot). Optional for accounts onboarded before it existed. */
   officerProfile?: OfficerProfileRecord;
   /** Headshot metadata. Set only by the server after a validated upload (POST /api/onboarding/photo). */
@@ -1312,10 +1314,41 @@ export interface PastClientRecord {
   /** What the home was worth when the loan closed: its price or appraised value, as the officer's file stated it. */
   homeValueUsd?: number;
   contactedAt?: string;
+  /** When Cerebro last sent this client a check-in email by itself (src/lib/past-clients/auto-emails.ts). */
+  autoEmailedAt?: string;
   /** The client asked not to be contacted. Kept when the list is replaced or removed. */
   doNotContactAt?: string;
   /** Set when a privacy request erased this person: keyed hashes of their email and phone, so the refusal still holds. Everything else is gone. */
   refusalKeys?: string[];
+}
+
+/**
+ * One phone call Cerebro handled on a loan officer's own line (src/lib/voice/call-log.ts). What was
+ * said is on the linked chat, cleaned the same way as a web chat. No audio is kept.
+ */
+export interface VoiceCallRecord {
+  id: string;
+  callSid?: string;
+  officerUserId: string;
+  direction: "inbound" | "outbound";
+  /** The other person's number, as phoneKey() writes it. */
+  phone: string;
+  /** Outbound only: the lead we called. */
+  borrowerLeadId?: string;
+  /** Outbound only: the AI-voice consent the call relied on. */
+  consentId?: string;
+  startedAt: string;
+  updatedAt: string;
+  /** The exact words said before anything else, and their fingerprint. */
+  disclosure: string;
+  disclosureVersion: string;
+  /** False when the call never got that far: voicemail, no pickup, or put straight through while Cerebro is paused. */
+  disclosurePlayed: boolean;
+  /** Their answer to "is that OK?". Missing until they give one. */
+  agreed?: boolean;
+  answeredAt?: string;
+  sessionId?: string;
+  outcome: "started" | "talking" | "declined" | "connecting" | "transferred" | "not_answered" | "opted_out" | "voicemail" | "failed";
 }
 
 /** One saved open house (/dashboard/open-house). Its public page is /open-house/{slug}. */
@@ -1450,6 +1483,7 @@ export interface DbShape {
   officerProgress: OfficerProgressRecord[];
   pastClients: PastClientRecord[];
   openHouses: OpenHouseRecord[];
+  voiceCalls: VoiceCallRecord[];
   partnerAgents: PartnerAgentRecord[];
   agentShares: AgentShareRecord[];
   neighborhoodWatches: NeighborhoodWatchRecord[];

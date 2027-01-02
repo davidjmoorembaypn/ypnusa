@@ -26,7 +26,14 @@ test("ZipDemandCheck's root card is marked data-cerebro-avoid", () => {
   assert.match(source, /<div data-cerebro-avoid className="rounded-\[28px\] border border-slate-200 bg-white p-6/);
 });
 
-test("the floating assistant still reads data-cerebro-avoid to decide what it must not cover", () => {
+test("the floating assistant checks data-cerebro-avoid even when id=\"claim\" is missing", () => {
+  // Regression test: the effect used to `if (!card) return;` right after looking up id="claim",
+  // which skipped the data-cerebro-avoid query entirely on every page but the homepage — so
+  // marking TerritoryClaim/ZipDemandCheck data-cerebro-avoid had no effect anywhere else, even
+  // though the marker was present in the rendered HTML. Confirmed live on /claim-territory: the
+  // marker was there, but the launcher still sat on top of the Check ZIP code button.
   const source = read("./assistant/floating-assistant-widget.tsx");
-  assert.match(source, /data-cerebro-avoid/);
+  assert.doesNotMatch(source, /document\.getElementById\("claim"\);\s*if \(!card\) return;/);
+  assert.match(source, /const avoid = \[\.\.\.\(card \? \[card\] : \[\]\), \.\.\.document\.querySelectorAll<HTMLElement>\("\[data-cerebro-avoid\]"\)\];/);
+  assert.match(source, /if \(avoid\.length === 0\) return;/);
 });

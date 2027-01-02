@@ -91,9 +91,13 @@ export function FloatingAssistantWidget({
 
   useEffect(() => {
     const card = document.getElementById("claim");
-    if (!card) return;
-    // The ZIP code card, plus any block the page marks as "keep the pill off this" (hero panels on phones).
-    const avoid = [card, ...document.querySelectorAll<HTMLElement>("[data-cerebro-avoid]")];
+    // The ZIP code card (homepage hero only carries this id), plus any block the page marks as
+    // "keep the pill off this" (data-cerebro-avoid: TerritoryClaim and ZipDemandCheck's own root,
+    // used on /claim-territory, /pricing, /check-zip and every state/metro/market/compare page).
+    // Bailing out here just because id="claim" is missing used to skip the data-cerebro-avoid
+    // check too, so the pill only ever avoided the ZIP card on the one page that has both.
+    const avoid = [...(card ? [card] : []), ...document.querySelectorAll<HTMLElement>("[data-cerebro-avoid]")];
+    if (avoid.length === 0) return;
     let frame = 0;
     const measure = () => {
       frame = 0;

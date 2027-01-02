@@ -332,7 +332,10 @@ export function TerritoryClaim({ source = "territory_section" }: { source?: stri
   const openNearby = check.status === "result" && !check.available && neighbors?.forZip === check.zip ? neighbors.list : [];
 
   return (
-    <div className="w-full rounded-3xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl shadow-slate-900/10 sm:p-6 md:p-8">
+    <div
+      data-cerebro-avoid
+      className="w-full rounded-3xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl shadow-slate-900/10 sm:p-6 md:p-8"
+    >
       <label htmlFor={zipInputId} className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-800">
         Is your ZIP code open? Free, instant, no login
       </label>

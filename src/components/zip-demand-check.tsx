@@ -84,7 +84,7 @@ export function ZipDemandCheck() {
   }
 
   return (
-    <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+    <div data-cerebro-avoid className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm md:p-8">
       <form onSubmit={submit} noValidate>
         <label htmlFor={inputId} className="text-sm font-semibold uppercase tracking-[0.2em] text-violet-800">
           Your ZIP code (where you work)
